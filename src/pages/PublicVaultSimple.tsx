@@ -525,6 +525,12 @@ export default function PublicVault() {
                       </Link>
                     </Badge>
                   )}
+{forkInfo?.originalDeleted && (
+                    <Badge variant="outline" className="font-mono text-xs gap-1 shrink-0 text-muted-foreground" title="forked from a vault that has since been deleted">
+                      <GitFork className="w-3 h-3" />
+                      deleted_vault
+                    </Badge>
+                  )}
                   <span className="flex items-center gap-1 text-xs text-muted-foreground font-mono">
                     <Clock className="w-3.5 h-3.5 shrink-0" />
                     <span className="truncate">

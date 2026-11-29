@@ -97,6 +97,9 @@ POST_DUMP_MIGRATIONS=(
   # tag links must use a tag that fits the paper, and one fork insert policy. Temporary, like
   # the entries above.
   "20261129130000_permission_rules.sql"
+  # Not yet applied to production: a fork record keeps going without its deleted original, so
+  # a forked vault can be deleted (#303). Temporary, like the entries above.
+  "20261129140000_fork_original_deleted.sql"
 )
 
 cleanup() {
