@@ -49,13 +49,18 @@ export default function UserProfile() {
     if (!authLoading && !user) navigate('/');
   }, [user, authLoading, navigate]);
 
+  // Keyed on the user's id and address, not the user object: the auth state hands out a new object
+  // on every auth event (the session restoring, a token refresh), and each one reloaded the page's
+  // data, three times per visit (#275).
+  const userId = user?.id;
+  const userEmail = user?.email;
   const fetchSidebarVaults = useCallback(async () => {
-    if (!user) return;
+    if (!userId) return;
     try {
       const [ownedRes, sharedRes] = await Promise.all([
-        supabase.from('vaults').select('*').eq('user_id', user.id).order('name'),
+        supabase.from('vaults').select('*').eq('user_id', userId).order('name'),
         supabase.from('vault_shares').select('vault_id')
-          .or(`shared_with_email.eq.${user.email},shared_with_user_id.eq.${user.id}`),
+          .or(`shared_with_email.eq.${userEmail},shared_with_user_id.eq.${userId}`),
       ]);
       if (ownedRes.data) setSidebarVaults(ownedRes.data as Vault[]);
       if (sharedRes.data?.length) {
@@ -66,7 +71,7 @@ export default function UserProfile() {
     } catch (err) {
       logger.error('UserProfile', 'Error fetching sidebar vaults:', err);
     }
-  }, [user]);
+  }, [userId, userEmail]);
 
   const fetchProfileData = useCallback(async () => {
     if (!username) return;
@@ -129,11 +134,11 @@ export default function UserProfile() {
   }, [username]);
 
   useEffect(() => {
-    if (user) {
+    if (userId) {
       fetchProfileData();
       fetchSidebarVaults();
     }
-  }, [user, fetchProfileData, fetchSidebarVaults]);
+  }, [userId, fetchProfileData, fetchSidebarVaults]);
 
   const handleSaveVault = async (data: Partial<Vault>) => {
     if (!editingVault) return;
