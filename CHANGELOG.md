@@ -6,6 +6,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.4.2] - 2026-11-29
+
+### Security
+- Three database permission rules are now exact. The app's own calls already keep to them:
+  - `user_can_access_vault()` treats a public vault as viewable only. It also answered yes for editor and owner access, which no caller asks for today.
+  - A new tag link must use a tag that fits the paper. A vault's copy takes that vault's tags or your own personal tags; your own paper takes your tags or those of a vault you can edit. Existing links stay as they are.
+  - One rule for recording a fork instead of two overlapping ones, so a fork of your own vault can't be recorded, as the app already prevents.
+- **Apply migration `20261129130000_permission_rules.sql`,** after 2.4.1's. The app doesn't change.
+
 ## [2.4.1] - 2026-11-29
 
 ### Security
