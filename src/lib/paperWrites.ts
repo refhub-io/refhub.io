@@ -1,0 +1,40 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
+import type { Publication, PublicationTag } from '@/types/database';
+import type { RawVaultPublicationRow } from './publicationAggregate';
+
+// Paper writes, each one transaction in the database (supabase/migrations/20261129000000_atomic_paper_writes.sql).
+// They used to be separate writes from the browser, the later ones not waited for, so a failure
+// halfway left partial rows or disagreeing copies without anyone finding out (#260). Each of
+// these throws the database's error.
+//
+// An edit's bibliographic fields sync to the paper's canonical record and its other copies when
+// it's made by the paper's owner or an editor of one of the owner's vaults holding it, and never
+// from or into a forked vault. Fields the database doesn't take are ignored.
+
+type Patch = Partial<Publication> | Record<string, unknown>;
+
+/** Edits a vault's copy of a paper. Returns the copy as saved. */
+export async function updateVaultPublication(supabase: SupabaseClient, vaultPublicationId: string, patch: Patch): Promise<RawVaultPublicationRow> {
+  const { data, error } = await supabase.rpc('update_vault_publication', { p_vault_publication_id: vaultPublicationId, p_patch: patch });
+  if (error) throw error;
+  return data as unknown as RawVaultPublicationRow;
+}
+
+/** Edits one of your canonical papers. Returns it as saved. */
+export async function updatePublication(supabase: SupabaseClient, publicationId: string, patch: Patch): Promise<Publication> {
+  const { data, error } = await supabase.rpc('update_publication', { p_publication_id: publicationId, p_patch: patch });
+  if (error) throw error;
+  return data as unknown as Publication;
+}
+
+/** Creates a paper in a vault, with its canonical record and tag links. Returns the copy and its links. */
+export async function createVaultPublication(
+  supabase: SupabaseClient,
+  vaultId: string,
+  data: Patch,
+  tagIds: string[] = [],
+): Promise<{ publication: RawVaultPublicationRow; publication_tags: PublicationTag[] }> {
+  const { data: created, error } = await supabase.rpc('create_vault_publication', { p_vault_id: vaultId, p_data: data, p_tag_ids: tagIds });
+  if (error) throw error;
+  return created as unknown as { publication: RawVaultPublicationRow; publication_tags: PublicationTag[] };
+}

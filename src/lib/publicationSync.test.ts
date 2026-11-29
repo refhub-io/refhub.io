@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { createPublicationSyncPatch, getPublicationSyncDiffs } from './publicationSync';
+import { BIBLIOGRAPHIC_FIELDS, createPublicationSyncPatch, getPublicationSyncDiffs } from './publicationSync';
 import { Publication } from '@/types/database';
 import { SemanticScholarMetadata } from './semanticScholar';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 const basePublication: Publication = {
   id: 'pub-1',
@@ -68,5 +70,24 @@ describe('publication sync patch', () => {
       publication_type: metadata.type,
     });
     expect(patch).not.toHaveProperty('type');
+  });
+});
+
+describe('BIBLIOGRAPHIC_FIELDS', () => {
+  // The database's rollup owns the list of fields an edit syncs to a paper's other copies (#260):
+  // this list has to match the one in the newest migration that defines it.
+  it('matches the fields update_vault_publication_with_rollup() syncs', () => {
+    const dir = join(process.cwd(), 'supabase', 'migrations');
+    const newest = readdirSync(dir)
+      .filter((file) => file.endsWith('.sql'))
+      .sort()
+      .reverse()
+      .map((file) => readFileSync(join(dir, file), 'utf8'))
+      .find((sql) => /FUNCTION public\.update_vault_publication_with_rollup\(/.test(sql));
+    const list = /v_has_bibliographic_patch := p_patch \?\| ARRAY\[([^\]]+)\]/.exec(newest ?? '')?.[1] ?? '';
+    const fields = [...list.matchAll(/'([a-z_]+)'/g)].map((match) => match[1]);
+
+    expect(fields.length).toBeGreaterThan(0);
+    expect([...BIBLIOGRAPHIC_FIELDS].sort()).toEqual(fields.sort());
   });
 });

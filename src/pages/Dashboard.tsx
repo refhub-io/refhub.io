@@ -34,7 +34,8 @@ import {
   fetchSemanticScholarMetadataByDoi,
   formatSemanticScholarErrorMessage,
 } from '@/lib/semanticScholar';
-import { createPublicationSyncPatch, extractBibliographicPatch, getPublicationSyncDiffs, PublicationSyncDiff } from '@/lib/publicationSync';
+import { createPublicationSyncPatch, getPublicationSyncDiffs, PublicationSyncDiff } from '@/lib/publicationSync';
+import * as paperWrites from '@/lib/paperWrites';
 import { updatePublicationReadingState } from '@/lib/publicationReadingState';
 import { filterDashboardTags } from '@/lib/dashboardTagScope';
 import {
@@ -554,31 +555,12 @@ export default function Dashboard() {
             updated_by: user.id,
           };
 
-          const result = await supabase
-            .from('vault_publications')
-            .update(dataToSave)
-            .eq('id', editingPublication.id)
-            .select()
-            .single();
-
-          updatedPub = result.data;
-          updateError = result.error;
-
-          // Fan out bibliographic fields to canonical publication and sibling vault copies
-          if (!updateError && vaultPub.original_publication_id) {
-            const bibPatch = extractBibliographicPatch(dataToSave);
-            if (Object.keys(bibPatch).length > 0) {
-              const now = new Date().toISOString();
-              supabase.from('publications')
-                .update({ ...bibPatch, updated_at: now })
-                .eq('id', vaultPub.original_publication_id)
-                .then(({ error: e }) => { if (e) logger.warn('sync', 'canonical fan-out error:', e.message); });
-              supabase.from('vault_publications')
-                .update({ ...bibPatch, updated_at: now, updated_by: user.id })
-                .eq('original_publication_id', vaultPub.original_publication_id)
-                .neq('id', editingPublication.id)
-                .then(({ error: e }) => { if (e) logger.warn('sync', 'sibling fan-out error:', e.message); });
-            }
+          // One transaction: this copy, and its bibliographic fields synced to the paper's
+          // canonical record and other copies as far as the database's sync rule allows (#260).
+          try {
+            updatedPub = await paperWrites.updateVaultPublication(supabase, editingPublication.id, dataToSave);
+          } catch (error) {
+            updateError = error;
           }
 
           // Persist Drive PDF asset — runs for both a new upload and an explicit
@@ -608,25 +590,12 @@ export default function Dashboard() {
             bibtex_key: data.bibtex_key || generateBibtexKey({ ...editingPublication, ...data } as Publication)
           };
 
-          const result = await supabase
-            .from('publications')
-            .update(dataToSave)
-            .eq('id', editingPublication.id)
-            .select()
-            .single();
-
-          updatedPub = result.data;
-          updateError = result.error;
-
-          // Fan out bibliographic fields to all vault copies of this publication
-          if (!updateError) {
-            const bibPatch = extractBibliographicPatch(dataToSave);
-            if (Object.keys(bibPatch).length > 0) {
-              supabase.from('vault_publications')
-                .update({ ...bibPatch, updated_at: new Date().toISOString(), updated_by: user.id })
-                .eq('original_publication_id', editingPublication.id)
-                .then(({ error: e }) => { if (e) logger.warn('sync', 'vault fan-out error:', e.message); });
-            }
+          // One transaction: the paper, and its bibliographic fields synced to its copies outside
+          // forks (#260).
+          try {
+            updatedPub = await paperWrites.updatePublication(supabase, editingPublication.id, dataToSave);
+          } catch (error) {
+            updateError = error;
           }
 
           // Persist Drive PDF asset for the canonical publication — runs for
@@ -1079,23 +1048,12 @@ export default function Dashboard() {
     if (!syncPreviewPublication || selectedDiffs.length === 0) return;
 
     const patch = createPublicationSyncPatch(selectedDiffs);
-    const { error } = await supabase
-      .from('publications')
-      .update(patch)
-      .eq('id', syncPreviewPublication.id);
-
-    if (error) {
-      toast({ title: 'Could not apply metadata', description: error.message || 'RefHub could not apply the selected Semantic Scholar fields.', variant: 'destructive', feedbackSeverity: 'error', source: null });
+    // The paper and its copies outside forks, in one transaction (#260).
+    try {
+      await paperWrites.updatePublication(supabase, syncPreviewPublication.id, patch);
+    } catch (error) {
+      toast({ title: 'Could not apply metadata', description: (error as Error).message || 'RefHub could not apply the selected Semantic Scholar fields.', variant: 'destructive', feedbackSeverity: 'error', source: null });
       return;
-    }
-
-    // Fan out the same bibliographic patch to all vault copies
-    const bibPatch = extractBibliographicPatch(patch);
-    if (Object.keys(bibPatch).length > 0) {
-      supabase.from('vault_publications')
-        .update({ ...bibPatch, updated_at: new Date().toISOString(), updated_by: user?.id })
-        .eq('original_publication_id', syncPreviewPublication.id)
-        .then(({ error: e }) => { if (e) logger.warn('sync', 'vault fan-out error:', e.message); });
     }
 
     // Keep the edit dialog form in sync with the applied changes
@@ -1106,7 +1064,7 @@ export default function Dashboard() {
     setSyncDiffsByPublication(prev => ({ ...prev, [syncPreviewPublication.id]: [] }));
     setSyncPreviewPublication(null);
     await fetchData();
-  }, [syncPreviewPublication, toast, fetchData, user?.id, editingPublication]);
+  }, [syncPreviewPublication, toast, fetchData, editingPublication]);
 
   const handleUpdateReadingState = useCallback(async (
     pub: Publication,
