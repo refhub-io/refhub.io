@@ -1,7 +1,7 @@
 {
   "name": "refhub.io",
   "private": true,
-  "version": "2.3.14",
+  "version": "2.3.15",
   "type": "module",
   "description": "a modern reference manager for the command line generation",
   "author": "velitchko",
