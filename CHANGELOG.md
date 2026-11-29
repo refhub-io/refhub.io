@@ -6,6 +6,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.4.1] - 2026-11-29
+
+### Security
+- Tags and tag links follow the same write rule as papers (#242): only a vault's owner and editors may create, edit, link or delete a vault's tags. A vault's public visibility only grants reading, and a tag without a vault belongs to its creator.
+- The researchers directory's database function is for signed-in users only, as the page is (#294).
+- **Apply migration `20261129120000_tag_write_access.sql`.** The app doesn't change, so deploy order doesn't matter.
+
 ## [2.4.0] - 2026-11-29
 
 Phase 3 of the v2.5 milestone (#270), performance, is complete with this release: pages load only what they show, writes are atomic, and live updates go only where they belong. See 2.3.4 to 2.3.17.
