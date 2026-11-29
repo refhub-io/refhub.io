@@ -99,6 +99,41 @@ matches something, and seeds 4 pending `inbox_items`.
 Run all three (or just `test/seed.sh`, which runs them in order) after a
 fresh `test/setup-local-db.sh`.
 
+## scale data and performance budgets
+
+`test/seed-scale.sh` (`npm run seed:scale`) loads a large dataset on top of
+`test/seed.sh`'s, for issue #275. The SQL is in `test/scale/`:
+
+- about 10,000 public papers, in one 2,500-paper public vault each for
+  priya_raman, marcus_webb, lin_zhou and sara_kessler, with keywords, vault
+  tags, tag links and relations;
+- 2,000 papers of alex_chen's own, in 8 private vaults of 250;
+- 100 small public vaults, so the Codex grid has several pages;
+- 1,500 researchers, past PostgREST's 1,000-row cap.
+
+`npm run perf:check` then loads each main page cold in headless Chromium,
+signed in as the demo user (the public vault page signed out), and compares it
+with `test/perf/budgets.json`:
+
+- **requests:** Supabase requests, without CORS preflights;
+- **over the wire:** each response gzipped, since the local API doesn't
+  compress and production does;
+- **first content:** the time until the page shows its first rows;
+- **failed requests:** any one fails the check.
+
+It exits non-zero when a page goes over budget, so run it before a release.
+
+```bash
+bash test/setup-local-db.sh && bash test/seed.sh
+bash test/seed-scale.sh                  # about 10 s
+npm run dev -- --port 8081               # in another terminal
+npm run perf:check                       # 3 cold loads per page; --runs, --page, --base, --json
+```
+
+It reads the Supabase URL and key from `.env.local`, and needs Chromium: set
+`CHROME_PATH` if `chromium` isn't on the PATH. The budgets are measurements
+with some headroom. A page that needs more should say why in its PR.
+
 ## stopping / cleaning up
 
 ```bash

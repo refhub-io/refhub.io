@@ -14,7 +14,9 @@
     "typecheck": "tsc -b .",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "seed:scale": "bash test/seed-scale.sh",
+    "perf:check": "node test/perf/check.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
