@@ -100,6 +100,9 @@ POST_DUMP_MIGRATIONS=(
   # Not yet applied to production: a fork record keeps going without its deleted original, so
   # a forked vault can be deleted (#303). Temporary, like the entries above.
   "20261129140000_fork_original_deleted.sql"
+  # Not yet applied to production: create_vault_publication_as(), the API's way to create a
+  # paper in one transaction (refhub-io/.netlify#52). Temporary, like the entries above.
+  "20261129150000_create_paper_as_user.sql"
 )
 
 cleanup() {

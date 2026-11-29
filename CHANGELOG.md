@@ -6,6 +6,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.4.4] - 2026-11-29
+
+### Added
+- `create_vault_publication_as()`, for the API. It creates a paper in one transaction for a given user, as the web app has since 2.3.17 (refhub-io/.netlify#52). Only the service role may call it. `create_vault_publication()` now calls it, so the two can't drift apart.
+- **Apply migration `20261129150000_create_paper_as_user.sql`,** after 2.4.3's, and before deploying the API version that uses it.
+
 ## [2.4.3] - 2026-11-29
 
 ### Fixed
