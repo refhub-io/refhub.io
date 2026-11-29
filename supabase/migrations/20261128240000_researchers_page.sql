@@ -103,6 +103,7 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.get_researchers(text, text, integer, integer) FROM PUBLIC;
--- The directory is for signed-in users, as the page is.
+-- The directory is for signed-in users, as the page is. anon is revoked by name: Supabase grants
+-- it EXECUTE on new functions directly, not only through PUBLIC.
+REVOKE ALL ON FUNCTION public.get_researchers(text, text, integer, integer) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.get_researchers(text, text, integer, integer) TO authenticated;
