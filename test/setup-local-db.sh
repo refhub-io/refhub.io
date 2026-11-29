@@ -90,6 +90,9 @@ POST_DUMP_MIGRATIONS=(
   # Not yet applied to production: tag link and relation changes broadcast per
   # vault, and who may receive them (#259). Temporary, like the entries above.
   "20261129010000_vault_realtime_broadcast.sql"
+  # Not yet applied to production: tags and tag links written only by a vault's owner and
+  # editors, and get_researchers() for signed-in users only. Temporary, like the entries above.
+  "20261129120000_tag_write_access.sql"
 )
 
 cleanup() {
