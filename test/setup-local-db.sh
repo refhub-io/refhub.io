@@ -93,6 +93,16 @@ POST_DUMP_MIGRATIONS=(
   # Not yet applied to production: tags and tag links written only by a vault's owner and
   # editors, and get_researchers() for signed-in users only. Temporary, like the entries above.
   "20261129120000_tag_write_access.sql"
+  # Not yet applied to production: public vaults grant viewing only in user_can_access_vault(),
+  # tag links must use a tag that fits the paper, and one fork insert policy. Temporary, like
+  # the entries above.
+  "20261129130000_permission_rules.sql"
+  # Not yet applied to production: a fork record keeps going without its deleted original, so
+  # a forked vault can be deleted (#303). Temporary, like the entries above.
+  "20261129140000_fork_original_deleted.sql"
+  # Not yet applied to production: create_vault_publication_as(), the API's way to create a
+  # paper in one transaction (refhub-io/.netlify#52). Temporary, like the entries above.
+  "20261129150000_create_paper_as_user.sql"
 )
 
 cleanup() {

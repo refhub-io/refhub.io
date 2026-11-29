@@ -180,4 +180,33 @@ SELECT pg_temp.expect('a failure after the canonical record leaves nothing behin
   AND NOT EXISTS (SELECT 1 FROM public.vault_publications WHERE title = 'Half made'));
 SELECT pg_temp.expect('... and nothing the refused calls tried exists',
   NOT EXISTS (SELECT 1 FROM public.publications WHERE title IN ('New by marcus', 'New by sara', 'New with a foreign tag')));
+
+-- Creating a paper through the API, which runs as the service role with the user as a parameter
+-- (refhub-io/.netlify#52).
+CREATE FUNCTION pg_temp.as_service(p_sql text) RETURNS text LANGUAGE plpgsql AS $$
+BEGIN
+  EXECUTE 'SET LOCAL ROLE service_role';
+  BEGIN
+    EXECUTE p_sql;
+  EXCEPTION WHEN OTHERS THEN
+    EXECUTE 'RESET ROLE';
+    RETURN SQLSTATE;
+  END;
+  EXECUTE 'RESET ROLE';
+  RETURN 'ok';
+END $$;
+SELECT pg_temp.as_service(format($q$SELECT public.create_vault_publication_as(%L, '{"title": "New through the API", "year": 2025}', '{}', %L)$q$, pg_temp.fx('V'), pg_temp.uid('lin_zhou'))) AS r \gset
+SELECT pg_temp.expect('through the API, an editor adds a paper in one call',
+  :'r' = 'ok'
+  AND (SELECT count(*) FROM public.vault_publications vp JOIN public.publications p ON p.id = vp.original_publication_id
+       WHERE vp.vault_id = pg_temp.fx('V') AND vp.title = 'New through the API' AND vp.year = 2025 AND p.title = 'New through the API'
+         AND p.user_id = pg_temp.uid('lin_zhou') AND vp.created_by = pg_temp.uid('lin_zhou') AND vp.version = 1) = 1);
+SELECT pg_temp.as_service(format($q$SELECT public.create_vault_publication_as(%L, '{"title": "API by marcus"}', '{}', %L)$q$, pg_temp.fx('V'), pg_temp.uid('marcus_webb'))) AS r \gset
+SELECT pg_temp.expect('... a viewer can''t, through the API either', :'r' = '42501');
+SELECT pg_temp.as_service(format($q$SELECT public.create_vault_publication_as(%L, '{"title": "API without a user"}', '{}', NULL)$q$, pg_temp.fx('V'))) AS r \gset
+SELECT pg_temp.expect('... nor a call that names no user', :'r' = '42501');
+SELECT pg_temp.as_user('lin_zhou', format($q$SELECT public.create_vault_publication_as(%L, '{"title": "Signed in, naming a user"}', '{}', %L)$q$, pg_temp.fx('V'), pg_temp.uid('alex_chen'))) AS r \gset
+SELECT pg_temp.expect('signed-in users can''t call the API''s version', :'r' = '42501');
+SELECT pg_temp.expect('... and none of those refused calls left anything',
+  NOT EXISTS (SELECT 1 FROM public.publications WHERE title IN ('API by marcus', 'API without a user', 'Signed in, naming a user')));
 ROLLBACK;

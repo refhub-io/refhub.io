@@ -6,6 +6,27 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.4.4] - 2026-11-29
+
+### Added
+- `create_vault_publication_as()`, for the API. It creates a paper in one transaction for a given user, as the web app has since 2.3.17 (refhub-io/.netlify#52). Only the service role may call it. `create_vault_publication()` now calls it, so the two can't drift apart.
+- **Apply migration `20261129150000_create_paper_as_user.sql`,** after 2.4.3's, and before deploying the API version that uses it.
+
+## [2.4.3] - 2026-11-29
+
+### Fixed
+- A vault that someone has forked can be deleted (#303). Deleting it used to fail on a database constraint. The forks stay, and their pages show a `deleted_vault` badge where they named the original.
+- **Apply migration `20261129140000_fork_original_deleted.sql`,** after 2.4.2's.
+
+## [2.4.2] - 2026-11-29
+
+### Security
+- Three database permission rules are now exact. The app's own calls already keep to them:
+  - `user_can_access_vault()` treats a public vault as viewable only. It also answered yes for editor and owner access, which no caller asks for today.
+  - A new tag link must use a tag that fits the paper. A vault's copy takes that vault's tags or your own personal tags; your own paper takes your tags or those of a vault you can edit. Existing links stay as they are.
+  - One rule for recording a fork instead of two overlapping ones, so a fork of your own vault can't be recorded, as the app already prevents.
+- **Apply migration `20261129130000_permission_rules.sql`,** after 2.4.1's. The app doesn't change.
+
 ## [2.4.1] - 2026-11-29
 
 ### Security

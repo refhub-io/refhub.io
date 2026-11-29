@@ -109,6 +109,26 @@ SELECT pg_temp.expect('the owner can unlink a tag and delete one',
   AND pg_temp.as_user('alex_chen', format('DELETE FROM public.tags WHERE id = %L', pg_temp.fx('T2'))) = 'ok'
   AND pg_temp.state() = 'T=lin''s name T2=gone link=false tags_in_P=2 links_on_C=1');
 
+-- Which tag a link may use. sara also owns a public vault Q with tag TQ, and C is a copy of alex's
+-- canonical paper K.
+DO $$
+DECLARE q uuid; tq uuid;
+BEGIN
+  INSERT INTO public.vaults (name, user_id, visibility) VALUES ('test Q', pg_temp.uid('sara_kessler'), 'public') RETURNING id INTO q;
+  INSERT INTO public.tags (name, user_id, vault_id) VALUES ('test Q tag', pg_temp.uid('sara_kessler'), q) RETURNING id INTO tq;
+  INSERT INTO fx VALUES ('Q', q), ('TQ', tq),
+    ('K', (SELECT original_publication_id FROM public.vault_publications WHERE id = pg_temp.fx('C')));
+END $$;
+CREATE TEMP TABLE lin_tag (id uuid);
+GRANT INSERT, SELECT ON lin_tag TO authenticated;
+SELECT pg_temp.as_user('lin_zhou', format('WITH t AS (INSERT INTO public.tags (name, user_id) VALUES (%L, %L) RETURNING id) INSERT INTO lin_tag SELECT id FROM t', 'lin''s own tag', pg_temp.uid('lin_zhou')));
+INSERT INTO fx SELECT 'lin tag', id FROM lin_tag;
+SELECT pg_temp.expect('an editor can''t link another vault''s tag, even a public one', pg_temp.as_user('lin_zhou', pg_temp.link_sql('TQ')) = '42501');
+SELECT pg_temp.expect('... but can link a personal tag of their own', pg_temp.as_user('lin_zhou', pg_temp.link_sql('lin tag')) = 'ok');
+SELECT pg_temp.expect('the owner can link their own tag to their canonical paper, but not another vault''s',
+  pg_temp.as_user('alex_chen', format('INSERT INTO public.publication_tags (publication_id, tag_id) VALUES (%L, %L)', pg_temp.fx('K'), pg_temp.fx('T'))) = 'ok'
+  AND pg_temp.as_user('alex_chen', format('INSERT INTO public.publication_tags (publication_id, tag_id) VALUES (%L, %L)', pg_temp.fx('K'), pg_temp.fx('TQ'))) = '42501');
+
 -- The researchers directory.
 SELECT pg_temp.expect('signed-out visitors can''t list researchers; signed-in users can',
   NOT has_function_privilege('anon', 'public.get_researchers(text, text, integer, integer)', 'EXECUTE')
