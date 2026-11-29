@@ -472,6 +472,92 @@ export function VaultContentProvider({ children }: VaultContentProviderProps) {
     debug('VaultContentContext', 'Setting up unified real-time subscription for vault', currentVaultId);
     let joined = false;
 
+    // A tag link added, changed or removed, sent to this vault's topic.
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const applyPublicationTagChange = (eventType: string, newRecord: any, oldRecord: any) => {
+      debug('VaultContentContext', 'Received realtime update for publication tags:', eventType, newRecord ?? oldRecord);
+
+      // Check if this publication tag belongs to a publication in the current vault
+      const vaultPublicationId = newRecord?.vault_publication_id || oldRecord?.vault_publication_id;
+      
+      if (vaultPublicationId) {
+        // Verify the publication belongs to this vault
+        const belongsToVault = publicationsRef.current.some(p => p.id === vaultPublicationId);
+        if (!belongsToVault) {
+          return; // Not relevant to this vault
+        }
+      } else {
+        // For original publication tags, check if relevant to this vault
+        const publicationId = newRecord?.publication_id || oldRecord?.publication_id;
+        if (!publicationId) return;
+        
+        // Check if any vault publication references this original
+        const isRelevant = publicationsRef.current.some(p => 
+          p.original_publication_id === publicationId
+        );
+        if (!isRelevant) return;
+      }
+
+      if (eventType === 'INSERT') {
+        setPublicationTags(prev => {
+          if (prev.some(pt => pt.id === newRecord.id)) {
+            return prev;
+          }
+          return [...prev, newRecord as PublicationTag];
+        });
+      } else if (eventType === 'UPDATE') {
+        setPublicationTags(prev =>
+          prev.map(pt =>
+            pt.id === newRecord.id ? { ...pt, ...newRecord } : pt
+          )
+        );
+      } else if (eventType === 'DELETE') {
+        const deletedId = oldRecord?.id;
+        if (deletedId) {
+          setPublicationTags(prev => prev.filter(pt => pt.id !== deletedId));
+        }
+      }
+    };
+
+    // A relation added, changed or removed, sent to this vault's topic.
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const applyRelationChange = (eventType: string, newRecord: any, oldRecord: any) => {
+      debug('VaultContentContext', 'Received realtime update for publication relations:', eventType, newRecord ?? oldRecord);
+
+      // Check if this relation involves publications in the current vault
+      const pubId = newRecord?.publication_id || oldRecord?.publication_id;
+      const relatedPubId = newRecord?.related_publication_id || oldRecord?.related_publication_id;
+      
+      const isRelevant = publicationsRef.current.some(p => 
+        p.id === pubId || 
+        p.id === relatedPubId ||
+        p.original_publication_id === pubId ||
+        p.original_publication_id === relatedPubId
+      );
+
+      if (!isRelevant) return;
+
+      if (eventType === 'INSERT') {
+        setPublicationRelations(prev => {
+          if (prev.some(r => r.id === newRecord.id)) {
+            return prev;
+          }
+          return [...prev, newRecord as PublicationRelation];
+        });
+      } else if (eventType === 'UPDATE') {
+        setPublicationRelations(prev =>
+          prev.map(relation =>
+            relation.id === newRecord.id ? { ...relation, ...newRecord } : relation
+          )
+        );
+      } else if (eventType === 'DELETE') {
+        const deletedId = oldRecord?.id;
+        if (deletedId) {
+          setPublicationRelations(prev => prev.filter(relation => relation.id !== deletedId));
+        }
+      }
+    };
+
     const channel = supabase
       .channel(`vault-content-sync-${currentVaultId}`)
       .on(
@@ -609,63 +695,6 @@ export function VaultContentProvider({ children }: VaultContentProviderProps) {
         {
           event: '*',
           schema: 'public',
-          table: 'publication_tags',
-        },
-        async (payload) => {
-          debug('VaultContentContext', 'Received realtime update for publication tags:', payload);
-          const eventType = payload.eventType;
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          const newRecord = payload.new as any;
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          const oldRecord = payload.old as any;
-
-          // Check if this publication tag belongs to a publication in the current vault
-          const vaultPublicationId = newRecord?.vault_publication_id || oldRecord?.vault_publication_id;
-          
-          if (vaultPublicationId) {
-            // Verify the publication belongs to this vault
-            const belongsToVault = publicationsRef.current.some(p => p.id === vaultPublicationId);
-            if (!belongsToVault) {
-              return; // Not relevant to this vault
-            }
-          } else {
-            // For original publication tags, check if relevant to this vault
-            const publicationId = newRecord?.publication_id || oldRecord?.publication_id;
-            if (!publicationId) return;
-            
-            // Check if any vault publication references this original
-            const isRelevant = publicationsRef.current.some(p => 
-              p.original_publication_id === publicationId
-            );
-            if (!isRelevant) return;
-          }
-
-          if (eventType === 'INSERT') {
-            setPublicationTags(prev => {
-              if (prev.some(pt => pt.id === newRecord.id)) {
-                return prev;
-              }
-              return [...prev, newRecord as PublicationTag];
-            });
-          } else if (eventType === 'UPDATE') {
-            setPublicationTags(prev =>
-              prev.map(pt =>
-                pt.id === newRecord.id ? { ...pt, ...newRecord } : pt
-              )
-            );
-          } else if (eventType === 'DELETE') {
-            const deletedId = oldRecord?.id;
-            if (deletedId) {
-              setPublicationTags(prev => prev.filter(pt => pt.id !== deletedId));
-            }
-          }
-        }
-      )
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
           table: 'vault_shares',
           filter: `vault_id=eq.${currentVaultId}`,
         },
@@ -698,55 +727,6 @@ export function VaultContentProvider({ children }: VaultContentProviderProps) {
           }
         }
       )
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'publication_relations',
-        },
-        async (payload) => {
-          debug('VaultContentContext', 'Received realtime update for publication relations:', payload);
-          const eventType = payload.eventType;
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          const newRecord = payload.new as any;
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          const oldRecord = payload.old as any;
-
-          // Check if this relation involves publications in the current vault
-          const pubId = newRecord?.publication_id || oldRecord?.publication_id;
-          const relatedPubId = newRecord?.related_publication_id || oldRecord?.related_publication_id;
-          
-          const isRelevant = publicationsRef.current.some(p => 
-            p.id === pubId || 
-            p.id === relatedPubId ||
-            p.original_publication_id === pubId ||
-            p.original_publication_id === relatedPubId
-          );
-
-          if (!isRelevant) return;
-
-          if (eventType === 'INSERT') {
-            setPublicationRelations(prev => {
-              if (prev.some(r => r.id === newRecord.id)) {
-                return prev;
-              }
-              return [...prev, newRecord as PublicationRelation];
-            });
-          } else if (eventType === 'UPDATE') {
-            setPublicationRelations(prev =>
-              prev.map(relation =>
-                relation.id === newRecord.id ? { ...relation, ...newRecord } : relation
-              )
-            );
-          } else if (eventType === 'DELETE') {
-            const deletedId = oldRecord?.id;
-            if (deletedId) {
-              setPublicationRelations(prev => prev.filter(relation => relation.id !== deletedId));
-            }
-          }
-        }
-      )
       .subscribe((status, err) => {
         setIsRealtimeConnected(status === 'SUBSCRIBED');
         if (status === 'SUBSCRIBED') {
@@ -760,9 +740,25 @@ export function VaultContentProvider({ children }: VaultContentProviderProps) {
         }
       });
 
+    // Tag links and relations have no vault column, so Postgres Changes can't filter them: every
+    // change the user could see, in any vault, used to reach this page. The database sends this
+    // vault's to a private topic instead, which only its viewers may join (#259).
+    const vaultChannel = supabase.channel(`vault:${currentVaultId}`, { config: { private: true } });
+    for (const event of ['INSERT', 'UPDATE', 'DELETE'] as const) {
+      vaultChannel.on('broadcast', { event }, ({ payload }) => {
+        const change = payload as { table?: string; record?: unknown; old_record?: unknown };
+        if (change.table === 'publication_tags') applyPublicationTagChange(event, change.record, change.old_record);
+        else if (change.table === 'publication_relations') applyRelationChange(event, change.record, change.old_record);
+      });
+    }
+    vaultChannel.subscribe((status, err) => {
+      if (err) logError('VaultContentContext', 'Realtime vault topic error:', err);
+    });
+
     return () => {
       setIsRealtimeConnected(false);
       supabase.removeChannel(channel);
+      supabase.removeChannel(vaultChannel);
     };
   }, [currentVaultId, userId, updateLastActivity]);
 

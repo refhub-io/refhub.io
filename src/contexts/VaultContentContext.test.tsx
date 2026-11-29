@@ -11,11 +11,14 @@ const { results, handleError, signedInUser, auth, requestedTables, pendingTables
   requestedTables: [] as string[],
   pendingTables: new Set<string>(),
   rpcCalls: [] as { fn: string; args: unknown }[],
-  // Realtime channels opened, the callbacks they report their status to, and their handlers by table.
+  // Realtime channels opened (by name), the main channel's status callbacks, its Postgres Changes
+  // handlers by table, and the vault topic's broadcast handlers by event.
   realtime: {
     opened: 0,
+    channels: [] as string[],
     statusCallbacks: [] as ((status: string, err?: unknown) => void)[],
     handlers: {} as Record<string, (payload: unknown) => void>,
+    broadcast: {} as Record<string, (message: { payload: unknown }) => void>,
   },
   // One object, like the real auth state between token refreshes. Components read auth.user
   // through a store, so auth.set() re-renders only those that call useAuth, as a token refresh
@@ -54,15 +57,19 @@ vi.mock('@/integrations/supabase/client', () => {
     if (failed) return { data: null, error: failed.error };
     return { data: Object.fromEntries(Object.keys(contentTables).map((key, i) => [key, answers[i].data])), error: null };
   };
-  const channel = {
-    on: (_type: string, filter: { table: string }, handler: (payload: unknown) => void) => {
-      realtime.handlers[filter.table] = handler;
-      return channel;
-    },
-    subscribe: (callback?: (status: string, err?: unknown) => void) => {
-      if (callback) realtime.statusCallbacks.push(callback);
-      return channel;
-    },
+  const channelFor = (name: string) => {
+    const channel = {
+      on: (type: string, filter: { table?: string; event?: string }, handler: (payload: never) => void) => {
+        if (type === 'broadcast') realtime.broadcast[filter.event ?? ''] = handler as (message: { payload: unknown }) => void;
+        else realtime.handlers[filter.table ?? ''] = handler as (payload: unknown) => void;
+        return channel;
+      },
+      subscribe: (callback?: (status: string, err?: unknown) => void) => {
+        if (callback && name.startsWith('vault-content-sync-')) realtime.statusCallbacks.push(callback);
+        return channel;
+      },
+    };
+    return channel;
   };
   return {
     supabase: {
@@ -76,7 +83,7 @@ vi.mock('@/integrations/supabase/client', () => {
         if (fn !== 'get_vault_content') throw new Error(`unexpected rpc ${fn}`);
         return getVaultContent();
       },
-      channel: () => { realtime.opened += 1; return channel; },
+      channel: (name: string) => { realtime.opened += 1; realtime.channels.push(name); return channelFor(name); },
       removeChannel: () => {},
     },
   };
@@ -115,7 +122,13 @@ function OpenVault({ vaultId }: { vaultId: string }) {
   );
 }
 
+function OpenVaultLinks() {
+  const { publicationTags, publicationRelations } = useVaultContent();
+  return <output data-testid="links">{JSON.stringify({ tags: publicationTags.map((pt) => pt.id), relations: publicationRelations.map((r) => r.id) })}</output>;
+}
+
 const shown = () => JSON.parse(screen.getByTestId('vault').textContent ?? '{}');
+const links = () => JSON.parse(screen.getByTestId('links').textContent ?? '{}');
 const pdfs = () => JSON.parse(screen.getByTestId('pdfs').textContent ?? '{}');
 
 beforeEach(() => {
@@ -127,8 +140,10 @@ beforeEach(() => {
   rpcCalls.length = 0;
   auth.user = signedInUser;
   realtime.opened = 0;
+  realtime.channels = [];
   realtime.statusCallbacks.length = 0;
   realtime.handlers = {};
+  realtime.broadcast = {};
   results.set('vault_publications', {
     data: [{
       id: 'vp-1', vault_id: 'vault-1', original_publication_id: 'p-1', title: 'A paper', authors: ['Ada Lovelace'],
@@ -246,6 +261,28 @@ describe('VaultContentContext loading a vault', () => {
 
     act(() => { report('CHANNEL_ERROR'); report('SUBSCRIBED'); });
     await waitFor(() => expect(rpcCalls).toHaveLength(2));
+  });
+
+  // #259: tag links and relations have no vault column, so the page subscribed to every change to
+  // them that the user could see, in any vault. The database sends this vault's to its own topic.
+  it("takes tag links and relations from the vault's private topic", async () => {
+    render(<VaultContentProvider><OpenVault vaultId="vault-1" /><OpenVaultLinks /></VaultContentProvider>);
+    await waitFor(() => expect(shown().papers).toBe(1));
+
+    expect(realtime.channels).toContain('vault:vault-1');
+    expect(realtime.handlers.publication_tags).toBeUndefined();
+    expect(realtime.handlers.publication_relations).toBeUndefined();
+
+    act(() => {
+      realtime.broadcast.INSERT({ payload: { table: 'publication_tags', record: { id: 'pt-new', vault_publication_id: 'vp-1', publication_id: null, tag_id: 'tag-1' }, old_record: null } });
+      realtime.broadcast.INSERT({ payload: { table: 'publication_relations', record: { id: 'rel-new', publication_id: 'vp-1', related_publication_id: 'vp-9', relation_type: 'cites' }, old_record: null } });
+    });
+    await waitFor(() => expect(links()).toEqual({ tags: ['pt-new'], relations: ['rel-new'] }));
+
+    act(() => {
+      realtime.broadcast.DELETE({ payload: { table: 'publication_tags', record: null, old_record: { id: 'pt-new', vault_publication_id: 'vp-1' } } });
+    });
+    await waitFor(() => expect(links().tags).toEqual([]));
   });
 
   // Row-level security hides a vault the user can't read: the call answers with no vault.
