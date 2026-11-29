@@ -53,6 +53,17 @@ describe('VirtualCardGrid', () => {
     }
   });
 
+  it('switches to the large layout at lg when given one', () => {
+    for (const [width, perRow] of [[1100, 3], [900, 2], [500, 1]] as const) {
+      viewportAtLeast(width);
+      const { container, unmount } = render(
+        <VirtualCardGrid items={items} getKey={(item) => item.id} columns={{ base: 1, md: 2, lg: 3 }} renderItem={(item) => <div>{item.id}</div>} />,
+      );
+      expect(container.querySelector('[data-index="0"] > div')?.children).toHaveLength(perRow);
+      unmount();
+    }
+  });
+
   it('renders the cards in order', () => {
     viewportAtLeast(1400);
     renderGrid();

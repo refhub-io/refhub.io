@@ -6,6 +6,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.3.15] - 2026-11-29
+
+### Changed
+- The researchers directory pages from the server (#275). It loads 36 researchers at a time as you scroll, searched and sorted in the database, and draws only the rows on screen. With 1,356 researchers, it loads 59 KB instead of 1.4 MB, and shows the first cards after 0.95 s instead of 1.8 s.
+
+### Fixed
+- The researchers directory showed at most 1,000 researchers, and searched only those.
+- A profile's vault cards counted at most 1,000 papers per vault. Each vault's paper ids were downloaded to count them, which stops at 1,000; the database now counts them.
+- **Apply migration `20261128240000_researchers_page.sql` before deploying, after 2.3.14's.**
+
 ## [2.3.14] - 2026-11-28
 
 ### Changed

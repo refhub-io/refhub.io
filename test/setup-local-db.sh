@@ -81,6 +81,9 @@ POST_DUMP_MIGRATIONS=(
   # relations through relations_for_papers(). After the Codex functions, which
   # create it. Temporary, like the entries above.
   "20261128230000_relations_through_helper.sql"
+  # Not yet applied to production: get_researchers(), and a get_researcher_stats()
+  # that counts linearly. Temporary, like the entries above.
+  "20261128240000_researchers_page.sql"
 )
 
 cleanup() {

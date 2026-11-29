@@ -1,9 +1,9 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { logger } from '@/lib/logger';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
-import { useProfile, Profile } from '@/hooks/useProfile';
+import { useProfile } from '@/hooks/useProfile';
 import { useVaults, useInvalidateVaults } from '@/hooks/useVaults';
 import { Vault } from '@/types/database';
 import { SidebarDndBoundary } from '@/components/layout/SidebarDndBoundary';
@@ -12,9 +12,8 @@ import { ProfileDialog } from '@/components/profile/ProfileDialog';
 import { VaultDialog } from '@/components/vaults/VaultDialog';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Loader } from '@/components/ui/loader';
-import { Card, CardContent } from '@/components/ui/card';
+import { LoadingSpinner } from '@/components/ui/loading';
 import { getPageCache, setPageCache, hasPageCache } from '@/lib/pageCache';
 import { 
   Search, 
@@ -29,18 +28,18 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
-import { ProfileLinks } from '@/components/profile/ProfileLinks';
-import { PUBLIC_PROFILE_COLUMNS } from '@/lib/profile';
-
-interface UserWithStats extends Profile {
-  vault_count: number;
-  public_vault_count: number;
-  publication_count: number;
-}
+import { ResearcherCard } from '@/components/profile/ResearcherCard';
+import { VirtualCardGrid } from '@/components/layout/VirtualCardGrid';
+import { useDebouncedValue } from '@/hooks/useDebouncedValue';
+import { RESEARCHERS_PAGE_SIZE, fetchResearchersPage, type ResearcherCardData, type ResearcherSort } from '@/lib/researchers';
 
 interface UsersCache {
-  users: UserWithStats[];
+  researchers: ResearcherCardData[];
+  total: number;
 }
+
+// Three columns from lg, as the grid had.
+const RESEARCHER_COLUMNS = { base: 1, md: 2, lg: 3 };
 
 export default function Users() {
   const { user, loading: authLoading } = useAuth();
@@ -52,10 +51,13 @@ export default function Users() {
   // Check for cached data to skip loading screen on return visits
   const hasCachedData = useRef(hasPageCache('users'));
 
-  const [users, setUsers] = useState<UserWithStats[]>([]);
+  const [researchers, setResearchers] = useState<ResearcherCardData[]>([]);
+  // Every researcher matching the search, not just the pages loaded so far.
+  const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(!hasCachedData.current);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [sortBy, setSortBy] = useState<'name' | 'publications' | 'vaults' | 'joined'>('joined');
+  const [sortBy, setSortBy] = useState<ResearcherSort>('joined');
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [isProfileDialogOpen, setIsProfileDialogOpen] = useState(false);
   const [isVaultDialogOpen, setIsVaultDialogOpen] = useState(false);
@@ -81,120 +83,72 @@ export default function Users() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  // Save to cache whenever data changes
-  useEffect(() => {
-    if (user && users.length > 0 && !loading) {
-      setPageCache<UsersCache>('users', { users }, user.id);
+  // The database searches, sorts and pages the directory (#275). The page used to load every
+  // completed profile, which PostgREST stops at 1,000 rows, and sort them in the browser.
+  const debouncedSearch = useDebouncedValue(searchQuery, 250);
+  // The newest first-page request. An older one's answer, or a page loaded for it, is dropped.
+  const requestRef = useRef(0);
+  const loadingMoreRef = useRef(false);
+
+  const loadFirstPage = useCallback(async (silent: boolean) => {
+    const request = ++requestRef.current;
+    if (!silent) setLoading(true);
+    try {
+      const page = await fetchResearchersPage(supabase, { search: debouncedSearch, sort: sortBy });
+      if (request !== requestRef.current) return;
+      setResearchers(page.researchers);
+      setTotal(page.total);
+    } catch (error) {
+      logger.error('Users', 'Error fetching users:', error);
+    } finally {
+      if (request === requestRef.current) setLoading(false);
     }
-  }, [user, users, loading]);
+  }, [debouncedSearch, sortBy]);
+
+  const loadMore = useCallback(async () => {
+    if (loadingMoreRef.current || researchers.length >= total) return;
+    const request = requestRef.current;
+    loadingMoreRef.current = true;
+    setLoadingMore(true);
+    try {
+      const page = await fetchResearchersPage(supabase, { search: debouncedSearch, sort: sortBy, offset: researchers.length });
+      if (request !== requestRef.current) return;
+      setResearchers((current) => [...current, ...page.researchers.filter((r) => !current.some((c) => c.user_id === r.user_id))]);
+      setTotal(page.total);
+    } catch (error) {
+      logger.error('Users', 'Error fetching more users:', error);
+    } finally {
+      loadingMoreRef.current = false;
+      setLoadingMore(false);
+    }
+  }, [researchers.length, total, debouncedSearch, sortBy]);
+
+  // The first page, again whenever the search or the sort changes. Only a first visit without a
+  // cache shows the loader; afterwards the cards stay until the new ones arrive.
+  const shownOnceRef = useRef(hasCachedData.current);
+  useEffect(() => {
+    if (!user) return;
+    void loadFirstPage(shownOnceRef.current);
+    shownOnceRef.current = true;
+  }, [user, loadFirstPage]);
+
+  // Save the default view (no search, newest first) to the cache.
+  useEffect(() => {
+    if (user && researchers.length > 0 && !loading && !debouncedSearch && sortBy === 'joined') {
+      setPageCache<UsersCache>('users', { researchers: researchers.slice(0, RESEARCHERS_PAGE_SIZE), total }, user.id);
+    }
+  }, [user, researchers, total, loading, debouncedSearch, sortBy]);
 
   // Restore from cache on mount if available
   useEffect(() => {
     if (hasCachedData.current && user) {
       const cached = getPageCache<UsersCache>('users', user.id);
-      if (cached) {
-        setUsers(cached.users);
+      if (cached?.researchers) {
+        setResearchers(cached.researchers);
+        setTotal(cached.total ?? cached.researchers.length);
       }
     }
   }, [user]);
-
-  useEffect(() => {
-    if (user) {
-      // If we have cached data, do a silent refresh in the background
-      const isSilent = hasCachedData.current;
-      fetchUsers(isSilent);
-    }
-  }, [user]);
-
-  const fetchUsers = async (silent = false) => {
-    if (!silent) setLoading(true);
-    try {
-      // Only show researchers with completed profiles in the directory.
-      const { data: profilesData, error: profilesError } = await supabase
-        .from('profiles')
-        .select(PUBLIC_PROFILE_COLUMNS)
-        .eq('is_setup', true)
-        .order('created_at', { ascending: false });
-
-      if (profilesError) throw profilesError;
-      if (!profilesData || profilesData.length === 0) {
-        setUsers([]);
-        return;
-      }
-
-      // Fetch aggregate stats for all users in one RPC call (bypasses owner-only RLS
-      // on vaults/publications safely — only counts are returned, not rows)
-      const userIds = profilesData.map((p) => p.user_id);
-      const { data: statsData, error: statsError } = await supabase
-        .rpc('get_researcher_stats', { p_user_ids: userIds });
-
-      if (statsError) throw statsError;
-
-      const statsMap = new Map(
-        (statsData ?? []).map((s: { user_id: string; vault_count: number; public_vault_count: number; publication_count: number }) => [s.user_id, s])
-      );
-
-      const usersWithStats = profilesData.map((profile) => {
-        const stats = statsMap.get(profile.user_id);
-        return {
-          ...profile,
-          vault_count:        Number(stats?.vault_count        ?? 0),
-          public_vault_count: Number(stats?.public_vault_count ?? 0),
-          publication_count:  Number(stats?.publication_count  ?? 0),
-        } as UserWithStats;
-      });
-
-      setUsers(usersWithStats);
-    } catch (error) {
-      logger.error('Users', 'Error fetching users:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // Apply search filter
-  const searchFiltered = users.filter((u) => {
-    if (!searchQuery) return true;
-    const query = searchQuery.toLowerCase();
-    return (
-      u.display_name?.toLowerCase().includes(query) ||
-      u.username?.toLowerCase().includes(query) ||
-      u.bio?.toLowerCase().includes(query)
-    );
-  });
-
-  // Apply sorting
-  const filteredUsers = searchFiltered.sort((a, b) => {
-    switch (sortBy) {
-      case 'name': {
-        const nameA = a.display_name || a.username || '';
-        const nameB = b.display_name || b.username || '';
-        return nameA.localeCompare(nameB);
-      }
-      case 'publications':
-        return b.publication_count - a.publication_count;
-      case 'vaults':
-        return b.vault_count - a.vault_count;
-      case 'joined':
-      default:
-        return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
-    }
-  });
-
-  const getInitials = (user: UserWithStats) => {
-    if (user.display_name) {
-      return user.display_name
-        .split(' ')
-        .map(n => n[0])
-        .join('')
-        .toUpperCase()
-        .slice(0, 2);
-    }
-    if (user.username) {
-      return user.username.slice(0, 2).toUpperCase();
-    }
-    return '?';
-  };
 
   const handleSaveVault = async (data: Partial<Vault>) => {
     if (!editingVault) return;
@@ -253,7 +207,7 @@ export default function Users() {
                   researchers_<span className="text-gradient">directory</span>
                 </h1>
                 <p className="text-xs text-muted-foreground mt-1 font-mono truncate leading-none">
-                  {filteredUsers.length} researcher{filteredUsers.length !== 1 ? 's' : ''} found
+                  {total} researcher{total !== 1 ? 's' : ''} found
                 </p>
               </div>
             </div>
@@ -311,7 +265,7 @@ export default function Users() {
                   <p className="text-muted-foreground font-mono text-sm">// loading_researchers...</p>
                 </div>
               </div>
-            ) : filteredUsers.length === 0 ? (
+            ) : researchers.length === 0 ? (
               <div className="text-center py-16">
                 <UsersIcon className="w-16 h-16 text-muted-foreground/50 mx-auto mb-4" />
                 <p className="text-muted-foreground font-mono text-lg mb-2">
@@ -319,85 +273,25 @@ export default function Users() {
                 </p>
               </div>
             ) : (
-              <div className="max-w-6xl mx-auto grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                {filteredUsers.map((researcher) => (
-                  <Card
-                    key={researcher.id}
-                    className="group hover:border-primary/30 hover:shadow-lg hover:shadow-primary/5 transition-all duration-300 cursor-pointer"
-                    onClick={() => navigate(`/profile/${researcher.username ?? researcher.user_id}`)}
-                  >
-                    <CardContent className="p-6">
-                      {/* Header */}
-                      <div className="flex items-start gap-4 mb-4">
-                        <Avatar className="w-16 h-16 border-2 border-border ring-2 ring-background group-hover:ring-primary/20 transition-all">
-                          {researcher.avatar_url ? (
-                            <img src={researcher.avatar_url} alt={researcher.display_name || researcher.username || 'User'} className="object-cover" />
-                          ) : (
-                            <AvatarFallback className="text-lg font-mono bg-gradient-to-br from-primary/20 to-primary/10">
-                              {getInitials(researcher)}
-                            </AvatarFallback>
-                          )}
-                        </Avatar>
-                        <div className="flex-1 min-w-0">
-                          <h3 className="font-bold text-lg truncate mb-1">
-                            {researcher.display_name || researcher.username || 'Anonymous'}
-                          </h3>
-                          {researcher.username && (
-                            <p className="text-sm text-muted-foreground font-mono truncate">
-                              @{researcher.username}
-                            </p>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Bio */}
-                      {researcher.bio && (
-                        <p className="text-sm text-muted-foreground line-clamp-2 mb-4">
-                          {researcher.bio}
-                        </p>
-                      )}
-
-                      {/* Stats */}
-                      <div className="grid grid-cols-3 gap-2 mb-4 pt-4 border-t border-border/50">
-                        <div className="text-center">
-                          <div className="text-2xl font-bold text-primary">
-                            {researcher.publication_count}
-                          </div>
-                          <div className="text-xs text-muted-foreground font-mono">papers</div>
-                        </div>
-                        <div className="text-center">
-                          <div className="text-2xl font-bold text-primary">
-                            {researcher.vault_count}
-                          </div>
-                          <div className="text-xs text-muted-foreground font-mono">vaults</div>
-                        </div>
-                        <div className="text-center">
-                          <div className="text-2xl font-bold text-primary">
-                            {researcher.public_vault_count}
-                          </div>
-                          <div className="text-xs text-muted-foreground font-mono">public</div>
-                        </div>
-                      </div>
-
-                      {/* Social Links */}
-                      <div className="flex items-center gap-2 pt-4 border-t border-border/50">
-                        <ProfileLinks profile={researcher} stopPropagation />
-                        
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            navigate(`/profile/${researcher.username ?? researcher.user_id}`);
-                          }}
-                          className="font-mono ml-auto text-xs"
-                        >
-                          view_profile →
-                        </Button>
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))}
+              <div className="max-w-6xl mx-auto">
+                <VirtualCardGrid
+                  items={researchers}
+                  getKey={(researcher) => researcher.user_id}
+                  columns={RESEARCHER_COLUMNS}
+                  estimateRowHeight={300}
+                  onEndReached={loadMore}
+                  renderItem={(researcher) => (
+                    <ResearcherCard
+                      researcher={researcher}
+                      onOpen={(r) => navigate(`/profile/${r.username ?? r.user_id}`)}
+                    />
+                  )}
+                />
+                {loadingMore && (
+                  <div className="flex justify-center py-6">
+                    <LoadingSpinner />
+                  </div>
+                )}
               </div>
             )}
           </main>
