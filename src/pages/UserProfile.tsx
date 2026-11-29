@@ -17,7 +17,8 @@ import { ArrowLeft, BookOpen, Vault as VaultIcon, ExternalLink } from 'lucide-re
 import { ProfileLinks } from '@/components/profile/ProfileLinks';
 import { PUBLIC_PROFILE_COLUMNS } from '@/lib/profile';
 
-type VaultWithCount = Vault & { vault_publications: { id: string }[]; is_fork?: boolean };
+// vault_publications(count) comes back as [{ count }]: the paper count, without the papers' ids (#275).
+type VaultWithCount = Vault & { vault_publications: { count: number }[]; is_fork?: boolean };
 
 function getInitials(p: Profile): string {
   if (p.display_name) {
@@ -89,7 +90,7 @@ export default function UserProfile() {
 
       const { data: vaultsData, error: vaultsError } = await supabase
         .from('vaults')
-        .select('*, vault_publications(id)')
+        .select('*, vault_publications(count)')
         .eq('user_id', profileData.user_id)
         .eq('visibility', 'public')
         .order('created_at', { ascending: false });
@@ -351,7 +352,7 @@ export default function UserProfile() {
                             <div className="flex items-center justify-between pt-3 border-t border-border/50">
                               <span className="inline-flex items-center gap-1.5 text-xs font-mono text-muted-foreground">
                                 <BookOpen className="w-3.5 h-3.5" />
-                                {vault.vault_publications.length}_papers
+                                {vault.vault_publications[0]?.count ?? 0}_papers
                               </span>
 
                               {vault.public_slug ? (
