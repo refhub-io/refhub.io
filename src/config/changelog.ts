@@ -11,6 +11,8 @@ export interface ChangelogFeature {
   description: string;
   /** Optional in-app path to link this feature to (rendered by WhatsNewDialog). */
   href?: string;
+  /** The link's text; "watch it" when left out. */
+  linkLabel?: string;
 }
 
 export interface ChangelogEntry {
@@ -33,6 +35,7 @@ const changelog: ChangelogEntry[] = [
         description:
           'big vaults, the codex and the researchers directory now load only what they show, and paper counts are exact.',
         href: '/codex',
+        linkLabel: 'open the codex',
       },
       {
         tag: 'feature',

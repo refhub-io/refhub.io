@@ -62,7 +62,7 @@ function EntrySection({ entry }: { entry: ChangelogEntry }) {
                     to={feat.href}
                     className="inline-flex items-center gap-1 text-xs font-mono text-primary hover:underline"
                   >
-                    watch it <ArrowRight className="w-3 h-3" />
+                    {feat.linkLabel ?? 'watch it'} <ArrowRight className="w-3 h-3" />
                   </Link>
                 )}
               </div>
