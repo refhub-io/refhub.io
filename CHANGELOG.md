@@ -6,6 +6,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.3.16] - 2026-11-29
+
+### Added
+- A scale dataset and a performance budget check, for local testing (#275):
+  - **`test/seed-scale.sh`** (`npm run seed:scale`) loads about 10,000 public papers, a 2,000-paper library, 100 small public vaults and 1,500 researchers on top of the demo data.
+  - **`npm run perf:check`** loads each main page in headless Chromium. It checks the page's Supabase requests, their size over the wire and its time to first content against `test/perf/budgets.json`, and fails when a page goes over budget.
+
+### Fixed
+- The sidebar no longer downloads every favorited vault's papers, up to 1,000 rows, to count papers it doesn't show.
+- A researcher's profile loads its data once per visit instead of three times: 9 requests instead of 21.
+
 ## [2.3.15] - 2026-11-29
 
 ### Changed
