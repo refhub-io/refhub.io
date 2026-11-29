@@ -7,6 +7,9 @@ const inserted: Record<string, unknown[]> = {};
 const updated: Record<string, { value: unknown; filters: unknown[][] }[]> = {};
 // What a delete answers with; set by a test that needs it to fail.
 const deleteResult: { error: unknown } = { error: null };
+// Database calls by name, and what create_vault_publication answers with.
+const rpcCalls: Record<string, Record<string, unknown>[]> = {};
+const createResult: { error: unknown; links: PublicationTag[] } = { error: null, links: [] };
 const rows: Record<string, Record<string, unknown>> = {
   publications: { id: 'pub-1', title: 'A Paper', user_id: 'user-1' },
   vault_publications: {
@@ -18,6 +21,18 @@ const rows: Record<string, Record<string, unknown>> = {
 
 vi.mock('@/integrations/supabase/client', () => ({
   supabase: {
+    rpc: (fn: string, params: Record<string, unknown>) => {
+      (rpcCalls[fn] ||= []).push(params);
+      if (fn === 'create_vault_publication') {
+        return Promise.resolve(createResult.error
+          ? { data: null, error: createResult.error }
+          : { data: { publication: rows.vault_publications, publication_tags: createResult.links }, error: null });
+      }
+      if (fn === 'update_vault_publication') {
+        return Promise.resolve({ data: { ...rows.vault_publications, ...(params.p_patch as object) }, error: null });
+      }
+      return Promise.resolve({ data: null, error: { message: `unexpected call to ${fn}` } });
+    },
     from: (table: string) => ({
       insert: (value: unknown) => {
         (inserted[table] ||= []).push(value);
@@ -44,7 +59,9 @@ import { useSharedVaultOperations } from './useSharedVaultOperations';
 
 describe('useSharedVaultOperations.createVaultPublication', () => {
   beforeEach(() => {
-    for (const record of [inserted, updated]) for (const table of Object.keys(record)) delete record[table];
+    for (const record of [inserted, updated, rpcCalls]) for (const key of Object.keys(record)) delete record[key];
+    createResult.error = null;
+    createResult.links = [];
   });
 
   it('puts the full row in state, including the canonical id and section fields', async () => {
@@ -74,12 +91,60 @@ describe('useSharedVaultOperations.createVaultPublication', () => {
       featured: false,
       featured_note: null,
     });
-    expect(inserted.vault_publications?.[0]).toMatchObject({ vault_id: 'vault-1', original_publication_id: 'pub-1' });
+    // One call for the canonical record, the copy and its links (#260).
+    expect(rpcCalls.create_vault_publication).toEqual([
+      { p_vault_id: 'vault-1', p_data: expect.objectContaining({ title: 'A Paper', authors: ['Ada Lovelace'] }), p_tag_ids: [] },
+    ]);
+    expect(inserted).toEqual({});
+  });
+
+  it('adds the tag links the database made, not made-up ones', async () => {
+    let links: PublicationTag[] = [];
+    createResult.links = [{ id: 'pt-9', publication_id: null, vault_publication_id: 'vp-1', tag_id: 'tag-1' } as PublicationTag];
+    const edits = createVaultContentEdits({
+      publications: () => {},
+      tags: () => {},
+      publicationTags: (update) => { links = update(links); },
+    });
+    const { result } = renderHook(() => useSharedVaultOperations({
+      vaultId: 'vault-1', userId: 'user-1', canEdit: true,
+      publications: [], tags: [], publicationTags: [], edits,
+    }));
+
+    await act(async () => {
+      await result.current.createVaultPublication({ title: 'A Paper' }, ['tag-1']);
+    });
+
+    expect(rpcCalls.create_vault_publication?.[0]).toMatchObject({ p_tag_ids: ['tag-1'] });
+    expect(links.map((l) => l.id)).toEqual(['pt-9']);
+  });
+
+  it('removes its placeholder and reports the error when the database refuses', async () => {
+    let state: Publication[] = [];
+    createResult.error = { message: "you can't add papers to this vault" };
+    const edits = createVaultContentEdits({
+      publications: (update) => { state = update(state); },
+      tags: () => {},
+      publicationTags: () => {},
+    });
+    const { result } = renderHook(() => useSharedVaultOperations({
+      vaultId: 'vault-1', userId: 'user-1', canEdit: true,
+      publications: state, tags: [], publicationTags: [], edits,
+    }));
+
+    let outcome: Awaited<ReturnType<typeof result.current.createVaultPublication>> | undefined;
+    await act(async () => {
+      outcome = await result.current.createVaultPublication({ title: 'A Paper' });
+    });
+
+    expect(outcome?.success).toBe(false);
+    expect(state).toEqual([]);
   });
 
   // #252: the paper in state had no original_publication_id, so its first edit skipped the
-  // canonical copy.
-  it('syncs the first edit of a paper created in this session to its canonical copy', async () => {
+  // canonical copy. The database syncs it now (#260; test/sql/paper-writes.sql checks that), so
+  // the edit only has to reach it as one call for the copy.
+  it('sends the first edit of a paper created in this session as one call for its copy', async () => {
     let state: Publication[] = [];
     const edits = createVaultContentEdits({
       publications: (update) => { state = update(state); },
@@ -101,9 +166,10 @@ describe('useSharedVaultOperations.createVaultPublication', () => {
     });
 
     expect(outcome?.success).toBe(true);
-    expect(updated.publications).toEqual([
-      { value: expect.objectContaining({ title: 'A Better Title' }), filters: [['eq', 'id', 'pub-1']] },
+    expect(rpcCalls.update_vault_publication).toEqual([
+      { p_vault_publication_id: 'vp-1', p_patch: expect.objectContaining({ title: 'A Better Title' }) },
     ]);
+    expect(updated).toEqual({});
   });
 
   it('shows a placeholder built by the same mapping until the inserted row arrives', async () => {

@@ -2,9 +2,8 @@ import { useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Publication, Tag, PublicationTag } from '@/types/database';
 import { useToast } from '@/hooks/use-toast';
-import { extractBibliographicPatch } from '@/lib/publicationSync';
+import * as paperWrites from '@/lib/paperWrites';
 import { formatVaultPublication } from '@/lib/formatVaultPublication';
-import { logger } from '@/lib/logger';
 import type { VaultContentEdits } from '@/lib/vaultContentEdits';
 
 interface UseSharedVaultOperationsProps {
@@ -77,34 +76,10 @@ export function useSharedVaultOperations({
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       delete (dataToSave as any).original_publication_id;
 
-      const { error } = await supabase
-        .from('vault_publications')
-        .update(dataToSave)
-        .eq('id', publicationId);
-
-      if (error) throw error;
-
-      // Fan out bibliographic changes to canonical publication and sibling vault copies.
-      // Notes and tags are vault-specific and are excluded by extractBibliographicPatch.
-      const vaultPub = publications.find(p => p.id === publicationId);
-      const originalId = vaultPub?.original_publication_id;
-      if (originalId) {
-        const bibPatch = extractBibliographicPatch(updates);
-        if (Object.keys(bibPatch).length > 0) {
-          const now = new Date().toISOString();
-          // Canonical publications record (no updated_by column)
-          supabase.from('publications')
-            .update({ ...bibPatch, updated_at: now })
-            .eq('id', originalId)
-            .then(({ error: e }) => { if (e) logger.warn('sync', 'canonical fan-out error:', e.message); });
-          // Sibling vault copies in other vaults
-          supabase.from('vault_publications')
-            .update({ ...bibPatch, updated_at: now, updated_by: userId })
-            .eq('original_publication_id', originalId)
-            .neq('id', publicationId)
-            .then(({ error: e }) => { if (e) logger.warn('sync', 'sibling fan-out error:', e.message); });
-        }
-      }
+      // One transaction: this copy, and its bibliographic fields synced to the paper's canonical
+      // record and other copies, as far as the database's sync rule allows (#260). The browser used
+      // to send those as separate writes it didn't wait for, so a failure went unnoticed.
+      await paperWrites.updateVaultPublication(supabase, publicationId, dataToSave);
 
       if (!options.silent) {
         toast({ title: 'paper_updated ✨' });
@@ -464,35 +439,15 @@ export function useSharedVaultOperations({
     edits.addPublication(optimisticPublication);
 
     try {
-      // First create the user's publication
-      const { data: newPub, error: pubError } = await supabase
-        .from('publications')
-        .insert([{
-          ...data,
-          user_id: userId,
-        } as Omit<Publication, 'id' | 'created_at' | 'updated_at'>])
-        .select()
-        .single();
-
-      if (pubError) throw pubError;
-
-      // Then create the vault-specific copy
-      const { data: vaultPub, error: vaultPubError } = await supabase
-        .from('vault_publications')
-        .insert({
-          vault_id: vaultId,
-          original_publication_id: newPub.id,
-          ...data,
-          // data.title is optional (Partial<Publication>), but the insert
-          // above already succeeded against publications' NOT NULL title,
-          // so newPub.title is the authoritative, guaranteed-present value.
-          title: newPub.title,
-          created_by: userId,
-        })
-        .select()
-        .single();
-
-      if (vaultPubError) throw vaultPubError;
+      // The canonical record, this vault's copy and its tag links, in one transaction (#260). They
+      // were three writes; a failure after the first left a canonical record without a copy, and
+      // a failed tag insert was ignored while the page showed made-up links.
+      const { publication: vaultPub, publication_tags: links } = await paperWrites.createVaultPublication(
+        supabase,
+        vaultId,
+        { ...data, title: data.title || '' },
+        tagIds,
+      );
 
       // The full row, including original_publication_id and the section/featured fields. A
       // hand-built copy used to drop them, so the first edit in the same session found no
@@ -502,25 +457,7 @@ export function useSharedVaultOperations({
       // Replace temporary publication with real one
       // Also filter out any duplicates that might have been added by realtime
       edits.replacePublication(tempId, finalPublication);
-
-      // Add tags if provided
-      if (tagIds.length > 0) {
-        await supabase.from('publication_tags').insert(
-          tagIds.map(tagId => ({
-            publication_id: null,
-            vault_publication_id: vaultPub.id,
-            tag_id: tagId,
-          }))
-        );
-
-        // Update local publication tags state
-        edits.addPublicationTagLinks(tagIds.map(tagId => ({
-          id: `${vaultPub.id}_${tagId}`,
-          publication_id: null,
-          vault_publication_id: vaultPub.id,
-          tag_id: tagId,
-        })) as PublicationTag[]);
-      }
+      if (links.length > 0) edits.addPublicationTagLinks(links);
 
       toast({ title: 'paper_added ✨' });
 

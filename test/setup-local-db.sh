@@ -84,6 +84,9 @@ POST_DUMP_MIGRATIONS=(
   # Not yet applied to production: get_researchers(), and a get_researcher_stats()
   # that counts linearly. Temporary, like the entries above.
   "20261128240000_researchers_page.sql"
+  # Not yet applied to production: paper writes in one transaction each, and the
+  # sync rule for edits (#260). Temporary, like the entries above.
+  "20261129000000_atomic_paper_writes.sql"
 )
 
 cleanup() {

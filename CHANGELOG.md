@@ -6,6 +6,19 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.3.17] - 2026-11-29
+
+### Changed
+- Shared papers stay in sync, and forks are detached (#260):
+  - **Collaborators' edits sync.** An edit to a paper's bibliographic fields, by its owner or by an editor of one of the owner's vaults that holds it, now reaches the paper's canonical record and every copy outside forks, including the copies collaborators keep in their own vaults. Open pages show it live. An editor's edit used to stop at the vault they edited.
+  - **Forks are detached.** An edit in a forked vault stays in the fork, and edits to the original no longer reach forks.
+  - **Notes, reading state and featured papers stay in the copy you edit,** as before.
+  - **API edits follow the same rule.**
+
+### Fixed
+- Creating or editing a paper is one transaction. A failure no longer leaves a paper without its vault copy or its tags, or copies that disagree, and the error shows instead of passing unnoticed.
+- **Apply migration `20261129000000_atomic_paper_writes.sql` before deploying, after 2.3.15's.**
+
 ## [2.3.16] - 2026-11-29
 
 ### Added

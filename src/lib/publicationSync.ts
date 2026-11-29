@@ -1,8 +1,9 @@
 import { Publication } from '@/types/database';
 import { SemanticScholarMetadata, normalizeMetadataAuthors } from '@/lib/semanticScholar';
 
-// Fields that are shared bibliographic data and should propagate across all copies
-// of a publication. Vault-specific fields (notes, tags) are intentionally excluded.
+// Fields that are shared bibliographic data, which an edit syncs to a paper's other copies.
+// Vault-specific fields (notes, tags) are intentionally excluded. The database does the syncing
+// (update_vault_publication_with_rollup(), #260) and owns this list: a test checks they match.
 export const BIBLIOGRAPHIC_FIELDS = [
   'title', 'authors', 'year', 'journal', 'volume', 'issue', 'pages', 'doi', 'url',
   'abstract', 'pdf_url', 'bibtex_key', 'publication_type', 'booktitle', 'chapter',
@@ -11,16 +12,6 @@ export const BIBLIOGRAPHIC_FIELDS = [
 ] as const;
 
 export type BibliographicField = typeof BIBLIOGRAPHIC_FIELDS[number];
-
-export function extractBibliographicPatch(data: Partial<Publication>): Partial<Publication> {
-  const patch: Partial<Publication> = {};
-  for (const field of BIBLIOGRAPHIC_FIELDS) {
-    if (field in data) {
-      (patch as Record<string, unknown>)[field] = data[field as keyof Publication];
-    }
-  }
-  return patch;
-}
 
 export type PublicationSyncField = 'title' | 'authors' | 'year' | 'journal' | 'doi' | 'url' | 'abstract' | 'publication_type';
 
