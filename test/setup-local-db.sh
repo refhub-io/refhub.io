@@ -93,6 +93,10 @@ POST_DUMP_MIGRATIONS=(
   # Not yet applied to production: tags and tag links written only by a vault's owner and
   # editors, and get_researchers() for signed-in users only. Temporary, like the entries above.
   "20261129120000_tag_write_access.sql"
+  # Not yet applied to production: public vaults grant viewing only in user_can_access_vault(),
+  # tag links must use a tag that fits the paper, and one fork insert policy. Temporary, like
+  # the entries above.
+  "20261129130000_permission_rules.sql"
 )
 
 cleanup() {

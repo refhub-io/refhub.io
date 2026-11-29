@@ -143,7 +143,9 @@ can't reach, as the seeded users and under row-level security:
 - `paper-writes.sql`: who may create and edit papers, what an edit syncs to (shared papers sync,
   forks are detached), and that a failure halfway leaves nothing behind (#260);
 - `tag-writes.sql`: who may create, edit and link tags: a vault's owner and editors, while public
-  visibility only grants reading (#242);
+  visibility only grants reading (#242); and which tags a link may use;
+- `vault-access.sql`: what `user_can_access_vault()` grants each kind of user, and who may record a
+  fork;
 - `vault-realtime.sql`: which vault topics a tag link or relation change is sent to, and who may
   receive each one (#259).
 
