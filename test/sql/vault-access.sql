@@ -72,4 +72,26 @@ SELECT pg_temp.expect('the owner holds every role', pg_temp.roles('alex_chen', '
 SELECT pg_temp.expect('someone can record a fork of another person''s public vault', pg_temp.fork_as('tom_becker', 'P', 'F') = 'ok');
 SELECT pg_temp.expect('nobody can record a fork of their own vault', pg_temp.fork_as('alex_chen', 'P', 'A2') = '42501');
 
+-- Deleting a vault that has been forked (#303).
+CREATE FUNCTION pg_temp.delete_vault_as(p_user text, p_vault text) RETURNS text LANGUAGE plpgsql AS $$
+DECLARE v uuid := pg_temp.fx(p_vault);
+BEGIN
+  PERFORM pg_temp.become(p_user);
+  BEGIN
+    DELETE FROM public.vaults WHERE id = v;
+  EXCEPTION WHEN OTHERS THEN
+    EXECUTE 'RESET ROLE';
+    RETURN SQLSTATE;
+  END;
+  EXECUTE 'RESET ROLE';
+  RETURN 'ok';
+END $$;
+-- The delete runs first, on its own: a subquery in the same expression would run before it.
+SELECT pg_temp.delete_vault_as('alex_chen', 'P') AS deleted \gset
+SELECT pg_temp.expect('the owner can delete a vault someone forked', :'deleted' = 'ok'
+  AND NOT EXISTS (SELECT 1 FROM public.vaults WHERE id = pg_temp.fx('P')));
+SELECT pg_temp.expect('... and the fork stays, its record without the original',
+  EXISTS (SELECT 1 FROM public.vaults WHERE id = pg_temp.fx('F'))
+  AND EXISTS (SELECT 1 FROM public.vault_forks WHERE forked_vault_id = pg_temp.fx('F') AND original_vault_id IS NULL));
+
 ROLLBACK;

@@ -1875,6 +1875,12 @@ export default function VaultDetail() {
                     </Link>
                   </Badge>
                 )}
+{forkInfo?.originalDeleted && (
+                  <Badge variant="outline" className="font-mono text-xs gap-1 shrink-0 text-muted-foreground" title="forked from a vault that has since been deleted">
+                    <GitFork className="w-3 h-3" />
+                    deleted_vault
+                  </Badge>
+                )}
                 {userRole === 'owner' && (
                   <Badge variant="outline" className="font-mono text-xs gap-1 shrink-0">
                     <Crown className="w-3 h-3" />

@@ -6,6 +6,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.4.3] - 2026-11-29
+
+### Fixed
+- A vault that someone has forked can be deleted (#303). Deleting it used to fail on a database constraint. The forks stay, and their pages show a `deleted_vault` badge where they named the original.
+- **Apply migration `20261129140000_fork_original_deleted.sql`,** after 2.4.2's.
+
 ## [2.4.2] - 2026-11-29
 
 ### Security

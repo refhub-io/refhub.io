@@ -8,6 +8,8 @@ export interface VaultForkInfo {
     public_slug: string | null;
     owner: { display_name: string | null; username: string | null } | null;
   } | null;
+  /** The vault was forked from a vault that has since been deleted. */
+  originalDeleted?: boolean;
 }
 
 function slugifyVaultName(value: string): string {
@@ -166,6 +168,8 @@ export async function getVaultForkInfo(vaultId: string): Promise<VaultForkInfo> 
     .maybeSingle();
 
   if (!forkRecord) return { forkedFrom: null };
+  // Deleting the original keeps the fork record, without it (#303).
+  if (!forkRecord.original_vault_id) return { forkedFrom: null, originalDeleted: true };
 
   const { data: originalVault } = await supabase
     .from('vaults')
