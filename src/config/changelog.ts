@@ -11,6 +11,8 @@ export interface ChangelogFeature {
   description: string;
   /** Optional in-app path to link this feature to (rendered by WhatsNewDialog). */
   href?: string;
+  /** The link's text; "watch it" when left out. */
+  linkLabel?: string;
 }
 
 export interface ChangelogEntry {
@@ -22,6 +24,27 @@ export interface ChangelogEntry {
 }
 
 const changelog: ChangelogEntry[] = [
+  {
+    id: 27,
+    date: '2026-11-29',
+    title: 'refhub 2.4: faster, and in sync',
+    features: [
+      {
+        tag: 'improvement',
+        title: 'the codex, vaults and researchers load faster',
+        description:
+          'big vaults, the codex and the researchers directory now load only what they show, and paper counts are exact.',
+        href: '/codex',
+        linkLabel: 'open the codex',
+      },
+      {
+        tag: 'feature',
+        title: 'shared papers stay in sync',
+        description:
+          'edit a paper in a vault shared with you and the change reaches every copy of it, live. forks stay your own.',
+      },
+    ],
+  },
   {
     id: 26,
     date: '2026-11-25',
