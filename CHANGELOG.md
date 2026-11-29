@@ -6,6 +6,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.4.0] - 2026-11-29
+
+Phase 3 of the v2.5 milestone (#270), performance, is complete with this release: pages load only what they show, writes are atomic, and live updates go only where they belong. See 2.3.4 to 2.3.17.
+
+### Added
+- A "What's New" note for 2.4: faster pages, and shared papers that stay in sync.
+
+### Changed
+- Live changes to a vault's tag links and relations reach only that vault's open pages (#259). An open vault page used to receive every change to tag links and relations that its user could see, in any vault, public ones included, and threw away all but its own. The database now sends each vault's changes to a private topic that only the vault's viewers can join.
+- **Apply migration `20261129010000_vault_realtime_broadcast.sql` before deploying, after 2.3.17's.** It uses Supabase Realtime's broadcast from the database and adds a read policy on `realtime.messages`.
+
 ## [2.3.17] - 2026-11-29
 
 ### Changed
