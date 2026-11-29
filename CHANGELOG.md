@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.4.6] - 2026-11-29
+
+### Fixed
+- `/about` and `/codex` load with a 200 and their content (#240). GitHub Pages answers every path it has no file for with the 404 page, which sends people on to the app but tells search engines the page doesn't exist. The deploy now renders both pages, signed out, in headless Chrome after the build, and saves them as `about.html` and `codex.html`, which GitHub Pages serves for those paths. The app starts on top as before, and replaces the codex's vault list, which is as of the deploy, with the current one. A page that doesn't render cleanly keeps the old fallback, with a warning in the deploy log. `/tos` and `/privacy` were already pages of their own.
+
 ## [2.4.5] - 2026-11-29
 
 ### Fixed
