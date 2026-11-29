@@ -87,6 +87,9 @@ POST_DUMP_MIGRATIONS=(
   # Not yet applied to production: paper writes in one transaction each, and the
   # sync rule for edits (#260). Temporary, like the entries above.
   "20261129000000_atomic_paper_writes.sql"
+  # Not yet applied to production: tag link and relation changes broadcast per
+  # vault, and who may receive them (#259). Temporary, like the entries above.
+  "20261129010000_vault_realtime_broadcast.sql"
 )
 
 cleanup() {
