@@ -103,6 +103,9 @@ POST_DUMP_MIGRATIONS=(
   # Not yet applied to production: create_vault_publication_as(), the API's way to create a
   # paper in one transaction (refhub-io/.netlify#52). Temporary, like the entries above.
   "20261129150000_create_paper_as_user.sql"
+  # Not yet applied to production: accept_inbox_item() for signed-in users, so the web app
+  # accepts an inbox item in one transaction (#225). Temporary, like the entries above.
+  "20261129160000_accept_inbox_item_for_user.sql"
 )
 
 cleanup() {

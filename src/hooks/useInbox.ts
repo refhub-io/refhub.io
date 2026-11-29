@@ -172,14 +172,16 @@ export function useInbox() {
     setItems((prev) => prev.map((item) => (item.id === id ? { ...item, ...hints } : item)));
   }, [setItems]);
 
-  const acceptItem = useCallback(async (id: string, vaultId: string, tagIds: string[], filedPublicationId: string) => {
-    const { error } = await supabase.from('inbox_items').update({
-      status: 'accepted',
-      suggested_vault_id: vaultId,
-      suggested_tag_ids: tagIds,
-      filed_publication_id: filedPublicationId,
-    }).eq('id', id);
-    if (error) return;
+  // Files the item as a new paper in the vault in one transaction (#225): the paper, its copy in
+  // the vault, its tag links and the item's status, all or nothing. On failure it throws the
+  // database's error and the item stays in the queue.
+  const acceptItem = useCallback(async (id: string, vaultId: string, tagIds: string[]) => {
+    const { error } = await supabase.rpc('accept_inbox_item', {
+      p_inbox_item_id: id,
+      p_target_vault_id: vaultId,
+      p_tag_ids: tagIds,
+    });
+    if (error) throw error;
     setItems((prev) => prev.filter((item) => item.id !== id));
   }, [setItems]);
 

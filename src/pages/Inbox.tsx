@@ -37,11 +37,10 @@ export function Inbox() {
     if (!authLoading && !user) navigate('/');
   }, [user, authLoading, navigate]);
 
-  // Filing a paper requires write access -- a viewer-only shared vault would
-  // let the RPC fail after the canonical publication has already been
-  // inserted, leaving an orphaned publication with the inbox item still
-  // pending. Also used for the suggestion effect below, so a suggestion
-  // never points at a vault the user couldn't actually file into.
+  // Filing a paper requires write access, so a viewer-only shared vault isn't
+  // offered: accepting into it would be refused. Also used for the suggestion
+  // effect below, so a suggestion never points at a vault the user couldn't
+  // actually file into.
   const fileableVaults = useMemo(
     () => [...ownedVaults, ...sharedVaults.filter((v) => sharedVaultRoles[v.id] !== 'viewer')],
     [ownedVaults, sharedVaults, sharedVaultRoles],
@@ -107,66 +106,20 @@ export function Inbox() {
   // A new inline function on every render would get captured once and then
   // go stale, so the accept/reject/merge/postpone hotkeys must receive
   // referentially-stable callbacks.
+  //
+  // Accepting is one call: it files the paper, its vault copy and tag links, and
+  // marks the item accepted, or does none of it (#225). The database links only the target
+  // vault's tags and the user's own tags, so a leftover selection of another
+  // vault's tag is dropped there.
   const handleAccept = useCallback(async (id: string, vaultId: string, tagIds: string[]) => {
-    const item = items.find((i) => i.id === id);
-    if (!item || !user) return;
-    const { data: newPub, error } = await supabase
-      .from('publications')
-      .insert([{
-        ...item.parsed_fields,
-        // title is NOT NULL on publications; parsed_fields is a loosely-typed
-        // JSON blob and can't guarantee it's set (e.g. a malformed import) --
-        // matching the fallback the backend's accept_inbox_item() RPC already
-        // uses, rather than letting this throw a raw DB constraint error.
-        title: item.parsed_fields.title?.trim() || item.source_ref?.trim() || 'Untitled',
-        user_id: user.id,
-        authors: item.parsed_fields.authors || [],
-      }])
-      .select()
-      .single();
-    if (error || !newPub) {
-      showError('Could not add paper to your library', error?.message || 'Unknown error');
+    try {
+      await acceptItem(id, vaultId, tagIds);
+    } catch (error) {
+      showError('Could not file paper into vault', (error as { message?: string } | null)?.message || 'Unknown error');
       return;
     }
-
-    const { data: newVaultPubId, error: copyError } = await supabase.rpc('copy_publication_to_vault', {
-      pub_id: newPub.id,
-      target_vault_id: vaultId,
-      user_id: user.id,
-    });
-    if (copyError || !newVaultPubId) {
-      showError('Could not file paper into vault', copyError?.message || 'Unknown error');
-      return;
-    }
-
-    if (tagIds.length > 0) {
-      // `tags` aggregates every tag the user can see across all accessible
-      // vaults, so a stale/leftover selection could otherwise attach a tag
-      // from a different vault (or a global one) to this vault's copy --
-      // validate against the target vault first, same as
-      // useSharedVaultOperations.ts's own tag-attach path.
-      const { data: validTags, error: tagValidationError } = await supabase
-        .from('tags')
-        .select('id')
-        .in('id', tagIds)
-        .eq('vault_id', vaultId);
-      const validTagIds = tagValidationError ? [] : (validTags ?? []).map((t) => t.id);
-
-      if (validTagIds.length > 0) {
-        const { error: tagError } = await supabase.from('publication_tags').insert(
-          validTagIds.map((tagId) => ({ publication_id: null, vault_publication_id: newVaultPubId, tag_id: tagId })),
-        );
-        if (tagError) {
-          showError('Paper filed, but tags could not be saved', tagError.message);
-          // Don't return here — the paper WAS successfully filed; only the tags failed.
-          // Fall through to acceptItem so the inbox item is still correctly marked accepted.
-        }
-      }
-    }
-
-    await acceptItem(id, vaultId, tagIds, newPub.id);
     refetch();
-  }, [items, user, acceptItem, refetch]);
+  }, [acceptItem, refetch]);
 
   const handleReject = useCallback((id: string) => { rejectItem(id); }, [rejectItem]);
   const handleMerge = useCallback((id: string) => { mergeItem(id); }, [mergeItem]);
