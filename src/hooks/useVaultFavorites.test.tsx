@@ -26,10 +26,12 @@ const favA: VaultFavorite = { id: 'f1', vault_id: 'va', user_id: 'user-1', creat
 const favB: VaultFavorite = { id: 'f2', vault_id: 'vb', user_id: 'user-1', created_at: 'now' };
 
 let mutationLog: { table: string; op: string }[] = [];
+let queriedTables: string[] = [];
 
 vi.mock('@/integrations/supabase/client', () => ({
   supabase: {
     from: (table: string) => {
+      queriedTables.push(table);
       const chain = {
         select: (_cols?: string) => chain,
         eq: (_col: string, _val: unknown) => chain,
@@ -85,6 +87,7 @@ function makeWrapper() {
 describe('useVaultFavorites', () => {
   beforeEach(() => {
     mutationLog = [];
+    queriedTables = [];
   });
 
   it('returns empty, non-loading when no user is signed in', () => {
@@ -97,18 +100,18 @@ describe('useVaultFavorites', () => {
     expect(result.current.loading).toBe(false);
   });
 
-  it('attributes publication counts to the correct favorited vault after batching', async () => {
+  it('returns the favorited vaults without loading their papers or owners', async () => {
     mockedUseAuth.mockReturnValue({ user: fakeUser, loading: false } as ReturnType<typeof useAuth>);
     const { wrapper } = makeWrapper();
 
     const { result } = renderHook(() => useVaultFavorites(), { wrapper });
     await waitFor(() => expect(result.current.loading).toBe(false));
 
-    const byId = Object.fromEntries(result.current.favoriteVaults.map((v) => [v.id, v]));
-    expect(byId.va.publication_count).toBe(2);
-    expect(byId.vb.publication_count).toBe(1);
+    expect(result.current.favoriteVaults.map((v) => v.id)).toEqual(['va', 'vb']);
     expect(result.current.isFavorite('va')).toBe(true);
     expect(result.current.isFavorite('vc')).toBe(false);
+    expect(queriedTables).not.toContain('vault_publications');
+    expect(queriedTables).not.toContain('profiles');
   });
 
   it('shares cached favorites across two hook instances for the same user', async () => {

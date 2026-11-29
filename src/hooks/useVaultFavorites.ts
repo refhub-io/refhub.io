@@ -4,19 +4,11 @@ import { useAuth } from './useAuth';
 import { VaultFavorite, Vault } from '@/types/database';
 import { logger } from '@/lib/logger';
 
-interface FavoriteVault extends Vault {
-  publication_count?: number;
-  owner?: {
-    display_name: string | null;
-    username: string | null;
-  };
-}
-
 export function vaultFavoritesQueryKey(userId: string | undefined) {
   return ['vault-favorites', userId] as const;
 }
 
-async function fetchFavoritesData(userId: string): Promise<{ favorites: VaultFavorite[]; favoriteVaults: FavoriteVault[] }> {
+async function fetchFavoritesData(userId: string): Promise<{ favorites: VaultFavorite[]; favoriteVaults: Vault[] }> {
   const { data: favsData, error: favsError } = await supabase
     .from('vault_favorites')
     .select('*')
@@ -33,30 +25,9 @@ async function fetchFavoritesData(userId: string): Promise<{ favorites: VaultFav
     .in('id', vaultIds);
   if (vaultsError) throw vaultsError;
 
-  const vaults = (vaultsData as Vault[]) || [];
-  const ownerIds = [...new Set(vaults.map((v) => v.user_id))];
-
-  // Batched: one query per data source across all favorited vaults, instead
-  // of the previous 2-queries-PER-vault fan-out (same N+1 pattern fixed on
-  // TheCodex's public vault listing — see #206).
-  const [pubRows, profileRows] = await Promise.all([
-    supabase.from('vault_publications').select('vault_id').in('vault_id', vaultIds).then((res) => res.data || []),
-    supabase.from('profiles').select('user_id, display_name, username').in('user_id', ownerIds).then((res) => res.data || []),
-  ]);
-
-  const publicationCounts = new Map<string, number>();
-  (pubRows as { vault_id: string }[]).forEach((row) => {
-    publicationCounts.set(row.vault_id, (publicationCounts.get(row.vault_id) || 0) + 1);
-  });
-  const profilesByUserId = new Map(
-    (profileRows as { user_id: string; display_name: string | null; username: string | null }[]).map((p) => [p.user_id, p]),
-  );
-
-  const favoriteVaults: FavoriteVault[] = vaults.map((vault) => ({
-    ...vault,
-    publication_count: publicationCounts.get(vault.id) || 0,
-    owner: profilesByUserId.get(vault.user_id),
-  }));
+  // Only the vaults: the sidebar shows their names. Their paper counts and owners were loaded too,
+  // one row per paper in every favorited vault (stopping at 1,000), and nothing showed them (#275).
+  const favoriteVaults = (vaultsData as Vault[]) || [];
 
   return { favorites, favoriteVaults };
 }
