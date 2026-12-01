@@ -65,6 +65,26 @@ CREATE TYPE "public"."vault_visibility" AS ENUM (
 ALTER TYPE "public"."vault_visibility" OWNER TO "postgres";
 
 
+CREATE OR REPLACE FUNCTION "public"."accept_inbox_item"("p_inbox_item_id" "uuid", "p_target_vault_id" "uuid", "p_tag_ids" "uuid"[]) RETURNS TABLE("vault_publication_id" "uuid", "publication_id" "uuid")
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+DECLARE
+  me uuid := auth.uid();
+BEGIN
+  IF me IS NULL OR NOT public.can_edit_vault(p_target_vault_id, me) THEN
+    RAISE EXCEPTION 'you can''t add papers to this vault' USING ERRCODE = '42501';
+  END IF;
+  RETURN QUERY
+  SELECT a.vault_publication_id, a.publication_id
+  FROM public.accept_inbox_item(p_inbox_item_id, p_target_vault_id, p_tag_ids, me) AS a;
+END;
+$$;
+
+
+ALTER FUNCTION "public"."accept_inbox_item"("p_inbox_item_id" "uuid", "p_target_vault_id" "uuid", "p_tag_ids" "uuid"[]) OWNER TO "postgres";
+
+
 CREATE OR REPLACE FUNCTION "public"."accept_inbox_item"("p_inbox_item_id" "uuid", "p_target_vault_id" "uuid", "p_tag_ids" "uuid"[], "p_user_id" "uuid") RETURNS TABLE("vault_publication_id" "uuid", "publication_id" "uuid")
     LANGUAGE "plpgsql"
     SET "search_path" TO 'public'
@@ -164,6 +184,92 @@ $_$;
 
 
 ALTER FUNCTION "public"."accept_inbox_item"("p_inbox_item_id" "uuid", "p_target_vault_id" "uuid", "p_tag_ids" "uuid"[], "p_user_id" "uuid") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."broadcast_vault_paper_change"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+DECLARE
+  vault_ids uuid[];
+  vault_id uuid;
+BEGIN
+  IF TG_TABLE_NAME = 'publication_tags' THEN
+    vault_ids := ARRAY(
+      SELECT vp.vault_id FROM public.vault_publications AS vp
+      WHERE vp.id IN (NEW.vault_publication_id, OLD.vault_publication_id)
+      UNION
+      SELECT vp.vault_id FROM public.vault_publications AS vp
+      WHERE vp.original_publication_id IN (NEW.publication_id, OLD.publication_id));
+  ELSE
+    vault_ids := ARRAY(
+      SELECT DISTINCT vp.vault_id FROM public.vault_publications AS vp
+      WHERE vp.id IN (NEW.publication_id, NEW.related_publication_id, OLD.publication_id, OLD.related_publication_id));
+  END IF;
+
+  FOREACH vault_id IN ARRAY vault_ids LOOP
+    BEGIN
+      PERFORM realtime.broadcast_changes('vault:' || vault_id::text, TG_OP, TG_OP, TG_TABLE_NAME, TG_TABLE_SCHEMA, NEW, OLD);
+    EXCEPTION WHEN OTHERS THEN
+      RAISE WARNING 'broadcast to vault % failed: %', vault_id, SQLERRM;
+    END;
+  END LOOP;
+  RETURN NULL;
+END;
+$$;
+
+
+ALTER FUNCTION "public"."broadcast_vault_paper_change"() OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."can_edit_vault"("p_vault_id" "uuid", "p_user_id" "uuid") RETURNS boolean
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM public.vaults AS v
+    WHERE v.id = p_vault_id
+      AND v.archived_at IS NULL
+      AND (v.user_id = p_user_id
+           OR EXISTS (
+             SELECT 1 FROM public.vault_shares AS s
+             WHERE s.vault_id = v.id AND s.shared_with_user_id = p_user_id
+               AND s.role IS NOT NULL AND s.role <> 'viewer')));
+$$;
+
+
+ALTER FUNCTION "public"."can_edit_vault"("p_vault_id" "uuid", "p_user_id" "uuid") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."codex_keyword_topics"("p_keywords" "text"[]) RETURNS "text"[]
+    LANGUAGE "sql" IMMUTABLE PARALLEL SAFE
+    SET "search_path" TO ''
+    AS $$
+  SELECT COALESCE(array_agg(DISTINCT btrim(regexp_replace(replace(lower(k), '-', ' '), '\s+', ' ', 'g'))), '{}')
+  FROM unnest(p_keywords) AS k;
+$$;
+
+
+ALTER FUNCTION "public"."codex_keyword_topics"("p_keywords" "text"[]) OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."codex_public_papers_mentioning"("p_topic" "text") RETURNS SETOF "uuid"
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+  SELECT vp.id
+  FROM public.vault_publications AS vp
+  JOIN public.vaults AS v ON v.id = vp.vault_id
+  WHERE v.visibility = 'public' AND public.codex_keyword_topics(vp.keywords) @> ARRAY[p_topic]
+  UNION
+  SELECT vp.id
+  FROM public.vault_publications AS vp
+  JOIN public.vaults AS v ON v.id = vp.vault_id
+  WHERE v.visibility = 'public' AND strpos(lower(vp.notes), p_topic) > 0;
+$$;
+
+
+ALTER FUNCTION "public"."codex_public_papers_mentioning"("p_topic" "text") OWNER TO "postgres";
 
 
 CREATE OR REPLACE FUNCTION "public"."copy_publication_to_vault"("pub_id" "uuid", "target_vault_id" "uuid", "user_id" "uuid") RETURNS "uuid"
@@ -305,6 +411,75 @@ $$;
 
 
 ALTER FUNCTION "public"."create_user_profile"("p_user_id" "uuid", "p_email" "text", "p_display_name" "text") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."create_vault_publication"("p_vault_id" "uuid", "p_data" "jsonb", "p_tag_ids" "uuid"[] DEFAULT '{}'::"uuid"[]) RETURNS "jsonb"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+BEGIN
+  RETURN public.create_vault_publication_as(p_vault_id, p_data, p_tag_ids, auth.uid());
+END;
+$$;
+
+
+ALTER FUNCTION "public"."create_vault_publication"("p_vault_id" "uuid", "p_data" "jsonb", "p_tag_ids" "uuid"[]) OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."create_vault_publication_as"("p_vault_id" "uuid", "p_data" "jsonb", "p_tag_ids" "uuid"[], "p_actor_user_id" "uuid") RETURNS "jsonb"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $_$
+DECLARE
+  me uuid := p_actor_user_id;
+  tag_ids uuid[] := ARRAY(SELECT DISTINCT t FROM unnest(COALESCE(p_tag_ids, '{}')) AS t WHERE t IS NOT NULL);
+  -- The fields a new paper takes from p_data; anything else in it is ignored, and the rest keep
+  -- their defaults.
+  canonical_fields text[] := ARRAY['title', 'authors', 'year', 'journal', 'volume', 'issue', 'pages', 'doi', 'url',
+    'abstract', 'pdf_url', 'bibtex_key', 'publication_type', 'notes', 'booktitle', 'chapter', 'edition', 'editor',
+    'howpublished', 'institution', 'number', 'organization', 'publisher', 'school', 'series', 'type', 'eid', 'isbn',
+    'issn', 'keywords', 'reading_state', 'important'];
+  copy_fields text[] := canonical_fields || ARRAY['section_id', 'section_position', 'featured', 'featured_note'];
+  given text[];
+  canonical_id uuid;
+  copy_id uuid;
+BEGIN
+  IF me IS NULL OR NOT public.can_edit_vault(p_vault_id, me) THEN
+    RAISE EXCEPTION 'you can''t add papers to this vault' USING ERRCODE = '42501';
+  END IF;
+  IF jsonb_typeof(p_data->'title') IS DISTINCT FROM 'string' OR btrim(p_data->>'title') = '' THEN
+    RAISE EXCEPTION 'a paper needs a title' USING ERRCODE = '23502';
+  END IF;
+  IF (SELECT count(*) FROM public.tags AS t
+      WHERE t.id = ANY (tag_ids) AND (t.vault_id = p_vault_id OR (t.vault_id IS NULL AND t.user_id = me))) <> cardinality(tag_ids) THEN
+    RAISE EXCEPTION 'a tag isn''t this vault''s or yours' USING ERRCODE = '42501';
+  END IF;
+
+  given := ARRAY(SELECT k FROM jsonb_object_keys(p_data) AS k WHERE k = ANY (canonical_fields));
+  EXECUTE format(
+    'INSERT INTO public.publications (user_id, %s) SELECT $1, %s FROM jsonb_populate_record(NULL::public.publications, $2) AS r RETURNING id',
+    (SELECT string_agg(format('%I', f), ', ') FROM unnest(given) AS f),
+    (SELECT string_agg(format('r.%I', f), ', ') FROM unnest(given) AS f))
+    INTO canonical_id USING me, p_data;
+
+  given := ARRAY(SELECT k FROM jsonb_object_keys(p_data) AS k WHERE k = ANY (copy_fields));
+  EXECUTE format(
+    'INSERT INTO public.vault_publications (vault_id, original_publication_id, created_by, %s) SELECT $1, $2, $3, %s FROM jsonb_populate_record(NULL::public.vault_publications, $4) AS r RETURNING id',
+    (SELECT string_agg(format('%I', f), ', ') FROM unnest(given) AS f),
+    (SELECT string_agg(format('r.%I', f), ', ') FROM unnest(given) AS f))
+    INTO copy_id USING p_vault_id, canonical_id, me, p_data;
+
+  INSERT INTO public.publication_tags (vault_publication_id, tag_id)
+  SELECT copy_id, t FROM unnest(tag_ids) AS t;
+
+  RETURN jsonb_build_object(
+    'publication', (SELECT to_jsonb(vp) FROM public.vault_publications AS vp WHERE vp.id = copy_id),
+    'publication_tags', COALESCE((SELECT jsonb_agg(to_jsonb(pt) ORDER BY pt.id) FROM public.publication_tags AS pt WHERE pt.vault_publication_id = copy_id), '[]'::jsonb));
+END;
+$_$;
+
+
+ALTER FUNCTION "public"."create_vault_publication_as"("p_vault_id" "uuid", "p_data" "jsonb", "p_tag_ids" "uuid"[], "p_actor_user_id" "uuid") OWNER TO "postgres";
 
 
 CREATE OR REPLACE FUNCTION "public"."delete_user"() RETURNS "void"
@@ -464,6 +639,324 @@ $$;
 ALTER FUNCTION "public"."enforce_vault_section_owner_only"() OWNER TO "postgres";
 
 
+CREATE OR REPLACE FUNCTION "public"."find_profile_by_email"("p_email" "text") RETURNS TABLE("user_id" "uuid", "display_name" "text", "username" "text")
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+  SELECT p.user_id, p.display_name, p.username
+  FROM auth.users AS u
+  JOIN public.profiles AS p ON p.user_id = u.id
+  WHERE (SELECT auth.uid()) IS NOT NULL
+    AND lower(u.email) = lower(btrim(p_email))
+  LIMIT 1;
+$$;
+
+
+ALTER FUNCTION "public"."find_profile_by_email"("p_email" "text") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."get_codex_topic"("p_topic" "text") RETURNS "jsonb"
+    LANGUAGE "plpgsql" STABLE
+    SET "search_path" TO ''
+    AS $$
+DECLARE
+  topic text := btrim(regexp_replace(replace(lower(COALESCE(p_topic, '')), '-', ' '), '\s+', ' ', 'g'));
+  vault_ids uuid[];
+  public_ids uuid[];
+  topic_tag_ids uuid[];
+  candidate_ids uuid[];
+  paper_ids uuid[];
+  paper_vault_ids uuid[];
+  link_tag_ids uuid[];
+  result jsonb;
+BEGIN
+  IF topic = '' THEN
+    RETURN jsonb_build_object('vault_publications', '[]'::jsonb, 'vaults', '[]'::jsonb, 'publication_tags', '[]'::jsonb,
+      'tags', '[]'::jsonb, 'publication_relations', '[]'::jsonb, 'popularity', '[]'::jsonb, 'owners', '[]'::jsonb);
+  END IF;
+
+  vault_ids := ARRAY(SELECT v.id FROM public.vaults AS v WHERE v.visibility = 'public');
+  public_ids := ARRAY(SELECT vp.id FROM public.vault_publications AS vp WHERE vp.vault_id = ANY (vault_ids));
+  topic_tag_ids := ARRAY(
+    SELECT t.id FROM public.tags AS t
+    WHERE btrim(regexp_replace(replace(lower(t.name), '-', ' '), '\s+', ' ', 'g')) = topic);
+
+  -- Papers whose keywords or notes mention the topic, or that carry a tag named like it.
+  candidate_ids := ARRAY(
+    SELECT m.id FROM public.codex_public_papers_mentioning(topic) AS m(id)
+    UNION
+    SELECT pt.vault_publication_id FROM public.tag_links_for_papers(public_ids, '{}') AS pt
+    WHERE pt.tag_id = ANY (topic_tag_ids));
+
+  -- And the public papers related to them, either way round.
+  paper_ids := ARRAY(
+    SELECT unnest(candidate_ids)
+    UNION
+    SELECT vp.id
+    FROM public.relations_for_papers(candidate_ids) AS r
+    JOIN public.vault_publications AS vp
+      ON vp.id = CASE WHEN r.publication_id = ANY (candidate_ids) THEN r.related_publication_id ELSE r.publication_id END
+    WHERE vp.vault_id = ANY (vault_ids));
+  paper_vault_ids := ARRAY(SELECT DISTINCT vp.vault_id FROM public.vault_publications AS vp WHERE vp.id = ANY (paper_ids));
+
+  WITH links AS (
+    SELECT pt.id, pt.vault_publication_id, pt.tag_id FROM public.tag_links_for_papers(paper_ids, '{}') AS pt
+  )
+  SELECT jsonb_build_object(
+    -- By id, the order the page used to read the corpus in, so ties sort as before.
+    'vault_publications', COALESCE((
+      SELECT jsonb_agg(to_jsonb(vp) ORDER BY vp.id)
+      FROM public.vault_publications AS vp WHERE vp.id = ANY (paper_ids)), '[]'::jsonb),
+    'vaults', COALESCE((
+      SELECT jsonb_agg(to_jsonb(v) ORDER BY v.id)
+      FROM public.vaults AS v WHERE v.id = ANY (paper_vault_ids)), '[]'::jsonb),
+    'publication_tags', COALESCE((
+      SELECT jsonb_agg(jsonb_build_object('vault_publication_id', l.vault_publication_id, 'tag_id', l.tag_id) ORDER BY l.id)
+      FROM links AS l), '[]'::jsonb),
+    'tags', COALESCE((
+      SELECT jsonb_agg(to_jsonb(t) ORDER BY t.id)
+      FROM public.tags AS t WHERE t.id = ANY (ARRAY(SELECT DISTINCT l.tag_id FROM links AS l))), '[]'::jsonb),
+    -- Only relations with a candidate at one end and a returned paper at the other: the page
+    -- ignores the rest.
+    'publication_relations', COALESCE((
+      SELECT jsonb_agg(to_jsonb(r) ORDER BY r.id)
+      FROM public.relations_for_papers(candidate_ids) AS r
+      WHERE r.publication_id = ANY (paper_ids) AND r.related_publication_id = ANY (paper_ids)), '[]'::jsonb),
+    'popularity', COALESCE((
+      SELECT jsonb_agg(jsonb_build_object(
+        'vault_id', v.id,
+        'favorites', (SELECT count(*) FROM public.vault_favorites AS f WHERE f.vault_id = v.id),
+        'forks', (SELECT count(*) FROM public.vault_forks AS f WHERE f.original_vault_id = v.id)) ORDER BY v.id)
+      FROM public.vaults AS v WHERE v.id = ANY (paper_vault_ids)), '[]'::jsonb),
+    'owners', COALESCE((
+      SELECT jsonb_agg(jsonb_build_object('user_id', p.user_id, 'display_name', p.display_name, 'username', p.username) ORDER BY p.user_id)
+      FROM public.profiles AS p
+      WHERE p.user_id = ANY (ARRAY(SELECT DISTINCT v.user_id FROM public.vaults AS v WHERE v.id = ANY (paper_vault_ids)))), '[]'::jsonb)
+  ) INTO result;
+  RETURN result;
+END;
+$$;
+
+
+ALTER FUNCTION "public"."get_codex_topic"("p_topic" "text") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."get_codex_topics"("p_query" "text" DEFAULT NULL::"text", "p_limit" integer DEFAULT 12) RETURNS "jsonb"
+    LANGUAGE "plpgsql" STABLE
+    SET "search_path" TO ''
+    AS $$
+DECLARE
+  q text := NULLIF(lower(p_query), '');
+  -- The query's longest word. A topic containing the query contains it too, and so does the
+  -- keyword or tag name it came from, since normalizing only changes hyphens and whitespace. Most
+  -- keywords fail this cheap test, so only the rest need normalizing.
+  needle text := '';
+  vault_ids uuid[];
+  paper_ids uuid[];
+  result jsonb;
+BEGIN
+  IF q IS NOT NULL THEN
+    needle := COALESCE((SELECT w FROM regexp_split_to_table(q, '[\s-]+') AS w ORDER BY length(w) DESC LIMIT 1), '');
+  END IF;
+  vault_ids := ARRAY(SELECT v.id FROM public.vaults AS v WHERE v.visibility = 'public');
+  paper_ids := ARRAY(SELECT vp.id FROM public.vault_publications AS vp WHERE vp.vault_id = ANY (vault_ids));
+
+  WITH links AS (
+    SELECT pt.vault_publication_id AS paper_id, pt.tag_id FROM public.tag_links_for_papers(paper_ids, '{}') AS pt
+  ),
+  keyword_mentions AS (
+    SELECT vp.id AS paper_id, k AS keyword
+    FROM public.vault_publications AS vp, unnest(vp.keywords) AS k
+    WHERE vp.id = ANY (paper_ids) AND strpos(lower(k), needle) > 0
+  ),
+  -- Each distinct keyword and tag name is normalized and matched once, not once per paper.
+  -- MATERIALIZED keeps Postgres from pushing the query's filter below the DISTINCT, which made it
+  -- normalize every mention again.
+  distinct_keywords AS MATERIALIZED (
+    SELECT DISTINCT km.keyword FROM keyword_mentions AS km
+  ),
+  keyword_topics AS (
+    SELECT n.keyword, n.topic
+    FROM (SELECT d.keyword, btrim(regexp_replace(replace(lower(d.keyword), '-', ' '), '\s+', ' ', 'g')) AS topic
+          FROM distinct_keywords AS d) AS n
+    WHERE n.topic <> '' AND (q IS NULL OR strpos(n.topic, q) > 0)
+  ),
+  tag_topics AS (
+    SELECT n.id, n.topic
+    FROM (SELECT t.id, btrim(regexp_replace(replace(lower(t.name), '-', ' '), '\s+', ' ', 'g')) AS topic
+          FROM public.tags AS t
+          WHERE t.id = ANY (ARRAY(SELECT DISTINCT l.tag_id FROM links AS l)) AND strpos(lower(t.name), needle) > 0) AS n
+    WHERE n.topic <> '' AND (q IS NULL OR strpos(n.topic, q) > 0)
+  ),
+  -- Distinct (paper, topic) pairs, so counting them counts papers.
+  mentions AS (
+    SELECT km.paper_id, kt.topic FROM keyword_mentions AS km JOIN keyword_topics AS kt ON kt.keyword = km.keyword
+    UNION
+    SELECT l.paper_id, tt.topic FROM links AS l JOIN tag_topics AS tt ON tt.id = l.tag_id
+  )
+  SELECT COALESCE(jsonb_agg(jsonb_build_object('topic', c.topic, 'papers', c.papers) ORDER BY c.papers DESC, c.topic), '[]'::jsonb)
+    INTO result
+  FROM (
+    SELECT m.topic, count(*) AS papers
+    FROM mentions AS m
+    GROUP BY m.topic
+    ORDER BY papers DESC, m.topic
+    LIMIT LEAST(GREATEST(COALESCE(p_limit, 12), 1), 100)
+  ) AS c;
+  RETURN result;
+END;
+$$;
+
+
+ALTER FUNCTION "public"."get_codex_topics"("p_query" "text", "p_limit" integer) OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."get_codex_vaults"("p_search" "text" DEFAULT NULL::"text", "p_category" "text" DEFAULT NULL::"text", "p_limit" integer DEFAULT 36, "p_after_updated_at" timestamp with time zone DEFAULT NULL::timestamp with time zone, "p_after_id" "uuid" DEFAULT NULL::"uuid") RETURNS "jsonb"
+    LANGUAGE "plpgsql" STABLE
+    SET "search_path" TO ''
+    AS $$
+DECLARE
+  q text := NULLIF(lower(p_search), '');
+  page_size integer := LEAST(GREATEST(COALESCE(p_limit, 36), 1), 200);
+  total bigint;
+  page_ids uuid[];
+  has_more boolean;
+  last_updated_at timestamptz;
+  result jsonb;
+BEGIN
+  WITH matched AS (
+    SELECT v.id, v.updated_at
+    FROM public.vaults AS v
+    WHERE v.visibility = 'public'
+      AND (p_category IS NULL OR v.category = p_category)
+      AND (q IS NULL
+           OR strpos(lower(v.name), q) > 0
+           OR strpos(lower(COALESCE(v.description, '')), q) > 0
+           OR strpos(lower(COALESCE(v.abstract, '')), q) > 0
+           OR strpos(lower(COALESCE(v.category, '')), q) > 0)
+  )
+  SELECT (SELECT count(*) FROM matched),
+         ARRAY(SELECT m.id FROM matched AS m
+               WHERE p_after_updated_at IS NULL OR (m.updated_at, m.id) < (p_after_updated_at, p_after_id)
+               ORDER BY m.updated_at DESC, m.id DESC
+               LIMIT page_size + 1)
+    INTO total, page_ids;
+
+  has_more := cardinality(page_ids) > page_size;
+  IF has_more THEN
+    page_ids := page_ids[1:page_size];
+    SELECT v.updated_at INTO last_updated_at FROM public.vaults AS v WHERE v.id = page_ids[page_size];
+  END IF;
+
+  SELECT jsonb_build_object(
+    'vaults', COALESCE((
+      SELECT jsonb_agg(
+        to_jsonb(v) || jsonb_build_object(
+          'publication_count', COALESCE(papers.n, 0),
+          'favorites_count', COALESCE(favorites.n, 0),
+          'fork_count', COALESCE(forks.n, 0),
+          'is_fork', EXISTS (SELECT 1 FROM public.vault_forks AS f WHERE f.forked_vault_id = v.id),
+          'stats', (SELECT to_jsonb(s) FROM public.vault_stats AS s WHERE s.vault_id = v.id),
+          'owner', (SELECT jsonb_build_object('display_name', p.display_name, 'avatar_url', p.avatar_url, 'username', p.username)
+                    FROM public.profiles AS p WHERE p.user_id = v.user_id))
+        ORDER BY v.updated_at DESC, v.id DESC)
+      FROM public.vaults AS v
+      LEFT JOIN (SELECT vp.vault_id, count(*) AS n FROM public.vault_publications AS vp
+                 WHERE vp.vault_id = ANY (page_ids) GROUP BY vp.vault_id) AS papers ON papers.vault_id = v.id
+      LEFT JOIN (SELECT f.vault_id, count(*) AS n FROM public.vault_favorites AS f
+                 WHERE f.vault_id = ANY (page_ids) GROUP BY f.vault_id) AS favorites ON favorites.vault_id = v.id
+      LEFT JOIN (SELECT f.original_vault_id AS vault_id, count(*) AS n FROM public.vault_forks AS f
+                 WHERE f.original_vault_id = ANY (page_ids) GROUP BY f.original_vault_id) AS forks ON forks.vault_id = v.id
+      WHERE v.id = ANY (page_ids)), '[]'::jsonb),
+    'total', total,
+    'next', CASE WHEN has_more THEN jsonb_build_object('updated_at', last_updated_at, 'id', page_ids[page_size]) END,
+    'categories', CASE WHEN p_after_updated_at IS NULL THEN COALESCE((
+      SELECT jsonb_agg(c.category ORDER BY c.latest DESC, c.category)
+      FROM (SELECT v.category, max(v.updated_at) AS latest
+            FROM public.vaults AS v
+            WHERE v.visibility = 'public' AND v.category <> ''
+            GROUP BY v.category) AS c), '[]'::jsonb) END
+  ) INTO result;
+  RETURN result;
+END;
+$$;
+
+
+ALTER FUNCTION "public"."get_codex_vaults"("p_search" "text", "p_category" "text", "p_limit" integer, "p_after_updated_at" timestamp with time zone, "p_after_id" "uuid") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."get_library"() RETURNS "jsonb"
+    LANGUAGE "plpgsql" STABLE
+    SET "search_path" TO ''
+    AS $$
+DECLARE
+  me uuid := auth.uid();
+  my_email text := auth.email();
+  vault_ids uuid[];
+  vp_ids uuid[];
+  original_ids uuid[];
+  pub_ids uuid[];
+  paper_ids uuid[];
+  result jsonb;
+BEGIN
+  -- The vaults the caller owns, or that are shared with them by account or by address.
+  SELECT COALESCE(array_agg(mine.id), '{}') INTO vault_ids FROM (
+    SELECT v.id FROM public.vaults AS v WHERE v.user_id = me
+    UNION
+    SELECT s.vault_id FROM public.vault_shares AS s WHERE s.shared_with_user_id = me
+    UNION
+    SELECT s.vault_id FROM public.vault_shares AS s WHERE s.shared_with_email = my_email
+  ) AS mine;
+
+  SELECT COALESCE(array_agg(vp.id), '{}'),
+         COALESCE(array_agg(DISTINCT vp.original_publication_id) FILTER (WHERE vp.original_publication_id IS NOT NULL), '{}')
+    INTO vp_ids, original_ids
+    FROM public.vault_publications AS vp
+    WHERE vp.vault_id = ANY (vault_ids);
+
+  -- The caller's own papers, and the canonical rows their vault papers point to.
+  SELECT COALESCE(array_agg(readable.id), '{}') INTO pub_ids FROM (
+    SELECT p.id FROM public.publications AS p WHERE p.user_id = me
+    UNION
+    SELECT p.id FROM public.publications AS p WHERE p.id = ANY (original_ids)
+  ) AS readable;
+  paper_ids := vp_ids || pub_ids;
+
+  SELECT jsonb_build_object(
+    'publications', COALESCE(
+      (SELECT jsonb_agg(to_jsonb(p) ORDER BY p.created_at DESC, p.id)
+       FROM public.publications AS p WHERE p.id = ANY (pub_ids)), '[]'::jsonb),
+    'vault_publications', COALESCE(
+      (SELECT jsonb_agg(to_jsonb(vp) ORDER BY vp.created_at DESC, vp.id)
+       FROM public.vault_publications AS vp WHERE vp.id = ANY (vp_ids)), '[]'::jsonb),
+    'publication_tags', COALESCE(
+      (SELECT jsonb_agg(jsonb_build_object(
+         'id', pt.id, 'publication_id', pt.publication_id,
+         'vault_publication_id', pt.vault_publication_id, 'tag_id', pt.tag_id) ORDER BY pt.id)
+       FROM public.tag_links_for_papers(vp_ids, pub_ids) AS pt), '[]'::jsonb),
+    'publication_relations', COALESCE(
+      (SELECT jsonb_agg(to_jsonb(r) ORDER BY r.id)
+       FROM public.relations_for_papers(paper_ids) AS r), '[]'::jsonb),
+    'pdf_assets', COALESCE(
+      (SELECT jsonb_agg(jsonb_build_object(
+         'publication_id', a.publication_id, 'vault_publication_id', a.vault_publication_id,
+         'stored_pdf_url', a.stored_pdf_url) ORDER BY a.id)
+       FROM public.publication_pdf_assets AS a
+       WHERE a.storage_provider = 'google_drive' AND a.status = 'stored'
+         AND (a.vault_publication_id = ANY (vp_ids) OR a.publication_id = ANY (pub_ids))), '[]'::jsonb),
+    'tags', COALESCE(
+      (SELECT jsonb_agg(to_jsonb(t) ORDER BY t.name, t.id)
+       FROM public.tags AS t
+       WHERE (t.user_id = me AND t.vault_id IS NULL) OR t.vault_id = ANY (vault_ids)), '[]'::jsonb)
+  ) INTO result;
+  RETURN result;
+END;
+$$;
+
+
+ALTER FUNCTION "public"."get_library"() OWNER TO "postgres";
+
+
 CREATE OR REPLACE FUNCTION "public"."get_researcher_stats"("p_user_ids" "uuid"[]) RETURNS TABLE("user_id" "uuid", "vault_count" bigint, "public_vault_count" bigint, "publication_count" bigint)
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO 'public'
@@ -471,37 +964,143 @@ CREATE OR REPLACE FUNCTION "public"."get_researcher_stats"("p_user_ids" "uuid"[]
 BEGIN
   RETURN QUERY
   WITH requested_users AS (
-    SELECT unnest(p_user_ids) AS user_id
-  ), owned_vaults AS (
-    SELECT v.id, v.user_id, v.visibility
-    FROM public.vaults v
-    JOIN requested_users u ON u.user_id = v.user_id
-  ), distinct_papers AS (
-    SELECT p.user_id, p.id AS paper_id
-    FROM public.publications p
-    JOIN requested_users u ON u.user_id = p.user_id
-
-    UNION
-
-    SELECT v.user_id, vp.id AS paper_id
-    FROM owned_vaults v
-    JOIN public.vault_publications vp ON vp.vault_id = v.id
-    WHERE vp.original_publication_id IS NULL
+    SELECT r.user_id FROM unnest(p_user_ids) AS r(user_id) GROUP BY r.user_id
+  ),
+  vault_counts AS (
+    SELECT v.user_id,
+           count(*) AS vaults,
+           count(*) FILTER (WHERE v.visibility = 'public') AS public_vaults
+    FROM public.vaults AS v
+    WHERE v.user_id = ANY (p_user_ids)
+    GROUP BY v.user_id
+  ),
+  -- A researcher's papers: their canonical papers, and the papers in their vaults that have none.
+  paper_counts AS (
+    SELECT papers.user_id, count(*) AS papers
+    FROM (
+      SELECT p.user_id, p.id FROM public.publications AS p WHERE p.user_id = ANY (p_user_ids)
+      UNION
+      SELECT v.user_id, vp.id
+      FROM public.vaults AS v
+      JOIN public.vault_publications AS vp ON vp.vault_id = v.id
+      WHERE v.user_id = ANY (p_user_ids) AND vp.original_publication_id IS NULL
+    ) AS papers
+    GROUP BY papers.user_id
   )
-  SELECT
-    u.user_id,
-    COUNT(DISTINCT v.id)                                             AS vault_count,
-    COUNT(DISTINCT v.id) FILTER (WHERE v.visibility = 'public')      AS public_vault_count,
-    COUNT(DISTINCT dp.paper_id)                                      AS publication_count
-  FROM requested_users u
-  LEFT JOIN owned_vaults v      ON v.user_id  = u.user_id
-  LEFT JOIN distinct_papers dp  ON dp.user_id = u.user_id
-  GROUP BY u.user_id;
+  SELECT r.user_id,
+         COALESCE(vc.vaults, 0)::bigint,
+         COALESCE(vc.public_vaults, 0)::bigint,
+         COALESCE(pc.papers, 0)::bigint
+  FROM requested_users AS r
+  LEFT JOIN vault_counts AS vc ON vc.user_id = r.user_id
+  LEFT JOIN paper_counts AS pc ON pc.user_id = r.user_id;
 END;
 $$;
 
 
 ALTER FUNCTION "public"."get_researcher_stats"("p_user_ids" "uuid"[]) OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."get_researchers"("p_search" "text" DEFAULT NULL::"text", "p_sort" "text" DEFAULT 'joined'::"text", "p_limit" integer DEFAULT 36, "p_offset" integer DEFAULT 0) RETURNS "jsonb"
+    LANGUAGE "plpgsql" STABLE
+    SET "search_path" TO ''
+    AS $$
+DECLARE
+  q text := NULLIF(lower(p_search), '');
+  page_size integer := LEAST(GREATEST(COALESCE(p_limit, 36), 1), 200);
+  skip_rows integer := GREATEST(COALESCE(p_offset, 0), 0);
+  ids uuid[];
+  result jsonb;
+BEGIN
+  ids := ARRAY(
+    SELECT p.user_id FROM public.profiles AS p
+    WHERE p.is_setup = true
+      AND (q IS NULL
+           OR strpos(lower(COALESCE(p.display_name, '')), q) > 0
+           OR strpos(lower(COALESCE(p.username, '')), q) > 0
+           OR strpos(lower(COALESCE(p.bio, '')), q) > 0));
+
+  WITH cards AS (
+    -- The columns clients can read (src/lib/profile.ts): never email.
+    SELECT p.id, p.user_id, p.display_name, p.avatar_url, p.username, p.bio, p.github_url,
+           p.linkedin_url, p.bluesky_url, p.is_setup, p.created_at, p.updated_at,
+           s.vault_count, s.public_vault_count, s.publication_count,
+           row_number() OVER (ORDER BY
+             CASE WHEN p_sort = 'publications' THEN s.publication_count END DESC NULLS LAST,
+             CASE WHEN p_sort = 'vaults' THEN s.vault_count END DESC NULLS LAST,
+             CASE WHEN p_sort = 'name' THEN COALESCE(NULLIF(p.display_name, ''), NULLIF(p.username, ''), '') END ASC NULLS LAST,
+             p.created_at DESC, p.user_id) AS ord
+    FROM public.profiles AS p
+    JOIN public.get_researcher_stats(ids) AS s ON s.user_id = p.user_id
+    WHERE p.user_id = ANY (ids)
+  )
+  SELECT jsonb_build_object(
+    'researchers', COALESCE((
+      SELECT jsonb_agg(to_jsonb(c) - 'ord' ORDER BY c.ord)
+      FROM cards AS c WHERE c.ord > skip_rows AND c.ord <= skip_rows + page_size), '[]'::jsonb),
+    'total', cardinality(ids)
+  ) INTO result;
+  RETURN result;
+END;
+$$;
+
+
+ALTER FUNCTION "public"."get_researchers"("p_search" "text", "p_sort" "text", "p_limit" integer, "p_offset" integer) OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."get_vault_content"("p_vault_id" "uuid") RETURNS "jsonb"
+    LANGUAGE "plpgsql" STABLE
+    SET "search_path" TO ''
+    AS $$
+DECLARE
+  me uuid := auth.uid();
+  vp_ids uuid[];
+  original_ids uuid[];
+  paper_ids uuid[];
+  result jsonb;
+BEGIN
+  SELECT COALESCE(array_agg(vp.id), '{}'),
+         COALESCE(array_agg(DISTINCT vp.original_publication_id) FILTER (WHERE vp.original_publication_id IS NOT NULL), '{}')
+    INTO vp_ids, original_ids
+    FROM public.vault_publications AS vp
+    WHERE vp.vault_id = p_vault_id;
+  paper_ids := vp_ids || original_ids;
+
+  SELECT jsonb_build_object(
+    'vault', (SELECT to_jsonb(v) FROM public.vaults AS v WHERE v.id = p_vault_id),
+    'vault_publications', COALESCE(
+      (SELECT jsonb_agg(to_jsonb(vp) ORDER BY vp.created_at DESC, vp.id)
+       FROM public.vault_publications AS vp WHERE vp.id = ANY (vp_ids)), '[]'::jsonb),
+    -- The vault's tags first, then the caller's personal ones, each by name.
+    'tags', COALESCE(
+      (SELECT jsonb_agg(to_jsonb(t) ORDER BY t.vault_id IS NULL, t.name, t.id)
+       FROM public.tags AS t
+       WHERE t.vault_id = p_vault_id OR (t.user_id = me AND t.vault_id IS NULL)), '[]'::jsonb),
+    'vault_shares', COALESCE(
+      (SELECT jsonb_agg(to_jsonb(s) ORDER BY s.created_at, s.id)
+       FROM public.vault_shares AS s WHERE s.vault_id = p_vault_id), '[]'::jsonb),
+    'publication_tags', COALESCE(
+      (SELECT jsonb_agg(to_jsonb(pt) ORDER BY pt.id)
+       FROM public.tag_links_for_papers(vp_ids, original_ids) AS pt), '[]'::jsonb),
+    'publication_relations', COALESCE(
+      (SELECT jsonb_agg(to_jsonb(r) ORDER BY r.id)
+       FROM public.relations_for_papers(paper_ids) AS r), '[]'::jsonb),
+    -- Stored PDFs: each vault copy's own, and its canonical paper's as the fallback.
+    'pdf_assets', COALESCE(
+      (SELECT jsonb_agg(jsonb_build_object(
+         'publication_id', a.publication_id, 'vault_publication_id', a.vault_publication_id,
+         'stored_pdf_url', a.stored_pdf_url) ORDER BY a.id)
+       FROM public.publication_pdf_assets AS a
+       WHERE a.storage_provider = 'google_drive' AND a.status = 'stored'
+         AND (a.vault_publication_id = ANY (vp_ids)
+              OR (a.vault_publication_id IS NULL AND a.publication_id = ANY (original_ids)))), '[]'::jsonb)
+  ) INTO result;
+  RETURN result;
+END;
+$$;
+
+
+ALTER FUNCTION "public"."get_vault_content"("p_vault_id" "uuid") OWNER TO "postgres";
 
 
 CREATE OR REPLACE FUNCTION "public"."get_vault_metadata"("vault_id" "uuid") RETURNS TABLE("id" "uuid", "name" "text", "description" "text", "visibility" "public"."vault_visibility", "color" "text", "updated_at" timestamp with time zone, "created_at" timestamp with time zone)
@@ -649,6 +1248,65 @@ $$;
 
 
 ALTER FUNCTION "public"."increment_vault_views"("vault_uuid" "uuid") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."link_vault_share_to_account"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+BEGIN
+  IF NEW.shared_with_user_id IS NULL AND NEW.shared_with_email IS NOT NULL THEN
+    SELECT u.id INTO NEW.shared_with_user_id
+    FROM auth.users AS u
+    WHERE lower(u.email) = lower(NEW.shared_with_email)
+      AND u.email_confirmed_at IS NOT NULL
+      AND NOT EXISTS (
+        SELECT 1 FROM public.vault_shares AS other
+        WHERE other.vault_id = NEW.vault_id
+          AND other.shared_with_user_id = u.id
+          AND other.id IS DISTINCT FROM NEW.id
+      )
+    LIMIT 1;
+  END IF;
+  RETURN NEW;
+END
+$$;
+
+
+ALTER FUNCTION "public"."link_vault_share_to_account"() OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."link_vault_shares_for_account"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+BEGIN
+  BEGIN
+    UPDATE public.vault_shares AS s
+    SET shared_with_user_id = NEW.id
+    WHERE s.id IN (
+      -- One share per vault: the strongest role, then the oldest.
+      SELECT DISTINCT ON (p.vault_id) p.id
+      FROM public.vault_shares AS p
+      WHERE p.shared_with_user_id IS NULL
+        AND lower(p.shared_with_email) = lower(NEW.email)
+        AND NOT EXISTS (
+          SELECT 1 FROM public.vault_shares AS other
+          WHERE other.vault_id = p.vault_id AND other.shared_with_user_id = NEW.id
+        )
+      ORDER BY p.vault_id,
+               CASE p.role WHEN 'owner' THEN 3 WHEN 'editor' THEN 2 ELSE 1 END DESC,
+               p.created_at, p.id
+    );
+  EXCEPTION WHEN OTHERS THEN
+    RAISE WARNING 'link_vault_shares_for_account: could not link shares for user %: %', NEW.id, SQLERRM;
+  END;
+  RETURN NEW;
+END
+$$;
+
+
+ALTER FUNCTION "public"."link_vault_shares_for_account"() OWNER TO "postgres";
 
 
 CREATE OR REPLACE FUNCTION "public"."notify_vault_access_requested"() RETURNS "trigger"
@@ -864,6 +1522,202 @@ $$;
 ALTER FUNCTION "public"."notify_vault_shared"() OWNER TO "postgres";
 
 
+CREATE OR REPLACE FUNCTION "public"."paper_edit_syncs"("p_vault_id" "uuid", "p_original_id" "uuid", "p_actor_user_id" "uuid") RETURNS boolean
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+  SELECT p_original_id IS NOT NULL
+     AND NOT EXISTS (SELECT 1 FROM public.vault_forks AS f WHERE f.forked_vault_id = p_vault_id)
+     AND EXISTS (
+       SELECT 1 FROM public.publications AS p
+       WHERE p.id = p_original_id
+         AND (p.user_id = p_actor_user_id
+              OR EXISTS (
+                SELECT 1
+                FROM public.vault_publications AS c
+                JOIN public.vaults AS v ON v.id = c.vault_id
+                WHERE c.original_publication_id = p_original_id
+                  AND v.user_id = p.user_id
+                  AND public.can_edit_vault(v.id, p_actor_user_id))));
+$$;
+
+
+ALTER FUNCTION "public"."paper_edit_syncs"("p_vault_id" "uuid", "p_original_id" "uuid", "p_actor_user_id" "uuid") OWNER TO "postgres";
+
+SET default_tablespace = '';
+
+SET default_table_access_method = "heap";
+
+
+CREATE TABLE IF NOT EXISTS "public"."publication_relations" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "publication_id" "uuid" NOT NULL,
+    "related_publication_id" "uuid" NOT NULL,
+    "relation_type" "text" DEFAULT 'related'::"text" NOT NULL,
+    "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "created_by" "uuid" NOT NULL,
+    CONSTRAINT "no_self_reference" CHECK (("publication_id" <> "related_publication_id")),
+    CONSTRAINT "publication_relations_relation_type_check" CHECK (("relation_type" = ANY (ARRAY['cites'::"text", 'extends'::"text", 'builds_on'::"text", 'contradicts'::"text", 'reviews'::"text", 'related'::"text"])))
+);
+
+
+ALTER TABLE "public"."publication_relations" OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."relations_for_papers"("p_publication_ids" "uuid"[]) RETURNS SETOF "public"."publication_relations"
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+  SELECT r.*
+  FROM public.publication_relations AS r
+  WHERE (r.publication_id = ANY (p_publication_ids) OR r.related_publication_id = ANY (p_publication_ids))
+    AND EXISTS (
+      SELECT 1
+      FROM public.vault_publications AS vp
+      JOIN public.vaults AS v ON v.id = vp.vault_id
+      WHERE vp.id IN (r.publication_id, r.related_publication_id)
+        AND (v.user_id = (SELECT auth.uid())
+             OR v.visibility = 'public'
+             OR EXISTS (
+               SELECT 1 FROM public.vault_shares AS s
+               WHERE s.vault_id = v.id AND s.shared_with_user_id = (SELECT auth.uid()) AND s.role IS NOT NULL)));
+$$;
+
+
+ALTER FUNCTION "public"."relations_for_papers"("p_publication_ids" "uuid"[]) OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."rollup_paper_patch"("p_original_id" "uuid", "p_patch" "jsonb", "p_except_copy_id" "uuid") RETURNS "void"
+    LANGUAGE "plpgsql"
+    SET "search_path" TO 'public'
+    AS $$
+BEGIN
+        UPDATE publications SET
+            title = CASE WHEN p_patch ? 'title' THEN p_patch->>'title' ELSE title END,
+            authors = CASE
+            WHEN p_patch ? 'authors' AND jsonb_typeof(p_patch->'authors') = 'array'
+                THEN ARRAY(SELECT jsonb_array_elements_text(p_patch->'authors'))
+            WHEN p_patch ? 'authors' AND jsonb_typeof(p_patch->'authors') = 'null'
+                THEN NULL
+            ELSE authors
+        END,
+            year = CASE
+            WHEN p_patch ? 'year' AND jsonb_typeof(p_patch->'year') = 'null'
+                THEN NULL
+            WHEN p_patch ? 'year' AND jsonb_typeof(p_patch->'year') = 'number'
+                THEN (p_patch->>'year')::numeric::integer
+            WHEN p_patch ? 'year'
+                THEN year
+            ELSE year
+        END,
+            journal = CASE WHEN p_patch ? 'journal' THEN p_patch->>'journal' ELSE journal END,
+            volume = CASE WHEN p_patch ? 'volume' THEN p_patch->>'volume' ELSE volume END,
+            issue = CASE WHEN p_patch ? 'issue' THEN p_patch->>'issue' ELSE issue END,
+            pages = CASE WHEN p_patch ? 'pages' THEN p_patch->>'pages' ELSE pages END,
+            doi = CASE WHEN p_patch ? 'doi' THEN p_patch->>'doi' ELSE doi END,
+            url = CASE WHEN p_patch ? 'url' THEN p_patch->>'url' ELSE url END,
+            abstract = CASE WHEN p_patch ? 'abstract' THEN p_patch->>'abstract' ELSE abstract END,
+            pdf_url = CASE WHEN p_patch ? 'pdf_url' THEN p_patch->>'pdf_url' ELSE pdf_url END,
+            bibtex_key = CASE WHEN p_patch ? 'bibtex_key' THEN p_patch->>'bibtex_key' ELSE bibtex_key END,
+            publication_type = CASE WHEN p_patch ? 'publication_type' THEN p_patch->>'publication_type' ELSE publication_type END,
+            booktitle = CASE WHEN p_patch ? 'booktitle' THEN p_patch->>'booktitle' ELSE booktitle END,
+            chapter = CASE WHEN p_patch ? 'chapter' THEN p_patch->>'chapter' ELSE chapter END,
+            edition = CASE WHEN p_patch ? 'edition' THEN p_patch->>'edition' ELSE edition END,
+            editor = CASE
+            WHEN p_patch ? 'editor' AND jsonb_typeof(p_patch->'editor') = 'array'
+                THEN ARRAY(SELECT jsonb_array_elements_text(p_patch->'editor'))
+            WHEN p_patch ? 'editor' AND jsonb_typeof(p_patch->'editor') = 'null'
+                THEN NULL
+            ELSE editor
+        END,
+            howpublished = CASE WHEN p_patch ? 'howpublished' THEN p_patch->>'howpublished' ELSE howpublished END,
+            institution = CASE WHEN p_patch ? 'institution' THEN p_patch->>'institution' ELSE institution END,
+            number = CASE WHEN p_patch ? 'number' THEN p_patch->>'number' ELSE number END,
+            organization = CASE WHEN p_patch ? 'organization' THEN p_patch->>'organization' ELSE organization END,
+            publisher = CASE WHEN p_patch ? 'publisher' THEN p_patch->>'publisher' ELSE publisher END,
+            school = CASE WHEN p_patch ? 'school' THEN p_patch->>'school' ELSE school END,
+            series = CASE WHEN p_patch ? 'series' THEN p_patch->>'series' ELSE series END,
+            type = CASE WHEN p_patch ? 'type' THEN p_patch->>'type' ELSE type END,
+            eid = CASE WHEN p_patch ? 'eid' THEN p_patch->>'eid' ELSE eid END,
+            isbn = CASE WHEN p_patch ? 'isbn' THEN p_patch->>'isbn' ELSE isbn END,
+            issn = CASE WHEN p_patch ? 'issn' THEN p_patch->>'issn' ELSE issn END,
+            keywords = CASE
+            WHEN p_patch ? 'keywords' AND jsonb_typeof(p_patch->'keywords') = 'array'
+                THEN ARRAY(SELECT jsonb_array_elements_text(p_patch->'keywords'))
+            WHEN p_patch ? 'keywords' AND jsonb_typeof(p_patch->'keywords') = 'null'
+                THEN NULL
+            ELSE keywords
+        END,
+            updated_at = now()
+        WHERE id = p_original_id;
+
+        UPDATE vault_publications SET
+            title = CASE WHEN p_patch ? 'title' THEN p_patch->>'title' ELSE title END,
+            authors = CASE
+            WHEN p_patch ? 'authors' AND jsonb_typeof(p_patch->'authors') = 'array'
+                THEN ARRAY(SELECT jsonb_array_elements_text(p_patch->'authors'))
+            WHEN p_patch ? 'authors' AND jsonb_typeof(p_patch->'authors') = 'null'
+                THEN NULL
+            ELSE authors
+        END,
+            year = CASE
+            WHEN p_patch ? 'year' AND jsonb_typeof(p_patch->'year') = 'null'
+                THEN NULL
+            WHEN p_patch ? 'year' AND jsonb_typeof(p_patch->'year') = 'number'
+                THEN (p_patch->>'year')::numeric::integer
+            WHEN p_patch ? 'year'
+                THEN year
+            ELSE year
+        END,
+            journal = CASE WHEN p_patch ? 'journal' THEN p_patch->>'journal' ELSE journal END,
+            volume = CASE WHEN p_patch ? 'volume' THEN p_patch->>'volume' ELSE volume END,
+            issue = CASE WHEN p_patch ? 'issue' THEN p_patch->>'issue' ELSE issue END,
+            pages = CASE WHEN p_patch ? 'pages' THEN p_patch->>'pages' ELSE pages END,
+            doi = CASE WHEN p_patch ? 'doi' THEN p_patch->>'doi' ELSE doi END,
+            url = CASE WHEN p_patch ? 'url' THEN p_patch->>'url' ELSE url END,
+            abstract = CASE WHEN p_patch ? 'abstract' THEN p_patch->>'abstract' ELSE abstract END,
+            pdf_url = CASE WHEN p_patch ? 'pdf_url' THEN p_patch->>'pdf_url' ELSE pdf_url END,
+            bibtex_key = CASE WHEN p_patch ? 'bibtex_key' THEN p_patch->>'bibtex_key' ELSE bibtex_key END,
+            publication_type = CASE WHEN p_patch ? 'publication_type' THEN p_patch->>'publication_type' ELSE publication_type END,
+            booktitle = CASE WHEN p_patch ? 'booktitle' THEN p_patch->>'booktitle' ELSE booktitle END,
+            chapter = CASE WHEN p_patch ? 'chapter' THEN p_patch->>'chapter' ELSE chapter END,
+            edition = CASE WHEN p_patch ? 'edition' THEN p_patch->>'edition' ELSE edition END,
+            editor = CASE
+            WHEN p_patch ? 'editor' AND jsonb_typeof(p_patch->'editor') = 'array'
+                THEN ARRAY(SELECT jsonb_array_elements_text(p_patch->'editor'))
+            WHEN p_patch ? 'editor' AND jsonb_typeof(p_patch->'editor') = 'null'
+                THEN NULL
+            ELSE editor
+        END,
+            howpublished = CASE WHEN p_patch ? 'howpublished' THEN p_patch->>'howpublished' ELSE howpublished END,
+            institution = CASE WHEN p_patch ? 'institution' THEN p_patch->>'institution' ELSE institution END,
+            number = CASE WHEN p_patch ? 'number' THEN p_patch->>'number' ELSE number END,
+            organization = CASE WHEN p_patch ? 'organization' THEN p_patch->>'organization' ELSE organization END,
+            publisher = CASE WHEN p_patch ? 'publisher' THEN p_patch->>'publisher' ELSE publisher END,
+            school = CASE WHEN p_patch ? 'school' THEN p_patch->>'school' ELSE school END,
+            series = CASE WHEN p_patch ? 'series' THEN p_patch->>'series' ELSE series END,
+            type = CASE WHEN p_patch ? 'type' THEN p_patch->>'type' ELSE type END,
+            eid = CASE WHEN p_patch ? 'eid' THEN p_patch->>'eid' ELSE eid END,
+            isbn = CASE WHEN p_patch ? 'isbn' THEN p_patch->>'isbn' ELSE isbn END,
+            issn = CASE WHEN p_patch ? 'issn' THEN p_patch->>'issn' ELSE issn END,
+            keywords = CASE
+            WHEN p_patch ? 'keywords' AND jsonb_typeof(p_patch->'keywords') = 'array'
+                THEN ARRAY(SELECT jsonb_array_elements_text(p_patch->'keywords'))
+            WHEN p_patch ? 'keywords' AND jsonb_typeof(p_patch->'keywords') = 'null'
+                THEN NULL
+            ELSE keywords
+        END,
+            updated_at = now()
+        WHERE original_publication_id = p_original_id
+          AND id IS DISTINCT FROM p_except_copy_id
+          AND NOT EXISTS (SELECT 1 FROM vault_forks AS f WHERE f.forked_vault_id = vault_publications.vault_id);
+END;
+$$;
+
+
+ALTER FUNCTION "public"."rollup_paper_patch"("p_original_id" "uuid", "p_patch" "jsonb", "p_except_copy_id" "uuid") OWNER TO "postgres";
+
+
 CREATE OR REPLACE FUNCTION "public"."set_inbox_items_updated_at"() RETURNS "trigger"
     LANGUAGE "plpgsql"
     AS $$
@@ -916,6 +1770,47 @@ $$;
 
 
 ALTER FUNCTION "public"."set_vault_sections_updated_at"() OWNER TO "postgres";
+
+
+CREATE TABLE IF NOT EXISTS "public"."publication_tags" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "publication_id" "uuid",
+    "tag_id" "uuid" NOT NULL,
+    "vault_publication_id" "uuid",
+    CONSTRAINT "publication_tags_one_id_required_check" CHECK ((("publication_id" IS NOT NULL) OR ("vault_publication_id" IS NOT NULL)))
+);
+
+
+ALTER TABLE "public"."publication_tags" OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."tag_links_for_papers"("p_vault_publication_ids" "uuid"[], "p_publication_ids" "uuid"[]) RETURNS SETOF "public"."publication_tags"
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+  WITH readable_vault_papers AS (
+    SELECT vp.id
+    FROM public.vault_publications AS vp
+    JOIN public.vaults AS v ON v.id = vp.vault_id
+    WHERE vp.id = ANY (p_vault_publication_ids)
+      AND (v.user_id = (SELECT auth.uid())
+           OR v.visibility = 'public'
+           OR EXISTS (
+             SELECT 1 FROM public.vault_shares AS s
+             WHERE s.vault_id = v.id AND s.shared_with_user_id = (SELECT auth.uid()) AND s.role IS NOT NULL))
+  ),
+  readable_papers AS (
+    SELECT p.id FROM public.publications AS p
+    WHERE p.id = ANY (p_publication_ids) AND p.user_id = (SELECT auth.uid())
+  )
+  SELECT pt.*
+  FROM public.publication_tags AS pt
+  WHERE pt.vault_publication_id = ANY (ARRAY(SELECT id FROM readable_vault_papers))
+     OR pt.publication_id = ANY (ARRAY(SELECT id FROM readable_papers));
+$$;
+
+
+ALTER FUNCTION "public"."tag_links_for_papers"("p_vault_publication_ids" "uuid"[], "p_publication_ids" "uuid"[]) OWNER TO "postgres";
 
 
 CREATE OR REPLACE FUNCTION "public"."take_openalex_budget"("p_bucket_key" "text", "p_cost_usd" numeric, "p_daily_budget_usd" numeric) RETURNS TABLE("allowed" boolean, "spent_usd" numeric)
@@ -1021,6 +1916,40 @@ $$;
 ALTER FUNCTION "public"."take_semantic_scholar_rate_limit"("p_bucket_key" "text", "p_max_requests" integer, "p_window_ms" integer) OWNER TO "postgres";
 
 
+CREATE OR REPLACE FUNCTION "public"."update_publication"("p_publication_id" "uuid", "p_patch" "jsonb") RETURNS "jsonb"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+DECLARE
+  me uuid := auth.uid();
+  result jsonb;
+BEGIN
+  IF me IS NULL OR NOT EXISTS (SELECT 1 FROM public.publications AS p WHERE p.id = p_publication_id AND p.user_id = me) THEN
+    RAISE EXCEPTION 'you can''t edit this paper' USING ERRCODE = '42501';
+  END IF;
+  UPDATE public.publications SET
+    notes = CASE WHEN p_patch ? 'notes' THEN p_patch->>'notes' ELSE notes END,
+    reading_state = CASE WHEN p_patch ? 'reading_state' AND jsonb_typeof(p_patch->'reading_state') = 'string' THEN p_patch->>'reading_state' ELSE reading_state END,
+    important = CASE WHEN p_patch ? 'important' AND jsonb_typeof(p_patch->'important') = 'boolean' THEN (p_patch->>'important')::boolean ELSE important END,
+    updated_at = now()
+  WHERE id = p_publication_id;
+  IF p_patch ?| ARRAY[
+        'title', 'authors', 'year', 'journal', 'volume', 'issue', 'pages', 'doi', 'url',
+        'abstract', 'pdf_url', 'bibtex_key', 'publication_type', 'booktitle', 'chapter',
+        'edition', 'editor', 'howpublished', 'institution', 'number', 'organization',
+        'publisher', 'school', 'series', 'type', 'eid', 'isbn', 'issn', 'keywords'
+    ] THEN
+    PERFORM public.rollup_paper_patch(p_publication_id, p_patch, NULL);
+  END IF;
+  SELECT to_jsonb(p) INTO result FROM public.publications AS p WHERE p.id = p_publication_id;
+  RETURN result;
+END;
+$$;
+
+
+ALTER FUNCTION "public"."update_publication"("p_publication_id" "uuid", "p_patch" "jsonb") OWNER TO "postgres";
+
+
 CREATE OR REPLACE FUNCTION "public"."update_tag_depth"() RETURNS "trigger"
     LANGUAGE "plpgsql"
     SET "search_path" TO 'public'
@@ -1053,6 +1982,30 @@ $$;
 ALTER FUNCTION "public"."update_updated_at_column"() OWNER TO "postgres";
 
 
+CREATE OR REPLACE FUNCTION "public"."update_vault_publication"("p_vault_publication_id" "uuid", "p_patch" "jsonb") RETURNS "jsonb"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+DECLARE
+  me uuid := auth.uid();
+  v_vault uuid;
+  result jsonb;
+BEGIN
+  SELECT vp.vault_id INTO v_vault FROM public.vault_publications AS vp WHERE vp.id = p_vault_publication_id;
+  -- One answer for a paper that doesn't exist and one the caller can't edit.
+  IF me IS NULL OR v_vault IS NULL OR NOT public.can_edit_vault(v_vault, me) THEN
+    RAISE EXCEPTION 'you can''t edit this paper' USING ERRCODE = '42501';
+  END IF;
+  PERFORM public.update_vault_publication_with_rollup(p_vault_publication_id, v_vault, p_patch, me);
+  SELECT to_jsonb(vp) INTO result FROM public.vault_publications AS vp WHERE vp.id = p_vault_publication_id;
+  RETURN result;
+END;
+$$;
+
+
+ALTER FUNCTION "public"."update_vault_publication"("p_vault_publication_id" "uuid", "p_patch" "jsonb") OWNER TO "postgres";
+
+
 CREATE OR REPLACE FUNCTION "public"."update_vault_publication_with_rollup"("p_vault_publication_id" "uuid", "p_vault_id" "uuid", "p_patch" "jsonb", "p_actor_user_id" "uuid") RETURNS "void"
     LANGUAGE "plpgsql"
     SET "search_path" TO 'public'
@@ -1061,13 +2014,8 @@ DECLARE
     v_original_id uuid;
     v_has_bibliographic_patch boolean;
 BEGIN
-    -- This function is only ever called under the service-role key (see
-    -- .netlify's handleUpdateItem), which has no JWT context of its own, so
-    -- auth.uid() would otherwise resolve to NULL for the rest of this
-    -- transaction. vault_publications' own "set updated_by from auth.uid()"
-    -- BEFORE UPDATE trigger fires on every UPDATE below regardless -- setting
-    -- this makes it record the real actor instead of overwriting every touched
-    -- row's updated_by with NULL.
+    -- The service role has no JWT of its own, and vault_publications' BEFORE UPDATE trigger records
+    -- auth.uid() as updated_by on every row below: this makes that the real actor.
     PERFORM set_config('request.jwt.claim.sub', p_actor_user_id::text, true);
 
     UPDATE vault_publications SET
@@ -1127,6 +2075,12 @@ BEGIN
                 THEN NULL
             ELSE keywords
         END,
+        reading_state = CASE WHEN p_patch ? 'reading_state' AND jsonb_typeof(p_patch->'reading_state') = 'string' THEN p_patch->>'reading_state' ELSE reading_state END,
+        important = CASE WHEN p_patch ? 'important' AND jsonb_typeof(p_patch->'important') = 'boolean' THEN (p_patch->>'important')::boolean ELSE important END,
+        section_id = CASE WHEN p_patch ? 'section_id' THEN (p_patch->>'section_id')::uuid ELSE section_id END,
+        section_position = CASE WHEN p_patch ? 'section_position' AND jsonb_typeof(p_patch->'section_position') = 'number' THEN (p_patch->>'section_position')::numeric::integer ELSE section_position END,
+        featured = CASE WHEN p_patch ? 'featured' AND jsonb_typeof(p_patch->'featured') = 'boolean' THEN (p_patch->>'featured')::boolean ELSE featured END,
+        featured_note = CASE WHEN p_patch ? 'featured_note' THEN p_patch->>'featured_note' ELSE featured_note END,
         version = version + 1,
         updated_at = now()
     WHERE id = p_vault_publication_id AND vault_id = p_vault_id
@@ -1137,6 +2091,7 @@ BEGIN
             USING ERRCODE = 'P0002';
     END IF;
 
+    -- The bibliographic fields; BIBLIOGRAPHIC_FIELDS in src/lib/publicationSync.ts must match (a test checks).
     v_has_bibliographic_patch := p_patch ?| ARRAY[
         'title', 'authors', 'year', 'journal', 'volume', 'issue', 'pages', 'doi', 'url',
         'abstract', 'pdf_url', 'bibtex_key', 'publication_type', 'booktitle', 'chapter',
@@ -1144,124 +2099,8 @@ BEGIN
         'publisher', 'school', 'series', 'type', 'eid', 'isbn', 'issn', 'keywords'
     ];
 
-    IF v_original_id IS NOT NULL AND v_has_bibliographic_patch THEN
-        UPDATE publications SET
-            title = CASE WHEN p_patch ? 'title' THEN p_patch->>'title' ELSE title END,
-            authors = CASE
-            WHEN p_patch ? 'authors' AND jsonb_typeof(p_patch->'authors') = 'array'
-                THEN ARRAY(SELECT jsonb_array_elements_text(p_patch->'authors'))
-            WHEN p_patch ? 'authors' AND jsonb_typeof(p_patch->'authors') = 'null'
-                THEN NULL
-            ELSE authors
-        END,
-            year = CASE
-            WHEN p_patch ? 'year' AND jsonb_typeof(p_patch->'year') = 'null'
-                THEN NULL
-            WHEN p_patch ? 'year' AND jsonb_typeof(p_patch->'year') = 'number'
-                THEN (p_patch->>'year')::numeric::integer
-            WHEN p_patch ? 'year'
-                THEN year
-            ELSE year
-        END,
-            journal = CASE WHEN p_patch ? 'journal' THEN p_patch->>'journal' ELSE journal END,
-            volume = CASE WHEN p_patch ? 'volume' THEN p_patch->>'volume' ELSE volume END,
-            issue = CASE WHEN p_patch ? 'issue' THEN p_patch->>'issue' ELSE issue END,
-            pages = CASE WHEN p_patch ? 'pages' THEN p_patch->>'pages' ELSE pages END,
-            doi = CASE WHEN p_patch ? 'doi' THEN p_patch->>'doi' ELSE doi END,
-            url = CASE WHEN p_patch ? 'url' THEN p_patch->>'url' ELSE url END,
-            abstract = CASE WHEN p_patch ? 'abstract' THEN p_patch->>'abstract' ELSE abstract END,
-            pdf_url = CASE WHEN p_patch ? 'pdf_url' THEN p_patch->>'pdf_url' ELSE pdf_url END,
-            bibtex_key = CASE WHEN p_patch ? 'bibtex_key' THEN p_patch->>'bibtex_key' ELSE bibtex_key END,
-            publication_type = CASE WHEN p_patch ? 'publication_type' THEN p_patch->>'publication_type' ELSE publication_type END,
-            booktitle = CASE WHEN p_patch ? 'booktitle' THEN p_patch->>'booktitle' ELSE booktitle END,
-            chapter = CASE WHEN p_patch ? 'chapter' THEN p_patch->>'chapter' ELSE chapter END,
-            edition = CASE WHEN p_patch ? 'edition' THEN p_patch->>'edition' ELSE edition END,
-            editor = CASE
-            WHEN p_patch ? 'editor' AND jsonb_typeof(p_patch->'editor') = 'array'
-                THEN ARRAY(SELECT jsonb_array_elements_text(p_patch->'editor'))
-            WHEN p_patch ? 'editor' AND jsonb_typeof(p_patch->'editor') = 'null'
-                THEN NULL
-            ELSE editor
-        END,
-            howpublished = CASE WHEN p_patch ? 'howpublished' THEN p_patch->>'howpublished' ELSE howpublished END,
-            institution = CASE WHEN p_patch ? 'institution' THEN p_patch->>'institution' ELSE institution END,
-            number = CASE WHEN p_patch ? 'number' THEN p_patch->>'number' ELSE number END,
-            organization = CASE WHEN p_patch ? 'organization' THEN p_patch->>'organization' ELSE organization END,
-            publisher = CASE WHEN p_patch ? 'publisher' THEN p_patch->>'publisher' ELSE publisher END,
-            school = CASE WHEN p_patch ? 'school' THEN p_patch->>'school' ELSE school END,
-            series = CASE WHEN p_patch ? 'series' THEN p_patch->>'series' ELSE series END,
-            type = CASE WHEN p_patch ? 'type' THEN p_patch->>'type' ELSE type END,
-            eid = CASE WHEN p_patch ? 'eid' THEN p_patch->>'eid' ELSE eid END,
-            isbn = CASE WHEN p_patch ? 'isbn' THEN p_patch->>'isbn' ELSE isbn END,
-            issn = CASE WHEN p_patch ? 'issn' THEN p_patch->>'issn' ELSE issn END,
-            keywords = CASE
-            WHEN p_patch ? 'keywords' AND jsonb_typeof(p_patch->'keywords') = 'array'
-                THEN ARRAY(SELECT jsonb_array_elements_text(p_patch->'keywords'))
-            WHEN p_patch ? 'keywords' AND jsonb_typeof(p_patch->'keywords') = 'null'
-                THEN NULL
-            ELSE keywords
-        END,
-            updated_at = now()
-        WHERE id = v_original_id;
-
-        UPDATE vault_publications SET
-            title = CASE WHEN p_patch ? 'title' THEN p_patch->>'title' ELSE title END,
-            authors = CASE
-            WHEN p_patch ? 'authors' AND jsonb_typeof(p_patch->'authors') = 'array'
-                THEN ARRAY(SELECT jsonb_array_elements_text(p_patch->'authors'))
-            WHEN p_patch ? 'authors' AND jsonb_typeof(p_patch->'authors') = 'null'
-                THEN NULL
-            ELSE authors
-        END,
-            year = CASE
-            WHEN p_patch ? 'year' AND jsonb_typeof(p_patch->'year') = 'null'
-                THEN NULL
-            WHEN p_patch ? 'year' AND jsonb_typeof(p_patch->'year') = 'number'
-                THEN (p_patch->>'year')::numeric::integer
-            WHEN p_patch ? 'year'
-                THEN year
-            ELSE year
-        END,
-            journal = CASE WHEN p_patch ? 'journal' THEN p_patch->>'journal' ELSE journal END,
-            volume = CASE WHEN p_patch ? 'volume' THEN p_patch->>'volume' ELSE volume END,
-            issue = CASE WHEN p_patch ? 'issue' THEN p_patch->>'issue' ELSE issue END,
-            pages = CASE WHEN p_patch ? 'pages' THEN p_patch->>'pages' ELSE pages END,
-            doi = CASE WHEN p_patch ? 'doi' THEN p_patch->>'doi' ELSE doi END,
-            url = CASE WHEN p_patch ? 'url' THEN p_patch->>'url' ELSE url END,
-            abstract = CASE WHEN p_patch ? 'abstract' THEN p_patch->>'abstract' ELSE abstract END,
-            pdf_url = CASE WHEN p_patch ? 'pdf_url' THEN p_patch->>'pdf_url' ELSE pdf_url END,
-            bibtex_key = CASE WHEN p_patch ? 'bibtex_key' THEN p_patch->>'bibtex_key' ELSE bibtex_key END,
-            publication_type = CASE WHEN p_patch ? 'publication_type' THEN p_patch->>'publication_type' ELSE publication_type END,
-            booktitle = CASE WHEN p_patch ? 'booktitle' THEN p_patch->>'booktitle' ELSE booktitle END,
-            chapter = CASE WHEN p_patch ? 'chapter' THEN p_patch->>'chapter' ELSE chapter END,
-            edition = CASE WHEN p_patch ? 'edition' THEN p_patch->>'edition' ELSE edition END,
-            editor = CASE
-            WHEN p_patch ? 'editor' AND jsonb_typeof(p_patch->'editor') = 'array'
-                THEN ARRAY(SELECT jsonb_array_elements_text(p_patch->'editor'))
-            WHEN p_patch ? 'editor' AND jsonb_typeof(p_patch->'editor') = 'null'
-                THEN NULL
-            ELSE editor
-        END,
-            howpublished = CASE WHEN p_patch ? 'howpublished' THEN p_patch->>'howpublished' ELSE howpublished END,
-            institution = CASE WHEN p_patch ? 'institution' THEN p_patch->>'institution' ELSE institution END,
-            number = CASE WHEN p_patch ? 'number' THEN p_patch->>'number' ELSE number END,
-            organization = CASE WHEN p_patch ? 'organization' THEN p_patch->>'organization' ELSE organization END,
-            publisher = CASE WHEN p_patch ? 'publisher' THEN p_patch->>'publisher' ELSE publisher END,
-            school = CASE WHEN p_patch ? 'school' THEN p_patch->>'school' ELSE school END,
-            series = CASE WHEN p_patch ? 'series' THEN p_patch->>'series' ELSE series END,
-            type = CASE WHEN p_patch ? 'type' THEN p_patch->>'type' ELSE type END,
-            eid = CASE WHEN p_patch ? 'eid' THEN p_patch->>'eid' ELSE eid END,
-            isbn = CASE WHEN p_patch ? 'isbn' THEN p_patch->>'isbn' ELSE isbn END,
-            issn = CASE WHEN p_patch ? 'issn' THEN p_patch->>'issn' ELSE issn END,
-            keywords = CASE
-            WHEN p_patch ? 'keywords' AND jsonb_typeof(p_patch->'keywords') = 'array'
-                THEN ARRAY(SELECT jsonb_array_elements_text(p_patch->'keywords'))
-            WHEN p_patch ? 'keywords' AND jsonb_typeof(p_patch->'keywords') = 'null'
-                THEN NULL
-            ELSE keywords
-        END,
-            updated_at = now()
-        WHERE original_publication_id = v_original_id AND id <> p_vault_publication_id;
+    IF v_has_bibliographic_patch AND paper_edit_syncs(p_vault_id, v_original_id, p_actor_user_id) THEN
+        PERFORM rollup_paper_patch(v_original_id, p_patch, p_vault_publication_id);
     END IF;
 END;
 $$;
@@ -1294,9 +2133,9 @@ BEGIN
   IF p_required_permission = 'editor' AND user_share_permission IN ('editor', 'owner') THEN RETURN TRUE; END IF;
   IF p_required_permission = 'owner' AND user_share_permission = 'owner' THEN RETURN TRUE; END IF;
 
-  -- Check public access - using visibility column instead of is_public
-  IF EXISTS (SELECT 1 FROM vaults WHERE id = p_vault_uuid AND visibility = 'public')
-     AND p_required_permission IN ('viewer', 'editor', 'owner') THEN RETURN TRUE; END IF;
+  -- A public vault can be viewed by anyone; it grants nothing more.
+  IF p_required_permission = 'viewer'
+     AND EXISTS (SELECT 1 FROM vaults WHERE id = p_vault_uuid AND visibility = 'public') THEN RETURN TRUE; END IF;
 
   RETURN FALSE;
 END;
@@ -1325,10 +2164,6 @@ $_$;
 
 
 ALTER FUNCTION "public"."validate_username"() OWNER TO "postgres";
-
-SET default_tablespace = '';
-
-SET default_table_access_method = "heap";
 
 
 CREATE TABLE IF NOT EXISTS "public"."api_key_vaults" (
@@ -1443,7 +2278,10 @@ CREATE TABLE IF NOT EXISTS "public"."profiles" (
     "bluesky_url" "text",
     "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
     "updated_at" timestamp with time zone DEFAULT "now"() NOT NULL,
-    "is_setup" boolean DEFAULT false NOT NULL
+    "is_setup" boolean DEFAULT false NOT NULL,
+    CONSTRAINT "profiles_bluesky_url_http" CHECK ((("bluesky_url" IS NULL) OR ("bluesky_url" ~* '^https?://'::"text"))),
+    CONSTRAINT "profiles_github_url_http" CHECK ((("github_url" IS NULL) OR ("github_url" ~* '^https?://'::"text"))),
+    CONSTRAINT "profiles_linkedin_url_http" CHECK ((("linkedin_url" IS NULL) OR ("linkedin_url" ~* '^https?://'::"text")))
 );
 
 
@@ -1467,32 +2305,6 @@ CREATE TABLE IF NOT EXISTS "public"."publication_pdf_assets" (
 
 
 ALTER TABLE "public"."publication_pdf_assets" OWNER TO "postgres";
-
-
-CREATE TABLE IF NOT EXISTS "public"."publication_relations" (
-    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
-    "publication_id" "uuid" NOT NULL,
-    "related_publication_id" "uuid" NOT NULL,
-    "relation_type" "text" DEFAULT 'related'::"text" NOT NULL,
-    "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
-    "created_by" "uuid" NOT NULL,
-    CONSTRAINT "no_self_reference" CHECK (("publication_id" <> "related_publication_id"))
-);
-
-
-ALTER TABLE "public"."publication_relations" OWNER TO "postgres";
-
-
-CREATE TABLE IF NOT EXISTS "public"."publication_tags" (
-    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
-    "publication_id" "uuid",
-    "tag_id" "uuid" NOT NULL,
-    "vault_publication_id" "uuid",
-    CONSTRAINT "publication_tags_one_id_required_check" CHECK ((("publication_id" IS NOT NULL) OR ("vault_publication_id" IS NOT NULL)))
-);
-
-
-ALTER TABLE "public"."publication_tags" OWNER TO "postgres";
 
 
 CREATE TABLE IF NOT EXISTS "public"."publications" (
@@ -1721,7 +2533,7 @@ ALTER TABLE "public"."vault_favorites" OWNER TO "postgres";
 
 CREATE TABLE IF NOT EXISTS "public"."vault_forks" (
     "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
-    "original_vault_id" "uuid" NOT NULL,
+    "original_vault_id" "uuid",
     "forked_vault_id" "uuid" NOT NULL,
     "forked_by" "uuid" NOT NULL,
     "created_at" timestamp with time zone DEFAULT "now"() NOT NULL
@@ -2106,6 +2918,10 @@ CREATE INDEX "idx_publication_pdf_assets_user_id" ON "public"."publication_pdf_a
 
 
 
+CREATE INDEX "idx_publication_pdf_assets_vault_publication_id" ON "public"."publication_pdf_assets" USING "btree" ("vault_publication_id");
+
+
+
 CREATE INDEX "idx_publication_relations_publication" ON "public"."publication_relations" USING "btree" ("publication_id");
 
 
@@ -2182,6 +2998,10 @@ CREATE INDEX "idx_vault_publications_created_by" ON "public"."vault_publications
 
 
 
+CREATE INDEX "idx_vault_publications_keyword_topics" ON "public"."vault_publications" USING "gin" ("public"."codex_keyword_topics"("keywords"));
+
+
+
 CREATE INDEX "idx_vault_publications_original_id" ON "public"."vault_publications" USING "btree" ("original_publication_id");
 
 
@@ -2211,6 +3031,10 @@ CREATE INDEX "idx_vault_shares_vault_id" ON "public"."vault_shares" USING "btree
 
 
 CREATE INDEX "idx_vaults_public_slug" ON "public"."vaults" USING "btree" ("public_slug") WHERE ("public_slug" IS NOT NULL);
+
+
+
+CREATE INDEX "idx_vaults_public_updated" ON "public"."vaults" USING "btree" ("updated_at" DESC, "id" DESC) WHERE ("visibility" = 'public'::"public"."vault_visibility");
 
 
 
@@ -2246,6 +3070,10 @@ CREATE OR REPLACE TRIGGER "inbox_items_set_updated_at" BEFORE UPDATE ON "public"
 
 
 
+CREATE OR REPLACE TRIGGER "link_vault_share_to_account" BEFORE INSERT OR UPDATE OF "shared_with_email", "shared_with_user_id" ON "public"."vault_shares" FOR EACH ROW EXECUTE FUNCTION "public"."link_vault_share_to_account"();
+
+
+
 CREATE OR REPLACE TRIGGER "on_vault_favorited" AFTER INSERT ON "public"."vault_favorites" FOR EACH ROW EXECUTE FUNCTION "public"."notify_vault_favorited"();
 
 
@@ -2259,6 +3087,14 @@ CREATE OR REPLACE TRIGGER "on_vault_shared" AFTER INSERT ON "public"."vault_shar
 
 
 CREATE OR REPLACE TRIGGER "publication_pdf_assets_updated_at" BEFORE UPDATE ON "public"."publication_pdf_assets" FOR EACH ROW EXECUTE FUNCTION "public"."set_updated_at"();
+
+
+
+CREATE OR REPLACE TRIGGER "publication_relations_broadcast" AFTER INSERT OR DELETE OR UPDATE ON "public"."publication_relations" FOR EACH ROW EXECUTE FUNCTION "public"."broadcast_vault_paper_change"();
+
+
+
+CREATE OR REPLACE TRIGGER "publication_tags_broadcast" AFTER INSERT OR DELETE OR UPDATE ON "public"."publication_tags" FOR EACH ROW EXECUTE FUNCTION "public"."broadcast_vault_paper_change"();
 
 
 
@@ -2553,14 +3389,6 @@ CREATE POLICY "Anyone can view stats for public vaults" ON "public"."vault_stats
 
 
 
-CREATE POLICY "Authenticated users can fork public vaults" ON "public"."vault_forks" FOR INSERT TO "authenticated" WITH CHECK ((("auth"."uid"() = "forked_by") AND (EXISTS ( SELECT 1
-   FROM "public"."vaults" "v"
-  WHERE (("v"."id" = "vault_forks"."original_vault_id") AND ("v"."visibility" = 'public'::"public"."vault_visibility")))) AND (EXISTS ( SELECT 1
-   FROM "public"."vaults" "fv"
-  WHERE (("fv"."id" = "vault_forks"."forked_vault_id") AND ("fv"."user_id" = "auth"."uid"()))))));
-
-
-
 CREATE POLICY "Authenticated users can view profiles" ON "public"."profiles" FOR SELECT TO "authenticated" USING (true);
 
 
@@ -2686,13 +3514,13 @@ CREATE POLICY "Users can manage own smart collections" ON "public"."smart_collec
 
 
 
-CREATE POLICY "Users can manage own tags and tags in editable vaults" ON "public"."tags" TO "authenticated" USING (((( SELECT "auth"."uid"() AS "uid") = "user_id") OR (("vault_id" IS NOT NULL) AND (EXISTS ( SELECT 1
+CREATE POLICY "Users can manage own tags and tags in editable vaults" ON "public"."tags" TO "authenticated" USING ((((( SELECT "auth"."uid"() AS "uid") = "user_id") AND ("vault_id" IS NULL)) OR (("vault_id" IS NOT NULL) AND (EXISTS ( SELECT 1
    FROM ("public"."vaults" "v"
      LEFT JOIN "public"."vault_shares" "vs" ON ((("v"."id" = "vs"."vault_id") AND ("vs"."shared_with_user_id" = ( SELECT "auth"."uid"() AS "uid")))))
-  WHERE (("v"."id" = "tags"."vault_id") AND ("v"."archived_at" IS NULL) AND (("v"."user_id" = ( SELECT "auth"."uid"() AS "uid")) OR (("vs"."shared_with_user_id" IS NOT NULL) AND ("vs"."role" IS NOT NULL) AND ("vs"."role" <> 'viewer'::"public"."vault_permission")) OR ("v"."visibility" = 'public'::"public"."vault_visibility")))))))) WITH CHECK (((( SELECT "auth"."uid"() AS "uid") = "user_id") OR (("vault_id" IS NOT NULL) AND (EXISTS ( SELECT 1
+  WHERE (("v"."id" = "tags"."vault_id") AND ("v"."archived_at" IS NULL) AND (("v"."user_id" = ( SELECT "auth"."uid"() AS "uid")) OR (("vs"."shared_with_user_id" IS NOT NULL) AND ("vs"."role" IS NOT NULL) AND ("vs"."role" <> 'viewer'::"public"."vault_permission"))))))))) WITH CHECK ((((( SELECT "auth"."uid"() AS "uid") = "user_id") AND ("vault_id" IS NULL)) OR (("vault_id" IS NOT NULL) AND (EXISTS ( SELECT 1
    FROM ("public"."vaults" "v"
      LEFT JOIN "public"."vault_shares" "vs" ON ((("v"."id" = "vs"."vault_id") AND ("vs"."shared_with_user_id" = ( SELECT "auth"."uid"() AS "uid")))))
-  WHERE (("v"."id" = "tags"."vault_id") AND ("v"."archived_at" IS NULL) AND (("v"."user_id" = ( SELECT "auth"."uid"() AS "uid")) OR (("vs"."shared_with_user_id" IS NOT NULL) AND ("vs"."role" IS NOT NULL) AND ("vs"."role" <> 'viewer'::"public"."vault_permission")) OR ("v"."visibility" = 'public'::"public"."vault_visibility"))))))));
+  WHERE (("v"."id" = "tags"."vault_id") AND ("v"."archived_at" IS NULL) AND (("v"."user_id" = ( SELECT "auth"."uid"() AS "uid")) OR (("vs"."shared_with_user_id" IS NOT NULL) AND ("vs"."role" IS NOT NULL) AND ("vs"."role" <> 'viewer'::"public"."vault_permission")))))))));
 
 
 
@@ -2707,22 +3535,30 @@ CREATE POLICY "Users can manage publication tags for own publications and acce" 
      LEFT JOIN "public"."vault_papers" "vp" ON (("p"."id" = "vp"."publication_id")))
      LEFT JOIN "public"."vaults" "v" ON (("vp"."vault_id" = "v"."id")))
      LEFT JOIN "public"."vault_shares" "vs" ON ((("v"."id" = "vs"."vault_id") AND ("vs"."shared_with_user_id" = ( SELECT "auth"."uid"() AS "uid")))))
-  WHERE (("p"."id" = "publication_tags"."publication_id") AND (("p"."user_id" = ( SELECT "auth"."uid"() AS "uid")) OR (("v"."id" IS NOT NULL) AND ("v"."archived_at" IS NULL) AND (("v"."user_id" = ( SELECT "auth"."uid"() AS "uid")) OR (("vs"."shared_with_user_id" IS NOT NULL) AND ("vs"."role" IS NOT NULL) AND ("vs"."role" <> 'viewer'::"public"."vault_permission")) OR ("v"."visibility" = 'public'::"public"."vault_visibility")))))))) OR (("vault_publication_id" IS NOT NULL) AND (EXISTS ( SELECT 1
+  WHERE (("p"."id" = "publication_tags"."publication_id") AND (("p"."user_id" = ( SELECT "auth"."uid"() AS "uid")) OR (("v"."id" IS NOT NULL) AND ("v"."archived_at" IS NULL) AND (("v"."user_id" = ( SELECT "auth"."uid"() AS "uid")) OR (("vs"."shared_with_user_id" IS NOT NULL) AND ("vs"."role" IS NOT NULL) AND ("vs"."role" <> 'viewer'::"public"."vault_permission"))))))))) OR (("vault_publication_id" IS NOT NULL) AND (EXISTS ( SELECT 1
    FROM (("public"."vault_publications" "vp"
      LEFT JOIN "public"."vaults" "v" ON (("vp"."vault_id" = "v"."id")))
      LEFT JOIN "public"."vault_shares" "vs" ON ((("v"."id" = "vs"."vault_id") AND ("vs"."shared_with_user_id" = ( SELECT "auth"."uid"() AS "uid")))))
-  WHERE (("vp"."id" = "publication_tags"."vault_publication_id") AND ("v"."archived_at" IS NULL) AND (("v"."user_id" = ( SELECT "auth"."uid"() AS "uid")) OR (("vs"."shared_with_user_id" IS NOT NULL) AND ("vs"."role" IS NOT NULL) AND ("vs"."role" <> 'viewer'::"public"."vault_permission")) OR ("v"."visibility" = 'public'::"public"."vault_visibility")))))))) WITH CHECK (((("publication_id" IS NOT NULL) AND (EXISTS ( SELECT 1
+  WHERE (("vp"."id" = "publication_tags"."vault_publication_id") AND ("v"."archived_at" IS NULL) AND (("v"."user_id" = ( SELECT "auth"."uid"() AS "uid")) OR (("vs"."shared_with_user_id" IS NOT NULL) AND ("vs"."role" IS NOT NULL) AND ("vs"."role" <> 'viewer'::"public"."vault_permission"))))))))) WITH CHECK ((((("publication_id" IS NOT NULL) AND (EXISTS ( SELECT 1
    FROM "public"."publications" "p"
   WHERE (("p"."id" = "publication_tags"."publication_id") AND ("p"."user_id" = ( SELECT "auth"."uid"() AS "uid")))))) OR (("publication_id" IS NOT NULL) AND (EXISTS ( SELECT 1
    FROM ((("public"."publications" "p"
      LEFT JOIN "public"."vault_papers" "vp" ON (("p"."id" = "vp"."publication_id")))
      LEFT JOIN "public"."vaults" "v" ON (("vp"."vault_id" = "v"."id")))
      LEFT JOIN "public"."vault_shares" "vs" ON ((("v"."id" = "vs"."vault_id") AND ("vs"."shared_with_user_id" = ( SELECT "auth"."uid"() AS "uid")))))
-  WHERE (("p"."id" = "publication_tags"."publication_id") AND (("p"."user_id" = ( SELECT "auth"."uid"() AS "uid")) OR (("v"."id" IS NOT NULL) AND ("v"."archived_at" IS NULL) AND (("v"."user_id" = ( SELECT "auth"."uid"() AS "uid")) OR (("vs"."shared_with_user_id" IS NOT NULL) AND ("vs"."role" IS NOT NULL) AND ("vs"."role" <> 'viewer'::"public"."vault_permission")) OR ("v"."visibility" = 'public'::"public"."vault_visibility")))))))) OR (("vault_publication_id" IS NOT NULL) AND (EXISTS ( SELECT 1
+  WHERE (("p"."id" = "publication_tags"."publication_id") AND (("p"."user_id" = ( SELECT "auth"."uid"() AS "uid")) OR (("v"."id" IS NOT NULL) AND ("v"."archived_at" IS NULL) AND (("v"."user_id" = ( SELECT "auth"."uid"() AS "uid")) OR (("vs"."shared_with_user_id" IS NOT NULL) AND ("vs"."role" IS NOT NULL) AND ("vs"."role" <> 'viewer'::"public"."vault_permission"))))))))) OR (("vault_publication_id" IS NOT NULL) AND (EXISTS ( SELECT 1
    FROM (("public"."vault_publications" "vp"
      LEFT JOIN "public"."vaults" "v" ON (("vp"."vault_id" = "v"."id")))
      LEFT JOIN "public"."vault_shares" "vs" ON ((("v"."id" = "vs"."vault_id") AND ("vs"."shared_with_user_id" = ( SELECT "auth"."uid"() AS "uid")))))
-  WHERE (("vp"."id" = "publication_tags"."vault_publication_id") AND ("v"."archived_at" IS NULL) AND (("v"."user_id" = ( SELECT "auth"."uid"() AS "uid")) OR (("vs"."shared_with_user_id" IS NOT NULL) AND ("vs"."role" IS NOT NULL) AND ("vs"."role" <> 'viewer'::"public"."vault_permission")) OR ("v"."visibility" = 'public'::"public"."vault_visibility"))))))));
+  WHERE (("vp"."id" = "publication_tags"."vault_publication_id") AND ("v"."archived_at" IS NULL) AND (("v"."user_id" = ( SELECT "auth"."uid"() AS "uid")) OR (("vs"."shared_with_user_id" IS NOT NULL) AND ("vs"."role" IS NOT NULL) AND ("vs"."role" <> 'viewer'::"public"."vault_permission")))))))) AND ((("vault_publication_id" IS NOT NULL) AND (EXISTS ( SELECT 1
+   FROM ("public"."tags" "t"
+     JOIN "public"."vault_publications" "vp" ON (("vp"."id" = "publication_tags"."vault_publication_id")))
+  WHERE (("t"."id" = "publication_tags"."tag_id") AND (("t"."vault_id" = "vp"."vault_id") OR (("t"."vault_id" IS NULL) AND ("t"."user_id" = ( SELECT "auth"."uid"() AS "uid")))))))) OR (("vault_publication_id" IS NULL) AND ("publication_id" IS NOT NULL) AND (EXISTS ( SELECT 1
+   FROM "public"."tags" "t"
+  WHERE (("t"."id" = "publication_tags"."tag_id") AND (("t"."user_id" = ( SELECT "auth"."uid"() AS "uid")) OR (EXISTS ( SELECT 1
+           FROM ("public"."vaults" "v"
+             LEFT JOIN "public"."vault_shares" "vs" ON ((("v"."id" = "vs"."vault_id") AND ("vs"."shared_with_user_id" = ( SELECT "auth"."uid"() AS "uid")))))
+          WHERE (("v"."id" = "t"."vault_id") AND ("v"."archived_at" IS NULL) AND (("v"."user_id" = ( SELECT "auth"."uid"() AS "uid")) OR (("vs"."shared_with_user_id" IS NOT NULL) AND ("vs"."role" IS NOT NULL) AND ("vs"."role" <> 'viewer'::"public"."vault_permission"))))))))))))));
 
 
 
@@ -3058,10 +3894,6 @@ ALTER PUBLICATION "supabase_realtime" ADD TABLE ONLY "public"."notifications";
 
 
 
-ALTER PUBLICATION "supabase_realtime" ADD TABLE ONLY "public"."profiles";
-
-
-
 ALTER PUBLICATION "supabase_realtime" ADD TABLE ONLY "public"."publication_relations";
 
 
@@ -3272,8 +4104,37 @@ GRANT ALL ON TYPE "public"."vault_visibility" TO "authenticated";
 
 
 
+REVOKE ALL ON FUNCTION "public"."accept_inbox_item"("p_inbox_item_id" "uuid", "p_target_vault_id" "uuid", "p_tag_ids" "uuid"[]) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."accept_inbox_item"("p_inbox_item_id" "uuid", "p_target_vault_id" "uuid", "p_tag_ids" "uuid"[]) TO "authenticated";
+GRANT ALL ON FUNCTION "public"."accept_inbox_item"("p_inbox_item_id" "uuid", "p_target_vault_id" "uuid", "p_tag_ids" "uuid"[]) TO "service_role";
+
+
+
 REVOKE ALL ON FUNCTION "public"."accept_inbox_item"("p_inbox_item_id" "uuid", "p_target_vault_id" "uuid", "p_tag_ids" "uuid"[], "p_user_id" "uuid") FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."accept_inbox_item"("p_inbox_item_id" "uuid", "p_target_vault_id" "uuid", "p_tag_ids" "uuid"[], "p_user_id" "uuid") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."broadcast_vault_paper_change"() FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."broadcast_vault_paper_change"() TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."can_edit_vault"("p_vault_id" "uuid", "p_user_id" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."can_edit_vault"("p_vault_id" "uuid", "p_user_id" "uuid") TO "service_role";
+
+
+
+GRANT ALL ON FUNCTION "public"."codex_keyword_topics"("p_keywords" "text"[]) TO "anon";
+GRANT ALL ON FUNCTION "public"."codex_keyword_topics"("p_keywords" "text"[]) TO "authenticated";
+GRANT ALL ON FUNCTION "public"."codex_keyword_topics"("p_keywords" "text"[]) TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."codex_public_papers_mentioning"("p_topic" "text") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."codex_public_papers_mentioning"("p_topic" "text") TO "anon";
+GRANT ALL ON FUNCTION "public"."codex_public_papers_mentioning"("p_topic" "text") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."codex_public_papers_mentioning"("p_topic" "text") TO "service_role";
 
 
 
@@ -3285,6 +4146,17 @@ GRANT ALL ON FUNCTION "public"."copy_publication_to_vault"("pub_id" "uuid", "tar
 
 GRANT ALL ON FUNCTION "public"."create_user_profile"("p_user_id" "uuid", "p_email" "text", "p_display_name" "text") TO "authenticated";
 GRANT ALL ON FUNCTION "public"."create_user_profile"("p_user_id" "uuid", "p_email" "text", "p_display_name" "text") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."create_vault_publication"("p_vault_id" "uuid", "p_data" "jsonb", "p_tag_ids" "uuid"[]) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."create_vault_publication"("p_vault_id" "uuid", "p_data" "jsonb", "p_tag_ids" "uuid"[]) TO "authenticated";
+GRANT ALL ON FUNCTION "public"."create_vault_publication"("p_vault_id" "uuid", "p_data" "jsonb", "p_tag_ids" "uuid"[]) TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."create_vault_publication_as"("p_vault_id" "uuid", "p_data" "jsonb", "p_tag_ids" "uuid"[], "p_actor_user_id" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."create_vault_publication_as"("p_vault_id" "uuid", "p_data" "jsonb", "p_tag_ids" "uuid"[], "p_actor_user_id" "uuid") TO "service_role";
 
 
 
@@ -3317,9 +4189,55 @@ GRANT ALL ON FUNCTION "public"."enforce_vault_section_owner_only"() TO "service_
 
 
 
+REVOKE ALL ON FUNCTION "public"."find_profile_by_email"("p_email" "text") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."find_profile_by_email"("p_email" "text") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."find_profile_by_email"("p_email" "text") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."get_codex_topic"("p_topic" "text") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."get_codex_topic"("p_topic" "text") TO "anon";
+GRANT ALL ON FUNCTION "public"."get_codex_topic"("p_topic" "text") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."get_codex_topic"("p_topic" "text") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."get_codex_topics"("p_query" "text", "p_limit" integer) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."get_codex_topics"("p_query" "text", "p_limit" integer) TO "anon";
+GRANT ALL ON FUNCTION "public"."get_codex_topics"("p_query" "text", "p_limit" integer) TO "authenticated";
+GRANT ALL ON FUNCTION "public"."get_codex_topics"("p_query" "text", "p_limit" integer) TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."get_codex_vaults"("p_search" "text", "p_category" "text", "p_limit" integer, "p_after_updated_at" timestamp with time zone, "p_after_id" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."get_codex_vaults"("p_search" "text", "p_category" "text", "p_limit" integer, "p_after_updated_at" timestamp with time zone, "p_after_id" "uuid") TO "anon";
+GRANT ALL ON FUNCTION "public"."get_codex_vaults"("p_search" "text", "p_category" "text", "p_limit" integer, "p_after_updated_at" timestamp with time zone, "p_after_id" "uuid") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."get_codex_vaults"("p_search" "text", "p_category" "text", "p_limit" integer, "p_after_updated_at" timestamp with time zone, "p_after_id" "uuid") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."get_library"() FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."get_library"() TO "authenticated";
+GRANT ALL ON FUNCTION "public"."get_library"() TO "service_role";
+
+
+
 GRANT ALL ON FUNCTION "public"."get_researcher_stats"("p_user_ids" "uuid"[]) TO "anon";
 GRANT ALL ON FUNCTION "public"."get_researcher_stats"("p_user_ids" "uuid"[]) TO "authenticated";
 GRANT ALL ON FUNCTION "public"."get_researcher_stats"("p_user_ids" "uuid"[]) TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."get_researchers"("p_search" "text", "p_sort" "text", "p_limit" integer, "p_offset" integer) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."get_researchers"("p_search" "text", "p_sort" "text", "p_limit" integer, "p_offset" integer) TO "authenticated";
+GRANT ALL ON FUNCTION "public"."get_researchers"("p_search" "text", "p_sort" "text", "p_limit" integer, "p_offset" integer) TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."get_vault_content"("p_vault_id" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."get_vault_content"("p_vault_id" "uuid") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."get_vault_content"("p_vault_id" "uuid") TO "service_role";
+GRANT ALL ON FUNCTION "public"."get_vault_content"("p_vault_id" "uuid") TO "anon";
 
 
 
@@ -3349,6 +4267,16 @@ GRANT ALL ON FUNCTION "public"."increment_vault_views"("vault_uuid" "uuid") TO "
 
 
 
+REVOKE ALL ON FUNCTION "public"."link_vault_share_to_account"() FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."link_vault_share_to_account"() TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."link_vault_shares_for_account"() FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."link_vault_shares_for_account"() TO "service_role";
+
+
+
 GRANT ALL ON FUNCTION "public"."notify_vault_access_requested"() TO "service_role";
 
 
@@ -3366,6 +4294,29 @@ GRANT ALL ON FUNCTION "public"."notify_vault_forked"() TO "service_role";
 
 
 GRANT ALL ON FUNCTION "public"."notify_vault_shared"() TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."paper_edit_syncs"("p_vault_id" "uuid", "p_original_id" "uuid", "p_actor_user_id" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."paper_edit_syncs"("p_vault_id" "uuid", "p_original_id" "uuid", "p_actor_user_id" "uuid") TO "service_role";
+
+
+
+GRANT ALL ON TABLE "public"."publication_relations" TO "anon";
+GRANT ALL ON TABLE "public"."publication_relations" TO "authenticated";
+GRANT ALL ON TABLE "public"."publication_relations" TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."relations_for_papers"("p_publication_ids" "uuid"[]) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."relations_for_papers"("p_publication_ids" "uuid"[]) TO "anon";
+GRANT ALL ON FUNCTION "public"."relations_for_papers"("p_publication_ids" "uuid"[]) TO "authenticated";
+GRANT ALL ON FUNCTION "public"."relations_for_papers"("p_publication_ids" "uuid"[]) TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."rollup_paper_patch"("p_original_id" "uuid", "p_patch" "jsonb", "p_except_copy_id" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."rollup_paper_patch"("p_original_id" "uuid", "p_patch" "jsonb", "p_except_copy_id" "uuid") TO "service_role";
 
 
 
@@ -3391,6 +4342,19 @@ GRANT ALL ON FUNCTION "public"."set_vault_sections_updated_at"() TO "service_rol
 
 
 
+GRANT ALL ON TABLE "public"."publication_tags" TO "anon";
+GRANT ALL ON TABLE "public"."publication_tags" TO "authenticated";
+GRANT ALL ON TABLE "public"."publication_tags" TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."tag_links_for_papers"("p_vault_publication_ids" "uuid"[], "p_publication_ids" "uuid"[]) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."tag_links_for_papers"("p_vault_publication_ids" "uuid"[], "p_publication_ids" "uuid"[]) TO "authenticated";
+GRANT ALL ON FUNCTION "public"."tag_links_for_papers"("p_vault_publication_ids" "uuid"[], "p_publication_ids" "uuid"[]) TO "service_role";
+GRANT ALL ON FUNCTION "public"."tag_links_for_papers"("p_vault_publication_ids" "uuid"[], "p_publication_ids" "uuid"[]) TO "anon";
+
+
+
 REVOKE ALL ON FUNCTION "public"."take_openalex_budget"("p_bucket_key" "text", "p_cost_usd" numeric, "p_daily_budget_usd" numeric) FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."take_openalex_budget"("p_bucket_key" "text", "p_cost_usd" numeric, "p_daily_budget_usd" numeric) TO "anon";
 GRANT ALL ON FUNCTION "public"."take_openalex_budget"("p_bucket_key" "text", "p_cost_usd" numeric, "p_daily_budget_usd" numeric) TO "authenticated";
@@ -3405,6 +4369,12 @@ GRANT ALL ON FUNCTION "public"."take_semantic_scholar_rate_limit"("p_bucket_key"
 
 
 
+REVOKE ALL ON FUNCTION "public"."update_publication"("p_publication_id" "uuid", "p_patch" "jsonb") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."update_publication"("p_publication_id" "uuid", "p_patch" "jsonb") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."update_publication"("p_publication_id" "uuid", "p_patch" "jsonb") TO "service_role";
+
+
+
 GRANT ALL ON FUNCTION "public"."update_tag_depth"() TO "anon";
 GRANT ALL ON FUNCTION "public"."update_tag_depth"() TO "authenticated";
 GRANT ALL ON FUNCTION "public"."update_tag_depth"() TO "service_role";
@@ -3414,6 +4384,12 @@ GRANT ALL ON FUNCTION "public"."update_tag_depth"() TO "service_role";
 GRANT ALL ON FUNCTION "public"."update_updated_at_column"() TO "anon";
 GRANT ALL ON FUNCTION "public"."update_updated_at_column"() TO "authenticated";
 GRANT ALL ON FUNCTION "public"."update_updated_at_column"() TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."update_vault_publication"("p_vault_publication_id" "uuid", "p_patch" "jsonb") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."update_vault_publication"("p_vault_publication_id" "uuid", "p_patch" "jsonb") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."update_vault_publication"("p_vault_publication_id" "uuid", "p_patch" "jsonb") TO "service_role";
 
 
 
@@ -3482,27 +4458,75 @@ GRANT ALL ON TABLE "public"."openalex_budget_state" TO "service_role";
 
 
 
-GRANT ALL ON TABLE "public"."profiles" TO "anon";
-GRANT ALL ON TABLE "public"."profiles" TO "authenticated";
+GRANT INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,MAINTAIN,UPDATE ON TABLE "public"."profiles" TO "anon";
+GRANT INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,MAINTAIN,UPDATE ON TABLE "public"."profiles" TO "authenticated";
 GRANT ALL ON TABLE "public"."profiles" TO "service_role";
+
+
+
+GRANT SELECT("id") ON TABLE "public"."profiles" TO "anon";
+GRANT SELECT("id") ON TABLE "public"."profiles" TO "authenticated";
+
+
+
+GRANT SELECT("user_id") ON TABLE "public"."profiles" TO "anon";
+GRANT SELECT("user_id") ON TABLE "public"."profiles" TO "authenticated";
+
+
+
+GRANT SELECT("display_name") ON TABLE "public"."profiles" TO "anon";
+GRANT SELECT("display_name") ON TABLE "public"."profiles" TO "authenticated";
+
+
+
+GRANT SELECT("avatar_url") ON TABLE "public"."profiles" TO "anon";
+GRANT SELECT("avatar_url") ON TABLE "public"."profiles" TO "authenticated";
+
+
+
+GRANT SELECT("username") ON TABLE "public"."profiles" TO "anon";
+GRANT SELECT("username") ON TABLE "public"."profiles" TO "authenticated";
+
+
+
+GRANT SELECT("bio") ON TABLE "public"."profiles" TO "anon";
+GRANT SELECT("bio") ON TABLE "public"."profiles" TO "authenticated";
+
+
+
+GRANT SELECT("github_url") ON TABLE "public"."profiles" TO "anon";
+GRANT SELECT("github_url") ON TABLE "public"."profiles" TO "authenticated";
+
+
+
+GRANT SELECT("linkedin_url") ON TABLE "public"."profiles" TO "anon";
+GRANT SELECT("linkedin_url") ON TABLE "public"."profiles" TO "authenticated";
+
+
+
+GRANT SELECT("bluesky_url") ON TABLE "public"."profiles" TO "anon";
+GRANT SELECT("bluesky_url") ON TABLE "public"."profiles" TO "authenticated";
+
+
+
+GRANT SELECT("created_at") ON TABLE "public"."profiles" TO "anon";
+GRANT SELECT("created_at") ON TABLE "public"."profiles" TO "authenticated";
+
+
+
+GRANT SELECT("updated_at") ON TABLE "public"."profiles" TO "anon";
+GRANT SELECT("updated_at") ON TABLE "public"."profiles" TO "authenticated";
+
+
+
+GRANT SELECT("is_setup") ON TABLE "public"."profiles" TO "anon";
+GRANT SELECT("is_setup") ON TABLE "public"."profiles" TO "authenticated";
 
 
 
 GRANT ALL ON TABLE "public"."publication_pdf_assets" TO "anon";
 GRANT ALL ON TABLE "public"."publication_pdf_assets" TO "authenticated";
 GRANT ALL ON TABLE "public"."publication_pdf_assets" TO "service_role";
-
-
-
-GRANT ALL ON TABLE "public"."publication_relations" TO "anon";
-GRANT ALL ON TABLE "public"."publication_relations" TO "authenticated";
-GRANT ALL ON TABLE "public"."publication_relations" TO "service_role";
-
-
-
-GRANT ALL ON TABLE "public"."publication_tags" TO "anon";
-GRANT ALL ON TABLE "public"."publication_tags" TO "authenticated";
-GRANT ALL ON TABLE "public"."publication_tags" TO "service_role";
 
 
 
