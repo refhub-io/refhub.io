@@ -78,6 +78,13 @@ jobs:
           VITE_API_KEY_MANAGEMENT_BASE_URL: ${{ secrets.VITE_API_KEY_MANAGEMENT_BASE_URL }}
         run: npm run build
 
+      # Saves /about and /codex as rendered pages, so GitHub Pages serves them with a 200 (#240).
+      # A page that doesn't render cleanly is skipped with a warning and keeps the 404 fallback.
+      - name: Prerender the public pages
+        env:
+          CHROME_PATH: google-chrome
+        run: npm run prerender
+
       - name: Setup Pages
         uses: actions/configure-pages@v4
 
