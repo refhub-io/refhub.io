@@ -1744,13 +1744,13 @@ export default function VaultDetail() {
 
                     if (existingRequest?.status === 'pending') {
                       toast({
-                        title: "Request Already Pending",
+                        title: "Request already pending",
                         description: "Your access request is pending approval.",
                       });
                       return;
                     } else if (existingRequest?.status === 'approved') {
                       toast({
-                        title: "Access Approved",
+                        title: "Access approved",
                         description: "Refreshing...",
                       });
                       refresh();
@@ -1762,7 +1762,7 @@ export default function VaultDetail() {
                     if (result.error) throw result.error;
 
                     toast({
-                      title: "Request Submitted",
+                      title: "Request submitted",
                       description: "The vault owner has been notified.",
                     });
                     refresh();
@@ -2007,7 +2007,7 @@ export default function VaultDetail() {
                               setHasPendingRequest(true);
                               setPendingRequestRole(existingRequest.requested_role === 'editor' ? 'editor' : 'viewer');
                               toast({
-                                title: 'Request Already Pending',
+                                title: 'Request already pending',
                                 description: existingRequest.requested_role === 'editor'
                                   ? 'Your edit access request is pending approval.'
                                   : 'You already have an access request pending approval.',
@@ -2017,7 +2017,7 @@ export default function VaultDetail() {
                             }
 
                             if (existingRequest?.status === 'approved') {
-                              toast({ title: 'Access Approved', description: 'Refreshing...', source: null });
+                              toast({ title: 'Access approved', description: 'Refreshing...', source: null });
                               refresh();
                               return;
                             }
@@ -2028,7 +2028,7 @@ export default function VaultDetail() {
                             setHasPendingRequest(true);
                             setPendingRequestRole('editor');
                             toast({
-                              title: 'Edit Access Requested',
+                              title: 'Edit access requested',
                               description: 'The vault owner has been notified.',
                               source: null,
                             });

@@ -200,7 +200,7 @@ export default function Auth() {
           }
         } else {
           toast({
-            title: 'Welcome to RefHub ✨',
+            title: 'Welcome to refhub ✨',
             description: 'Your account has been created successfully.',
             source: authFormRef,
           });

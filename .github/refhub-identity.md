@@ -194,6 +194,9 @@ refhub's voice is **terse, technical, and lowercase**. The UI reads like well-co
    - wrong: `Export the selected items`, `Open the vault settings dialog`
 6. **snake_case in meta/SEO** contexts too: `// your_research_organized`, `organize_papers • build_collections`.
 7. **Descriptions and longer text** (vault descriptions, abstracts, tooltips with explanation) can use normal sentence case and spacing — the snake_case/comment style is for **UI chrome** only.
+8. **Feedback messages use sentence case.** A toast reads as a message, not as chrome: capitalize its first word only, with no title case, and keep it short. `showError()`/`showSuccess()` in `src/lib/toast.ts` and `toast()` take it as written; a snake_case title like `paper_updated ✨` is turned into `Paper updated ✨` by `src/hooks/use-toast.ts`. Put the details in the description, which is sentence case too.
+   - correct: `Paper updated ✨`, `Could not file paper into vault`, `Request already pending`
+   - wrong: `Request Already Pending`, `PAPER UPDATED`
 
 ### Phrasing Patterns by Context
 | Context | Pattern | Example |
@@ -208,6 +211,7 @@ refhub's voice is **terse, technical, and lowercase**. The UI reads like well-co
 | Menu item | lowercase phrase | `open relationship graph`, `edit vault settings` |
 | Error | `// {what went wrong}` | `// failed to load vault` |
 | Confirmation | lowercase question | `delete 3 publications?` |
+| Toast (feedback) | sentence case, first word capitalized | `Vault created ✨`, `Could not save paper` |
 
 ### Words to Prefer
 | Use | Instead of |
