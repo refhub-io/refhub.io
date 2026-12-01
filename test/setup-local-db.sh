@@ -44,68 +44,16 @@ POST_DUMP_MIGRATIONS=(
   # too; anything else should go back to zero entries once schema.sql is
   # re-dumped to include it.
   "20261125000000_wire_handle_new_user_trigger.sql"
-  # Not yet applied to production (pending the user's go-ahead) -- schema.sql
-  # doesn't have this policy fix baked in yet. Temporary: should move out
-  # once applied live and schema.sql is re-dumped.
-  "20261125000005_remove_public_vault_write_access.sql"
-  "20261127000000_relation_type_check.sql"
-  # Not yet applied to production either: profile links are limited to http(s)
-  # URLs. Temporary, like the entry above.
-  "20261127120000_profile_links_http_only.sql"
-  # Not yet applied to production either: profile emails are no longer readable
-  # by clients. Temporary, like the entries above.
-  "20261128000000_hide_profile_emails.sql"
-  # Not yet applied to production: get_library(), the library in one scoped
-  # round trip. Temporary, like the entries above.
-  "20261128120000_get_library.sql"
-  # PERMANENT, like the handle_new_user entry at the top: links vault shares
-  # made to an email address to the account behind it, with triggers on
-  # auth.users that a re-dumped schema.sql will never include.
+  # PERMANENT, like the handle_new_user entry above: links vault shares made
+  # to an email address to the account behind it, with triggers on auth.users
+  # that a re-dumped schema.sql will never include.
   "20261128160000_link_email_shares.sql"
-  # Not yet applied to production: get_vault_content(), a vault in one round
-  # trip. Temporary, like the entries above.
-  "20261128140000_get_vault_content.sql"
-  # Not yet applied to production: get_library() and get_vault_content() that
-  # filter through indexes, and tag_links_for_papers(). Last, since it
-  # replaces both. Temporary, like the entries above.
-  "20261128180000_index_friendly_library_functions.sql"
-  # Not yet applied to production: anonymous visitors may call
-  # get_vault_content() and tag_links_for_papers(). Temporary, like the
-  # entries above.
-  "20261128200000_public_vault_content.sql"
-  # Not yet applied to production: the Codex grid, topic suggestions and topic
-  # pages as functions, relations_for_papers(), and the keyword index.
-  # Temporary, like the entries above.
-  "20261128220000_codex_functions.sql"
-  # Not yet applied to production: get_library() and get_vault_content() read
-  # relations through relations_for_papers(). After the Codex functions, which
-  # create it. Temporary, like the entries above.
-  "20261128230000_relations_through_helper.sql"
-  # Not yet applied to production: get_researchers(), and a get_researcher_stats()
-  # that counts linearly. Temporary, like the entries above.
-  "20261128240000_researchers_page.sql"
-  # Not yet applied to production: paper writes in one transaction each, and the
-  # sync rule for edits (#260). Temporary, like the entries above.
-  "20261129000000_atomic_paper_writes.sql"
-  # Not yet applied to production: tag link and relation changes broadcast per
-  # vault, and who may receive them (#259). Temporary, like the entries above.
+  # PERMANENT for its policy on realtime.messages (#259), which the dump
+  # leaves out. Its public-schema parts are in schema.sql already; the file
+  # re-creates them harmlessly (CREATE OR REPLACE, DROP ... IF EXISTS).
   "20261129010000_vault_realtime_broadcast.sql"
-  # Not yet applied to production: tags and tag links written only by a vault's owner and
-  # editors, and get_researchers() for signed-in users only. Temporary, like the entries above.
-  "20261129120000_tag_write_access.sql"
-  # Not yet applied to production: public vaults grant viewing only in user_can_access_vault(),
-  # tag links must use a tag that fits the paper, and one fork insert policy. Temporary, like
-  # the entries above.
-  "20261129130000_permission_rules.sql"
-  # Not yet applied to production: a fork record keeps going without its deleted original, so
-  # a forked vault can be deleted (#303). Temporary, like the entries above.
-  "20261129140000_fork_original_deleted.sql"
-  # Not yet applied to production: create_vault_publication_as(), the API's way to create a
-  # paper in one transaction (refhub-io/.netlify#52). Temporary, like the entries above.
-  "20261129150000_create_paper_as_user.sql"
-  # Not yet applied to production: accept_inbox_item() for signed-in users, so the web app
-  # accepts an inbox item in one transaction (#225). Temporary, like the entries above.
-  "20261129160000_accept_inbox_item_for_user.sql"
+  # Migrations applied to production after the 2026-12-01 dump go here, until
+  # the next re-dump (#302).
 )
 
 cleanup() {
@@ -134,7 +82,20 @@ keep_pattern='! -name 00000000000000_base_schema.sql'
 for f in "${POST_DUMP_MIGRATIONS[@]}"; do keep_pattern+=" ! -name $f"; done
 # shellcheck disable=SC2086
 find supabase/migrations -maxdepth 1 -name '*.sql' $keep_pattern -exec mv {} "$HOLD_DIR/" \;
-cp supabase/schema.sql "$BASE_MIGRATION"
+# The local stack's default privileges grant every new function, table and sequence to anon,
+# authenticated and service_role as it's created. schema.sql states production's grants
+# explicitly but only revokes from PUBLIC, so loaded on top of those defaults it would leave
+# anon and authenticated with access production doesn't give them (a service-role-only function,
+# profiles.email). Turn the defaults off while it loads. The dump ends by setting production's
+# defaults again, so migrations applied after it get the same automatic grants as in production.
+DEFAULT_ROLES="anon, authenticated, service_role"
+{
+  echo "-- Added by test/setup-local-db.sh: load the dump with production's grants only."
+  echo "ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON FUNCTIONS FROM $DEFAULT_ROLES;"
+  echo "ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON TABLES FROM $DEFAULT_ROLES;"
+  echo "ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON SEQUENCES FROM $DEFAULT_ROLES;"
+  cat supabase/schema.sql
+} > "$BASE_MIGRATION"
 
 echo "==> starting local Supabase stack"
 if npx --yes supabase status >/dev/null 2>&1; then

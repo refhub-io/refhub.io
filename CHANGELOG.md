@@ -6,6 +6,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.4.7] - 2026-12-01
+
+### Changed
+- `supabase/schema.sql` is a fresh dump of production, taken after every migration through 2.4.5 was applied (#302). It matches the repo: the 26 functions those migrations define are identical, and every grant and policy is as they set it. `test/setup-local-db.sh` now applies only the three migrations a public-schema dump can't hold (the triggers on `auth.users` and the policy on `realtime.messages`), instead of 21.
+- The local database's grants now match production's. The local stack grants every new function and table to `anon` and `authenticated`, and the dump only revokes from `PUBLIC`, so the local copy let signed-out users call service-role functions and read `profiles.email`. The setup script turns those defaults off while the dump loads.
+
 ## [2.4.6] - 2026-11-29
 
 ### Fixed
