@@ -6,6 +6,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.4.5] - 2026-11-29
+
+### Fixed
+- Accepting an inbox item is one transaction (#225). The inbox page saved the paper, copied it into the vault, linked its tags and marked the item accepted in separate calls. A failure between them left the paper behind with the item still pending, and accepting the item again made a second paper. Now all of it is saved together or none of it is, and the error shows.
+
+### Changed
+- A personal tag picked for an inbox item is now linked to the filed paper, as the API already did. Only the vault's own tags were linked before. Another vault's tags still aren't.
+- **Apply migration `20261129160000_accept_inbox_item_for_user.sql` before deploying.** It adds `accept_inbox_item()` for signed-in users. Without it, accepting an inbox item fails, and the item stays in the inbox.
+
 ## [2.4.4] - 2026-11-29
 
 ### Added

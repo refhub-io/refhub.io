@@ -140,6 +140,8 @@ with some headroom. A page that needs more should say why in its PR.
 after `test/setup-local-db.sh` and `test/seed.sh`. They check database rules that the vitest suite
 can't reach, as the seeded users and under row-level security:
 
+- `inbox-accept.sql`: accepting an inbox item in the web app: who may file it into which vault,
+  with which tags, and that an item is filed once (#225);
 - `paper-writes.sql`: who may create and edit papers, in the app and through the API, what an edit
   syncs to (shared papers sync, forks are detached), and that a failure halfway leaves nothing
   behind (#260);

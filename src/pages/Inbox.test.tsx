@@ -81,48 +81,53 @@ vi.mock('@/hooks/useVaults', () => ({
   useInvalidateVaults: () => vi.fn(),
 }));
 
-// Mocks for the "accept" flow's Supabase calls: a plain publications insert, the
-// copy_publication_to_vault RPC (which returns the new vault_publications.id as a
-// scalar), and the publication_tags insert — captured so we can assert the tag
-// insert is keyed by vault_publication_id, not publication_id.
-const mockInsert = vi.fn();
+// The page writes to Supabase itself only to save a vault it edits. Accepting goes
+// through useInbox().acceptItem in one call, so these record any direct write or
+// RPC the accept flow makes: there should be none (#225). Reads, like the
+// sidebar's favorites, aren't recorded.
+const mockWrite = vi.fn();
 const mockRpc = vi.fn();
 vi.mock('@/integrations/supabase/client', () => ({
   supabase: {
-    from: (table: string) => {
-      if (table === 'publications') {
-        return {
-          insert: () => ({
-            select: () => ({
-              single: () => Promise.resolve({ data: { id: 'new-pub-id', title: 'Some Paper' }, error: null }),
-            }),
-          }),
-        };
-      }
-      if (table === 'publication_tags') {
-        return { insert: (...args: unknown[]) => { mockInsert(...args); return Promise.resolve({ data: null, error: null }); } };
-      }
-      if (table === 'tags') {
-        // Validates every selected tag belongs to the target vault before
-        // inserting -- 'tag-1' is the only tag mockTags offers, so it's
-        // always "valid" here.
-        return {
-          select: () => ({
-            in: () => ({
-              eq: () => Promise.resolve({ data: [{ id: 'tag-1' }], error: null }),
-            }),
-          }),
-        };
-      }
-      return { insert: vi.fn(), select: vi.fn() };
-    },
-    rpc: (...args: unknown[]) => { mockRpc(...args); return Promise.resolve({ data: 'new-vault-pub-id', error: null }); },
+    from: (table: string) => ({
+      select: vi.fn(),
+      insert: (...args: unknown[]) => mockWrite(table, 'insert', ...args),
+      update: (...args: unknown[]) => mockWrite(table, 'update', ...args),
+      upsert: (...args: unknown[]) => mockWrite(table, 'upsert', ...args),
+      delete: (...args: unknown[]) => mockWrite(table, 'delete', ...args),
+    }),
+    rpc: (...args: unknown[]) => { mockRpc(...args); return Promise.resolve({ data: null, error: null }); },
   },
 }));
+
+const mockShowError = vi.fn();
+vi.mock('@/lib/toast', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/toast')>()),
+  showError: (...args: unknown[]) => mockShowError(...args),
+}));
+
+// Picks the vault and the tag for the item, then accepts it.
+async function fileItem(user: ReturnType<typeof userEvent.setup>) {
+  // Radix's Popover/Checkbox close-on-blur behavior in jsdom means fireEvent.click
+  // is unreliable for driving them (the popover can close before the checkbox's own
+  // click handler runs) — userEvent drives realistic pointer/focus sequences instead.
+  await user.click(screen.getByRole('combobox', { name: /vault/i }));
+  await user.click(await screen.findByRole('option', { name: 'My Vault' }));
+  await user.click(screen.getByRole('button', { name: /select_tags/i }));
+  await user.click(await screen.findByRole('checkbox', { name: /important/i }));
+  const acceptButton = await screen.findByRole('button', { name: /accept/i });
+  await waitFor(() => expect(acceptButton).not.toBeDisabled());
+  await user.click(acceptButton);
+}
 
 describe('Inbox page', () => {
   beforeEach(() => {
     updateItemHintsCallCount = 0;
+    mockAcceptItem.mockReset();
+    mockRefetch.mockClear();
+    mockWrite.mockClear();
+    mockRpc.mockClear();
+    mockShowError.mockClear();
   });
 
   it('renders the capture form and the pending queue', async () => {
@@ -131,43 +136,32 @@ describe('Inbox page', () => {
     await waitFor(() => expect(screen.getByText('Some Paper')).toBeInTheDocument());
   });
 
-  it('accept creates a publication, copies it to the vault, and attaches tags via vault_publication_id', async () => {
-    // Several sequential userEvent interactions each drive their own async
-    // state update through the (now-stateful, see the useInbox mock above)
-    // hook -- under full-suite parallel load this occasionally runs past the
-    // default 5s per-test timeout even though nothing is actually hung.
-    // Bumped rather than chased as a flake: isolated or small-parallel runs
-    // of this file are consistently fast.
-    //
-    // Radix's Popover/Checkbox close-on-blur behavior in jsdom means fireEvent.click
-    // is unreliable for driving them (the popover can close before the checkbox's own
-    // click handler runs) — userEvent drives realistic pointer/focus sequences instead.
+  it('accept files the item in one call, with the chosen vault and tag, then refreshes the library', async () => {
+    mockAcceptItem.mockResolvedValue(undefined);
     const user = userEvent.setup();
     renderInbox();
     await waitFor(() => expect(screen.getByText('Some Paper')).toBeInTheDocument());
 
-    // Select a vault so the "accept" button becomes enabled.
-    await user.click(screen.getByRole('combobox', { name: /vault/i }));
-    await user.click(await screen.findByRole('option', { name: 'My Vault' }));
+    await fileItem(user);
 
-    // Select a tag via the tag popover so the tag-insert path is exercised.
-    await user.click(screen.getByRole('button', { name: /select_tags/i }));
-    await user.click(await screen.findByRole('checkbox', { name: /important/i }));
+    await waitFor(() => expect(mockRefetch).toHaveBeenCalled());
+    expect(mockAcceptItem).toHaveBeenCalledTimes(1);
+    expect(mockAcceptItem).toHaveBeenCalledWith('item-1', 'vault-1', ['tag-1']);
+    expect(mockWrite).not.toHaveBeenCalled();
+    expect(mockRpc).not.toHaveBeenCalled();
+    expect(mockShowError).not.toHaveBeenCalled();
+  });
 
-    const acceptButton = await screen.findByRole('button', { name: /accept/i });
-    await waitFor(() => expect(acceptButton).not.toBeDisabled());
-    await user.click(acceptButton);
+  it('a failed accept shows why, and leaves the library alone', async () => {
+    mockAcceptItem.mockRejectedValue({ code: '42501', message: "you can't add papers to this vault" });
+    const user = userEvent.setup();
+    renderInbox();
+    await waitFor(() => expect(screen.getByText('Some Paper')).toBeInTheDocument());
 
-    await waitFor(() => expect(mockRpc).toHaveBeenCalledWith(
-      'copy_publication_to_vault',
-      expect.objectContaining({ pub_id: 'new-pub-id', target_vault_id: 'vault-1' }),
-    ));
-    await waitFor(() => expect(mockInsert).toHaveBeenCalledWith(
-      expect.arrayContaining([expect.objectContaining({
-        vault_publication_id: 'new-vault-pub-id', publication_id: null, tag_id: 'tag-1',
-      })]),
-    ));
-    await waitFor(() => expect(mockAcceptItem).toHaveBeenCalledWith('item-1', 'vault-1', ['tag-1'], 'new-pub-id'));
+    await fileItem(user);
+
+    await waitFor(() => expect(mockShowError).toHaveBeenCalledWith('Could not file paper into vault', "you can't add papers to this vault"));
+    expect(mockRefetch).not.toHaveBeenCalled();
   });
 
   it('scores an item exactly once even when no vault/tag/duplicate match is found', async () => {

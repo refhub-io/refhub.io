@@ -1240,12 +1240,18 @@ export type Database = {
     }
     Functions: {
       accept_inbox_item: {
-        Args: {
-          p_inbox_item_id: string
-          p_tag_ids: string[]
-          p_target_vault_id: string
-          p_user_id: string
-        }
+        Args:
+          | {
+              p_inbox_item_id: string
+              p_tag_ids: string[]
+              p_target_vault_id: string
+            }
+          | {
+              p_inbox_item_id: string
+              p_tag_ids: string[]
+              p_target_vault_id: string
+              p_user_id: string
+            }
         Returns: {
           publication_id: string
           vault_publication_id: string

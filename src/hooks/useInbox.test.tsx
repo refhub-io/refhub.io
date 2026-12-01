@@ -31,6 +31,9 @@ const mockItems = [
 const mockUpdate = vi.fn().mockResolvedValue({ data: null, error: null });
 const mockInsert = vi.fn();
 let mockUpdateError: unknown = null;
+// accept_inbox_item() returns the new copy's and paper's ids, as a one-row table.
+const mockRpc = vi.fn();
+let mockRpcError: unknown = null;
 
 // Captures the handler passed to each .on('postgres_changes', {event}, handler)
 // call so tests can simulate an incoming realtime event by invoking it directly.
@@ -98,6 +101,12 @@ vi.mock('@/integrations/supabase/client', () => {
         return chan;
       },
       removeChannel: (...args: unknown[]) => mockRemoveChannel(...args),
+      rpc: (...args: unknown[]) => {
+        mockRpc(...args);
+        return Promise.resolve(mockRpcError
+          ? { data: null, error: mockRpcError }
+          : { data: [{ vault_publication_id: 'new-copy-id', publication_id: 'new-pub-id' }], error: null });
+      },
     },
   };
 });
@@ -106,6 +115,8 @@ describe('useInbox', () => {
   beforeEach(() => {
     mockUpdate.mockClear();
     mockInsert.mockClear();
+    mockRpc.mockClear();
+    mockRpcError = null;
     mockRemoveChannel.mockClear();
     mockChannel.mockClear();
     delete realtimeHandlers.INSERT;
@@ -119,13 +130,31 @@ describe('useInbox', () => {
     expect(result.current.items.map((i) => i.id)).toEqual(['item-2', 'item-1']);
   });
 
-  it('acceptItem sets status=accepted and filed_publication_id', async () => {
+  it('acceptItem files the item in one call and drops it from the queue', async () => {
     const { result } = renderUseInbox();
     await waitFor(() => expect(result.current.loading).toBe(false));
-    await act(async () => { await result.current.acceptItem('item-1', 'vault-1', ['tag-1'], 'new-pub-id'); });
-    expect(mockUpdate).toHaveBeenCalledWith(
-      expect.objectContaining({ status: 'accepted', filed_publication_id: 'new-pub-id' }),
-    );
+    await act(async () => { await result.current.acceptItem('item-1', 'vault-1', ['tag-1']); });
+    expect(mockRpc).toHaveBeenCalledTimes(1);
+    expect(mockRpc).toHaveBeenCalledWith('accept_inbox_item', {
+      p_inbox_item_id: 'item-1', p_target_vault_id: 'vault-1', p_tag_ids: ['tag-1'],
+    });
+    // Separate writes are what left papers behind when one failed (#225).
+    expect(mockUpdate).not.toHaveBeenCalled();
+    expect(mockInsert).not.toHaveBeenCalled();
+    // react-query tells the hook about the cache change a tick later.
+    await waitFor(() => expect(result.current.items.map((i) => i.id)).toEqual(['item-2']));
+  });
+
+  it('acceptItem throws the error and keeps the item when filing fails', async () => {
+    const { result } = renderUseInbox();
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    mockRpcError = { code: '42501', message: "you can't add papers to this vault" };
+    await act(async () => {
+      await expect(result.current.acceptItem('item-1', 'vault-1', [])).rejects.toMatchObject({ code: '42501' });
+    });
+    // Give a wrong removal the tick it would take to show.
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)); });
+    expect(result.current.items.map((i) => i.id)).toEqual(['item-2', 'item-1']);
   });
 
   it('postponeItem bumps sort_order without changing status', async () => {
