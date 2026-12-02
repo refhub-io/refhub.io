@@ -617,7 +617,7 @@ export default function PublicVault() {
                                 setHasPendingRequest(true);
                                 setPendingRequestRole(existingRequest.requested_role === 'editor' ? 'editor' : 'viewer');
                                 toast({
-                                  title: 'Request Already Pending',
+                                  title: 'Request already pending',
                                   description: existingRequest.requested_role === 'editor'
                                     ? 'Your edit access request is pending approval.'
                                     : 'You already have an access request pending approval.',
@@ -627,7 +627,7 @@ export default function PublicVault() {
                               }
 
                               if (existingRequest?.status === 'approved') {
-                                toast({ title: 'Access Approved', description: 'You already have approved access.', source: null });
+                                toast({ title: 'Access approved', description: 'You already have approved access.', source: null });
                                 return;
                               }
 
@@ -637,7 +637,7 @@ export default function PublicVault() {
                               setHasPendingRequest(true);
                               setPendingRequestRole('editor');
                               toast({
-                                title: 'Edit Access Requested',
+                                title: 'Edit access requested',
                                 description: 'The vault owner has been notified.',
                                 source: null,
                               });

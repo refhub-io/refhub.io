@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.4.8] - 2026-12-01
+
+### Changed
+- Feedback messages are sentence case, and the identity guide now says so (#264). Toasts already were, on purpose: the toast layer turns a snake_case title into sentence case. The guide asked for lowercase everywhere, so it gets a rule for feedback messages instead of 200 changed titles. The ten titles written in title case now match: "Request already pending", "Access approved", "Edit access requested", "Request submitted" and "Welcome to refhub ✨".
+
 ## [2.4.7] - 2026-12-01
 
 ### Changed
