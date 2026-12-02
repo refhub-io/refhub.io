@@ -395,7 +395,7 @@ export function PublicationDialog({
         : !driveStatus?.linked
           ? 'connect Google Drive in profile settings > storage to upload PDFs.'
           : driveStatus.folderStatus !== 'ready'
-            ? 'prepare the RefHub Drive folder in profile settings > storage before uploading PDFs.'
+            ? 'prepare the refhub Drive folder in profile settings > storage before uploading PDFs.'
             : '';
 
   const handleDrivePdfFileSelected = useCallback(async (file: File | null) => {

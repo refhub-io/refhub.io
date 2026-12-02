@@ -104,7 +104,7 @@ export default function ResetPassword() {
     if (error) {
       toast({
         title: 'Reset email failed',
-        description: error.message || 'RefHub could not send the password reset email. Check the address and try again.',
+        description: error.message || 'refhub could not send the password reset email. Check the address and try again.',
         variant: 'destructive', feedbackSeverity: 'error',
         source: resetFormRef,
       });
@@ -139,7 +139,7 @@ export default function ResetPassword() {
     if (error) {
       toast({
         title: 'Password reset failed',
-        description: error.message || 'RefHub could not update your password. Request a new reset link if this keeps happening.',
+        description: error.message || 'refhub could not update your password. Request a new reset link if this keeps happening.',
         variant: 'destructive', feedbackSeverity: 'error',
         source: resetFormRef,
       });

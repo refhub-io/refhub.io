@@ -1,6 +1,6 @@
 /*
  * Overrides for the `quoterm` package's default terminal-styled theme so
- * toasts read as a native RefHub element (app font, app color tokens)
+ * toasts read as a native refhub element (app font, app color tokens)
  * instead of a separate widget. Everything here targets classes quoterm
  * renders — see node_modules/quoterm/dist or the sibling quoterm repo for
  * the base rules being overridden. `!important` is used only where quoterm
@@ -31,7 +31,7 @@
   color: hsl(var(--muted-foreground)) !important;
 }
 
-/* Variant accent colors — RefHub's actual palette tokens (theme-aware via
+/* Variant accent colors — refhub's actual palette tokens (theme-aware via
    the light/dark CSS variable definitions in index.css) instead of
    quoterm's hardcoded hex/hsl values, which only matched the dark palette. */
 .quoterm.quoterm--success {

@@ -66,7 +66,7 @@ export function InboxCaptureForm({ onCreated }: InboxCaptureFormProps) {
         onCreated(item);
         setDoiInput('');
       } else {
-        toast({ title: 'Could not add paper', description: 'RefHub could not save this item to your inbox. Try again.', variant: 'destructive', feedbackSeverity: 'error', source: doiActionRef });
+        toast({ title: 'Could not add paper', description: 'refhub could not save this item to your inbox. Try again.', variant: 'destructive', feedbackSeverity: 'error', source: doiActionRef });
       }
     } finally {
       setDoiLoading(false);
@@ -79,7 +79,7 @@ export function InboxCaptureForm({ onCreated }: InboxCaptureFormProps) {
     try {
       const parsed = parseBibtex(bibtexInput);
       if (parsed.length === 0) {
-        toast({ title: 'No BibTeX entries found', description: 'RefHub could not find any complete BibTeX records in the pasted text. Check the format and try again.', variant: 'destructive', feedbackSeverity: 'error', source: bibtexActionRef });
+        toast({ title: 'No BibTeX entries found', description: 'refhub could not find any complete BibTeX records in the pasted text. Check the format and try again.', variant: 'destructive', feedbackSeverity: 'error', source: bibtexActionRef });
         return;
       }
       let capturedCount = 0;
@@ -95,7 +95,7 @@ export function InboxCaptureForm({ onCreated }: InboxCaptureFormProps) {
         setBibtexInput('');
         toast({ title: `Added ${capturedCount} paper${capturedCount === 1 ? '' : 's'} to your inbox`, source: bibtexActionRef });
       } else {
-        toast({ title: 'Could not add papers', description: 'RefHub could not save these items to your inbox. Try again.', variant: 'destructive', feedbackSeverity: 'error', source: bibtexActionRef });
+        toast({ title: 'Could not add papers', description: 'refhub could not save these items to your inbox. Try again.', variant: 'destructive', feedbackSeverity: 'error', source: bibtexActionRef });
       }
     } finally {
       setBibtexLoading(false);
@@ -115,7 +115,7 @@ export function InboxCaptureForm({ onCreated }: InboxCaptureFormProps) {
         onCreated(item);
         setManualTitle('');
       } else {
-        toast({ title: 'Could not add paper', description: 'RefHub could not save this item to your inbox. Try again.', variant: 'destructive', feedbackSeverity: 'error', source: manualActionRef });
+        toast({ title: 'Could not add paper', description: 'refhub could not save this item to your inbox. Try again.', variant: 'destructive', feedbackSeverity: 'error', source: manualActionRef });
       }
     } finally {
       setManualLoading(false);

@@ -25,7 +25,7 @@ const MODAL_CONTEXTS = new Set<KeyboardContextName>(['dialog', 'editor', 'export
 function isContextActive(def: ShortcutDef, currentContext: KeyboardContextName): boolean {
   if (def.context === currentContext || def.context === 'global') return true;
 
-  // RefHub shortcuts are intentionally unique app-wide. Let normal page-level
+  // refhub shortcuts are intentionally unique app-wide. Let normal page-level
   // shortcuts fire even if activeContext is stale after a route/view change,
   // but never steal keys from modal/editor/search/export contexts.
   if (def.appWide && !MODAL_CONTEXTS.has(currentContext)) return true;

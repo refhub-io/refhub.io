@@ -410,7 +410,7 @@ export const useVaultAccess = (
         // error (never cached), not as denied.
         showError(
           'Could not check vault access',
-          'RefHub could not verify this vault right now. Try again.',
+          'refhub could not verify this vault right now. Try again.',
           { source: null },
         );
         setResult(prev => ({

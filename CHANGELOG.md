@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.4.9] - 2026-12-02
+
+### Changed
+- The app calls itself refhub everywhere: error messages, the sign-in page, the API key panel, the logo's alt text and the issue template said "RefHub" in 57 places. Code names like `RefHubResource` keep their usual casing.
+
 ## [2.4.8] - 2026-12-01
 
 ### Changed

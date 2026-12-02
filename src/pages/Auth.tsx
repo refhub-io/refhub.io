@@ -165,7 +165,7 @@ export default function Auth() {
       if (password.length < 8) {
         toast({
           title: 'Password is too short',
-          description: 'Use at least 8 characters before creating your RefHub account.',
+          description: 'Use at least 8 characters before creating your refhub account.',
           variant: 'destructive', feedbackSeverity: 'error',
           source: passwordFeedbackRef,
         });
@@ -224,7 +224,7 @@ export default function Auth() {
         if (error) {
           toast({
             title: 'Sign in failed',
-            description: 'The email and password did not match a RefHub account. Check both fields and try again.',
+            description: 'The email and password did not match a refhub account. Check both fields and try again.',
             variant: 'destructive', feedbackSeverity: 'error',
             source: authFormRef,
           });
@@ -251,7 +251,7 @@ export default function Auth() {
     } catch (error) {
       toast({
         title: 'Authentication error',
-        description: (error as Error).message || 'RefHub could not complete authentication. Please try again.',
+        description: (error as Error).message || 'refhub could not complete authentication. Please try again.',
         variant: 'destructive', feedbackSeverity: 'error',
         source: authFormRef,
       });

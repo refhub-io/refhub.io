@@ -350,7 +350,7 @@ export default function VaultDetail() {
       // hard load into a vault (session still restoring) was hitting.
       toast({
         title: 'Could not load your library',
-        description: 'RefHub could not load your papers for adding to this vault. Please refresh the page.',
+        description: 'refhub could not load your papers for adding to this vault. Please refresh the page.',
         variant: 'destructive', feedbackSeverity: 'error',
         source: null,
       });
@@ -649,7 +649,7 @@ export default function VaultDetail() {
     } catch (error) {
       toast({
         title: 'Could not save paper',
-        description: (error as Error).message || 'RefHub could not save this paper. Check the required fields and try again.',
+        description: (error as Error).message || 'refhub could not save this paper. Check the required fields and try again.',
         variant: 'destructive', feedbackSeverity: 'error',
         source: feedbackSource ?? null,
       });
@@ -787,7 +787,7 @@ export default function VaultDetail() {
     } catch (error) {
       toast({
         title: 'Could not import papers',
-        description: (error as Error).message || 'RefHub could not import the selected papers. Nothing was removed from your import preview.',
+        description: (error as Error).message || 'refhub could not import the selected papers. Nothing was removed from your import preview.',
         variant: 'destructive', feedbackSeverity: 'error',
         source: null,
       });
@@ -897,7 +897,7 @@ export default function VaultDetail() {
     if (!result.success) {
       toast({
         title: 'Could not apply Semantic Scholar updates',
-        description: result.error?.message || 'RefHub could not save the selected fields. Keep the sync dialog open, refresh the paper if needed, and try again.',
+        description: result.error?.message || 'refhub could not save the selected fields. Keep the sync dialog open, refresh the paper if needed, and try again.',
         variant: 'destructive', feedbackSeverity: 'error',
         source: publicationSyncSource,
       });
@@ -942,7 +942,7 @@ export default function VaultDetail() {
     if (failures.length > 0) {
       toast({
         title: `${failures.length} of ${patches.length} update${patches.length === 1 ? '' : 's'} failed`,
-        description: failures[0].error?.message || 'RefHub could not save some of the selected fields. Review the report and try again.',
+        description: failures[0].error?.message || 'refhub could not save some of the selected fields. Review the report and try again.',
         variant: 'destructive', feedbackSeverity: 'error',
         source: null,
       });
@@ -1167,7 +1167,7 @@ export default function VaultDetail() {
       refetchVault();
       toast({
         title: 'Could not delete paper',
-        description: (error as Error).message || 'RefHub could not remove this paper. Refresh the vault and try again.',
+        description: (error as Error).message || 'refhub could not remove this paper. Refresh the vault and try again.',
         variant: 'destructive', feedbackSeverity: 'error',
         source: null,
       });
@@ -1223,7 +1223,7 @@ export default function VaultDetail() {
       refetchVault();
       toast({
         title: 'Could not remove papers',
-        description: (error as Error).message || 'RefHub could not remove the selected papers. Refresh the vault and try again.',
+        description: (error as Error).message || 'refhub could not remove the selected papers. Refresh the vault and try again.',
         variant: 'destructive', feedbackSeverity: 'error',
         source: null,
       });
@@ -1275,7 +1275,7 @@ export default function VaultDetail() {
       refetchVault();
       toast({
         title: 'Could not delete vault',
-        description: (error as Error).message || 'RefHub could not delete this vault. Refresh the page and try again.',
+        description: (error as Error).message || 'refhub could not delete this vault. Refresh the page and try again.',
         variant: 'destructive', feedbackSeverity: 'error',
         source: null,
       });
@@ -1375,7 +1375,7 @@ export default function VaultDetail() {
 
       toast({
         title: 'Could not create tag',
-        description: (error as Error).message || 'RefHub could not create this tag. Check the tag name and try again.',
+        description: (error as Error).message || 'refhub could not create this tag. Check the tag name and try again.',
         variant: 'destructive', feedbackSeverity: 'error',
         source: null,
       });
@@ -1513,7 +1513,7 @@ export default function VaultDetail() {
     } catch (error) {
       toast({
         title: 'Could not save vault',
-        description: (error as Error).message || 'RefHub could not save this vault. Keep the dialog open, check the fields, and try again.',
+        description: (error as Error).message || 'refhub could not save this vault. Keep the dialog open, check the fields, and try again.',
         variant: 'destructive', feedbackSeverity: 'error',
         source: null,
       });

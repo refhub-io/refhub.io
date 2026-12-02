@@ -13,7 +13,7 @@ describe('InlineFeedbackHost', () => {
     vi.restoreAllMocks();
   });
 
-  it('renders quoterm package fallback feedback with RefHub command formatting', async () => {
+  it('renders quoterm package fallback feedback with refhub command formatting', async () => {
     const user = userEvent.setup();
     render(<InlineFeedbackHost commandName="refhub feedback" />);
 

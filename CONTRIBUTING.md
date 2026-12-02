@@ -17,7 +17,7 @@ Core rules:
 
 Before UI, copy, visual, or interaction changes, read `.github/refhub-identity.md`.
 
-Follow the existing RefHub style:
+Follow the existing refhub style:
 
 - dark-first, keyboard-first UI;
 - Plus Jakarta Sans and JetBrains Mono roles;

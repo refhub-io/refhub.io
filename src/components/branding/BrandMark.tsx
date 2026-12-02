@@ -15,7 +15,7 @@ const logoSources = {
 export function BrandMark({
   className,
   imageClassName,
-  alt = 'RefHub logo',
+  alt = 'refhub logo',
   variant = 'square',
 }: BrandMarkProps) {
   return (

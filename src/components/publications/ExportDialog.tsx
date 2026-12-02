@@ -235,7 +235,7 @@ export function ExportDialog({
     } catch {
       toast({
         title: 'Copy failed',
-        description: 'RefHub could not copy the export to your clipboard. Download the file instead, or allow clipboard access and try again.',
+        description: 'refhub could not copy the export to your clipboard. Download the file instead, or allow clipboard access and try again.',
         variant: 'destructive', feedbackSeverity: 'error',
         source: footerActionGroupRef,
       });

@@ -374,7 +374,7 @@ export function ApiKeyManagementPanel({ userId, userEmail, accessToken }: ApiKey
           <AlertDescription className="space-y-3 font-mono">
             <p>
               Save the full secret for <span className="text-foreground">{createdSecret.label}</span> now. After you
-              dismiss this, RefHub will only show the non-sensitive prefix.
+              dismiss this, refhub will only show the non-sensitive prefix.
             </p>
             <div className="rounded-lg border border-border bg-background/80 p-3">
               <p className="break-all text-xs text-foreground sm:text-sm">{createdSecret.secret}</p>
@@ -541,7 +541,7 @@ export function ApiKeyManagementPanel({ userId, userEmail, accessToken }: ApiKey
               <CheckCircle2 className="h-4 w-4" />
               <AlertTitle className="font-mono">safe_defaults</AlertTitle>
               <AlertDescription className="font-mono text-xs sm:text-sm">
-                Newly generated secrets are shown once. Store them immediately. RefHub only retains the prefix and a
+                Newly generated secrets are shown once. Store them immediately. refhub only retains the prefix and a
                 server-side hash after creation.
               </AlertDescription>
             </Alert>

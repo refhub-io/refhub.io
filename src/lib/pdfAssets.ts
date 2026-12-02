@@ -28,7 +28,7 @@ async function deleteExistingPublicationAsset(
 }
 
 /**
- * PostgREST cannot use RefHub's partial unique publication asset index with
+ * PostgREST cannot use refhub's partial unique publication asset index with
  * `on_conflict=publication_id,storage_provider`; it requires a full unique or
  * exclusion constraint. Keep the partial-index data model and avoid the invalid
  * upsert target by replacing the canonical publication-level Drive asset row.

@@ -425,7 +425,7 @@ export default function Dashboard() {
       setShowLoader(false);
       toast({
         title: 'Could not load dashboard data',
-        description: 'RefHub could not load your library, vaults, or tags. Please refresh the page.',
+        description: 'refhub could not load your library, vaults, or tags. Please refresh the page.',
         variant: 'destructive', feedbackSeverity: 'error',
         source: null,
       });
@@ -809,7 +809,7 @@ export default function Dashboard() {
     } catch (error) {
       toast({
         title: 'Could not save paper',
-        description: (error as Error).message || 'RefHub could not save this paper. Your edits are still in the dialog.',
+        description: (error as Error).message || 'refhub could not save this paper. Your edits are still in the dialog.',
         variant: 'destructive', feedbackSeverity: 'error',
         source: feedbackSource ?? null,
       });
@@ -876,7 +876,7 @@ export default function Dashboard() {
     } catch (error) {
       toast({
         title: 'Could not import papers',
-        description: (error as Error).message || 'RefHub could not import the selected papers. Review the preview and try again.',
+        description: (error as Error).message || 'refhub could not import the selected papers. Review the preview and try again.',
         variant: 'destructive', feedbackSeverity: 'error',
         source: null,
       });
@@ -1052,7 +1052,7 @@ export default function Dashboard() {
     try {
       await paperWrites.updatePublication(supabase, syncPreviewPublication.id, patch);
     } catch (error) {
-      toast({ title: 'Could not apply metadata', description: (error as Error).message || 'RefHub could not apply the selected Semantic Scholar fields.', variant: 'destructive', feedbackSeverity: 'error', source: null });
+      toast({ title: 'Could not apply metadata', description: (error as Error).message || 'refhub could not apply the selected Semantic Scholar fields.', variant: 'destructive', feedbackSeverity: 'error', source: null });
       return;
     }
 
@@ -1145,7 +1145,7 @@ export default function Dashboard() {
       fetchData();
       toast({
         title: 'Could not delete paper',
-        description: (error as Error).message || 'RefHub could not delete this paper. Refresh and try again.',
+        description: (error as Error).message || 'refhub could not delete this paper. Refresh and try again.',
         variant: 'destructive', feedbackSeverity: 'error',
         source: null,
       });
@@ -1195,7 +1195,7 @@ export default function Dashboard() {
       fetchData();
       toast({
         title: 'Could not delete papers',
-        description: (error as Error).message || 'RefHub could not delete the selected papers. Refresh and try again.',
+        description: (error as Error).message || 'refhub could not delete the selected papers. Refresh and try again.',
         variant: 'destructive', feedbackSeverity: 'error',
         source: null,
       });
@@ -1243,7 +1243,7 @@ export default function Dashboard() {
       fetchData();
       toast({
         title: 'Could not delete vault',
-        description: (error as Error).message || 'RefHub could not delete this vault. Refresh and try again.',
+        description: (error as Error).message || 'refhub could not delete this vault. Refresh and try again.',
         variant: 'destructive', feedbackSeverity: 'error',
         source: null,
       });
@@ -1348,7 +1348,7 @@ export default function Dashboard() {
 
       toast({
         title: 'Could not create tag',
-        description: (error as Error).message || 'RefHub could not create this tag. Check the name and try again.',
+        description: (error as Error).message || 'refhub could not create this tag. Check the name and try again.',
         variant: 'destructive', feedbackSeverity: 'error',
         source: null,
       });
@@ -1431,7 +1431,7 @@ export default function Dashboard() {
     } catch (error) {
       toast({
         title: 'Could not add to vaults',
-        description: (error as Error).message || 'RefHub could not add this paper to the selected vaults. Refresh and try again.',
+        description: (error as Error).message || 'refhub could not add this paper to the selected vaults. Refresh and try again.',
         variant: 'destructive', feedbackSeverity: 'error',
         source: null,
       });
