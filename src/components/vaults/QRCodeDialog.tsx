@@ -180,7 +180,7 @@ export function QRCodeDialog({ vault, onVaultUpdate }: QRCodeDialogProps) {
     } catch (error) {
       toast({
         title: 'Could not upgrade vault',
-        description: (error as Error).message || 'RefHub could not switch this vault to protected sharing. Refresh and try again.',
+        description: (error as Error).message || 'refhub could not switch this vault to protected sharing. Refresh and try again.',
         variant: 'destructive', feedbackSeverity: 'error',
         source: upgradeActionGroupRef,
       });
@@ -237,7 +237,7 @@ export function QRCodeDialog({ vault, onVaultUpdate }: QRCodeDialogProps) {
       } catch (error) {
         toast({
           title: 'Could not download QR code',
-          description: (error as Error).message || 'RefHub could not render this QR code for download. Try the standard QR or refresh the page.',
+          description: (error as Error).message || 'refhub could not render this QR code for download. Try the standard QR or refresh the page.',
           variant: 'destructive', feedbackSeverity: 'error',
           source: shareActionGroupRef,
         });

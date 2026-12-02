@@ -254,7 +254,7 @@ export function AddImportDialog({
       }
       setDoiInput('');
     } catch (error) {
-      toast({ title: 'DOI lookup failed', description: (error as Error).message || 'RefHub could not resolve that DOI. Check the DOI string or paste a doi.org URL and try again.', variant: 'destructive', feedbackSeverity: 'error', source: doiLookupRef });
+      toast({ title: 'DOI lookup failed', description: (error as Error).message || 'refhub could not resolve that DOI. Check the DOI string or paste a doi.org URL and try again.', variant: 'destructive', feedbackSeverity: 'error', source: doiLookupRef });
     } finally {
       setDoiLoading(false);
     }
@@ -267,7 +267,7 @@ export function AddImportDialog({
     try {
       const parsed = parseBibtex(bibtexInput);
       if (parsed.length === 0) {
-        toast({ title: 'No BibTeX entries found', description: 'RefHub could not find any complete BibTeX records in the pasted text. Check the format and try again.', variant: 'destructive', feedbackSeverity: 'error', source: bibtexParseRef });
+        toast({ title: 'No BibTeX entries found', description: 'refhub could not find any complete BibTeX records in the pasted text. Check the format and try again.', variant: 'destructive', feedbackSeverity: 'error', source: bibtexParseRef });
         return;
       }
       const startIdx = parsedPublications.length;
@@ -289,7 +289,7 @@ export function AddImportDialog({
         toast({ title: `Parsed ${parsed.length} entries ✨`, source: bibtexParseRef });
       }
     } catch (error) {
-      toast({ title: 'BibTeX parse failed', description: (error as Error).message || 'RefHub could not parse the BibTeX content. Check for missing braces, commas, or entry types.', variant: 'destructive', feedbackSeverity: 'error', source: bibtexParseRef });
+      toast({ title: 'BibTeX parse failed', description: (error as Error).message || 'refhub could not parse the BibTeX content. Check for missing braces, commas, or entry types.', variant: 'destructive', feedbackSeverity: 'error', source: bibtexParseRef });
     }
   };
 
@@ -396,7 +396,7 @@ export function AddImportDialog({
       resetEphemeralRelationships();
       onOpenChange(false);
     } catch (error) {
-      toast({ title: 'Import failed', description: (error as Error).message || 'RefHub could not import the selected papers. Nothing was removed from the preview.', variant: 'destructive', feedbackSeverity: 'error', source: importActionGroupRef });
+      toast({ title: 'Import failed', description: (error as Error).message || 'refhub could not import the selected papers. Nothing was removed from the preview.', variant: 'destructive', feedbackSeverity: 'error', source: importActionGroupRef });
     } finally {
       setImporting(false);
     }
@@ -443,7 +443,7 @@ export function AddImportDialog({
       setManualDrivePdf('');
       onOpenChange(false);
     } catch (error) {
-      toast({ title: 'Could not create paper', description: (error as Error).message || 'RefHub could not save the manual paper entry. Your form values are still here.', variant: 'destructive', feedbackSeverity: 'error', source: manualActionGroupRef });
+      toast({ title: 'Could not create paper', description: (error as Error).message || 'refhub could not save the manual paper entry. Your form values are still here.', variant: 'destructive', feedbackSeverity: 'error', source: manualActionGroupRef });
     } finally {
       setImporting(false);
     }

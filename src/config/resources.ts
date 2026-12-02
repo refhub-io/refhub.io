@@ -1,5 +1,5 @@
 /**
- * Static list of public RefHub GitHub repositories, shown in the Help
+ * Static list of public refhub GitHub repositories, shown in the Help
  * Center's Resources tab. Update when a repo is added, archived, or renamed.
  */
 

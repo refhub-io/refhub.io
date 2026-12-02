@@ -5,12 +5,12 @@ import { dismissQuoterm, getQuotermsSnapshot } from 'quoterm';
 import { toast, useToast } from './use-toast';
 import { showSuccess } from '../lib/toast';
 
-describe('RefHub toast to Quoterm adapter', () => {
+describe('refhub toast to Quoterm adapter', () => {
   afterEach(() => {
     dismissQuoterm();
   });
 
-  it('routes toast calls through the quoterm package with RefHub title and severity normalization', async () => {
+  it('routes toast calls through the quoterm package with refhub title and severity normalization', async () => {
     await act(async () => {
       toast({ title: 'paper_added ✨', duration: 0 });
     });

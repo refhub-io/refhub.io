@@ -9,7 +9,7 @@ import "quoterm/style.css";
 import "./inline-feedback.css";
 
 export type InlineFeedbackHostProps = QuotermHostProps & {
-  /** Compatibility with RefHub's previous local Quoterm host API. */
+  /** Compatibility with refhub's previous local Quoterm host API. */
   commandName?: string;
 };
 

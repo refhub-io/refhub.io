@@ -1,6 +1,6 @@
 ---
 name: Feature request
-about: Suggest an idea or improvement for RefHub
+about: Suggest an idea or improvement for refhub
 title: "[Feature]: "
 labels: enhancement
 assignees: ''

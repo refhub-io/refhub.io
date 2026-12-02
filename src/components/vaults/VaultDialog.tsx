@@ -912,7 +912,7 @@ export function VaultDialog({ open, onOpenChange, vault, initialRequestId, onSav
     if (user.email?.toLowerCase() === email.trim().toLowerCase()) {
       toast({
         title: 'Cannot share with yourself',
-        description: 'You already own this vault. Enter another RefHub user email or username to share access.',
+        description: 'You already own this vault. Enter another refhub user email or username to share access.',
         variant: 'destructive', feedbackSeverity: 'error',
         source: shareFormRef,
       });
@@ -985,7 +985,7 @@ export function VaultDialog({ open, onOpenChange, vault, initialRequestId, onSav
     } catch (error) {
       toast({
         title: 'Could not share vault',
-        description: (error as Error).message || 'RefHub could not add that user to the vault. Check the user and permission, then try again.',
+        description: (error as Error).message || 'refhub could not add that user to the vault. Check the user and permission, then try again.',
         variant: 'destructive', feedbackSeverity: 'error',
         source: shareFormRef,
       });
@@ -1009,7 +1009,7 @@ export function VaultDialog({ open, onOpenChange, vault, initialRequestId, onSav
     } catch (error) {
       toast({
         title: 'Could not remove user',
-        description: (error as Error).message || 'RefHub could not remove this user from the vault. Refresh and try again.',
+        description: (error as Error).message || 'refhub could not remove this user from the vault. Refresh and try again.',
         variant: 'destructive', feedbackSeverity: 'error',
         source: shareFormRef,
       });
@@ -1031,7 +1031,7 @@ export function VaultDialog({ open, onOpenChange, vault, initialRequestId, onSav
     } catch (error) {
       toast({
         title: 'Could not update permission',
-        description: (error as Error).message || 'RefHub could not change this vault permission. Refresh and try again.',
+        description: (error as Error).message || 'refhub could not change this vault permission. Refresh and try again.',
         variant: 'destructive', feedbackSeverity: 'error',
         source: shareFormRef,
       });
@@ -1079,7 +1079,7 @@ export function VaultDialog({ open, onOpenChange, vault, initialRequestId, onSav
       if (vault) fetchShares(vault.id);
       onUpdate?.();
     } catch (error) {
-      toast({ title: 'Could not update access request', description: (error as Error).message || 'RefHub could not update this access request. Refresh and try again.', variant: 'destructive', feedbackSeverity: 'error', source: shareFormRef });
+      toast({ title: 'Could not update access request', description: (error as Error).message || 'refhub could not update this access request. Refresh and try again.', variant: 'destructive', feedbackSeverity: 'error', source: shareFormRef });
     }
   };
 
@@ -1091,7 +1091,7 @@ export function VaultDialog({ open, onOpenChange, vault, initialRequestId, onSav
       toast({ title: 'Request rejected', source: shareFormRef });
       fetchAccessRequests();
     } catch (error) {
-      toast({ title: 'Could not update access request', description: (error as Error).message || 'RefHub could not update this access request. Refresh and try again.', variant: 'destructive', feedbackSeverity: 'error', source: shareFormRef });
+      toast({ title: 'Could not update access request', description: (error as Error).message || 'refhub could not update this access request. Refresh and try again.', variant: 'destructive', feedbackSeverity: 'error', source: shareFormRef });
     }
   };
 
@@ -1501,7 +1501,7 @@ export function VaultDialog({ open, onOpenChange, vault, initialRequestId, onSav
                   <p className="text-xs text-destructive font-mono">{shareUserError}</p>
                 ) : (
                   <p className="text-xs text-muted-foreground font-mono">
-                    // choose an existing RefHub user; {sharePermission === 'viewer' ? 'can_view_publications' : 'can_view_and_edit_publications'}
+                    // choose an existing refhub user; {sharePermission === 'viewer' ? 'can_view_publications' : 'can_view_and_edit_publications'}
                   </p>
                 )}
               </div>
