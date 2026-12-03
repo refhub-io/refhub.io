@@ -3,7 +3,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { ExportDialog } from './ExportDialog';
 import { downloadTextFile } from '@/lib/export';
 
-vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
+vi.mock('@/lib/toast', () => ({ showToast: vi.fn() }));
 vi.mock('@/contexts/KeyboardContext', () => ({
   useKeyboardContext: () => ({ saveFocus: vi.fn(), pushContext: vi.fn(), popContext: vi.fn(), restoreFocus: vi.fn() }),
 }));

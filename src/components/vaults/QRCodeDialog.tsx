@@ -18,11 +18,11 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { QrCode, Download, Copy, Check, Lock, Globe, Users, AlertTriangle } from 'lucide-react';
-import { useToast } from '@/hooks/use-toast';
 import { Vault } from '@/types/database';
 import { supabase } from '@/integrations/supabase/client';
 import { cn } from '@/lib/utils';
 import { LoadingSpinner } from '@/components/ui/loading';
+import { showToast } from '@/lib/toast';
 
 const CUSTOM_QR_ENDPOINT = 'https://refhub-qr.netlify.app/api/generate-qr';
 const CUSTOM_QR_FREEDOM = 0;
@@ -50,7 +50,6 @@ export function QRCodeDialog({ vault, onVaultUpdate }: QRCodeDialogProps) {
   const shareActionGroupRef = useRef<HTMLDivElement>(null);
   const upgradeActionGroupRef = useRef<HTMLDivElement>(null);
   const fallbackQrSize = typeof window !== 'undefined' && window.innerWidth < 640 ? 220 : 360;
-  const { toast } = useToast();
 
   const isPrivate = vault.visibility === 'private';
   const canShare = vault.visibility !== 'private';
@@ -144,7 +143,7 @@ export function QRCodeDialog({ vault, onVaultUpdate }: QRCodeDialogProps) {
     navigator.clipboard.writeText(shareUrl);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
-    toast({ title: 'Link copied', source: shareActionGroupRef });
+    showToast({ title: 'Link copied', source: shareActionGroupRef });
   };
 
   const handleOpenChange = (newOpen: boolean) => {
@@ -173,15 +172,15 @@ export function QRCodeDialog({ vault, onVaultUpdate }: QRCodeDialogProps) {
 
       if (error) throw error;
 
-      toast({ title: 'Vault upgraded to protected ✨', source: upgradeActionGroupRef });
+      showToast({ title: 'Vault upgraded to protected ✨', source: upgradeActionGroupRef });
       setShowUpgradeDialog(false);
       setOpen(true);
       onVaultUpdate?.();
     } catch (error) {
-      toast({
+      showToast({
         title: 'Could not upgrade vault',
         description: (error as Error).message || 'refhub could not switch this vault to protected sharing. Refresh and try again.',
-        variant: 'destructive', feedbackSeverity: 'error',
+        severity: 'error',
         source: upgradeActionGroupRef,
       });
     } finally {
@@ -233,12 +232,12 @@ export function QRCodeDialog({ vault, onVaultUpdate }: QRCodeDialogProps) {
     if (customQrSvg) {
       try {
         await downloadPngFromSvg(customQrSvg);
-        toast({ title: 'QR code downloaded', source: shareActionGroupRef });
+        showToast({ title: 'QR code downloaded', source: shareActionGroupRef });
       } catch (error) {
-        toast({
+        showToast({
           title: 'Could not download QR code',
           description: (error as Error).message || 'refhub could not render this QR code for download. Try the standard QR or refresh the page.',
-          variant: 'destructive', feedbackSeverity: 'error',
+          severity: 'error',
           source: shareActionGroupRef,
         });
       }
@@ -252,7 +251,7 @@ export function QRCodeDialog({ vault, onVaultUpdate }: QRCodeDialogProps) {
     link.download = `${vault.name || 'vault'}-qr.png`;
     link.href = canvas.toDataURL('image/png');
     link.click();
-    toast({ title: 'QR code downloaded', source: shareActionGroupRef });
+    showToast({ title: 'QR code downloaded', source: shareActionGroupRef });
   };
 
   return (

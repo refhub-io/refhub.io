@@ -1,7 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
-import { useToast } from './use-toast';
 import type { SmartCollection } from '@/types/database';
 import {
   fetchSmartCollections,
@@ -10,10 +9,10 @@ import {
   deleteSmartCollection,
   type SmartCollectionInput,
 } from '@/lib/smartCollections';
+import { showToast } from '@/lib/toast';
 
 export function useSmartCollections() {
   const { user } = useAuth();
-  const { toast } = useToast();
   const [collections, setCollections] = useState<SmartCollection[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -28,7 +27,7 @@ export function useSmartCollections() {
       const data = await fetchSmartCollections(supabase, user.id);
       setCollections(data);
     } catch (error) {
-      toast({ title: 'Could not load smart collections', variant: 'destructive', feedbackSeverity: 'error' });
+      showToast({ title: 'Could not load smart collections', severity: 'error' });
     } finally {
       setLoading(false);
     }
@@ -39,7 +38,7 @@ export function useSmartCollections() {
     // full reload — flashing this page's content to blank on every tab
     // switch, not just an actual login change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.id, toast]);
+  }, [user?.id]);
 
   useEffect(() => {
     load();
@@ -51,15 +50,15 @@ export function useSmartCollections() {
       try {
         const created = await createSmartCollection(supabase, user.id, input);
         setCollections((prev) => [created, ...prev]);
-        toast({ title: 'Smart collection created ✨' });
+        showToast({ title: 'Smart collection created ✨' });
         return created;
       } catch (error) {
-        toast({ title: 'Could not create smart collection', variant: 'destructive', feedbackSeverity: 'error' });
+        showToast({ title: 'Could not create smart collection', severity: 'error' });
         return null;
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [user?.id, toast],
+    [user?.id],
   );
 
   const updateCollectionFn = useCallback(
@@ -67,14 +66,14 @@ export function useSmartCollections() {
       try {
         const updated = await updateSmartCollection(supabase, id, input);
         setCollections((prev) => prev.map((c) => (c.id === id ? updated : c)));
-        toast({ title: 'Smart collection updated ✨' });
+        showToast({ title: 'Smart collection updated ✨' });
         return updated;
       } catch (error) {
-        toast({ title: 'Could not update smart collection', variant: 'destructive', feedbackSeverity: 'error' });
+        showToast({ title: 'Could not update smart collection', severity: 'error' });
         return null;
       }
     },
-    [toast],
+    [],
   );
 
   const deleteCollectionFn = useCallback(
@@ -86,11 +85,11 @@ export function useSmartCollections() {
         return true;
       } catch (error) {
         setCollections(previous);
-        toast({ title: 'Could not delete smart collection', variant: 'destructive', feedbackSeverity: 'error' });
+        showToast({ title: 'Could not delete smart collection', severity: 'error' });
         return false;
       }
     },
-    [collections, toast],
+    [collections],
   );
 
   return {

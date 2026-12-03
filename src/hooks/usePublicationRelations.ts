@@ -1,8 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { PublicationRelation, Publication } from '@/types/database';
-import { useToast } from '@/hooks/use-toast';
 import { debug, warn, error as logError } from '@/lib/logger';
+import { showToast } from '@/lib/toast';
 
 interface RelatedPublication extends Publication {
   relation_type: string;
@@ -12,7 +12,6 @@ interface RelatedPublication extends Publication {
 export function usePublicationRelations(publicationId: string | null, userId: string | null) {
   const [relations, setRelations] = useState<RelatedPublication[]>([]);
   const [loading, setLoading] = useState(false);
-  const { toast } = useToast();
 
   const fetchRelations = useCallback(async () => {
     if (!publicationId) {
@@ -118,10 +117,10 @@ export function usePublicationRelations(publicationId: string | null, userId: st
     try {
       // Guard: prevent self-reference
       if (publicationId === relatedPublicationId) {
-        toast({
+        showToast({
           title: 'Cannot link paper to itself',
           description: 'Please select a different paper to link.',
-          variant: 'destructive', feedbackSeverity: 'error',
+          severity: 'error',
         });
         return false;
       }
@@ -152,20 +151,20 @@ export function usePublicationRelations(publicationId: string | null, userId: st
 
         // Check for duplicate
         if (error.code === '23505') {
-          toast({
+          showToast({
             title: 'Relation already exists',
             description: 'These papers are already linked.',
-            variant: 'destructive', feedbackSeverity: 'error',
+            severity: 'error',
           });
           return false;
         }
 
         // RLS / permission error
         if (error.message?.includes('row-level security') || error.code === '42501') {
-          toast({
+          showToast({
             title: 'Permission denied',
             description: "Can't link: you don't have permission to link papers in this vault. Contact the vault owner.",
-            variant: 'destructive', feedbackSeverity: 'error',
+            severity: 'error',
           });
           return false;
         }
@@ -174,14 +173,14 @@ export function usePublicationRelations(publicationId: string | null, userId: st
       }
 
       await fetchRelations();
-      toast({ title: 'Papers linked ✨' });
+      showToast({ title: 'Papers linked ✨' });
       return true;
     } catch (error) {
       warn('usePublicationRelations', 'addRelation error', error);
-      toast({
+      showToast({
         title: 'Error linking papers',
         description: (error as Error).message,
-        variant: 'destructive', feedbackSeverity: 'error',
+        severity: 'error',
       });
       return false;
     }
@@ -197,13 +196,13 @@ export function usePublicationRelations(publicationId: string | null, userId: st
       if (error) throw error;
 
       await fetchRelations();
-      toast({ title: 'Link removed' });
+      showToast({ title: 'Link removed' });
       return true;
     } catch (error) {
-      toast({
+      showToast({
         title: 'Error removing link',
         description: (error as Error).message,
-        variant: 'destructive', feedbackSeverity: 'error',
+        severity: 'error',
       });
       return false;
     }

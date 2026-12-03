@@ -6,7 +6,6 @@ import { Publication, Vault, Tag, PublicationTag, PublicationRelation } from '@/
 import { formatTimeAgo } from '@/lib/utils';
 import { fetchVaultContentRows, publicVaultTagging } from '@/lib/vaultContent';
 import { resolveLastUpdatedActivity } from '@/lib/vaultPublicationAttribution';
-import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
 import { useProfile } from '@/hooks/useProfile';
 import { useVaults, useInvalidateVaults } from '@/hooks/useVaults';
@@ -38,6 +37,7 @@ import {
 } from 'lucide-react';
 import VaultAccessBadge from '../components/vaults/VaultAccessBadge';
 import VaultAbstractBlock from '../components/vaults/VaultAbstractBlock';
+import { showToast } from '@/lib/toast';
 
 // Anonymous visitors get a public-appropriate subset of FilterBuilder's
 // fields: drops `vault` (always exactly one vault on this page) and the
@@ -46,7 +46,6 @@ const PUBLIC_FILTERABLE_FIELDS: FilterField[] = ['title', 'authors', 'year', 'jo
 
 export default function PublicVault() {
   const { slug } = useParams();
-  const { toast } = useToast();
   const { user } = useAuth();
   const { profile } = useProfile();
   const { ownedVaults: userVaults, sharedVaults } = useVaults();
@@ -313,10 +312,10 @@ export default function PublicVault() {
 
   const handleFavorite = async () => {
     if (!user) {
-      toast({
+      showToast({
         title: 'sign_in_required',
         description: 'Please sign in to favorite this vault.',
-        variant: 'destructive', feedbackSeverity: 'error',
+        severity: 'error',
       });
       return;
     }
@@ -327,7 +326,7 @@ export default function PublicVault() {
     if (success) {
       // Update count immediately
       setFavoritesCount(prev => wasFavorited ? Math.max(0, prev - 1) : prev + 1);
-      toast({
+      showToast({
         title: wasFavorited ? 'removed_from_favorites' : 'added_to_favorites ❤️',
       });
     }
@@ -335,10 +334,10 @@ export default function PublicVault() {
 
   const handleFork = async () => {
     if (!user) {
-      toast({
+      showToast({
         title: 'sign_in_required',
         description: 'Please sign in to fork this vault.',
-        variant: 'destructive', feedbackSeverity: 'error',
+        severity: 'error',
       });
       return;
     }
@@ -616,7 +615,7 @@ export default function PublicVault() {
                               if (existingRequest?.status === 'pending') {
                                 setHasPendingRequest(true);
                                 setPendingRequestRole(existingRequest.requested_role === 'editor' ? 'editor' : 'viewer');
-                                toast({
+                                showToast({
                                   title: 'Request already pending',
                                   description: existingRequest.requested_role === 'editor'
                                     ? 'Your edit access request is pending approval.'
@@ -627,7 +626,7 @@ export default function PublicVault() {
                               }
 
                               if (existingRequest?.status === 'approved') {
-                                toast({ title: 'Access approved', description: 'You already have approved access.', source: null });
+                                showToast({ title: 'Access approved', description: 'You already have approved access.', source: null });
                                 return;
                               }
 
@@ -636,16 +635,16 @@ export default function PublicVault() {
 
                               setHasPendingRequest(true);
                               setPendingRequestRole('editor');
-                              toast({
+                              showToast({
                                 title: 'Edit access requested',
                                 description: 'The vault owner has been notified.',
                                 source: null,
                               });
                             } catch (error) {
-                              toast({
+                              showToast({
                                 title: 'Error',
                                 description: (error as Error).message,
-                                variant: 'destructive', feedbackSeverity: 'error',
+                                severity: 'error',
                                 source: null,
                               });
                             }

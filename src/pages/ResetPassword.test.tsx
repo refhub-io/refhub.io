@@ -11,9 +11,7 @@ vi.mock('@/integrations/supabase/client', () => ({
     },
   },
 }));
-// One toast function, like the real hook: the page re-checks the recovery session whenever it changes.
-const { toast } = vi.hoisted(() => ({ toast: vi.fn() }));
-vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast }) }));
+vi.mock('@/lib/toast', () => ({ showToast: vi.fn() }));
 
 import ResetPassword from './ResetPassword';
 

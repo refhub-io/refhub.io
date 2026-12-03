@@ -2,9 +2,9 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { logger } from '@/lib/logger';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
-import { useToast } from '@/hooks/use-toast';
 import { Profile, ensureProfileExists } from '@/lib/profile';
 import { PUBLIC_PROFILE_COLUMNS } from '@/lib/profile';
+import { showToast } from '@/lib/toast';
 
 export type { Profile };
 
@@ -25,7 +25,6 @@ export function profileQueryKey(userId: string | undefined) {
 // placeholder on every page navigation before this.
 export function useProfile() {
   const { user } = useAuth();
-  const { toast } = useToast();
   const queryClient = useQueryClient();
 
   const query = useQuery({
@@ -63,14 +62,14 @@ export function useProfile() {
       // every other mounted page's useProfile() picks up the change immediately.
       queryClient.setQueryData(profileQueryKey(user.id), updatedProfile as Profile);
       if (!options.silent) {
-        toast({ title: 'Profile updated ✨', source: options.source });
+        showToast({ title: 'Profile updated ✨', source: options.source });
       }
       return { error: null };
     } catch (error) {
-      toast({
+      showToast({
         title: 'Error updating profile',
         description: (error as Error).message,
-        variant: 'destructive', feedbackSeverity: 'error',
+        severity: 'error',
         source: options.source,
       });
       return { error };

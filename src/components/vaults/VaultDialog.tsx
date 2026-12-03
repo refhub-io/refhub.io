@@ -3,7 +3,6 @@ import { logger } from '@/lib/logger';
 import { Vault, VaultShare, VAULT_CATEGORIES, Publication } from '@/types/database';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
-import { useToast } from '@/hooks/use-toast';
 import { UnsavedChangesDialog } from '@/components/ui/unsaved-changes-dialog';
 import {
   Dialog,
@@ -35,7 +34,7 @@ import { runVaultRelationshipScan } from '@/lib/vaultRelationshipScan';
 import { suggestionKey } from '@/components/publications/RelationshipSuggestionsList';
 import type { SemanticScholarQueueProgress } from '@/lib/semanticScholar';
 import type { PublicationRelation } from '@/types/database';
-import { showError } from '@/lib/toast';
+import { showError, showToast } from '@/lib/toast';
 import { formatVaultPublication } from '@/lib/formatVaultPublication';
 import { fetchAllRows } from '@/lib/fetchAllRows';
 import { fetchRelationsForPublicationIds } from '@/lib/fetchRelations';
@@ -103,7 +102,6 @@ interface VaultDialogProps {
 
 export function VaultDialog({ open, onOpenChange, vault, initialRequestId, onSave, onUpdate, onDelete, onArchive, onPublicationsChange }: VaultDialogProps) {
   const { user } = useAuth();
-  const { toast } = useToast();
   const shareFormRef = useRef<HTMLFormElement>(null);
   const publicLinkButtonRef = useRef<HTMLDivElement>(null);
   // Anchored to the TabsList (a plain block element), not the individual
@@ -114,7 +112,7 @@ export function VaultDialog({ open, onOpenChange, vault, initialRequestId, onSav
   const sectionsHintAnchorRef = useRef<HTMLDivElement>(null);
   // Tracks the currently-shown "must be public" hint so repeated clicks on
   // the disabled tab replace it instead of stacking duplicates.
-  const sectionsHintHandleRef = useRef<ReturnType<typeof toast> | null>(null);
+  const sectionsHintHandleRef = useRef<ReturnType<typeof showToast> | null>(null);
   // Same anchoring rule as sectionsHintAnchorRef above — wraps the whole
   // TabsContent (a plain block), not anything inside VaultRelationshipsPanel's
   // own flex/grid rows, so quoterm's inline insertion can't land inside one.
@@ -274,7 +272,7 @@ export function VaultDialog({ open, onOpenChange, vault, initialRequestId, onSav
           });
           // show a small toast to the owner when viewing the dialog
           try {
-            toast({ title: 'New access request received' });
+            showToast({ title: 'New access request received' });
           } catch (_) {
             /* noop */
           }
@@ -753,27 +751,27 @@ export function VaultDialog({ open, onOpenChange, vault, initialRequestId, onSav
       // identical to the scan silently doing nothing.
       if (newCount === 0) {
         if (result.skippedCount > 0) {
-          toast({
+          showToast({
             title: 'No new suggestions',
             description: `${result.skippedCount} paper${result.skippedCount === 1 ? '' : 's'} already checked in the last 24 hours — they'll be re-checked automatically after that, or use force_rescan to check them now.`,
-            feedbackSeverity: 'info',
+            severity: 'info',
             source: relationshipsPanelAnchorRef,
           });
         } else if (hadExistingSuggestions) {
           // Everything this scan found was already sitting in the list below
           // (a rescan re-discovering the same suggestions) — "No relationships
           // found" would flatly contradict the visible, non-empty list.
-          toast({
+          showToast({
             title: 'No new relationships found',
             description: "Scanned this vault's papers with a DOI — nothing beyond the suggestions already listed below.",
-            feedbackSeverity: 'info',
+            severity: 'info',
             source: relationshipsPanelAnchorRef,
           });
         } else {
-          toast({
+          showToast({
             title: 'No relationships found',
             description: "Scanned this vault's papers with a DOI and found no citation relationships.",
-            feedbackSeverity: 'info',
+            severity: 'info',
             source: relationshipsPanelAnchorRef,
           });
         }
@@ -910,10 +908,10 @@ export function VaultDialog({ open, onOpenChange, vault, initialRequestId, onSav
 
     // Prevent self-sharing
     if (user.email?.toLowerCase() === email.trim().toLowerCase()) {
-      toast({
+      showToast({
         title: 'Cannot share with yourself',
         description: 'You already own this vault. Enter another refhub user email or username to share access.',
-        variant: 'destructive', feedbackSeverity: 'error',
+        severity: 'error',
         source: shareFormRef,
       });
       return;
@@ -973,7 +971,7 @@ export function VaultDialog({ open, onOpenChange, vault, initialRequestId, onSav
 
       if (error) throw error;
 
-      toast({ title: 'User added ✨', source: shareFormRef });
+      showToast({ title: 'User added ✨', source: shareFormRef });
       setEmail('');
       setSelectedProfile(null);
       setShareUserError('');
@@ -983,10 +981,10 @@ export function VaultDialog({ open, onOpenChange, vault, initialRequestId, onSav
       if (vault) fetchShares(vault.id);
       onUpdate?.();
     } catch (error) {
-      toast({
+      showToast({
         title: 'Could not share vault',
         description: (error as Error).message || 'refhub could not add that user to the vault. Check the user and permission, then try again.',
-        variant: 'destructive', feedbackSeverity: 'error',
+        severity: 'error',
         source: shareFormRef,
       });
     } finally {
@@ -1003,14 +1001,14 @@ export function VaultDialog({ open, onOpenChange, vault, initialRequestId, onSav
 
       if (error) throw error;
 
-      toast({ title: 'User removed', source: shareFormRef });
+      showToast({ title: 'User removed', source: shareFormRef });
       if (vault) fetchShares(vault.id);
       onUpdate?.();
     } catch (error) {
-      toast({
+      showToast({
         title: 'Could not remove user',
         description: (error as Error).message || 'refhub could not remove this user from the vault. Refresh and try again.',
-        variant: 'destructive', feedbackSeverity: 'error',
+        severity: 'error',
         source: shareFormRef,
       });
     }
@@ -1025,14 +1023,14 @@ export function VaultDialog({ open, onOpenChange, vault, initialRequestId, onSav
 
       if (error) throw error;
 
-      toast({ title: 'Permission updated', source: shareFormRef });
+      showToast({ title: 'Permission updated', source: shareFormRef });
       if (vault) fetchShares(vault.id);
       onUpdate?.();
     } catch (error) {
-      toast({
+      showToast({
         title: 'Could not update permission',
         description: (error as Error).message || 'refhub could not change this vault permission. Refresh and try again.',
-        variant: 'destructive', feedbackSeverity: 'error',
+        severity: 'error',
         source: shareFormRef,
       });
     }
@@ -1074,12 +1072,12 @@ export function VaultDialog({ open, onOpenChange, vault, initialRequestId, onSav
       const { error: updateError } = await supabase.from('vault_access_requests').update({ status: 'approved' }).eq('id', req.id);
       if (updateError) throw updateError;
 
-      toast({ title: 'Request approved', source: shareFormRef });
+      showToast({ title: 'Request approved', source: shareFormRef });
       fetchAccessRequests();
       if (vault) fetchShares(vault.id);
       onUpdate?.();
     } catch (error) {
-      toast({ title: 'Could not update access request', description: (error as Error).message || 'refhub could not update this access request. Refresh and try again.', variant: 'destructive', feedbackSeverity: 'error', source: shareFormRef });
+      showToast({ title: 'Could not update access request', description: (error as Error).message || 'refhub could not update this access request. Refresh and try again.', severity: 'error', source: shareFormRef });
     }
   };
 
@@ -1088,10 +1086,10 @@ export function VaultDialog({ open, onOpenChange, vault, initialRequestId, onSav
     try {
       const { error } = await supabase.from('vault_access_requests').update({ status: 'rejected' }).eq('id', req.id);
       if (error) throw error;
-      toast({ title: 'Request rejected', source: shareFormRef });
+      showToast({ title: 'Request rejected', source: shareFormRef });
       fetchAccessRequests();
     } catch (error) {
-      toast({ title: 'Could not update access request', description: (error as Error).message || 'refhub could not update this access request. Refresh and try again.', variant: 'destructive', feedbackSeverity: 'error', source: shareFormRef });
+      showToast({ title: 'Could not update access request', description: (error as Error).message || 'refhub could not update this access request. Refresh and try again.', severity: 'error', source: shareFormRef });
     }
   };
 
@@ -1101,7 +1099,7 @@ export function VaultDialog({ open, onOpenChange, vault, initialRequestId, onSav
     navigator.clipboard.writeText(publicUrl);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
-    toast({ title: 'Link copied', source: publicLinkButtonRef });
+    showToast({ title: 'Link copied', source: publicLinkButtonRef });
   };
 
   const visibilityOptions = [
@@ -1163,10 +1161,10 @@ export function VaultDialog({ open, onOpenChange, vault, initialRequestId, onSav
             onValueChange={(value) => {
               if (value === 'sections' && visibility !== 'public') {
                 sectionsHintHandleRef.current?.dismiss();
-                sectionsHintHandleRef.current = toast({
+                sectionsHintHandleRef.current = showToast({
                   title: 'vault must be public',
                   description: 'set this vault to public to curate sections',
-                  feedbackSeverity: 'info',
+                  severity: 'info',
                   source: sectionsHintAnchorRef,
                 });
                 return;

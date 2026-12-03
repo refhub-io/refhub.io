@@ -39,6 +39,7 @@ import { ProfileAvatar } from './ProfileAvatar';
 import { useProfile, Profile } from '@/hooks/useProfile';
 import { useAuth } from '@/hooks/useAuth';
 import { getValidHttpUrl } from '@/lib/safeUrl';
+import { showError } from '@/lib/toast';
 
 // Profile links show as clickable links on public profiles, so only http(s) URLs are accepted.
 const profileLinkField = z
@@ -271,7 +272,8 @@ export function ProfileDialog({ open, onOpenChange }: ProfileDialogProps) {
       await signOut();
       window.location.href = '/auth';
     } catch (error) {
-      alert('Error deleting account: ' + (error as Error).message);
+      // No anchor: the confirm dialog that had focus has closed, and the footer slot is too narrow for this message.
+      showError('Error deleting account', (error as Error).message, { source: null });
       setIsDeleting(false);
       setShowDeleteConfirm(false);
       setDeleteAccountInput('');

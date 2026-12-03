@@ -6,7 +6,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { useToast } from '@/hooks/use-toast';
+import { showToast } from '@/lib/toast';
 
 export default function ResetPassword() {
   const [email, setEmail] = useState('');
@@ -17,7 +17,6 @@ export default function ResetPassword() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [resetSuccess, setResetSuccess] = useState(false);
   const [checkingSession, setCheckingSession] = useState(true);
-  const { toast } = useToast();
   const resetFormRef = useRef<HTMLFormElement>(null);
   const newPasswordRef = useRef<HTMLDivElement>(null);
   const confirmPasswordRef = useRef<HTMLDivElement>(null);
@@ -44,10 +43,10 @@ export default function ResetPassword() {
           });
           
           if (error) {
-            toast({
+            showToast({
               title: 'Recovery link is invalid',
               description: 'This password recovery link is invalid or has expired. Request a new reset email and try again.',
-              variant: 'destructive', feedbackSeverity: 'error',
+              severity: 'error',
               source: resetFormRef,
             });
             setIsRecovery(false);
@@ -92,7 +91,7 @@ export default function ResetPassword() {
     return () => {
       subscription.unsubscribe();
     };
-  }, [toast]);
+  }, []);
 
   const handleReset = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -102,10 +101,10 @@ export default function ResetPassword() {
     });
     setLoading(false);
     if (error) {
-      toast({
+      showToast({
         title: 'Reset email failed',
         description: error.message || 'refhub could not send the password reset email. Check the address and try again.',
-        variant: 'destructive', feedbackSeverity: 'error',
+        severity: 'error',
         source: resetFormRef,
       });
     } else {
@@ -116,19 +115,19 @@ export default function ResetPassword() {
   const handleSetNewPassword = async (e: React.FormEvent) => {
     e.preventDefault();
     if (newPassword.length < 8) {
-      toast({
+      showToast({
         title: 'Password is too short',
         description: 'Use at least 8 characters for the new password.',
-        variant: 'destructive', feedbackSeverity: 'error',
+        severity: 'error',
         source: newPasswordRef,
       });
       return;
     }
     if (newPassword !== confirmPassword) {
-      toast({
+      showToast({
         title: 'Passwords do not match',
         description: 'The confirmation password is different. Re-enter it and try again.',
-        variant: 'destructive', feedbackSeverity: 'error',
+        severity: 'error',
         source: confirmPasswordRef,
       });
       return;
@@ -137,10 +136,10 @@ export default function ResetPassword() {
     const { error } = await supabase.auth.updateUser({ password: newPassword });
     setLoading(false);
     if (error) {
-      toast({
+      showToast({
         title: 'Password reset failed',
         description: error.message || 'refhub could not update your password. Request a new reset link if this keeps happening.',
-        variant: 'destructive', feedbackSeverity: 'error',
+        severity: 'error',
         source: resetFormRef,
       });
     } else {

@@ -30,9 +30,9 @@ import {
   type Side,
   type VaultCopyRef,
 } from '@/lib/dupeMerge';
-import { useToast } from '@/hooks/use-toast';
 import type { BibliographicField } from '@/lib/publicationSync';
 import type { Publication, Vault } from '@/types/database';
+import { showToast } from '@/lib/toast';
 
 export interface DuplicateCheckDialogProps {
   open: boolean;
@@ -68,7 +68,6 @@ export function DuplicateCheckDialog({
   vaultCopies,
   onMergeComplete,
 }: DuplicateCheckDialogProps) {
-  const { toast } = useToast();
   const [step, setStep] = useState<WizardStep>('configure');
   const [config, setConfig] = useState<DupeHeuristicConfig>(DUPE_PRESETS.balanced);
   const [candidates, setCandidates] = useState<DupeCandidate<Publication>[]>([]);
@@ -126,7 +125,7 @@ export function DuplicateCheckDialog({
         vaultChoices,
       });
       await executeMergePlan(plan);
-      toast({
+      showToast({
         title: 'Papers merged',
         description: `Kept "${(survivor === 'left' ? active.left : active.right).title}"; re-pointed ${plan.repointCopyIds.length} vault ${plan.repointCopyIds.length === 1 ? 'copy' : 'copies'}.`,
       });
@@ -137,11 +136,10 @@ export function DuplicateCheckDialog({
       setStep('review');
       onMergeComplete();
     } catch (error) {
-      toast({
+      showToast({
         title: 'Merge failed',
         description: (error as Error).message,
-        variant: 'destructive',
-        feedbackSeverity: 'error',
+        severity: 'error',
       });
     } finally {
       setMerging(false);

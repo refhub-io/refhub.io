@@ -53,7 +53,7 @@ vi.mock('@/integrations/supabase/client', () => ({
     }),
   },
 }));
-vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
+vi.mock('@/lib/toast', () => ({ showToast: vi.fn() }));
 
 import { useSharedVaultOperations } from './useSharedVaultOperations';
 

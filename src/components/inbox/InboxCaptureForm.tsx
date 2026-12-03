@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { LoadingSpinner } from '@/components/ui/loading';
-import { useToast } from '@/hooks/use-toast';
+import { showToast } from '@/lib/toast';
 
 interface InboxCaptureFormProps {
   onCreated: (item: InboxItem) => void;
@@ -29,7 +29,6 @@ function doiMetadataToParsedFields(metadata: DOIMetadata): Partial<Publication> 
 
 export function InboxCaptureForm({ onCreated }: InboxCaptureFormProps) {
   const { createItem } = useInbox();
-  const { toast } = useToast();
   const [activeTab, setActiveTab] = useState<CaptureTab>('doi');
 
   const doiActionRef = useRef<HTMLDivElement>(null);
@@ -66,7 +65,7 @@ export function InboxCaptureForm({ onCreated }: InboxCaptureFormProps) {
         onCreated(item);
         setDoiInput('');
       } else {
-        toast({ title: 'Could not add paper', description: 'refhub could not save this item to your inbox. Try again.', variant: 'destructive', feedbackSeverity: 'error', source: doiActionRef });
+        showToast({ title: 'Could not add paper', description: 'refhub could not save this item to your inbox. Try again.', severity: 'error', source: doiActionRef });
       }
     } finally {
       setDoiLoading(false);
@@ -79,7 +78,7 @@ export function InboxCaptureForm({ onCreated }: InboxCaptureFormProps) {
     try {
       const parsed = parseBibtex(bibtexInput);
       if (parsed.length === 0) {
-        toast({ title: 'No BibTeX entries found', description: 'refhub could not find any complete BibTeX records in the pasted text. Check the format and try again.', variant: 'destructive', feedbackSeverity: 'error', source: bibtexActionRef });
+        showToast({ title: 'No BibTeX entries found', description: 'refhub could not find any complete BibTeX records in the pasted text. Check the format and try again.', severity: 'error', source: bibtexActionRef });
         return;
       }
       let capturedCount = 0;
@@ -93,9 +92,9 @@ export function InboxCaptureForm({ onCreated }: InboxCaptureFormProps) {
       }
       if (capturedCount > 0) {
         setBibtexInput('');
-        toast({ title: `Added ${capturedCount} paper${capturedCount === 1 ? '' : 's'} to your inbox`, source: bibtexActionRef });
+        showToast({ title: `Added ${capturedCount} paper${capturedCount === 1 ? '' : 's'} to your inbox`, source: bibtexActionRef });
       } else {
-        toast({ title: 'Could not add papers', description: 'refhub could not save these items to your inbox. Try again.', variant: 'destructive', feedbackSeverity: 'error', source: bibtexActionRef });
+        showToast({ title: 'Could not add papers', description: 'refhub could not save these items to your inbox. Try again.', severity: 'error', source: bibtexActionRef });
       }
     } finally {
       setBibtexLoading(false);
@@ -105,7 +104,7 @@ export function InboxCaptureForm({ onCreated }: InboxCaptureFormProps) {
   const handleManualCapture = async () => {
     const title = manualTitle.trim();
     if (!title) {
-      toast({ title: 'Title required', description: 'Add a title before adding this paper.', variant: 'destructive', feedbackSeverity: 'error', source: manualActionRef });
+      showToast({ title: 'Title required', description: 'Add a title before adding this paper.', severity: 'error', source: manualActionRef });
       return;
     }
     setManualLoading(true);
@@ -115,7 +114,7 @@ export function InboxCaptureForm({ onCreated }: InboxCaptureFormProps) {
         onCreated(item);
         setManualTitle('');
       } else {
-        toast({ title: 'Could not add paper', description: 'refhub could not save this item to your inbox. Try again.', variant: 'destructive', feedbackSeverity: 'error', source: manualActionRef });
+        showToast({ title: 'Could not add paper', description: 'refhub could not save this item to your inbox. Try again.', severity: 'error', source: manualActionRef });
       }
     } finally {
       setManualLoading(false);

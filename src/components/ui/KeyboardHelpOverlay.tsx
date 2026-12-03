@@ -20,7 +20,7 @@ import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { MarkdownRenderer } from '@/components/ui/MarkdownRenderer';
 import { BookOpen, Copy, Check, Keyboard, FolderGit2, ExternalLink, Bot, RotateCcw } from 'lucide-react';
-import { useToast } from '@/hooks/use-toast';
+import { showToast } from '@/lib/toast';
 
 /**
  * Cheatsheet-style keyboard shortcuts overlay.
@@ -36,7 +36,6 @@ export function KeyboardHelpOverlay() {
     enabled,
     setEnabled,
   } = useKeyboardContext();
-  const { toast } = useToast();
   const [copied, setCopied] = useState(false);
   const [guideCopied, setGuideCopied] = useState(false);
 
@@ -68,12 +67,12 @@ export function KeyboardHelpOverlay() {
     try {
       await navigator.clipboard.writeText(text);
       setCopied(true);
-      toast({ title: 'shortcuts copied to clipboard' });
+      showToast({ title: 'shortcuts copied to clipboard' });
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      toast({ title: 'failed to copy', variant: 'destructive', feedbackSeverity: 'error' });
+      showToast({ title: 'failed to copy', severity: 'error' });
     }
-  }, [toast]);
+  }, []);
 
   const handleRestartTour = useCallback(() => {
     setHelpOverlayOpen(false);
@@ -84,12 +83,12 @@ export function KeyboardHelpOverlay() {
     try {
       await navigator.clipboard.writeText(aiWorkflowsGuide);
       setGuideCopied(true);
-      toast({ title: 'workflows guide copied to clipboard' });
+      showToast({ title: 'workflows guide copied to clipboard' });
       setTimeout(() => setGuideCopied(false), 2000);
     } catch {
-      toast({ title: 'failed to copy', variant: 'destructive', feedbackSeverity: 'error' });
+      showToast({ title: 'failed to copy', severity: 'error' });
     }
-  }, [toast]);
+  }, []);
 
   return (
     <Dialog open={helpOverlayOpen} onOpenChange={setHelpOverlayOpen}>

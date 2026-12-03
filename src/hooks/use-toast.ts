@@ -1,9 +1,7 @@
 import * as React from "react";
 
 import {
-  dismissQuoterm,
   quoterm,
-  useQuoterm,
   type QuotermInput,
   type QuotermVariant,
 } from "quoterm";
@@ -109,18 +107,4 @@ function toast({ source, feedbackSeverity, variant, action, ...props }: ToastInp
   };
 }
 
-function useToast() {
-  const { items } = useQuoterm();
-
-  return {
-    toasts: items.map((item) => ({
-      ...item,
-      feedbackSeverity: item.variant,
-      variant: item.variant === "error" ? "destructive" : "default",
-    })),
-    toast,
-    dismiss: dismissQuoterm,
-  };
-}
-
-export { useToast, toast };
+export { toast };
