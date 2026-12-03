@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { applyFilters, type PublicationFilter } from './FilterBuilder';
+import { applyFilters } from './FilterBuilder';
+import type { PublicationFilter } from '@/types/filters';
 import type { Publication } from '@/types/database';
 
 function makePub(overrides: Partial<Publication>): Publication {

@@ -60,7 +60,7 @@ export function publicVaultTagging(
 ): { publicationTags: PublicationTag[]; tags: Tag[] } {
   const ids = new Set(vaultPublicationIds);
   const publicationTags = content.publication_tags.filter(
-    (link) => link.vault_publication_id !== null && ids.has(link.vault_publication_id),
+    (link) => link.vault_publication_id != null && ids.has(link.vault_publication_id),
   );
   const used = new Set(publicationTags.map((link) => link.tag_id));
   return { publicationTags, tags: content.tags.filter((tag) => used.has(tag.id)) };

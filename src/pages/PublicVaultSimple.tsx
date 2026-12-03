@@ -18,7 +18,7 @@ import { SidebarDndBoundary } from '@/components/layout/SidebarDndBoundary';
 import { PublicationList } from '@/components/publications/PublicationList';
 import { PublicVaultSectionsView } from '@/components/vaults/PublicVaultSectionsView';
 import { useVaultSections } from '@/hooks/useVaultSections';
-import type { FilterField } from '@/components/publications/FilterBuilder';
+import type { FilterField } from '@/types/filters';
 import { PublicationViewDialog } from '@/components/publications/PublicationViewDialog';
 import { CollectionAnalytics } from '@/components/publications/CollectionAnalytics';
 import { ExportDialog } from '@/components/publications/ExportDialog';

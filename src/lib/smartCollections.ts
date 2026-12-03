@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { SmartCollection } from '@/types/database';
-import type { PublicationFilter } from '@/components/publications/FilterBuilder';
+import type { PublicationFilter } from '@/types/filters';
 
 export interface SmartCollectionInput {
   name: string;

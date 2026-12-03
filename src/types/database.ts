@@ -1,4 +1,4 @@
-import type { PublicationFilter } from '@/components/publications/FilterBuilder';
+import type { PublicationFilter } from '@/types/filters';
 
 export interface Publication {
   id: string;

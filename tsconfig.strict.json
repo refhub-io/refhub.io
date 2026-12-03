@@ -1,0 +1,10 @@
+{
+  // Strict TypeScript, one directory at a time (#263). Files here must compile under "strict";
+  // `npm run typecheck` checks them, so CI keeps them that way. Add a directory once it passes.
+  "extends": "./tsconfig.app.json",
+  "compilerOptions": {
+    "strict": true,
+    "noImplicitAny": true
+  },
+  "include": ["src/lib", "src/types", "src/vite-env.d.ts"]
+}

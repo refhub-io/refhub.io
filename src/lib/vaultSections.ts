@@ -15,8 +15,7 @@ export interface VaultPublicationSectionPatch {
 }
 
 export async function fetchVaultSections(
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  supabase: SupabaseClient<any, any, any>,
+  supabase: SupabaseClient,
   vaultId: string,
 ): Promise<VaultSection[]> {
   const { data, error } = await supabase
@@ -29,8 +28,7 @@ export async function fetchVaultSections(
 }
 
 export async function createVaultSection(
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  supabase: SupabaseClient<any, any, any>,
+  supabase: SupabaseClient,
   vaultId: string,
   input: VaultSectionInput,
 ): Promise<VaultSection> {
@@ -44,8 +42,7 @@ export async function createVaultSection(
 }
 
 export async function updateVaultSection(
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  supabase: SupabaseClient<any, any, any>,
+  supabase: SupabaseClient,
   sectionId: string,
   patch: Partial<VaultSectionInput>,
 ): Promise<VaultSection> {
@@ -60,8 +57,7 @@ export async function updateVaultSection(
 }
 
 export async function deleteVaultSection(
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  supabase: SupabaseClient<any, any, any>,
+  supabase: SupabaseClient,
   sectionId: string,
 ): Promise<void> {
   const { error } = await supabase.from('vault_sections').delete().eq('id', sectionId);
@@ -70,8 +66,7 @@ export async function deleteVaultSection(
 
 /** Persists a new section order — orderedIds is the full list of a vault's section ids, in the desired order. */
 export async function reorderVaultSections(
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  supabase: SupabaseClient<any, any, any>,
+  supabase: SupabaseClient,
   orderedIds: string[],
 ): Promise<void> {
   for (let i = 0; i < orderedIds.length; i++) {
@@ -82,8 +77,7 @@ export async function reorderVaultSections(
 
 /** Patches a vault_publications row's section/featured fields. Owner-only — enforced server-side by the vault_publications_section_owner_only trigger. */
 export async function updateVaultPublicationSection(
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  supabase: SupabaseClient<any, any, any>,
+  supabase: SupabaseClient,
   vaultPublicationId: string,
   patch: VaultPublicationSectionPatch,
 ): Promise<void> {
