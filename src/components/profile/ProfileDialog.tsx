@@ -272,8 +272,8 @@ export function ProfileDialog({ open, onOpenChange }: ProfileDialogProps) {
       await signOut();
       window.location.href = '/auth';
     } catch (error) {
-      // No anchor: the confirm dialog that had focus has closed, and the footer slot is too narrow for this message.
-      showError('Error deleting account', (error as Error).message, { source: null });
+      // The footer, not the focused element: that was in the confirm dialog, which closes.
+      showError('Error deleting account', (error as Error).message, { source: footerFeedbackRef });
       setIsDeleting(false);
       setShowDeleteConfirm(false);
       setDeleteAccountInput('');
@@ -496,7 +496,9 @@ export function ProfileDialog({ open, onOpenChange }: ProfileDialogProps) {
             </div>
             </div>
 
-            <div className="shrink-0 flex items-center justify-between gap-2 pt-3 pb-[max(env(safe-area-inset-bottom),0.75rem)] sm:py-3 px-6 border-t border-border">
+            {/* Feedback anchors to the whole footer, so a toast gets the full width above it: inline
+                toasts are inserted next to their anchor, and the button group alone left them one word wide. */}
+            <div ref={footerFeedbackRef} data-quoterm-anchor="profile-dialog-save" className="shrink-0 flex items-center justify-between gap-2 pt-3 pb-[max(env(safe-area-inset-bottom),0.75rem)] sm:py-3 px-6 border-t border-border">
               <div className="flex items-center gap-1">
                 <Button
                   type="button"
@@ -515,7 +517,7 @@ export function ProfileDialog({ open, onOpenChange }: ProfileDialogProps) {
                   </Button>
                 </Link>
               </div>
-              <div ref={footerFeedbackRef} data-quoterm-anchor="profile-dialog-save" className="flex items-center gap-2">
+              <div className="flex items-center gap-2">
                 <Button
                   type="button"
                   variant="outline"

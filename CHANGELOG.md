@@ -6,6 +6,21 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.4.18] - 2026-12-03
+
+### Fixed
+- Semantic Scholar sync shows the same toasts on the dashboard and the vault page, from `src/lib/publicationSyncFeedback.ts`. Each has an explicit severity: "Paper is already up to date" used to read as a warning because of "already".
+- A successful sync apply shows "Semantic Scholar updates applied", centred. On the vault page the success toast was anchored to the apply button and vanished with the dialog; the dashboard showed none.
+- On the dashboard, a failed sync apply shows inside the sync dialog, as on the vault page.
+- `ProfileDialog` anchors save and delete-account errors to the whole footer, so they get the full width above it. Anchored to the button group, a message wrapped one word per line.
+
+### Removed
+- `KeyboardContext`'s own chord machine, which had no chords and no way to get any. The lists keep theirs.
+- Unused code: `cn` and `refetchProfile` in `Users.tsx`, and the `RefreshCw` import in `PublicationSyncDialog`.
+
+### Changed
+- `VaultDetail` lists `setLoadingPhases` in two effects' dependencies. Since 2.4.16 it comes from `useLoadingPhases`, so lint no longer knows it's stable.
+
 ## [2.4.17] - 2026-12-03
 
 ### Fixed
