@@ -28,7 +28,7 @@ import { ExportDialog } from '@/components/publications/ExportDialog';
 import { PhaseLoader } from '@/components/ui/loading';
 import { useLoadingPhases } from '@/hooks/useLoadingPhases';
 import { useBibtexExport } from '@/hooks/useBibtexExport';
-import { randomTagColor } from '@/lib/tagColors';
+import { useTagActions } from '@/hooks/useTagActions';
 import { getPageCache, setPageCache, hasPageCache, clearPageCache } from '@/lib/pageCache';
 import { fetchLibrary } from '@/lib/library';
 import { buildVaultPublicationCopyPayload } from '@/lib/vaultPublicationAttribution';
@@ -1284,72 +1284,11 @@ export default function Dashboard() {
     }
   };
 
-  const handleCreateTag = async (name: string, parentId?: string): Promise<Tag | null> => {
-    if (!user) return null;
-
-    try {
-      // Check if a user-scoped tag with the same name already exists (where vault_id is NULL)
-      const { data: existingTag, error: existingTagError } = await supabase
-        .from('tags')
-        .select('id')
-        .eq('user_id', user.id)
-        .is('vault_id', null) // User-scoped tags have vault_id as NULL
-        .eq('name', name)
-        .maybeSingle();
-
-      if (existingTag) {
-        showToast({
-          title: 'Tag already exists',
-          description: `A tag with the name "${name}" already exists in your personal tags.`,
-          severity: 'error',
-        });
-        return null;
-      }
-
-      // If parent exists, inherit parent's color for hue consistency
-      let color = randomTagColor();
-      if (parentId) {
-        const parentTag = tags.find(t => t.id === parentId);
-        if (parentTag) {
-          color = parentTag.color;
-        }
-      }
-
-      const { data, error } = await supabase
-        .from('tags')
-        .insert({ name, color, user_id: user.id, parent_id: parentId || null })
-        .select()
-        .single();
-
-      if (error) throw error;
-
-      // Use functional updater with dedupe check to prevent race with realtime
-      setTags(prev => {
-        if (prev.some(t => t.id === (data as Tag).id)) return prev;
-        return [...prev, data as Tag];
-      });
-      return data as Tag;
-    } catch (error) {
-      // Check if the error is due to the unique constraint violation
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      if ((error as any)?.code === '23505') { // PostgreSQL unique violation error code
-        showToast({
-          title: 'Tag already exists',
-          description: `A tag with the name "${name}" already exists in your personal tags.`,
-          severity: 'error',
-        });
-        return null;
-      }
-
-      showToast({
-        title: 'Could not create tag',
-        description: (error as Error).message || 'refhub could not create this tag. Check the name and try again.',
-        severity: 'error',
-        source: null,
-      });
-      return null;
-    }
-  };
+  // New personal tags. Realtime may have added the tag already.
+  const addCreatedTag = useCallback((tag: Tag) => {
+    setTags(prev => (prev.some(t => t.id === tag.id) ? prev : [...prev, tag]));
+  }, [setTags]);
+  const { createTag: handleCreateTag } = useTagActions({ userId: user?.id, vaultId: null, tags, onCreated: addCreatedTag });
 
   const handleSaveVault = async (data: Partial<Vault>) => {
     if (!user) return;

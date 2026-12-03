@@ -36,7 +36,7 @@ import { ExportDialog } from '@/components/publications/ExportDialog';
 import { PhaseLoader } from '@/components/ui/loading';
 import { useLoadingPhases } from '@/hooks/useLoadingPhases';
 import { useBibtexExport } from '@/hooks/useBibtexExport';
-import { randomTagColor } from '@/lib/tagColors';
+import { useTagActions } from '@/hooks/useTagActions';
 import { storeRedirectAfterLogin } from '@/lib/authRedirect';
 import { findDuplicate } from '@/lib/dupeDetection';
 import { useVaultAccess, requestVaultAccess } from '@/hooks/useVaultAccess';
@@ -1314,62 +1314,15 @@ export default function VaultDetail() {
     }
   };
 
-  const handleCreateTag = async (name: string, parentId?: string): Promise<Tag | null> => {
-    if (!user || !vaultId || !canEdit) return null; // Only allow creating tags if user has edit permission
-
-    try {
-      // Check if a tag with the same name already exists in this vault (client-side guard)
-      const existingLocal = tags.find(t => t.name.toLowerCase() === name.toLowerCase());
-      if (existingLocal) {
-        showToast({
-          title: 'Tag already exists',
-          description: `A tag with the name "${name}" already exists in this vault.`,
-          severity: 'error',
-        });
-        return existingLocal;
-      }
-
-      // If parent exists, inherit parent's color for hue consistency
-      let color = randomTagColor();
-      if (parentId) {
-        const parentTag = tags.find(t => t.id === parentId);
-        if (parentTag) {
-          color = parentTag.color;
-        }
-      }
-
-      const { data, error } = await supabase
-        .from('tags')
-        .insert({ name, color, user_id: user.id, parent_id: parentId || null, vault_id: vaultId })
-        .select()
-        .single();
-
-      if (error) throw error;
-
-      // A no-op if realtime delivered the tag first.
-      addTags([data as Tag]);
-      return data as Tag;
-    } catch (error) {
-      // Check if the error is due to the unique constraint violation
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      if ((error as any)?.code === '23505') { // PostgreSQL unique violation error code
-        showToast({
-          title: 'Tag already exists',
-          description: `A tag with the name "${name}" already exists in this vault.`,
-          severity: 'error',
-        });
-        return null;
-      }
-
-      showToast({
-        title: 'Could not create tag',
-        description: (error as Error).message || 'refhub could not create this tag. Check the tag name and try again.',
-        severity: 'error',
-        source: null,
-      });
-      return null;
-    }
-  };
+  // New tags in this vault. addTags is a no-op if realtime delivered the tag first.
+  const addCreatedTag = useCallback((tag: Tag) => addTags([tag]), [addTags]);
+  const { createTag: handleCreateTag } = useTagActions({
+    userId: user?.id,
+    vaultId: vaultId ?? null,
+    canEdit: canEdit && !!vaultId,
+    tags,
+    onCreated: addCreatedTag,
+  });
 
   const handleUpdateTag = async (tagId: string, updates: Partial<Tag>): Promise<Tag | null> => {
     if (!user || !canEdit) return null; // Only allow updating tags if user has edit permission
