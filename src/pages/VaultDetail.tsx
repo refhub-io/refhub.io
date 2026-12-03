@@ -33,7 +33,10 @@ import { VaultHealthCheckDialog } from '@/components/vaults/VaultHealthCheckDial
 import { CollectionAnalytics } from '@/components/publications/CollectionAnalytics';
 import { ProfileDialog } from '@/components/profile/ProfileDialog';
 import { ExportDialog } from '@/components/publications/ExportDialog';
-import { PhaseLoader, LoadingPhase } from '@/components/ui/loading';
+import { PhaseLoader } from '@/components/ui/loading';
+import { useLoadingPhases } from '@/hooks/useLoadingPhases';
+import { useBibtexExport } from '@/hooks/useBibtexExport';
+import { randomTagColor } from '@/lib/tagColors';
 import { storeRedirectAfterLogin } from '@/lib/authRedirect';
 import { findDuplicate } from '@/lib/dupeDetection';
 import { useVaultAccess, requestVaultAccess } from '@/hooks/useVaultAccess';
@@ -129,32 +132,17 @@ export default function VaultDetail() {
   const [forkInfo, setForkInfo] = useState<VaultForkInfo | null>(null);
 
   // Loading phases for the vault loader
-  const [loadingPhases, setLoadingPhases] = useState<LoadingPhase[]>([
+  const { phases: loadingPhases, setPhases: setLoadingPhases, updatePhase } = useLoadingPhases([
     { id: 'auth', label: 'checking_access', status: 'loading' },
     { id: 'vault', label: 'loading_vault_metadata', status: 'pending' },
     { id: 'publications', label: 'fetching_publications', status: 'pending' },
     { id: 'tags', label: 'syncing_tags', status: 'pending' },
     { id: 'relations', label: 'mapping_connections', status: 'pending' },
   ]);
+  const { isOpen: isExportDialogOpen, setIsOpen: setIsExportDialogOpen, publications: exportPublications, openExport: handleExportBibtex } = useBibtexExport();
   const [loaderProgress, setLoaderProgress] = useState(0);
   const [loaderComplete, setLoaderComplete] = useState(false);
   const [dataReady, setDataReady] = useState(false); // Track when actual data loading is complete
-
-  const updatePhase = useCallback((phaseId: string, status: LoadingPhase['status']) => {
-    setLoadingPhases(prev => {
-      const newPhases = prev.map(p => 
-        p.id === phaseId ? { ...p, status } : p
-      );
-      // Auto-start next pending phase when one completes
-      if (status === 'complete') {
-        const nextPendingIndex = newPhases.findIndex(p => p.status === 'pending');
-        if (nextPendingIndex !== -1) {
-          newPhases[nextPendingIndex] = { ...newPhases[nextPendingIndex], status: 'loading' };
-        }
-      }
-      return newPhases;
-    });
-  }, []);
 
   const [isPublicationDialogOpen, setIsPublicationDialogOpen] = useState(false);
   const [isImportDialogOpen, setIsImportDialogOpen] = useState(false);
@@ -173,8 +161,6 @@ export default function VaultDetail() {
   const [editingVault, setEditingVault] = useState<Vault | null>(null);
   const [isGraphOpen, setIsGraphOpen] = useState(false);
   const [isProfileDialogOpen, setIsProfileDialogOpen] = useState(false);
-  const [isExportDialogOpen, setIsExportDialogOpen] = useState(false);
-  const [exportPublications, setExportPublications] = useState<Publication[]>([]);
   const [isHealthCheckOpen, setIsHealthCheckOpen] = useState(false);
 
   const [deleteConfirmation, setDeleteConfirmation] = useState<Publication | null>(null);
@@ -1338,10 +1324,8 @@ export default function VaultDetail() {
         return existingLocal;
       }
 
-      const colors = ['#a855f7', '#ec4899', '#f43f5e', '#22c55e', '#06b6d4', '#3b82f6', '#f97316'];
-
       // If parent exists, inherit parent's color for hue consistency
-      let color = colors[Math.floor(Math.random() * colors.length)];
+      let color = randomTagColor();
       if (parentId) {
         const parentTag = tags.find(t => t.id === parentId);
         if (parentTag) {
@@ -1517,12 +1501,6 @@ export default function VaultDetail() {
         source: null,
       });
     }
-  };
-
-  const handleExportBibtex = (pubs: Publication[]) => {
-    if (pubs.length === 0) return;
-    setExportPublications(pubs);
-    setIsExportDialogOpen(true);
   };
 
   useEffect(() => {

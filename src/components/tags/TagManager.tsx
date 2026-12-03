@@ -39,13 +39,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
-
-const TAG_COLORS = [
-  '#a855f7', '#ec4899', '#f43f5e', '#22c55e', '#06b6d4',
-  '#3b82f6', '#f97316', '#eab308', '#14b8a6', '#8b5cf6',
-  '#d946ef', '#6366f1', '#0ea5e9', '#84cc16', '#ef4444',
-  '#f59e0b',
-];
+import { TAG_COLORS, randomTagColor } from '@/lib/tagColors';
 
 interface TagManagerProps {
   tags: Tag[];
@@ -163,7 +157,7 @@ export function TagManager({
         await onUpdateTag(tag.id, { color: newColor });
       }
       setNewName('');
-      setNewColor(TAG_COLORS[Math.floor(Math.random() * TAG_COLORS.length)]);
+      setNewColor(randomTagColor());
       setNewParentId('none');
       // Keep add row open for rapid entry
     }
