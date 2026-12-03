@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { Profile } from '@/hooks/useProfile';
+import type { Profile } from '@/types/database';
 
 /** A researcher's card in the directory: their public profile and how much they've collected. */
 export interface ResearcherCardData extends Profile {

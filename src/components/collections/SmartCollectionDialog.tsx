@@ -10,7 +10,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Save, Plus, X } from 'lucide-react';
-import { FilterRuleEditor, applyFilters, type PublicationFilter } from '@/components/publications/FilterBuilder';
+import { FilterRuleEditor, applyFilters } from '@/components/publications/FilterBuilder';
+import type { PublicationFilter } from '@/types/filters';
 import type { Publication, Tag, Vault, SmartCollection } from '@/types/database';
 import type { SmartCollectionInput } from '@/lib/smartCollections';
 

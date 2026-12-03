@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { FilterRuleEditor, type PublicationFilter } from './FilterBuilder';
+import { FilterRuleEditor } from './FilterBuilder';
+import type { PublicationFilter } from '@/types/filters';
 
 const existingFilter: PublicationFilter[] = [
   { id: 'f1', field: 'title', operator: 'contains', value: '' },
