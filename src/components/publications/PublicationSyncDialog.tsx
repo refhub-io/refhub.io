@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, type Ref } from 'react';
 import { ArrowRight, Check, X, RefreshCw } from 'lucide-react';
 import {
   Dialog,
@@ -18,6 +18,12 @@ interface PublicationSyncDialogProps {
   diffs: PublicationSyncDiff[];
   onApply: (selectedDiffs: PublicationSyncDiff[]) => void;
   disabled?: boolean;
+  /**
+   * Where to anchor feedback about this dialog: the list of fields, so an inline toast appears
+   * between the fields and the buttons. The dialog renders in a portal, so a ref on an element
+   * wrapped around this component points at an empty box elsewhere on the page.
+   */
+  feedbackRef?: Ref<HTMLDivElement>;
 }
 
 export function PublicationSyncDialog({
@@ -26,6 +32,7 @@ export function PublicationSyncDialog({
   diffs,
   onApply,
   disabled,
+  feedbackRef,
 }: PublicationSyncDialogProps) {
   const [checkedFields, setCheckedFields] = useState<Set<string>>(new Set());
 
@@ -86,7 +93,7 @@ export function PublicationSyncDialog({
           </span>
         </div>
 
-        <div className="max-h-[50vh] overflow-y-auto space-y-2 pr-1">
+        <div ref={feedbackRef} className="max-h-[50vh] overflow-y-auto space-y-2 pr-1">
           {diffs.map((diff) => {
             const checked = checkedFields.has(diff.field);
             return (

@@ -6,6 +6,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.4.17] - 2026-12-03
+
+### Fixed
+- **Dashboard sync failed with "you can't edit this paper"** for papers listed under a vault copy's id: those from vaults shared with you, and those a collaborator added. Applying Semantic Scholar updates now writes whichever row the id names, as saving a paper does.
+- **Vault page sync toast appeared off screen.** Sync started from a card's or table row's menu anchored its toast to an empty wrapper element around the sync dialog, which renders in a portal. `PublicationSyncDialog` takes a `feedbackRef` for its list of fields: toasts from the menu are centred, as on the dashboard, and a failed apply shows inside the dialog, between the fields and the buttons.
+- **Failed vault page sync showed two error toasts.** The vault page now saves silently and shows one toast itself.
+
 ## [2.4.16] - 2026-12-03
 
 ### Changed

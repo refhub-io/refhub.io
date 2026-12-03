@@ -873,9 +873,11 @@ export default function VaultDetail() {
     if (!syncPreviewPublication || !canEdit || selectedDiffs.length === 0) return;
 
     const patch = createPublicationSyncPatch(selectedDiffs);
+    // Silent: this handler shows the outcome, so a failure gets one toast, not two.
     const result = await sharedVaultOps.updateVaultPublication(
       syncPreviewPublication.id,
       patch,
+      { silent: true },
     );
     const publicationSyncSource = publicationSyncDialogRef.current;
 
@@ -888,6 +890,9 @@ export default function VaultDetail() {
       });
       return;
     }
+
+    // The toast updateVaultPublication shows when not silent
+    showToast({ title: 'paper_updated ✨' });
 
     // Keep the edit dialog form in sync with the applied changes
     if (editingPublication?.id === syncPreviewPublication.id) {
@@ -2137,15 +2142,14 @@ export default function VaultDetail() {
         showWorkflowBadges
       />
 
-      <div ref={publicationSyncDialogRef}>
-        <PublicationSyncDialog
-          open={!!syncPreviewPublication}
-          onOpenChange={(open) => !open && setSyncPreviewPublication(null)}
-          diffs={syncPreviewPublication ? syncDiffsByPublication[syncPreviewPublication.id] || [] : []}
-          onApply={handleApplyPublicationSync}
-          disabled={!canEdit}
-        />
-      </div>
+      <PublicationSyncDialog
+        open={!!syncPreviewPublication}
+        onOpenChange={(open) => !open && setSyncPreviewPublication(null)}
+        diffs={syncPreviewPublication ? syncDiffsByPublication[syncPreviewPublication.id] || [] : []}
+        onApply={handleApplyPublicationSync}
+        disabled={!canEdit}
+        feedbackRef={publicationSyncDialogRef}
+      />
 
       <VaultAugmentDialog
         open={isAugmentDialogOpen}
