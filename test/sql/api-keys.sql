@@ -26,6 +26,8 @@ CREATE FUNCTION pg_temp.key_sql(p_prefix text, p_scopes text[]) RETURNS text LAN
 SELECT pg_temp.expect('a key without vaults:read is refused',
   pg_temp.try(pg_temp.key_sql('rhk_test_write', ARRAY['vaults:write'])) = '23514'
   AND pg_temp.try(pg_temp.key_sql('rhk_test_export', ARRAY['vaults:export', 'vaults:admin'])) = '23514');
+SELECT pg_temp.expect('a key whose scopes have a NULL element and no vaults:read is refused too',
+  pg_temp.try(pg_temp.key_sql('rhk_test_null', ARRAY['vaults:write', NULL])) = '23514');
 SELECT pg_temp.expect('a key with vaults:read is stored',
   pg_temp.try(pg_temp.key_sql('rhk_test_read', ARRAY['vaults:read'])) = 'ok'
   AND pg_temp.try(pg_temp.key_sql('rhk_test_readwrite', ARRAY['vaults:write', 'vaults:read'])) = 'ok');

@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.4.11] - 2026-12-03
+
+### Tests
+- `test/sql/api-keys.sql` checks that a key whose scopes have a `NULL` element and no `vaults:read` is refused. `'vaults:read' = ANY (scopes)` is `NULL` for such an array, which a plain `CHECK` lets through; the migration's `IS TRUE` form, from review on #323, refuses it. The check fails against the plain form.
+
 ## [2.4.10] - 2026-12-03
 
 ### Changed
