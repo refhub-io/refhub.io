@@ -14,6 +14,12 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
 
 ### Removed
 - Unused loader exports: `LoadingButton`, `InlineLoader`, `CompactLoader`, `InlineLoaderCompat`, `useLoadingPhases`, and the old `Loader` alias, which rendered full-screen where the pages expected it to fill its container.
+## [2.4.12] - 2026-12-03
+
+### Changed
+- `src/lib` and `src/types` compile under strict TypeScript, enforced in CI (#263). `tsconfig.strict.json` covers those two directories, and `npm run typecheck` checks it, so a null or implicit-`any` bug there fails CI. Other directories join as they're migrated.
+- No `any` left in `src/lib` or `src/types`. The Supabase client types, the page cache, the publication sync patch and the test doubles are typed. `formatVaultPublication()` takes a typed partial row, and still leaves fields a realtime payload omits as `undefined` (#164).
+- `src/types` and `src/lib` no longer import from components or hooks. The filter types (`PublicationFilter`, `FilterField`, `FilterOperator`) moved to `src/types/filters.ts`, and the sort types to `src/types/sorting.ts`.
 
 ## [2.4.11] - 2026-12-03
 

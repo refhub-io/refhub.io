@@ -12,7 +12,7 @@
     "build:dev": "vite build --mode development",
     "prerender": "node scripts/prerender.mjs dist",
     "lint": "eslint .",
-    "typecheck": "tsc -b .",
+    "typecheck": "tsc -b . && tsc -p tsconfig.strict.json --noEmit",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",

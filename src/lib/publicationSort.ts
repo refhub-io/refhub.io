@@ -1,5 +1,5 @@
 import type { Publication } from '@/types/database';
-import type { SortField, SortDirection } from '@/hooks/useViewSettingsPersistence';
+import type { SortField, SortDirection } from '@/types/sorting';
 
 const READING_STATE_ORDER: Record<Publication['reading_state'], number> = {
   unread: 0,

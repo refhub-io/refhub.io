@@ -21,7 +21,7 @@ import {
 import { HierarchicalTagBadge } from '@/components/tags/HierarchicalTagBadge';
 import { ReadingProgressControl, ImportantToggle } from './ReadingStateControl';
 import { VisibleColumns } from './ViewSettings';
-import { SortField, SortDirection } from '@/hooks/useViewSettingsPersistence';
+import type { SortField, SortDirection } from '@/types/sorting';
 import {
   MoreVertical,
   Edit,

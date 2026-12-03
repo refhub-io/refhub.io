@@ -83,8 +83,7 @@ export function createPublicationSyncPatch(diffs: PublicationSyncDiff[]): Partia
     if (diff.field === 'publication_type') {
       patch.publication_type = String(diff.incoming || 'article');
     } else {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      (patch as any)[diff.field] = diff.incoming;
+      Object.assign(patch, { [diff.field]: diff.incoming });
     }
     return patch;
   }, {});

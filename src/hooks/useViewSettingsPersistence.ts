@@ -1,12 +1,13 @@
 import { useState, useCallback } from 'react';
 import { logger } from '@/lib/logger';
 import { ViewMode, DEFAULT_VISIBLE_COLUMNS, VisibleColumns } from '@/components/publications/ViewSettings';
-import { PublicationFilter } from '@/components/publications/FilterBuilder';
+import type { PublicationFilter } from '@/types/filters';
 
 const VIEW_SETTINGS_STORAGE_KEY = 'refhub-view-settings';
 
-export type SortField = 'title' | 'authors' | 'year' | 'journal' | 'type' | 'created' | 'reading_state' | 'important';
-export type SortDirection = 'asc' | 'desc';
+import type { SortDirection, SortField } from '@/types/sorting';
+
+export type { SortDirection, SortField };
 
 interface StoredViewSettings {
   viewMode: ViewMode;

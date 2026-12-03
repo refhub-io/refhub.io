@@ -1,3 +1,4 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { describe, expect, it, vi } from 'vitest';
 import { fetchSmartCollections, createSmartCollection, updateSmartCollection, deleteSmartCollection } from './smartCollections';
 
@@ -34,8 +35,7 @@ describe('fetchSmartCollections', () => {
     const row = { id: 'c1', user_id: 'u1', name: 'Reading list', color: null, filters: [], created_at: 't', updated_at: 't' };
     const query = makeQuery({ data: [row], error: null });
     const client = { from: vi.fn(() => ({ select: vi.fn(() => query) })) };
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const result = await fetchSmartCollections(client as any, 'u1');
+    const result = await fetchSmartCollections(client as unknown as SupabaseClient, 'u1');
     expect(result).toEqual([row]);
     expect(client.from).toHaveBeenCalledWith('smart_collections');
     expect(query.eq).toHaveBeenCalledWith('user_id', 'u1');
@@ -45,8 +45,7 @@ describe('fetchSmartCollections', () => {
   it('throws if the query errors', async () => {
     const query = makeQuery({ data: null, error: { message: 'boom' } });
     const client = { from: vi.fn(() => ({ select: vi.fn(() => query) })) };
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    await expect(fetchSmartCollections(client as any, 'u1')).rejects.toThrow('boom');
+    await expect(fetchSmartCollections(client as unknown as SupabaseClient, 'u1')).rejects.toThrow('boom');
   });
 });
 
@@ -56,8 +55,7 @@ describe('createSmartCollection', () => {
     const query = makeQuery({ data: created, error: null });
     const insert = vi.fn(() => query);
     const client = { from: vi.fn(() => ({ insert })) };
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const result = await createSmartCollection(client as any, 'u1', { name: 'New', color: '#fff', filters: [] });
+    const result = await createSmartCollection(client as unknown as SupabaseClient, 'u1', { name: 'New', color: '#fff', filters: [] });
     expect(result).toEqual(created);
     expect(insert).toHaveBeenCalledWith([{ name: 'New', color: '#fff', filters: [], user_id: 'u1' }]);
   });
@@ -66,8 +64,7 @@ describe('createSmartCollection', () => {
     const query = makeQuery({ data: null, error: { message: 'boom' } });
     const client = { from: vi.fn(() => ({ insert: vi.fn(() => query) })) };
     await expect(
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      createSmartCollection(client as any, 'u1', { name: 'New', color: null, filters: [] }),
+      createSmartCollection(client as unknown as SupabaseClient, 'u1', { name: 'New', color: null, filters: [] }),
     ).rejects.toThrow('boom');
   });
 });
@@ -77,8 +74,7 @@ describe('updateSmartCollection', () => {
     const updated = { id: 'c1', user_id: 'u1', name: 'Renamed', color: null, filters: [], created_at: 't', updated_at: 't2' };
     const query = makeQuery({ data: updated, error: null });
     const client = { from: vi.fn(() => ({ update: vi.fn(() => query) })) };
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const result = await updateSmartCollection(client as any, 'c1', { name: 'Renamed', color: null, filters: [] });
+    const result = await updateSmartCollection(client as unknown as SupabaseClient, 'c1', { name: 'Renamed', color: null, filters: [] });
     expect(result).toEqual(updated);
     expect(query.eq).toHaveBeenCalledWith('id', 'c1');
   });
@@ -87,8 +83,7 @@ describe('updateSmartCollection', () => {
     const query = makeQuery({ data: null, error: { message: 'boom' } });
     const client = { from: vi.fn(() => ({ update: vi.fn(() => query) })) };
     await expect(
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      updateSmartCollection(client as any, 'c1', { name: 'Renamed', color: null, filters: [] }),
+      updateSmartCollection(client as unknown as SupabaseClient, 'c1', { name: 'Renamed', color: null, filters: [] }),
     ).rejects.toThrow('boom');
   });
 });
@@ -97,8 +92,7 @@ describe('deleteSmartCollection', () => {
   it('deletes the row by id', async () => {
     const query = makeQuery({ data: null, error: null });
     const client = { from: vi.fn(() => ({ delete: vi.fn(() => query) })) };
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    await expect(deleteSmartCollection(client as any, 'c1')).resolves.toBeUndefined();
+    await expect(deleteSmartCollection(client as unknown as SupabaseClient, 'c1')).resolves.toBeUndefined();
     expect(client.from).toHaveBeenCalledWith('smart_collections');
     expect(query.eq).toHaveBeenCalledWith('id', 'c1');
   });
@@ -106,7 +100,6 @@ describe('deleteSmartCollection', () => {
   it('throws if the delete errors', async () => {
     const query = makeQuery({ data: null, error: { message: 'boom' } });
     const client = { from: vi.fn(() => ({ delete: vi.fn(() => query) })) };
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    await expect(deleteSmartCollection(client as any, 'c1')).rejects.toThrow('boom');
+    await expect(deleteSmartCollection(client as unknown as SupabaseClient, 'c1')).rejects.toThrow('boom');
   });
 });

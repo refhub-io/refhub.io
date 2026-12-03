@@ -1,3 +1,4 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { describe, expect, it, vi } from 'vitest';
 import {
   fetchVaultSections,
@@ -19,8 +20,7 @@ describe('fetchVaultSections', () => {
           }),
         }),
       }),
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    } as any;
+    } as unknown as SupabaseClient;
 
     const result = await fetchVaultSections(supabase, 'v1');
     expect(result).toEqual(sections);
@@ -35,8 +35,7 @@ describe('fetchVaultSections', () => {
           }),
         }),
       }),
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    } as any;
+    } as unknown as SupabaseClient;
 
     await expect(fetchVaultSections(supabase, 'v1')).rejects.toThrow('boom');
   });
@@ -56,8 +55,7 @@ describe('createVaultSection', () => {
           }),
         }),
       }),
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    } as any;
+    } as unknown as SupabaseClient;
 
     const result = await createVaultSection(supabase, 'v1', { name: 'evaluation', description: 'how we test it', position: 1 });
     expect(result).toEqual(created);
@@ -80,8 +78,7 @@ describe('updateVaultSection', () => {
           }),
         }),
       }),
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    } as any;
+    } as unknown as SupabaseClient;
 
     const result = await updateVaultSection(supabase, 's1', { name: 'renamed' });
     expect(result).toEqual(updated);
@@ -100,8 +97,7 @@ describe('deleteVaultSection', () => {
           },
         }),
       }),
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    } as any;
+    } as unknown as SupabaseClient;
 
     await deleteVaultSection(supabase, 's1');
     expect(deletedId).toBe('s1');
@@ -120,8 +116,7 @@ describe('reorderVaultSections', () => {
           },
         }),
       }),
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    } as any;
+    } as unknown as SupabaseClient;
 
     await reorderVaultSections(supabase, ['s2', 's1', 's3']);
     expect(updates).toEqual([
@@ -144,8 +139,7 @@ describe('updateVaultPublicationSection', () => {
           },
         }),
       }),
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    } as any;
+    } as unknown as SupabaseClient;
 
     await updateVaultPublicationSection(supabase, 'vp1', { featured: true, featured_note: 'why it matters' });
     expect(capturedPatch).toEqual({ featured: true, featured_note: 'why it matters' });

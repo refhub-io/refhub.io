@@ -1,9 +1,18 @@
 import type { Publication } from '@/types/database';
+import type { RawVaultPublicationRow } from '@/lib/publicationAggregate';
+
+/** A vault_publications row as it arrives: a full row, a realtime payload, or an optimistic copy. */
+export type VaultPublicationInput = Pick<RawVaultPublicationRow, 'id' | 'created_by' | 'title'> &
+  Partial<Omit<RawVaultPublicationRow, 'id' | 'created_by' | 'title'>>;
 
 /** Converts a raw vault_publications row (DB shape or realtime payload) to a Publication. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function formatVaultPublication(vp: any): Publication {
-  return {
+export function formatVaultPublication(vp: VaultPublicationInput): Publication {
+  // A partial row (a realtime payload can omit unchanged large columns, such as notes) leaves
+  // those fields undefined rather than null, on purpose: undefined means "not in this payload".
+  // The vault page merges a payload onto the existing paper before formatting, and this must not
+  // turn an omitted field into a cleared one (#164). Publication's types don't model "absent",
+  // hence the one cast below.
+  const publication = {
     id: vp.id,
     user_id: vp.created_by,
     title: vp.title,
@@ -36,7 +45,8 @@ export function formatVaultPublication(vp: any): Publication {
     isbn: vp.isbn,
     issn: vp.issn,
     keywords: vp.keywords,
-    reading_state: vp.reading_state || 'unread',
+    // The database's CHECK limits reading_state to these three.
+    reading_state: (vp.reading_state as Publication['reading_state'] | undefined) || 'unread',
     important: vp.important ?? false,
     created_at: vp.created_at,
     updated_at: vp.updated_at,
@@ -46,4 +56,5 @@ export function formatVaultPublication(vp: any): Publication {
     featured: vp.featured ?? false,
     featured_note: vp.featured_note ?? null,
   };
+  return publication as Publication;
 }

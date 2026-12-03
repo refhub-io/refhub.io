@@ -1,4 +1,4 @@
-import { FilterField, PublicationFilter } from './FilterBuilder';
+import type { FilterField, PublicationFilter } from '@/types/filters';
 import { FilterBuilder } from './FilterBuilder';
 import { useViewSettingsPersistence } from '@/hooks/useViewSettingsPersistence';
 import { Tag, Vault } from '@/types/database';

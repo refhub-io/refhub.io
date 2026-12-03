@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Publication, Tag, Vault } from '@/types/database';
+import type { FilterField, FilterOperator, PublicationFilter } from '@/types/filters';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -24,36 +25,6 @@ import {
 import { Plus, X, Filter, Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useIsMobile } from '@/hooks/use-mobile';
-
-export type FilterField = 
-  | 'title' 
-  | 'authors' 
-  | 'year' 
-  | 'journal' 
-  | 'tags' 
-  | 'vault' 
-  | 'doi' 
-  | 'notes'
-  | 'publication_type'
-  | 'reading_state'
-  | 'important';
-
-export type FilterOperator = 
-  | 'contains' 
-  | 'not_contains' 
-  | 'equals' 
-  | 'not_equals' 
-  | 'is_empty' 
-  | 'is_not_empty'
-  | 'greater_than'
-  | 'less_than';
-
-export interface PublicationFilter {
-  id: string;
-  field: FilterField;
-  operator: FilterOperator;
-  value: string;
-}
 
 interface FilterBuilderProps {
   filters: PublicationFilter[];
