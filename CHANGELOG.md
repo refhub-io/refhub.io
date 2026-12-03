@@ -6,6 +6,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.4.10] - 2026-12-03
+
+### Changed
+- Every API key includes `vaults:read`. The key form keeps it ticked and locked, marked `// always_included`. The API refuses a key request without it from refhub-io/.netlify 2.9.6, and the database now requires it.
+- **Apply migration `20261203000000_api_keys_require_read.sql`.** It adds `vaults:read` to any existing key without it, then adds a constraint that requires it. It's safe to run again.
+
 ## [2.4.9] - 2026-12-02
 
 ### Changed

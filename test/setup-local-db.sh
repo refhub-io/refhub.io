@@ -54,6 +54,8 @@ POST_DUMP_MIGRATIONS=(
   "20261129010000_vault_realtime_broadcast.sql"
   # Migrations applied to production after the 2026-12-01 dump go here, until
   # the next re-dump (#302).
+  # Every API key includes vaults:read: existing keys get it, and a constraint requires it.
+  "20261203000000_api_keys_require_read.sql"
 )
 
 cleanup() {
