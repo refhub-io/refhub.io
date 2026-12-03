@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useKeyboardContext } from "@/contexts/KeyboardContext";
 
 const SEQUENCE = ["C", "L", "U", "C", "K"];
 const TIMEOUT_MS = 2000;
@@ -6,6 +7,7 @@ const TIMEOUT_MS = 2000;
 export function useCluckEasterEgg() {
   const [isOpen, setIsOpen] = useState(false);
   const [progress, setProgress] = useState<string[]>([]);
+  const { registerKeyObserver } = useKeyboardContext();
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | null = null;
@@ -35,12 +37,12 @@ export function useCluckEasterEgg() {
       }
     }
 
-    window.addEventListener("keydown", handleKeyDown);
+    const unregister = registerKeyObserver(handleKeyDown);
     return () => {
-      window.removeEventListener("keydown", handleKeyDown);
+      unregister();
       if (timer) clearTimeout(timer);
     };
-  }, [progress]);
+  }, [progress, registerKeyObserver]);
 
   return { isOpen, close: () => setIsOpen(false) };
 }

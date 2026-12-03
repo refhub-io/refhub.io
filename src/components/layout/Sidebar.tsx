@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback } from 'react';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
 import {
   FolderOpen,
@@ -116,19 +116,23 @@ export function Sidebar({
     navigate('/auth');
   };
 
-  // Close sidebar on Escape key
-  useEffect(() => {
-    const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isMobileOpen) {
-        onMobileClose();
-      }
-    };
-
-    if (isMobileOpen) {
-      document.addEventListener('keydown', handleEscape);
-      return () => document.removeEventListener('keydown', handleEscape);
-    }
-  }, [isMobileOpen, onMobileClose]);
+  // Close the mobile sidebar on Escape
+  useHotkeys(
+    'global',
+    [
+      {
+        combo: 'Escape',
+        description: 'Close sidebar',
+        allowInInput: true,
+        handler: () => {
+          if (!isMobileOpen) return false;
+          onMobileClose();
+          return true;
+        },
+      },
+    ],
+    [isMobileOpen, onMobileClose],
+  );
 
   const isCodexActive = location.pathname === '/codex';
   const isUsersActive = location.pathname === '/users';

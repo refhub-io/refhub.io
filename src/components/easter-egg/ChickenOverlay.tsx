@@ -1,5 +1,6 @@
 import { useEffect, useRef, useCallback } from "react";
 import { createPortal } from "react-dom";
+import { useHotkeys } from "@/hooks/useKeyboardNavigation";
 
 interface Props {
   onClose: () => void;
@@ -195,11 +196,21 @@ export function ChickenOverlay({ onClose }: Props) {
     return () => cancelAnimationFrame(rafRef.current);
   }, [animate]);
 
-  useEffect(() => {
-    const handleKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
-    window.addEventListener("keydown", handleKey);
-    return () => window.removeEventListener("keydown", handleKey);
-  }, [onClose]);
+  useHotkeys(
+    "global",
+    [
+      {
+        combo: "Escape",
+        description: "Close the chicken",
+        allowInInput: true,
+        handler: () => {
+          onClose();
+          return true;
+        },
+      },
+    ],
+    [onClose],
+  );
 
   useEffect(() => {
     const canvas = canvasRef.current;

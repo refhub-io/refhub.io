@@ -457,19 +457,24 @@ export function PublicationDialog({
     }
   }, [formData.notes]);
 
-  // Escape key to exit fullscreen
-  useEffect(() => {
-    if (!notesFullscreen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        e.stopPropagation();
-        handleExitFullscreen();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown, true);
-    return () => window.removeEventListener('keydown', handleKeyDown, true);
-  }, [notesFullscreen, handleExitFullscreen]);
+  // Escape exits fullscreen notes. It stops the event so the dialog itself stays open.
+  useHotkeys(
+    'dialog',
+    [
+      {
+        combo: 'Escape',
+        description: 'Exit fullscreen notes',
+        allowInInput: true,
+        handler: (e) => {
+          if (!notesFullscreen) return false;
+          e.stopPropagation();
+          handleExitFullscreen();
+          return true;
+        },
+      },
+    ],
+    [notesFullscreen, handleExitFullscreen],
+  );
 
   // The shared rule (lib/dupeDetection): same DOI = duplicate (saving is blocked), similar
   // title/authors = warning. The paper being edited is never its own duplicate.
