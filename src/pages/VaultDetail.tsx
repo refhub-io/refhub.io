@@ -38,6 +38,7 @@ import { PhaseLoader } from '@/components/ui/loading';
 import { useLoadingPhases } from '@/hooks/useLoadingPhases';
 import { useBibtexExport } from '@/hooks/useBibtexExport';
 import { useTagActions } from '@/hooks/useTagActions';
+import { useVaultLifecycle } from '@/hooks/useVaultLifecycle';
 import { storeRedirectAfterLogin } from '@/lib/authRedirect';
 import { findDuplicate } from '@/lib/dupeDetection';
 import { useVaultAccess, requestVaultAccess } from '@/hooks/useVaultAccess';
@@ -1195,96 +1196,31 @@ export default function VaultDetail() {
     }
   };
 
+  const { createVault, updateVault, archiveVault, deleteVault } = useVaultLifecycle();
+
   const handleDeleteVault = async () => {
     if (!deleteVaultConfirmation || !isOwner) return; // Only allow deletion if user is the owner
-
-    const deletedId = deleteVaultConfirmation.id;
-
-    try {
-      // Check if vault has been forked
-      const { data: forks } = await supabase
-        .from('vault_forks')
-        .select('id')
-        .eq('original_vault_id', deletedId);
-
-      if (forks && forks.length > 0) {
-        showToast({
-          title: 'Vault cannot be deleted',
-          description: `This vault has ${forks.length} fork${forks.length > 1 ? 's' : ''}. Public vaults with forks cannot be deleted; make it private or resolve the forks first.`,
-          severity: 'error',
-          source: null,
-        });
-        setDeleteVaultConfirmation(null);
-        setDeleteVaultNameInput('');
-        return;
-      }
-
-      // Optimistic update
-      navigate('/dashboard');
-
-      const { error } = await supabase.rpc('delete_vault', { p_vault_id: deletedId });
-
-      if (error) throw error;
-
-      void invalidateVaults();
-      showToast({
-        title: 'Vault deleted',
-        description: deleteVaultConfirmation.name ? `“${deleteVaultConfirmation.name}” was deleted and you were returned to the dashboard.` : 'The vault was deleted and you were returned to the dashboard.',
-        source: null,
-      });
+    const result = await deleteVault(deleteVaultConfirmation);
+    setDeleteVaultConfirmation(null);
+    setDeleteVaultNameInput('');
+    if (result === 'deleted') {
       setIsVaultDialogOpen(false);
-    } catch (error) {
-      // Revert on error
-      refetchVault();
-      showToast({
-        title: 'Could not delete vault',
-        description: (error as Error).message || 'refhub could not delete this vault. Refresh the page and try again.',
-        severity: 'error',
-        source: null,
-      });
-    } finally {
-      setDeleteVaultConfirmation(null);
-      setDeleteVaultNameInput('');
+      navigate('/dashboard');
     }
   };
 
   const handleArchiveVault = async () => {
     if (!archiveVaultConfirmation || !isOwner) return; // Only allow archiving if user is the owner
-
-    try {
-      const { data: archivedVault, error } = await supabase
-        .from('vaults')
-        .update({ archived_at: new Date().toISOString() })
-        .eq('id', archiveVaultConfirmation.id)
-        .select()
-        .single();
-
-      if (error) throw error;
-
-      // useVaultAccess's realtime subscription refreshes this page's own
-      // `vault`/`isArchived` automatically, but `currentVault` in
-      // VaultContentContext (which QRCodeDialog and other content-area
-      // consumers read) is separate state with its own fetch lifecycle --
-      // it doesn't pick up the change on its own.
-      updateCurrentVault(archivedVault as Vault);
-      // The sidebar's vault list is yet another (react-query) cache that
-      // needs its own invalidation.
-      void invalidateVaults();
-      showToast({
-        title: 'Vault archived',
-        description: `"${archiveVaultConfirmation.name}" is now permanently read-only.`,
-        source: null,
-      });
-      setArchiveVaultConfirmation(null);
-      setArchiveVaultNameInput('');
-    } catch (error) {
-      showToast({
-        title: 'Failed to archive vault',
-        description: 'Please try again.',
-        severity: 'error',
-        source: null,
-      });
-    }
+    const archived = await archiveVault(archiveVaultConfirmation);
+    if (!archived) return;
+    // useVaultAccess's realtime subscription refreshes this page's own
+    // `vault`/`isArchived` automatically, but `currentVault` in
+    // VaultContentContext (which QRCodeDialog and other content-area
+    // consumers read) is separate state with its own fetch lifecycle --
+    // it doesn't pick up the change on its own.
+    updateCurrentVault(archived);
+    setArchiveVaultConfirmation(null);
+    setArchiveVaultNameInput('');
   };
 
   // New tags in this vault. addTags is a no-op if realtime delivered the tag first.
@@ -1369,69 +1305,21 @@ export default function VaultDetail() {
     }
   };
 
+  // Throws on failure, after a toast, so VaultDialog stays open.
   const handleSaveVault = async (data: Partial<Vault>) => {
-    if (!user) return;
-
-    try {
-      if (editingVault) {
-        if (!vaultId || !isOwner) return; // Only allow editing the current vault if user is the owner
-
-        const { data: updatedVault, error } = await supabase
-          .from('vaults')
-          .update(data)
-          .eq('id', editingVault.id)
-          .select()
-          .single();
-
-        if (error) throw error;
-
-        // Update the editingVault state with the fresh data from the database
-        setEditingVault(updatedVault as Vault);
-        updateCurrentVault(updatedVault as Vault);
-
-        // Update the vault in the hook's state (silent - toast provides feedback)
-        silentRefresh();
-        void invalidateVaults();
-        showToast({
-          title: 'Vault updated ✨',
-          description: updatedVault.name ? `Saved changes to “${updatedVault.name}”.` : 'Your vault changes were saved.',
-          source: null,
-        });
-        return updatedVault as Vault;
-      } else {
-        const { data: newVault, error } = await supabase
-          .from('vaults')
-          .insert([{ ...data, user_id: user.id } as Omit<Vault, 'id' | 'created_at' | 'updated_at'>])
-          .select()
-          .single();
-
-        if (error) throw error;
-
-        if (newVault) {
-          const createdVault = newVault as Vault;
-          navigate(`/vault/${createdVault.id}`);
-        }
-
-        // Update the vault in the hook's state (silent - toast provides feedback)
-        silentRefresh();
-        void invalidateVaults();
-        showToast({
-          title: 'Vault created ✨',
-          description: (newVault as Vault)?.name ? `Created “${(newVault as Vault).name}”.` : 'Your new vault is ready.',
-          source: null,
-        });
-        return newVault as Vault;
-      }
-
-      // Note: Don't set editingVault to null here, let the dialog stay open with updated data
-    } catch (error) {
-      showToast({
-        title: 'Could not save vault',
-        description: (error as Error).message || 'refhub could not save this vault. Keep the dialog open, check the fields, and try again.',
-        severity: 'error',
-        source: null,
-      });
+    if (editingVault) {
+      if (!vaultId || !isOwner) return; // Only allow editing the current vault if user is the owner
+      const updated = await updateVault(editingVault.id, data);
+      // Keep the dialog open with the saved data
+      setEditingVault(updated);
+      updateCurrentVault(updated);
+      silentRefresh();
+      return updated;
     }
+    const created = await createVault(data);
+    navigate(`/vault/${created.id}`);
+    silentRefresh();
+    return created;
   };
 
   useEffect(() => {

@@ -20,9 +20,10 @@ import {
 import { ArrowLeft, Pencil, Sparkles } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { useProfile } from '@/hooks/useProfile';
-import { useVaults, useInvalidateVaults } from '@/hooks/useVaults';
+import { useVaults } from '@/hooks/useVaults';
 import { useAllPublications } from '@/hooks/useAllPublications';
 import { useSmartCollections } from '@/hooks/useSmartCollections';
+import { useVaultLifecycle } from '@/hooks/useVaultLifecycle';
 import { supabase } from '@/integrations/supabase/client';
 import { applyFilters } from '@/components/publications/FilterBuilder';
 import { PublicationList } from '@/components/publications/PublicationList';
@@ -48,7 +49,6 @@ export default function SmartCollectionDetail() {
   const { user, loading: authLoading } = useAuth();
   const { profile, refetch: refetchProfile } = useProfile();
   const { ownedVaults, sharedVaults } = useVaults();
-  const invalidateVaults = useInvalidateVaults();
   const { publications, tags, vaults, publicationTagsMap, publicationVaultsMap, sharedPublications, loading: publicationsLoading, refetch } =
     useAllPublications();
   const { collections, loading: collectionsLoading, updateCollection } = useSmartCollections();
@@ -80,17 +80,11 @@ export default function SmartCollectionDetail() {
     downloadBibtex(exportMultipleToBibtex(pubs), `${collection?.name ?? 'smart-collection'}.bib`);
   };
 
+  const { updateVault } = useVaultLifecycle();
+  // Throws on failure, after a toast, so VaultDialog stays open.
   const handleSaveVault = async (data: Partial<Vault>) => {
     if (!editingVault) return;
-    const { data: updated, error } = await supabase
-      .from('vaults')
-      .update(data)
-      .eq('id', editingVault.id)
-      .select()
-      .single();
-    if (error) throw error;
-    void invalidateVaults();
-    return updated as Vault;
+    return updateVault(editingVault.id, data);
   };
 
   const filtered = useMemo(() => {

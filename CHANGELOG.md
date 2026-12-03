@@ -6,6 +6,20 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.4.20] - 2026-12-03
+
+### Changed
+- `useVaultLifecycle` creates, edits, archives and deletes vaults for every page with the vault dialog: the dashboard and the vault page, plus the eight pages with their own copy of `handleSaveVault` (Inbox, the Codex, a Codex topic, a public vault, smart collections and a smart collection, a user profile, researchers). Pages keep only their own follow-up: their lists, and navigation.
+- Toasts name the vault ("Saved changes to “…”", "“…” was deleted."). The vault page no longer adds "and you were returned to the dashboard".
+
+### Fixed
+- A failed vault save on a page other than the dashboard and the vault page showed nothing and left an unhandled error in the console. It now shows "Could not save vault" and keeps the dialog open.
+- On the dashboard and the vault page, a failed save from the dialog's "save and close" path closed the dialog as if it had worked. Saves now throw after their toast, which keeps the dialog open.
+- A failed vault save on the dashboard said "Could not add to vaults — refhub could not add this paper to the selected vaults."
+- Deleting a vault from the vault page went to the dashboard before the delete finished, so a failure left you on the dashboard with the vault still there. It now navigates after a successful delete.
+- Deleting a vault went ahead when the fork check itself failed. It now stops and reports the error.
+- A failed archive said only "Please try again." It now shows the error.
+
 ## [2.4.19] - 2026-12-03
 
 ### Changed
