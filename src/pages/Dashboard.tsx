@@ -25,7 +25,10 @@ import { VaultDialog } from '@/components/vaults/VaultDialog';
 import { CollectionAnalytics } from '@/components/publications/CollectionAnalytics';
 import { ProfileDialog } from '@/components/profile/ProfileDialog';
 import { ExportDialog } from '@/components/publications/ExportDialog';
-import { PhaseLoader, LoadingPhase } from '@/components/ui/loading';
+import { PhaseLoader } from '@/components/ui/loading';
+import { useLoadingPhases } from '@/hooks/useLoadingPhases';
+import { useBibtexExport } from '@/hooks/useBibtexExport';
+import { randomTagColor } from '@/lib/tagColors';
 import { getPageCache, setPageCache, hasPageCache, clearPageCache } from '@/lib/pageCache';
 import { fetchLibrary } from '@/lib/library';
 import { buildVaultPublicationCopyPayload } from '@/lib/vaultPublicationAttribution';
@@ -93,7 +96,7 @@ export default function Dashboard() {
   const [loaderProgress, setLoaderProgress] = useState(0); // Track fake progress
 
   // Loading phases for the phase loader
-  const [loadingPhases, setLoadingPhases] = useState<LoadingPhase[]>([
+  const { phases: loadingPhases, updatePhase } = useLoadingPhases([
     { id: 'auth', label: 'authenticating_user', status: 'loading' },
     { id: 'profile', label: 'loading_profile', status: 'pending' },
     { id: 'vaults', label: 'fetching_vaults', status: 'pending' },
@@ -101,22 +104,7 @@ export default function Dashboard() {
     { id: 'tags', label: 'syncing_tags', status: 'pending' },
     { id: 'relations', label: 'mapping_relations', status: 'pending' },
   ]);
-
-  const updatePhase = useCallback((phaseId: string, status: LoadingPhase['status']) => {
-    setLoadingPhases(prev => {
-      const newPhases = prev.map(p => 
-        p.id === phaseId ? { ...p, status } : p
-      );
-      // Auto-start next pending phase when one completes
-      if (status === 'complete') {
-        const nextPendingIndex = newPhases.findIndex(p => p.status === 'pending');
-        if (nextPendingIndex !== -1) {
-          newPhases[nextPendingIndex] = { ...newPhases[nextPendingIndex], status: 'loading' };
-        }
-      }
-      return newPhases;
-    });
-  }, []);
+  const { isOpen: isExportDialogOpen, setIsOpen: setIsExportDialogOpen, publications: exportPublications, openExport: handleExportBibtex } = useBibtexExport();
 
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
@@ -132,10 +120,8 @@ export default function Dashboard() {
   const [initialRequestId, setInitialRequestId] = useState<string | null>(null);
   const [isGraphOpen, setIsGraphOpen] = useState(false);
   const [isProfileDialogOpen, setIsProfileDialogOpen] = useState(false);
-  const [isExportDialogOpen, setIsExportDialogOpen] = useState(false);
 
   const [searchParams] = useSearchParams();
-  const [exportPublications, setExportPublications] = useState<Publication[]>([]);
 
   const [deleteConfirmation, setDeleteConfirmation] = useState<Publication | null>(null);
   const [bulkDeleteConfirmation, setBulkDeleteConfirmation] = useState<Publication[]>([]);
@@ -1308,10 +1294,8 @@ export default function Dashboard() {
         return null;
       }
 
-      const colors = ['#a855f7', '#ec4899', '#f43f5e', '#22c55e', '#06b6d4', '#3b82f6', '#f97316'];
-
       // If parent exists, inherit parent's color for hue consistency
-      let color = colors[Math.floor(Math.random() * colors.length)];
+      let color = randomTagColor();
       if (parentId) {
         const parentTag = tags.find(t => t.id === parentId);
         if (parentTag) {
@@ -1435,12 +1419,6 @@ export default function Dashboard() {
         source: null,
       });
     }
-  };
-
-  const handleExportBibtex = (pubs: Publication[]) => {
-    if (pubs.length === 0) return;
-    setExportPublications(pubs);
-    setIsExportDialogOpen(true);
   };
 
   // Only show full loading screen on auth loading, not on data loading

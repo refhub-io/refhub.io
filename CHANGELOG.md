@@ -6,6 +6,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.4.16] - 2026-12-03
+
+### Changed
+- One tag colour palette, `TAG_COLORS` in `src/lib/tagColors.ts`, with `randomTagColor()`. The tag manager, the dashboard, the vault page and `useSharedVaultOperations` each had their own copy.
+- A tag created without a chosen colour now gets one of all 16 palette colours, not one of the first 7.
+- The dashboard and the vault page share `useLoadingPhases` (the phase loader's steps) and `useBibtexExport` (the BibTeX export dialog) instead of each defining them.
+
 ## [2.4.15] - 2026-12-03
 
 ### Changed

@@ -5,6 +5,7 @@ import * as paperWrites from '@/lib/paperWrites';
 import { formatVaultPublication } from '@/lib/formatVaultPublication';
 import type { VaultContentEdits } from '@/lib/vaultContentEdits';
 import { showToast } from '@/lib/toast';
+import { randomTagColor } from '@/lib/tagColors';
 
 interface UseSharedVaultOperationsProps {
   vaultId: string | null;
@@ -118,10 +119,8 @@ export function useSharedVaultOperations({
 
     // Generate a temporary ID for optimistic update
     const tempId = `temp_${operationId}`;
-    const colors = ['#a855f7', '#ec4899', '#f43f5e', '#22c55e', '#06b6d4', '#3b82f6', '#f97316'];
-    
     // If parent exists, inherit parent's color for consistency
-    let tagColor = color || colors[Math.floor(Math.random() * colors.length)];
+    let tagColor = color || randomTagColor();
     if (parentId) {
       const parentTag = tags.find(t => t.id === parentId);
       if (parentTag) {
