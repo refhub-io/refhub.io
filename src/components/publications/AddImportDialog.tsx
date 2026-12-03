@@ -25,7 +25,6 @@ import { orderImportPreviewIndices } from '@/lib/importOrdering';
 import { findDuplicate } from '@/lib/dupeDetection';
 import { FileText, Link, Upload, Check, X, Library, PenLine } from 'lucide-react';
 import { LoadingSpinner } from '@/components/ui/loading';
-import { useToast } from '@/hooks/use-toast';
 import { ExistingPaperSelector } from './ExistingPaperSelector';
 import { BrowserExtensionInstallCard } from './BrowserExtensionInstallCard';
 import {
@@ -35,7 +34,7 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { useAuth } from '@/hooks/useAuth';
-import { showError } from '@/lib/toast';
+import { showError, showToast } from '@/lib/toast';
 import { logger } from '@/lib/logger';
 import { supabase } from '@/integrations/supabase/client';
 import { formatVaultPublication } from '@/lib/formatVaultPublication';
@@ -68,7 +67,6 @@ export function AddImportDialog({
   onManualCreate,
   updatePdfAsset,
 }: AddImportDialogProps) {
-  const { toast } = useToast();
   const doiLookupRef = useRef<HTMLDivElement>(null);
   const bibtexParseRef = useRef<HTMLDivElement>(null);
   const importActionGroupRef = useRef<HTMLDivElement>(null);
@@ -248,13 +246,13 @@ export function AddImportDialog({
       setSelectedIndices(prev => new Set([...prev, newIndex]));
       if (isDuplicate) {
         setDuplicateIndices(prev => new Set([...prev, newIndex]));
-        toast({ title: 'Possible duplicate found', description: `"${metadata.title}" looks like a paper already in your library. Review the highlighted preview item before importing.`, feedbackSeverity: 'warning', source: doiLookupRef });
+        showToast({ title: 'Possible duplicate found', description: `"${metadata.title}" looks like a paper already in your library. Review the highlighted preview item before importing.`, severity: 'warning', source: doiLookupRef });
       } else {
-        toast({ title: 'DOI resolved ✨', description: metadata.title, source: doiLookupRef });
+        showToast({ title: 'DOI resolved ✨', description: metadata.title, source: doiLookupRef });
       }
       setDoiInput('');
     } catch (error) {
-      toast({ title: 'DOI lookup failed', description: (error as Error).message || 'refhub could not resolve that DOI. Check the DOI string or paste a doi.org URL and try again.', variant: 'destructive', feedbackSeverity: 'error', source: doiLookupRef });
+      showToast({ title: 'DOI lookup failed', description: (error as Error).message || 'refhub could not resolve that DOI. Check the DOI string or paste a doi.org URL and try again.', severity: 'error', source: doiLookupRef });
     } finally {
       setDoiLoading(false);
     }
@@ -267,7 +265,7 @@ export function AddImportDialog({
     try {
       const parsed = parseBibtex(bibtexInput);
       if (parsed.length === 0) {
-        toast({ title: 'No BibTeX entries found', description: 'refhub could not find any complete BibTeX records in the pasted text. Check the format and try again.', variant: 'destructive', feedbackSeverity: 'error', source: bibtexParseRef });
+        showToast({ title: 'No BibTeX entries found', description: 'refhub could not find any complete BibTeX records in the pasted text. Check the format and try again.', severity: 'error', source: bibtexParseRef });
         return;
       }
       const startIdx = parsedPublications.length;
@@ -284,12 +282,12 @@ export function AddImportDialog({
       setDuplicateIndices(newDuplicates);
       setBibtexInput('');
       if (duplicateCount > 0) {
-        toast({ title: `Parsed ${parsed.length} entries`, description: `${duplicateCount} possible duplicate${duplicateCount === 1 ? '' : 's'} marked in the preview. Review them before importing.`, feedbackSeverity: 'warning', source: bibtexParseRef });
+        showToast({ title: `Parsed ${parsed.length} entries`, description: `${duplicateCount} possible duplicate${duplicateCount === 1 ? '' : 's'} marked in the preview. Review them before importing.`, severity: 'warning', source: bibtexParseRef });
       } else {
-        toast({ title: `Parsed ${parsed.length} entries ✨`, source: bibtexParseRef });
+        showToast({ title: `Parsed ${parsed.length} entries ✨`, source: bibtexParseRef });
       }
     } catch (error) {
-      toast({ title: 'BibTeX parse failed', description: (error as Error).message || 'refhub could not parse the BibTeX content. Check for missing braces, commas, or entry types.', variant: 'destructive', feedbackSeverity: 'error', source: bibtexParseRef });
+      showToast({ title: 'BibTeX parse failed', description: (error as Error).message || 'refhub could not parse the BibTeX content. Check for missing braces, commas, or entry types.', severity: 'error', source: bibtexParseRef });
     }
   };
 
@@ -327,18 +325,18 @@ export function AddImportDialog({
       .filter((_, i) => selectedIndices.has(i))
       .map(pub => { const { vault_id: _vaultId, ...clean } = pub as Partial<Publication> & { vault_id?: string }; return clean; });
     if (toImport.length === 0) {
-      toast({ title: 'No papers selected', description: 'Select at least one parsed paper from the preview before importing.', variant: 'destructive', feedbackSeverity: 'error', source: importActionGroupRef });
+      showToast({ title: 'No papers selected', description: 'Select at least one parsed paper from the preview before importing.', severity: 'error', source: importActionGroupRef });
       return;
     }
     setImporting(true);
     try {
       if (!onImport) {
-        toast({ title: 'Import is unavailable here', description: 'This dialog was opened without an import handler. Close it and try importing from a vault or the dashboard.', variant: 'destructive', feedbackSeverity: 'error', source: importActionGroupRef });
+        showToast({ title: 'Import is unavailable here', description: 'This dialog was opened without an import handler. Close it and try importing from a vault or the dashboard.', severity: 'error', source: importActionGroupRef });
         return;
       }
       const insertedIds = await onImport(toImport, targetVaultId);
       const targetVault = vaults.find(v => v.id === targetVaultId);
-      toast({ title: `Imported ${insertedIds.length} paper${insertedIds.length === 1 ? '' : 's'} ✨`, description: targetVault ? `Added to ${targetVault.name}` : undefined, source: importActionGroupRef });
+      showToast({ title: `Imported ${insertedIds.length} paper${insertedIds.length === 1 ? '' : 's'} ✨`, description: targetVault ? `Added to ${targetVault.name}` : undefined, source: importActionGroupRef });
 
       // Commit any relationship suggestions staged during the pre-import
       // scan (see handleScanEphemeralRelationships above) — only meaningful
@@ -380,7 +378,7 @@ export function AddImportDialog({
               logger.error('AddImportDialog', 'Failed to commit staged relationship suggestions after import', insertError);
               showError('Paper imported, but could not save its relationships', insertError.message);
             } else {
-              toast({ title: `Linked ${rows.length} relationship${rows.length === 1 ? '' : 's'} ✨`, source: importActionGroupRef });
+              showToast({ title: `Linked ${rows.length} relationship${rows.length === 1 ? '' : 's'} ✨`, source: importActionGroupRef });
             }
           }
         } catch (error) {
@@ -396,7 +394,7 @@ export function AddImportDialog({
       resetEphemeralRelationships();
       onOpenChange(false);
     } catch (error) {
-      toast({ title: 'Import failed', description: (error as Error).message || 'refhub could not import the selected papers. Nothing was removed from the preview.', variant: 'destructive', feedbackSeverity: 'error', source: importActionGroupRef });
+      showToast({ title: 'Import failed', description: (error as Error).message || 'refhub could not import the selected papers. Nothing was removed from the preview.', severity: 'error', source: importActionGroupRef });
     } finally {
       setImporting(false);
     }
@@ -414,7 +412,7 @@ export function AddImportDialog({
 
   const handleManualCreate = async () => {
     if (!manualForm.title?.trim()) {
-      toast({ title: 'Paper title required', description: 'Add a title before creating a manual paper entry.', variant: 'destructive', feedbackSeverity: 'error', source: manualActionGroupRef });
+      showToast({ title: 'Paper title required', description: 'Add a title before creating a manual paper entry.', severity: 'error', source: manualActionGroupRef });
       return;
     }
     setImporting(true);
@@ -435,7 +433,7 @@ export function AddImportDialog({
         await updatePdfAsset(newId, manualDrivePdf.trim());
       }
 
-      toast({ title: 'Paper created ✨', description: manualForm.title, source: manualActionGroupRef });
+      showToast({ title: 'Paper created ✨', description: manualForm.title, source: manualActionGroupRef });
       setManualForm({ title: '', authors: [], year: null, journal: '', doi: '', url: '', pdf_url: '', abstract: '', publication_type: 'article', notes: '', volume: '', issue: '', pages: '', booktitle: '', chapter: '', edition: '', editor: [], howpublished: '', institution: '', number: '', organization: '', publisher: '', school: '', series: '', type: '', eid: '', isbn: '', issn: '', keywords: [] });
       setManualAuthorsInput('');
       setManualEditorInput('');
@@ -443,7 +441,7 @@ export function AddImportDialog({
       setManualDrivePdf('');
       onOpenChange(false);
     } catch (error) {
-      toast({ title: 'Could not create paper', description: (error as Error).message || 'refhub could not save the manual paper entry. Your form values are still here.', variant: 'destructive', feedbackSeverity: 'error', source: manualActionGroupRef });
+      showToast({ title: 'Could not create paper', description: (error as Error).message || 'refhub could not save the manual paper entry. Your form values are still here.', severity: 'error', source: manualActionGroupRef });
     } finally {
       setImporting(false);
     }

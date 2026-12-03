@@ -36,7 +36,6 @@ import { ExportDialog } from '@/components/publications/ExportDialog';
 import { PhaseLoader, LoadingPhase } from '@/components/ui/loading';
 import { storeRedirectAfterLogin } from '@/lib/authRedirect';
 import { findDuplicate } from '@/lib/dupeDetection';
-import { useToast } from '@/hooks/use-toast';
 import { useVaultAccess, requestVaultAccess } from '@/hooks/useVaultAccess';
 import { useVaultFavorites } from '@/hooks/useVaultFavorites';
 import { useVaultFork } from '@/hooks/useVaultFork';
@@ -58,6 +57,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { showToast } from '@/lib/toast';
 
 export default function VaultDetail() {
   const { id: vaultId } = useParams<{ id: string }>();
@@ -70,7 +70,6 @@ export default function VaultDetail() {
     vaultId ? (hasPageCache(`vault-access-${vaultId}` as const) && hasPageCache(`vault-content-${vaultId}` as const)) : false
   );
   const navigate = useNavigate();
-  const { toast } = useToast();
   const { canView, canEdit, isOwner, isArchived, userRole, accessStatus, vault, refresh, silentRefresh } = useVaultAccess(vaultId || '');
   const { isFavorite, toggleFavorite } = useVaultFavorites();
   const { forkVault } = useVaultFork();
@@ -348,10 +347,10 @@ export default function VaultDetail() {
       // Unlike Dashboard's equivalent fetch, this failure was previously silent —
       // indistinguishable from "no papers exist," which is exactly what a direct/
       // hard load into a vault (session still restoring) was hitting.
-      toast({
+      showToast({
         title: 'Could not load your library',
         description: 'refhub could not load your papers for adding to this vault. Please refresh the page.',
-        variant: 'destructive', feedbackSeverity: 'error',
+        severity: 'error',
         source: null,
       });
     }
@@ -571,14 +570,14 @@ export default function VaultDetail() {
         setEditingPublication({ ...editingPublication, ...data } as Publication);
 
         if (!isAutoSave) {
-          toast({ title: 'Paper updated ✨', source: feedbackSource ?? null });
+          showToast({ title: 'Paper updated ✨', source: feedbackSource ?? null });
           // Update last activity for the updated publication
           updateLastActivity('publication_updated', user.id);
         }
 
         if (!isAutoSave) {
           // Only show toast if not already shown by optimistic update
-          // toast({ title: 'paper_updated ✨' }); // Already shown by sharedVaultOps
+          // showToast({ title: 'paper_updated ✨' }); // Already shown by sharedVaultOps
         }
       } else {
         // Creating a new publication
@@ -586,10 +585,10 @@ export default function VaultDetail() {
         // (PublicationDialog shows that before saving), so it can be saved on purpose.
         const duplicate = findDuplicate(data, publications);
         if (duplicate?.kind === 'doi') {
-          toast({
+          showToast({
             title: 'Duplicate paper detected',
             description: `"${duplicate.publication.title.substring(0, 50)}..." has the same DOI. Open the existing record or change the DOI before saving.`,
-            variant: 'destructive', feedbackSeverity: 'error',
+            severity: 'error',
             source: null,
           });
           return;
@@ -647,10 +646,10 @@ export default function VaultDetail() {
       // continue showing the persisted values instead of reopening in empty
       // create mode. The dialog close handler clears editingPublication.
     } catch (error) {
-      toast({
+      showToast({
         title: 'Could not save paper',
         description: (error as Error).message || 'refhub could not save this paper. Check the required fields and try again.',
-        variant: 'destructive', feedbackSeverity: 'error',
+        severity: 'error',
         source: feedbackSource ?? null,
       });
     }
@@ -733,10 +732,10 @@ export default function VaultDetail() {
     }));
 
     if (pubsToInsert.length === 0) {
-      toast({
+      showToast({
         title: 'No new papers to import',
         description: 'Every selected paper appears to already exist in this vault. Review the duplicate matches or choose different entries.',
-        variant: 'destructive', feedbackSeverity: 'error',
+        severity: 'error',
         source: null,
       });
       return [];
@@ -785,10 +784,10 @@ export default function VaultDetail() {
 
       return insertedIds;
     } catch (error) {
-      toast({
+      showToast({
         title: 'Could not import papers',
         description: (error as Error).message || 'refhub could not import the selected papers. Nothing was removed from your import preview.',
-        variant: 'destructive', feedbackSeverity: 'error',
+        severity: 'error',
         source: null,
       });
       return [];
@@ -826,10 +825,10 @@ export default function VaultDetail() {
     const publicationSyncSource = feedbackSource ?? publicationSyncDialogRef.current;
 
     if (!publication.doi) {
-      toast({
+      showToast({
         title: 'Add a DOI before syncing',
         description: 'Semantic Scholar sync uses the paper DOI to find the matching record. Edit this paper, add a DOI, then try again.',
-        variant: 'destructive', feedbackSeverity: 'error',
+        severity: 'error',
         source: publicationSyncSource,
       });
       return;
@@ -843,10 +842,10 @@ export default function VaultDetail() {
       const metadata = await fetchSemanticScholarMetadataByDoi(publication.doi);
       if (!metadata) {
         setSyncDiffsByPublication(prev => ({ ...prev, [publication.id]: [] }));
-        toast({
+        showToast({
           title: 'No Semantic Scholar match found',
           description: 'Semantic Scholar did not return metadata for this DOI. Check the DOI for typos or update the paper manually.',
-          feedbackSeverity: 'warning',
+          severity: 'warning',
           source: publicationSyncSource,
         });
         return;
@@ -856,23 +855,23 @@ export default function VaultDetail() {
       setSyncDiffsByPublication(prev => ({ ...prev, [publication.id]: diffs }));
       if (diffs.length > 0) {
         setSyncPreviewPublication(publication);
-        toast({
+        showToast({
           title: `${diffs.length} Semantic Scholar update${diffs.length === 1 ? '' : 's'} found`,
           description: 'Review the incoming fields before applying them to this paper.',
           source: publicationSyncSource,
         });
       } else {
-        toast({
+        showToast({
           title: 'Paper is already up to date',
           description: 'Semantic Scholar details match this publication.',
           source: publicationSyncSource,
         });
       }
     } catch (error) {
-      toast({
+      showToast({
         title: 'Semantic Scholar sync failed',
         description: formatSemanticScholarErrorMessage(error),
-        variant: 'destructive', feedbackSeverity: 'error',
+        severity: 'error',
         source: publicationSyncSource,
       });
     } finally {
@@ -882,7 +881,7 @@ export default function VaultDetail() {
         return next;
       });
     }
-  }, [startSyncCooldown, syncCooldowns, syncLoadingIds, toast]);
+  }, [startSyncCooldown, syncCooldowns, syncLoadingIds]);
 
   const handleApplyPublicationSync = useCallback(async (selectedDiffs: PublicationSyncDiff[]) => {
     if (!syncPreviewPublication || !canEdit || selectedDiffs.length === 0) return;
@@ -895,10 +894,10 @@ export default function VaultDetail() {
     const publicationSyncSource = publicationSyncDialogRef.current;
 
     if (!result.success) {
-      toast({
+      showToast({
         title: 'Could not apply Semantic Scholar updates',
         description: result.error?.message || 'refhub could not save the selected fields. Keep the sync dialog open, refresh the paper if needed, and try again.',
-        variant: 'destructive', feedbackSeverity: 'error',
+        severity: 'error',
         source: publicationSyncSource,
       });
       return;
@@ -912,7 +911,7 @@ export default function VaultDetail() {
     setSyncDiffsByPublication(prev => ({ ...prev, [syncPreviewPublication.id]: [] }));
     setSyncPreviewPublication(null);
     updateLastActivity('publication_updated', user?.id || null);
-  }, [canEdit, editingPublication, sharedVaultOps, syncPreviewPublication, toast, updateLastActivity, user?.id]);
+  }, [canEdit, editingPublication, sharedVaultOps, syncPreviewPublication, updateLastActivity, user?.id]);
 
   const handleApplyHealthCheckDiffs = useCallback(async (
     patches: { publicationId: string; patch: Partial<Publication> }[]
@@ -940,23 +939,23 @@ export default function VaultDetail() {
     const failures = results.filter(result => !result.success);
 
     if (failures.length > 0) {
-      toast({
+      showToast({
         title: `${failures.length} of ${patches.length} update${patches.length === 1 ? '' : 's'} failed`,
         description: failures[0].error?.message || 'refhub could not save some of the selected fields. Review the report and try again.',
-        variant: 'destructive', feedbackSeverity: 'error',
+        severity: 'error',
         source: null,
       });
       // Reject so the dialog reverts from 'applying' to 'review' and preserves the user's selections.
       throw new Error('Some vault health check updates failed to apply');
     }
 
-    toast({
+    showToast({
       title: `${patches.length} publication${patches.length === 1 ? '' : 's'} updated`,
       description: 'Vault health check changes applied.',
       source: null,
     });
     updateLastActivity('publication_updated', user?.id || null);
-  }, [canEdit, sharedVaultOps, toast, updateLastActivity, user?.id]);
+  }, [canEdit, sharedVaultOps, updateLastActivity, user?.id]);
 
   const handleAddToVaults = async (publicationId: string, vaultIds: string[]) => {
     if (!user || !canEdit) return; // Only allow adding if user has edit permission
@@ -1023,7 +1022,7 @@ export default function VaultDetail() {
         }
       }
 
-      toast({
+      showToast({
         title: `Added to ${vaultIds.length} vault${vaultIds.length > 1 ? 's' : ''} ✨`,
         source: null,
       });
@@ -1036,10 +1035,10 @@ export default function VaultDetail() {
       silentRefresh();
       fetchAllPublications();
     } catch (error) {
-      toast({
+      showToast({
         title: 'Error adding paper',
         description: (error as Error).message,
-        variant: 'destructive', feedbackSeverity: 'error',
+        severity: 'error',
       });
       throw error;
     }
@@ -1129,10 +1128,10 @@ export default function VaultDetail() {
       if (deleteError) {
         // Check if it's a permission error
         if (deleteError.code === '42501' || deleteError.message?.includes('permission')) {
-          toast({
+          showToast({
             title: 'Permission denied',
             description: 'You do not have permission to delete this paper from the vault. Ask the vault owner for editor access.',
-            variant: 'destructive', feedbackSeverity: 'error',
+            severity: 'error',
             source: null,
           });
           return;
@@ -1142,10 +1141,10 @@ export default function VaultDetail() {
 
       // Check if any rows were actually deleted (RLS might silently prevent deletion)
       if (deletedCount === 0) {
-        toast({
+        showToast({
           title: 'Could not delete paper',
           description: 'The paper could not be deleted. You may not have permission.',
-          variant: 'destructive', feedbackSeverity: 'error',
+          severity: 'error',
         });
         return;
       }
@@ -1157,7 +1156,7 @@ export default function VaultDetail() {
       // Update last activity for the deleted publication
       updateLastActivity('publication_removed', user?.id || null);
 
-      toast({
+      showToast({
         title: 'Paper removed from vault',
         description: deleteConfirmation.title ? `Removed “${deleteConfirmation.title}” from this vault.` : 'The selected paper was removed from this vault.',
         source: null,
@@ -1165,10 +1164,10 @@ export default function VaultDetail() {
     } catch (error) {
       // Revert on error
       refetchVault();
-      toast({
+      showToast({
         title: 'Could not delete paper',
         description: (error as Error).message || 'refhub could not remove this paper. Refresh the vault and try again.',
-        variant: 'destructive', feedbackSeverity: 'error',
+        severity: 'error',
         source: null,
       });
     } finally {
@@ -1215,16 +1214,16 @@ export default function VaultDetail() {
 
       updateLastActivity('publication_removed', user?.id || null);
 
-      toast({
+      showToast({
         title: `${ids.length} paper${ids.length !== 1 ? 's' : ''} removed from vault`,
         source: null,
       });
     } catch (error) {
       refetchVault();
-      toast({
+      showToast({
         title: 'Could not remove papers',
         description: (error as Error).message || 'refhub could not remove the selected papers. Refresh the vault and try again.',
-        variant: 'destructive', feedbackSeverity: 'error',
+        severity: 'error',
         source: null,
       });
     } finally {
@@ -1245,10 +1244,10 @@ export default function VaultDetail() {
         .eq('original_vault_id', deletedId);
 
       if (forks && forks.length > 0) {
-        toast({
+        showToast({
           title: 'Vault cannot be deleted',
           description: `This vault has ${forks.length} fork${forks.length > 1 ? 's' : ''}. Public vaults with forks cannot be deleted; make it private or resolve the forks first.`,
-          variant: 'destructive', feedbackSeverity: 'error',
+          severity: 'error',
           source: null,
         });
         setDeleteVaultConfirmation(null);
@@ -1264,7 +1263,7 @@ export default function VaultDetail() {
       if (error) throw error;
 
       void invalidateVaults();
-      toast({
+      showToast({
         title: 'Vault deleted',
         description: deleteVaultConfirmation.name ? `“${deleteVaultConfirmation.name}” was deleted and you were returned to the dashboard.` : 'The vault was deleted and you were returned to the dashboard.',
         source: null,
@@ -1273,10 +1272,10 @@ export default function VaultDetail() {
     } catch (error) {
       // Revert on error
       refetchVault();
-      toast({
+      showToast({
         title: 'Could not delete vault',
         description: (error as Error).message || 'refhub could not delete this vault. Refresh the page and try again.',
-        variant: 'destructive', feedbackSeverity: 'error',
+        severity: 'error',
         source: null,
       });
     } finally {
@@ -1307,7 +1306,7 @@ export default function VaultDetail() {
       // The sidebar's vault list is yet another (react-query) cache that
       // needs its own invalidation.
       void invalidateVaults();
-      toast({
+      showToast({
         title: 'Vault archived',
         description: `"${archiveVaultConfirmation.name}" is now permanently read-only.`,
         source: null,
@@ -1315,10 +1314,10 @@ export default function VaultDetail() {
       setArchiveVaultConfirmation(null);
       setArchiveVaultNameInput('');
     } catch (error) {
-      toast({
+      showToast({
         title: 'Failed to archive vault',
         description: 'Please try again.',
-        variant: 'destructive', feedbackSeverity: 'error',
+        severity: 'error',
         source: null,
       });
     }
@@ -1331,10 +1330,10 @@ export default function VaultDetail() {
       // Check if a tag with the same name already exists in this vault (client-side guard)
       const existingLocal = tags.find(t => t.name.toLowerCase() === name.toLowerCase());
       if (existingLocal) {
-        toast({
+        showToast({
           title: 'Tag already exists',
           description: `A tag with the name "${name}" already exists in this vault.`,
-          variant: 'destructive', feedbackSeverity: 'error',
+          severity: 'error',
         });
         return existingLocal;
       }
@@ -1365,18 +1364,18 @@ export default function VaultDetail() {
       // Check if the error is due to the unique constraint violation
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       if ((error as any)?.code === '23505') { // PostgreSQL unique violation error code
-        toast({
+        showToast({
           title: 'Tag already exists',
           description: `A tag with the name "${name}" already exists in this vault.`,
-          variant: 'destructive', feedbackSeverity: 'error',
+          severity: 'error',
         });
         return null;
       }
 
-      toast({
+      showToast({
         title: 'Could not create tag',
         description: (error as Error).message || 'refhub could not create this tag. Check the tag name and try again.',
-        variant: 'destructive', feedbackSeverity: 'error',
+        severity: 'error',
         source: null,
       });
       return null;
@@ -1388,7 +1387,7 @@ export default function VaultDetail() {
 
     const result = await sharedVaultOps.updateTag(tagId, updates);
     if (result.success && result.tag) {
-      toast({
+      showToast({
         title: 'Tag updated ✨',
         description: `Tag renamed to "${result.tag.name}"`,
       });
@@ -1404,7 +1403,7 @@ export default function VaultDetail() {
 
     const result = await sharedVaultOps.deleteTag(tagId);
     if (result.success) {
-      toast({
+      showToast({
         title: 'Tag deleted 🗑️',
         description: 'Tag removed from vault',
       });
@@ -1420,7 +1419,7 @@ export default function VaultDetail() {
     if (success) {
       // Update count immediately
       setFavoritesCount(prev => wasFavorited ? Math.max(0, prev - 1) : prev + 1);
-      toast({
+      showToast({
         title: wasFavorited ? 'Removed from favorites' : 'Added to favorites ❤️',
       });
     }
@@ -1428,10 +1427,10 @@ export default function VaultDetail() {
 
   const handleFork = async () => {
     if (!user || !currentVault) {
-      toast({
+      showToast({
         title: 'Sign in required',
         description: 'Sign in before forking this vault. Your current view is read-only.',
-        variant: 'destructive', feedbackSeverity: 'error',
+        severity: 'error',
         source: null,
       });
       return;
@@ -1443,7 +1442,7 @@ export default function VaultDetail() {
     try {
       const newVaultId = await forkVault(currentVault);
       if (newVaultId) {
-        toast({
+        showToast({
           title: 'Vault forked 🍴',
           description: 'Created a public fork of this vault and opened it.',
           source: null,
@@ -1478,7 +1477,7 @@ export default function VaultDetail() {
         // Update the vault in the hook's state (silent - toast provides feedback)
         silentRefresh();
         void invalidateVaults();
-        toast({
+        showToast({
           title: 'Vault updated ✨',
           description: updatedVault.name ? `Saved changes to “${updatedVault.name}”.` : 'Your vault changes were saved.',
           source: null,
@@ -1501,7 +1500,7 @@ export default function VaultDetail() {
         // Update the vault in the hook's state (silent - toast provides feedback)
         silentRefresh();
         void invalidateVaults();
-        toast({
+        showToast({
           title: 'Vault created ✨',
           description: (newVault as Vault)?.name ? `Created “${(newVault as Vault).name}”.` : 'Your new vault is ready.',
           source: null,
@@ -1511,10 +1510,10 @@ export default function VaultDetail() {
 
       // Note: Don't set editingVault to null here, let the dialog stay open with updated data
     } catch (error) {
-      toast({
+      showToast({
         title: 'Could not save vault',
         description: (error as Error).message || 'refhub could not save this vault. Keep the dialog open, check the fields, and try again.',
-        variant: 'destructive', feedbackSeverity: 'error',
+        severity: 'error',
         source: null,
       });
     }
@@ -1743,13 +1742,13 @@ export default function VaultDetail() {
                       .maybeSingle();
 
                     if (existingRequest?.status === 'pending') {
-                      toast({
+                      showToast({
                         title: "Request already pending",
                         description: "Your access request is pending approval.",
                       });
                       return;
                     } else if (existingRequest?.status === 'approved') {
-                      toast({
+                      showToast({
                         title: "Access approved",
                         description: "Refreshing...",
                       });
@@ -1761,17 +1760,17 @@ export default function VaultDetail() {
                     const result = await requestVaultAccess(vault.id, user.id, '', 'viewer');
                     if (result.error) throw result.error;
 
-                    toast({
+                    showToast({
                       title: "Request submitted",
                       description: "The vault owner has been notified.",
                     });
                     refresh();
                   } catch (error) {
                     logger.error('VaultDetail', 'Error requesting access:', error);
-                    toast({
+                    showToast({
                       title: "Error",
                       description: (error as Error).message,
-                      variant: "destructive", feedbackSeverity: "error",
+                      severity: "error",
                     });
                   }
                 }}
@@ -2006,7 +2005,7 @@ export default function VaultDetail() {
                             if (existingRequest?.status === 'pending') {
                               setHasPendingRequest(true);
                               setPendingRequestRole(existingRequest.requested_role === 'editor' ? 'editor' : 'viewer');
-                              toast({
+                              showToast({
                                 title: 'Request already pending',
                                 description: existingRequest.requested_role === 'editor'
                                   ? 'Your edit access request is pending approval.'
@@ -2017,7 +2016,7 @@ export default function VaultDetail() {
                             }
 
                             if (existingRequest?.status === 'approved') {
-                              toast({ title: 'Access approved', description: 'Refreshing...', source: null });
+                              showToast({ title: 'Access approved', description: 'Refreshing...', source: null });
                               refresh();
                               return;
                             }
@@ -2027,7 +2026,7 @@ export default function VaultDetail() {
 
                             setHasPendingRequest(true);
                             setPendingRequestRole('editor');
-                            toast({
+                            showToast({
                               title: 'Edit access requested',
                               description: 'The vault owner has been notified.',
                               source: null,
@@ -2035,10 +2034,10 @@ export default function VaultDetail() {
                             refresh();
                           } catch (error) {
                             logger.error('VaultDetail', 'Error requesting edit access:', error);
-                            toast({
+                            showToast({
                               title: 'Error',
                               description: (error as Error).message,
-                              variant: 'destructive', feedbackSeverity: 'error',
+                              severity: 'error',
                               source: null,
                             });
                           }

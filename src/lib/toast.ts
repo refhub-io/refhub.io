@@ -1,7 +1,7 @@
-import { toast } from "@/hooks/use-toast";
+import { toast, type FeedbackSeverity } from "@/hooks/use-toast";
 import { logger } from '@/lib/logger';
 
-type ToastSeverity = "success" | "error" | "warning";
+type ToastSeverity = FeedbackSeverity;
 
 interface ShowToastOptions {
   title: string;
@@ -16,18 +16,19 @@ type ShowToastSource = Pick<ShowToastOptions, "duration" | "source">;
 /**
  * Centralized inline feedback helper for local, CLI-style user-facing feedback.
  * The existing toast API now renders near the triggering source instead of as a global toaster.
+ * Without a `severity`, the toast infers one from its text ("already…" reads as a warning,
+ * anything else as success). Returns the handle, so a caller can dismiss or update it.
  */
 export function showToast({
   title,
   description,
-  severity = "success",
+  severity,
   duration,
   source,
 }: ShowToastOptions) {
-  toast({
+  return toast({
     title,
     description,
-    variant: severity === "error" ? "destructive" : "default",
     feedbackSeverity: severity,
     duration,
     source,
@@ -104,28 +105,4 @@ export function handleError(
   }
   
   return message;
-}
-
-/**
- * Wrap an async operation with automatic error handling
- * @param operation - The async function to execute
- * @param context - What operation this is (for error messages)
- * @param options - Additional options
- * @returns The result of the operation, or undefined on error
- */
-export async function withErrorHandling<T>(
-  operation: () => Promise<T>,
-  context: string,
-  options: { silent?: boolean; onSuccess?: string } = {}
-): Promise<T | undefined> {
-  try {
-    const result = await operation();
-    if (options.onSuccess) {
-      showSuccess(options.onSuccess);
-    }
-    return result;
-  } catch (error) {
-    handleError(error, context, options.silent);
-    return undefined;
-  }
 }

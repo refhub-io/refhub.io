@@ -7,7 +7,6 @@ import { Input } from '@/components/ui/input';
 import { LoadingSpinner } from '@/components/ui/loading';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { useToast } from '@/hooks/use-toast';
 import { Mail, Lock, User, ArrowRight, Check, X, Eye, EyeOff, Github } from 'lucide-react';
 import { BrandMark } from '@/components/branding/BrandMark';
 import { ThemeToggle } from '@/components/layout/ThemeToggle';
@@ -17,6 +16,7 @@ import { ensureProfileExists } from '@/lib/profile';
 import { resolvePostAuthRedirect } from '@/lib/authRedirect';
 import { AuthProviderBadge } from '@/components/auth/AuthProviderBadge';
 import { getPersistedLastLoginProvider, getAuthProviderLabel, type SupportedAuthProvider, type SupportedOAuthProvider } from '@/lib/authProviders';
+import { showToast } from '@/lib/toast';
 
 function GoogleIcon() {
   return (
@@ -148,7 +148,6 @@ export default function Auth() {
   const [showPassword, setShowPassword] = useState(false);
   const { signIn, signUp, signInWithGoogle, signInWithGitHub } = useAuth();
   const navigate = useNavigate();
-  const { toast } = useToast();
   const authFormRef = useRef<HTMLFormElement>(null);
   const passwordFeedbackRef = useRef<HTMLDivElement>(null);
   const googleButtonRef = useRef<HTMLButtonElement>(null);
@@ -163,19 +162,19 @@ export default function Auth() {
     // Password strength validation for sign up
     if (isSignUp) {
       if (password.length < 8) {
-        toast({
+        showToast({
           title: 'Password is too short',
           description: 'Use at least 8 characters before creating your refhub account.',
-          variant: 'destructive', feedbackSeverity: 'error',
+          severity: 'error',
           source: passwordFeedbackRef,
         });
         return;
       }
       if (passwordStrength.score < 3) {
-        toast({
+        showToast({
           title: 'Password is not strong enough',
           description: 'Use a stronger mix of uppercase letters, lowercase letters, numbers, and special characters.',
-          variant: 'destructive', feedbackSeverity: 'error',
+          severity: 'error',
           source: passwordFeedbackRef,
         });
         return;
@@ -189,17 +188,17 @@ export default function Auth() {
         const { error } = await signUp(email, password, displayName);
         if (error) {
           if (error.message.includes('already registered')) {
-            toast({
+            showToast({
               title: 'Account already exists',
               description: 'This email is already registered. Switch to sign in, or reset your password if you cannot access it.',
-              variant: 'destructive', feedbackSeverity: 'error',
+              severity: 'error',
               source: authFormRef,
             });
           } else {
             throw error;
           }
         } else {
-          toast({
+          showToast({
             title: 'Welcome to refhub ✨',
             description: 'Your account has been created successfully.',
             source: authFormRef,
@@ -222,10 +221,10 @@ export default function Auth() {
       } else {
         const { error } = await signIn(email, password);
         if (error) {
-          toast({
+          showToast({
             title: 'Sign in failed',
             description: 'The email and password did not match a refhub account. Check both fields and try again.',
-            variant: 'destructive', feedbackSeverity: 'error',
+            severity: 'error',
             source: authFormRef,
           });
         } else {
@@ -249,10 +248,10 @@ export default function Auth() {
         }
       }
     } catch (error) {
-      toast({
+      showToast({
         title: 'Authentication error',
         description: (error as Error).message || 'refhub could not complete authentication. Please try again.',
-        variant: 'destructive', feedbackSeverity: 'error',
+        severity: 'error',
         source: authFormRef,
       });
     } finally {
@@ -268,19 +267,19 @@ export default function Auth() {
       const { error } = await action();
 
       if (error) {
-        toast({
+        showToast({
           title: `${getAuthProviderLabel(provider)} sign in failed`,
           description: error.message || `Unable to connect ${getAuthProviderLabel(provider)} right now.`,
-          variant: 'destructive', feedbackSeverity: 'error',
+          severity: 'error',
           source: provider === 'google' ? googleButtonRef : githubButtonRef,
         });
         setOauthProviderLoading(null);
       }
     } catch (error) {
-      toast({
+      showToast({
         title: `${getAuthProviderLabel(provider)} sign in failed`,
         description: (error as Error).message || `Unable to connect ${getAuthProviderLabel(provider)} right now.`,
-        variant: 'destructive', feedbackSeverity: 'error',
+        severity: 'error',
         source: provider === 'google' ? googleButtonRef : githubButtonRef,
       });
       setOauthProviderLoading(null);

@@ -1,9 +1,9 @@
-import { act, renderHook } from '@testing-library/react';
+import { act } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { dismissQuoterm, getQuotermsSnapshot } from 'quoterm';
 
-import { toast, useToast } from './use-toast';
-import { showSuccess } from '../lib/toast';
+import { toast } from './use-toast';
+import { showSuccess, showToast } from '../lib/toast';
 
 describe('refhub toast to Quoterm adapter', () => {
   afterEach(() => {
@@ -15,19 +15,11 @@ describe('refhub toast to Quoterm adapter', () => {
       toast({ title: 'paper_added ✨', duration: 0 });
     });
 
-    const { result, unmount } = renderHook(() => useToast());
-
-    expect(result.current.toasts).toHaveLength(1);
-    expect(result.current.toasts[0]).toMatchObject({
-      title: 'Paper added ✨',
-      feedbackSeverity: 'success',
-      variant: 'default',
-    });
+    expect(getQuotermsSnapshot().items).toHaveLength(1);
     expect(getQuotermsSnapshot().items[0]).toMatchObject({
       title: 'Paper added ✨',
       variant: 'success',
     });
-    unmount();
 
     await act(async () => {
       toast({ title: 'Could not save', variant: 'destructive', duration: 0 });
@@ -37,6 +29,18 @@ describe('refhub toast to Quoterm adapter', () => {
       title: 'Could not save',
       variant: 'error',
     });
+  });
+
+  it('lets showToast without a severity infer one from the text, like a raw toast call', async () => {
+    await act(async () => {
+      showToast({ title: 'paper already in vault', duration: 0, source: null });
+    });
+    expect(getQuotermsSnapshot().items[0]).toMatchObject({ variant: 'warning' });
+
+    await act(async () => {
+      showToast({ title: 'already linked', severity: 'error', duration: 0, source: null });
+    });
+    expect(getQuotermsSnapshot().items.find((t) => t.title === 'already linked')).toMatchObject({ variant: 'error' });
   });
 
   it('passes explicit Save and Sync control refs as Quoterm package sources', async () => {

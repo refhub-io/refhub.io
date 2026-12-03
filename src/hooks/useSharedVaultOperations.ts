@@ -1,10 +1,10 @@
 import { useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Publication, Tag, PublicationTag } from '@/types/database';
-import { useToast } from '@/hooks/use-toast';
 import * as paperWrites from '@/lib/paperWrites';
 import { formatVaultPublication } from '@/lib/formatVaultPublication';
 import type { VaultContentEdits } from '@/lib/vaultContentEdits';
+import { showToast } from '@/lib/toast';
 
 interface UseSharedVaultOperationsProps {
   vaultId: string | null;
@@ -35,7 +35,6 @@ export function useSharedVaultOperations({
   publicationTags,
   edits,
 }: UseSharedVaultOperationsProps) {
-  const { toast } = useToast();
   
   /**
    * Generate a unique operation ID for tracking optimistic updates
@@ -82,7 +81,7 @@ export function useSharedVaultOperations({
       await paperWrites.updateVaultPublication(supabase, publicationId, dataToSave);
 
       if (!options.silent) {
-        toast({ title: 'paper_updated ✨' });
+        showToast({ title: 'paper_updated ✨' });
       }
 
       return { success: true };
@@ -92,16 +91,16 @@ export function useSharedVaultOperations({
       if (previousPublication) edits.replacePublication(publicationId, previousPublication);
 
       if (!options.silent) {
-        toast({
+        showToast({
           title: 'error_saving_paper',
           description: (error as Error).message,
-          variant: 'destructive', feedbackSeverity: 'error',
+          severity: 'error',
         });
       }
 
       return { success: false, error: error as Error };
     }
-  }, [vaultId, userId, canEdit, publications, edits, toast]);
+  }, [vaultId, userId, canEdit, publications, edits]);
 
   /**
    * Create a new tag in the shared vault with optimistic update
@@ -180,22 +179,22 @@ export function useSharedVaultOperations({
       // Check if the error is due to unique constraint violation
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       if ((error as any)?.code === '23505') {
-        toast({
+        showToast({
           title: 'Tag already exists',
           description: `A tag with the name "${name}" already exists in this vault.`,
-          variant: 'destructive', feedbackSeverity: 'error',
+          severity: 'error',
         });
       } else {
-        toast({
+        showToast({
           title: 'error_creating_tag',
           description: (error as Error).message,
-          variant: 'destructive', feedbackSeverity: 'error',
+          severity: 'error',
         });
       }
 
       return { success: false, error: error as Error };
     }
-  }, [vaultId, userId, canEdit, tags, edits, toast]);
+  }, [vaultId, userId, canEdit, tags, edits]);
 
   /**
    * Update an existing tag with optimistic update
@@ -236,15 +235,15 @@ export function useSharedVaultOperations({
       // Rollback optimistic update on error
       edits.replaceTag(tagId, existingTag);
 
-      toast({
+      showToast({
         title: 'error_updating_tag',
         description: (error as Error).message,
-        variant: 'destructive', feedbackSeverity: 'error',
+        severity: 'error',
       });
 
       return { success: false, error: error as Error };
     }
-  }, [userId, canEdit, tags, edits, toast]);
+  }, [userId, canEdit, tags, edits]);
 
   /**
    * Delete a tag with optimistic update
@@ -283,15 +282,15 @@ export function useSharedVaultOperations({
       edits.addTags(removedTags);
       edits.addPublicationTagLinks(removedLinks);
 
-      toast({
+      showToast({
         title: 'error_deleting_tag',
         description: (error as Error).message,
-        variant: 'destructive', feedbackSeverity: 'error',
+        severity: 'error',
       });
 
       return { success: false, error: error as Error };
     }
-  }, [userId, canEdit, tags, publicationTags, edits, toast]);
+  }, [userId, canEdit, tags, publicationTags, edits]);
 
   /**
    * Update publication tags with optimistic update
@@ -389,7 +388,7 @@ export function useSharedVaultOperations({
       }
 
       if (!options.silent) {
-        toast({ title: 'tags_updated ✨' });
+        showToast({ title: 'tags_updated ✨' });
       }
 
       return { success: true };
@@ -399,16 +398,16 @@ export function useSharedVaultOperations({
       edits.addPublicationTagLinks(removedLinks);
 
       if (!options.silent) {
-        toast({
+        showToast({
           title: 'error_updating_tags',
           description: (error as Error).message,
-          variant: 'destructive', feedbackSeverity: 'error',
+          severity: 'error',
         });
       }
 
       return { success: false, error: error as Error };
     }
-  }, [vaultId, userId, canEdit, publicationTags, edits, toast]);
+  }, [vaultId, userId, canEdit, publicationTags, edits]);
 
   /**
    * Create a new publication in the vault with optimistic update
@@ -459,22 +458,22 @@ export function useSharedVaultOperations({
       edits.replacePublication(tempId, finalPublication);
       if (links.length > 0) edits.addPublicationTagLinks(links);
 
-      toast({ title: 'paper_added ✨' });
+      showToast({ title: 'paper_added ✨' });
 
       return { success: true, publication: finalPublication };
     } catch (error) {
       // Rollback optimistic update on error
       edits.removePublications([tempId]);
 
-      toast({
+      showToast({
         title: 'error_creating_paper',
         description: (error as Error).message,
-        variant: 'destructive', feedbackSeverity: 'error',
+        severity: 'error',
       });
 
       return { success: false, error: error as Error };
     }
-  }, [vaultId, userId, canEdit, edits, toast]);
+  }, [vaultId, userId, canEdit, edits]);
 
   /**
    * Delete a publication from the vault with optimistic update
@@ -501,7 +500,7 @@ export function useSharedVaultOperations({
 
       if (error) throw error;
 
-      toast({ title: 'paper_removed ✨' });
+      showToast({ title: 'paper_removed ✨' });
 
       return { success: true };
     } catch (error) {
@@ -509,15 +508,15 @@ export function useSharedVaultOperations({
       if (removedPublication) edits.addPublication(removedPublication);
       edits.addPublicationTagLinks(removedLinks);
 
-      toast({
+      showToast({
         title: 'error_deleting_paper',
         description: (error as Error).message,
-        variant: 'destructive', feedbackSeverity: 'error',
+        severity: 'error',
       });
 
       return { success: false, error: error as Error };
     }
-  }, [vaultId, userId, canEdit, publications, publicationTags, edits, toast]);
+  }, [vaultId, userId, canEdit, publications, publicationTags, edits]);
 
   return {
     // Publication operations

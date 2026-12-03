@@ -14,7 +14,6 @@ import { useProfile } from '@/hooks/useProfile';
 import { useVaults, useInvalidateVaults } from '@/hooks/useVaults';
 import { useVaultFavorites } from '@/hooks/useVaultFavorites';
 import { useVaultFork } from '@/hooks/useVaultFork';
-import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -41,6 +40,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { ThemeToggle } from '@/components/layout/ThemeToggle';
+import { showToast } from '@/lib/toast';
 
 interface CodexCache {
   vaults: CodexVault[];
@@ -58,7 +58,6 @@ export default function TheCodex() {
   const { profile, refetch: refetchProfile } = useProfile();
   const { isFavorite, toggleFavorite } = useVaultFavorites();
   const { forkVault } = useVaultFork();
-  const { toast } = useToast();
   const navigate = useNavigate();
   
   // Check for cached data to skip loading screen on return visits
@@ -204,17 +203,17 @@ export default function TheCodex() {
     e.stopPropagation();
     
     if (!user) {
-      toast({
+      showToast({
         title: 'sign_in_required',
         description: 'Please sign in to favorite this vault.',
-        variant: 'destructive', feedbackSeverity: 'error',
+        severity: 'error',
       });
       return;
     }
     
     const success = await toggleFavorite(vaultId);
     if (success) {
-      toast({
+      showToast({
         title: isFavorite(vaultId) ? 'removed_from_favorites' : 'added_to_favorites ❤️',
       });
     }
@@ -225,17 +224,17 @@ export default function TheCodex() {
     e.stopPropagation();
     
     if (!user) {
-      toast({
+      showToast({
         title: 'sign_in_required',
         description: 'Please sign in to fork this vault.',
-        variant: 'destructive', feedbackSeverity: 'error',
+        severity: 'error',
       });
       return;
     }
 
     // Don't allow forking own vaults
     if (vault.user_id === user.id) {
-      toast({
+      showToast({
         title: 'cannot_fork_own_vault',
         description: 'You already own this vault.',
       });

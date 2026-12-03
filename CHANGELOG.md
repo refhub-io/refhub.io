@@ -6,6 +6,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.4.14] - 2026-12-03
+
+### Changed
+- One toast API. The 197 direct `toast({ variant, feedbackSeverity, … })` calls in 21 files now go through `showToast` from `src/lib/toast.ts`, with `severity` instead of `variant` plus `feedbackSeverity`. Every toast keeps its text, severity and anchor.
+- `showToast` leaves `severity` unset when the caller doesn't give one, so the toast still infers it from its text ("already…" reads as a warning), as the direct calls did. It used to force "success". It also returns the toast's handle, for callers that dismiss or update it.
+
+### Fixed
+- A failed account deletion shows an error toast instead of a browser `alert()`.
+
+### Removed
+- `useToast` and `withErrorHandling`, which nothing uses any more.
+
 ## [2.4.13] - 2026-12-03
 
 ### Changed

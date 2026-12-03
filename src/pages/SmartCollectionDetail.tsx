@@ -21,7 +21,6 @@ import { ArrowLeft, Pencil, Sparkles } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { useProfile } from '@/hooks/useProfile';
 import { useVaults, useInvalidateVaults } from '@/hooks/useVaults';
-import { useToast } from '@/hooks/use-toast';
 import { useAllPublications } from '@/hooks/useAllPublications';
 import { useSmartCollections } from '@/hooks/useSmartCollections';
 import { supabase } from '@/integrations/supabase/client';
@@ -34,6 +33,7 @@ import { VaultAugmentDialog, type AugmentTab } from '@/components/publications/V
 import { exportMultipleToBibtex, downloadBibtex } from '@/lib/bibtex';
 import type { SSPaper } from '@/lib/semanticScholar';
 import type { Publication, Vault } from '@/types/database';
+import { showToast } from '@/lib/toast';
 
 const RULE_HINTS: Record<string, string> = {
   year: 'try loosening the year range',
@@ -49,7 +49,6 @@ export default function SmartCollectionDetail() {
   const { profile, refetch: refetchProfile } = useProfile();
   const { ownedVaults, sharedVaults } = useVaults();
   const invalidateVaults = useInvalidateVaults();
-  const { toast } = useToast();
   const { publications, tags, vaults, publicationTagsMap, publicationVaultsMap, sharedPublications, loading: publicationsLoading, refetch } =
     useAllPublications();
   const { collections, loading: collectionsLoading, updateCollection } = useSmartCollections();
@@ -123,7 +122,7 @@ export default function SmartCollectionDetail() {
       reading_state: 'unread',
     });
     if (error) throw error;
-    toast({ title: 'paper_added ✨' });
+    showToast({ title: 'paper_added ✨' });
     refetch();
   };
 

@@ -26,7 +26,6 @@ import { CollectionAnalytics } from '@/components/publications/CollectionAnalyti
 import { ProfileDialog } from '@/components/profile/ProfileDialog';
 import { ExportDialog } from '@/components/publications/ExportDialog';
 import { PhaseLoader, LoadingPhase } from '@/components/ui/loading';
-import { useToast } from '@/hooks/use-toast';
 import { getPageCache, setPageCache, hasPageCache, clearPageCache } from '@/lib/pageCache';
 import { fetchLibrary } from '@/lib/library';
 import { buildVaultPublicationCopyPayload } from '@/lib/vaultPublicationAttribution';
@@ -58,6 +57,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { showToast } from '@/lib/toast';
 
 // Cache structure for Dashboard data
 interface DashboardCache {
@@ -75,7 +75,6 @@ export default function Dashboard() {
   const { profile, loading: profileLoading, refetch: refetchProfile } = useProfile();
   const invalidateVaults = useInvalidateVaults();
   const navigate = useNavigate();
-  const { toast } = useToast();
 
   // Check if we have cached data to determine if this is a "return visit"
   const hasCachedData = useRef(user ? hasPageCache('dashboard') : false);
@@ -207,7 +206,7 @@ export default function Dashboard() {
 
   const sharedPaperNotDeleted = (pubs: Publication[]) => {
     const vaultNames = [...new Set(pubs.flatMap((pub) => sharedPublications[pub.id]?.vaultNames ?? []))];
-    toast({
+    showToast({
       title: pubs.length === 1 ? 'Shared paper not deleted' : `${pubs.length} shared papers not deleted`,
       description: `${pubs.length === 1 ? "It's" : "They're"} in ${vaultNames.join(', ') || 'a vault'} shared with you. Remove ${pubs.length === 1 ? 'it' : 'them'} from that vault instead.`,
       source: null,
@@ -423,10 +422,10 @@ export default function Dashboard() {
       }
       // Never leave the loader up: its phases only complete on success.
       setShowLoader(false);
-      toast({
+      showToast({
         title: 'Could not load dashboard data',
         description: 'refhub could not load your library, vaults, or tags. Please refresh the page.',
-        variant: 'destructive', feedbackSeverity: 'error',
+        severity: 'error',
         source: null,
       });
     } finally {
@@ -574,10 +573,10 @@ export default function Dashboard() {
               originVaultPublicationId: editingPublication.id,
             }).catch((e) => {
               logger.warn('drive', 'pdf asset sync:', e.message);
-              toast({
+              showToast({
                 title: 'Drive PDF may not have synced everywhere',
                 description: e.message,
-                variant: 'destructive', feedbackSeverity: 'error',
+                severity: 'error',
                 source: feedbackSource ?? null,
               });
             });
@@ -608,10 +607,10 @@ export default function Dashboard() {
               storedPdfUrl: driveUrl,
             }).catch((e) => {
               logger.warn('drive', 'pdf asset sync:', e.message);
-              toast({
+              showToast({
                 title: 'Drive PDF may not have synced everywhere',
                 description: e.message,
-                variant: 'destructive', feedbackSeverity: 'error',
+                severity: 'error',
                 source: feedbackSource ?? null,
               });
             });
@@ -751,17 +750,17 @@ export default function Dashboard() {
         setEditingPublication({ ...editingPublication, ...updatedPub } as Publication);
 
         if (!isAutoSave) {
-          toast({ title: 'Paper updated ✨', source: feedbackSource ?? null });
+          showToast({ title: 'Paper updated ✨', source: feedbackSource ?? null });
         }
       } else {
         // A paper with the same DOI blocks the save. A similar title/author match only warns
         // (PublicationDialog shows that before saving), so it can be saved on purpose.
         const duplicate = findDuplicate(data, publications);
         if (duplicate?.kind === 'doi') {
-          toast({
+          showToast({
             title: 'Duplicate paper detected',
             description: `"${duplicate.publication.title.substring(0, 50)}..." has the same DOI. Open the existing record or change the DOI before saving.`,
-            variant: 'destructive', feedbackSeverity: 'error',
+            severity: 'error',
             source: feedbackSource ?? null,
           });
           return;
@@ -800,17 +799,17 @@ export default function Dashboard() {
           ]);
         }
 
-        toast({ title: 'Paper added ✨', source: feedbackSource ?? null });
+        showToast({ title: 'Paper added ✨', source: feedbackSource ?? null });
       }
 
       // Keep the current publication selected after manual save so the dialog can
       // continue showing the persisted values instead of reopening in empty
       // create mode. The dialog close handler clears editingPublication.
     } catch (error) {
-      toast({
+      showToast({
         title: 'Could not save paper',
         description: (error as Error).message || 'refhub could not save this paper. Your edits are still in the dialog.',
-        variant: 'destructive', feedbackSeverity: 'error',
+        severity: 'error',
         source: feedbackSource ?? null,
       });
     }
@@ -826,10 +825,10 @@ export default function Dashboard() {
     }));
 
     if (pubsToInsert.length === 0) {
-      toast({
+      showToast({
         title: 'No papers to import',
         description: 'Every selected paper appears to already exist in your library, so nothing was imported.',
-        variant: 'destructive', feedbackSeverity: 'error',
+        severity: 'error',
         source: null,
       });
       return [];
@@ -874,10 +873,10 @@ export default function Dashboard() {
 
       return insertedIds;
     } catch (error) {
-      toast({
+      showToast({
         title: 'Could not import papers',
         description: (error as Error).message || 'refhub could not import the selected papers. Review the preview and try again.',
-        variant: 'destructive', feedbackSeverity: 'error',
+        severity: 'error',
         source: null,
       });
       return [];
@@ -950,15 +949,15 @@ export default function Dashboard() {
         }
       }
 
-      toast({ title: `Added to ${vaultIds.length} vault${vaultIds.length > 1 ? 's' : ''} ✨`, source: null });
+      showToast({ title: `Added to ${vaultIds.length} vault${vaultIds.length > 1 ? 's' : ''} ✨`, source: null });
 
       // Refresh the data to reflect the changes
       await fetchData();
     } catch (error) {
-      toast({
+      showToast({
         title: 'Error adding paper',
         description: (error as Error).message,
-        variant: 'destructive', feedbackSeverity: 'error',
+        severity: 'error',
       });
       throw error;
     }
@@ -1005,7 +1004,7 @@ export default function Dashboard() {
     const publicationSyncSource = feedbackSource ?? null;
 
     if (!publication.doi) {
-      toast({ title: 'DOI required for sync', description: 'Semantic Scholar detail sync needs a DOI on this paper before it can look up metadata.', variant: 'destructive', feedbackSeverity: 'error', source: publicationSyncSource });
+      showToast({ title: 'DOI required for sync', description: 'Semantic Scholar detail sync needs a DOI on this paper before it can look up metadata.', severity: 'error', source: publicationSyncSource });
       return;
     }
     if ((syncCooldowns[publication.id] || 0) > 0 || syncLoadingIds.has(publication.id)) {
@@ -1017,22 +1016,22 @@ export default function Dashboard() {
       const metadata = await fetchSemanticScholarMetadataByDoi(publication.doi);
       if (!metadata) {
         setSyncDiffsByPublication(prev => ({ ...prev, [publication.id]: [] }));
-        toast({ title: 'No Semantic Scholar match', description: 'Semantic Scholar did not return metadata for this DOI.', feedbackSeverity: 'warning', source: publicationSyncSource });
+        showToast({ title: 'No Semantic Scholar match', description: 'Semantic Scholar did not return metadata for this DOI.', severity: 'warning', source: publicationSyncSource });
         return;
       }
       const diffs = getPublicationSyncDiffs(publication, metadata);
       setSyncDiffsByPublication(prev => ({ ...prev, [publication.id]: diffs }));
       if (diffs.length > 0) {
         setSyncPreviewPublication(publication);
-        toast({ title: `Found ${diffs.length} metadata update${diffs.length === 1 ? '' : 's'}`, description: 'Review incoming Semantic Scholar details before applying them to this paper.', feedbackSeverity: 'info', source: publicationSyncSource });
+        showToast({ title: `Found ${diffs.length} metadata update${diffs.length === 1 ? '' : 's'}`, description: 'Review incoming Semantic Scholar details before applying them to this paper.', severity: 'info', source: publicationSyncSource });
       } else {
-        toast({ title: 'Metadata is up to date', description: 'Semantic Scholar details already match this publication.', source: publicationSyncSource });
+        showToast({ title: 'Metadata is up to date', description: 'Semantic Scholar details already match this publication.', source: publicationSyncSource });
       }
     } catch (error) {
-      toast({
+      showToast({
         title: 'Semantic Scholar sync failed',
         description: formatSemanticScholarErrorMessage(error),
-        variant: 'destructive', feedbackSeverity: 'error',
+        severity: 'error',
         source: publicationSyncSource,
       });
     } finally {
@@ -1042,7 +1041,7 @@ export default function Dashboard() {
         return next;
       });
     }
-  }, [startSyncCooldown, syncCooldowns, syncLoadingIds, toast]);
+  }, [startSyncCooldown, syncCooldowns, syncLoadingIds]);
 
   const handleApplyPublicationSync = useCallback(async (selectedDiffs: PublicationSyncDiff[]) => {
     if (!syncPreviewPublication || selectedDiffs.length === 0) return;
@@ -1052,7 +1051,7 @@ export default function Dashboard() {
     try {
       await paperWrites.updatePublication(supabase, syncPreviewPublication.id, patch);
     } catch (error) {
-      toast({ title: 'Could not apply metadata', description: (error as Error).message || 'refhub could not apply the selected Semantic Scholar fields.', variant: 'destructive', feedbackSeverity: 'error', source: null });
+      showToast({ title: 'Could not apply metadata', description: (error as Error).message || 'refhub could not apply the selected Semantic Scholar fields.', severity: 'error', source: null });
       return;
     }
 
@@ -1064,7 +1063,7 @@ export default function Dashboard() {
     setSyncDiffsByPublication(prev => ({ ...prev, [syncPreviewPublication.id]: [] }));
     setSyncPreviewPublication(null);
     await fetchData();
-  }, [syncPreviewPublication, toast, fetchData, editingPublication]);
+  }, [syncPreviewPublication, fetchData, editingPublication]);
 
   const handleUpdateReadingState = useCallback(async (
     pub: Publication,
@@ -1077,14 +1076,14 @@ export default function Dashboard() {
 
     if (error) {
       setPublications(previousPublications);
-      toast({
+      showToast({
         title: 'error_updating_paper',
         description: error.message,
-        variant: 'destructive', feedbackSeverity: 'error',
+        severity: 'error',
         source: null,
       });
     }
-  }, [publications, setPublications, toast]);
+  }, [publications, setPublications]);
 
   const handleDeletePublication = async () => {
     if (!deleteConfirmation) return;
@@ -1126,10 +1125,10 @@ export default function Dashboard() {
 
       // Check if any rows were actually deleted (RLS might silently prevent deletion)
       if (deletedCount === 0) {
-        toast({
+        showToast({
           title: 'Could not delete paper',
           description: 'The paper could not be deleted. You may not have permission.',
-          variant: 'destructive', feedbackSeverity: 'error',
+          severity: 'error',
         });
         return;
       }
@@ -1139,14 +1138,14 @@ export default function Dashboard() {
       setPublicationTags(prev => prev.filter(pt => pt.publication_id !== deletedId));
       clearPageCache('dashboard');
 
-      toast({ title: 'Paper deleted', source: null });
+      showToast({ title: 'Paper deleted', source: null });
     } catch (error) {
       // Revert on error
       fetchData();
-      toast({
+      showToast({
         title: 'Could not delete paper',
         description: (error as Error).message || 'refhub could not delete this paper. Refresh and try again.',
-        variant: 'destructive', feedbackSeverity: 'error',
+        severity: 'error',
         source: null,
       });
     } finally {
@@ -1190,13 +1189,13 @@ export default function Dashboard() {
       setPublicationTags(prev => prev.filter(pt => !ids.includes(pt.publication_id)));
       clearPageCache('dashboard');
 
-      toast({ title: `${ids.length} paper${ids.length !== 1 ? 's' : ''} deleted`, source: null });
+      showToast({ title: `${ids.length} paper${ids.length !== 1 ? 's' : ''} deleted`, source: null });
     } catch (error) {
       fetchData();
-      toast({
+      showToast({
         title: 'Could not delete papers',
         description: (error as Error).message || 'refhub could not delete the selected papers. Refresh and try again.',
-        variant: 'destructive', feedbackSeverity: 'error',
+        severity: 'error',
         source: null,
       });
     } finally {
@@ -1217,10 +1216,10 @@ export default function Dashboard() {
         .eq('original_vault_id', deletedId);
 
       if (forks && forks.length > 0) {
-        toast({
+        showToast({
           title: 'Cannot delete vault',
           description: `This vault has ${forks.length} fork${forks.length > 1 ? 's' : ''}. Public vaults with forks cannot be deleted.`,
-          variant: 'destructive', feedbackSeverity: 'error',
+          severity: 'error',
           source: null,
         });
         setDeleteVaultConfirmation(null);
@@ -1236,15 +1235,15 @@ export default function Dashboard() {
       if (error) throw error;
 
       void invalidateVaults();
-      toast({ title: 'Vault deleted', source: null });
+      showToast({ title: 'Vault deleted', source: null });
       setIsVaultDialogOpen(false);
     } catch (error) {
       // Revert on error
       fetchData();
-      toast({
+      showToast({
         title: 'Could not delete vault',
         description: (error as Error).message || 'refhub could not delete this vault. Refresh and try again.',
-        variant: 'destructive', feedbackSeverity: 'error',
+        severity: 'error',
         source: null,
       });
     } finally {
@@ -1269,7 +1268,7 @@ export default function Dashboard() {
 
       setVaults(prev => prev.map(v => (v.id === archivedId ? { ...v, archived_at: archivedAt } : v)));
       void invalidateVaults();
-      toast({
+      showToast({
         title: 'Vault archived',
         description: `"${archiveVaultConfirmation.name}" is now permanently read-only.`,
         source: null,
@@ -1278,10 +1277,10 @@ export default function Dashboard() {
       setArchiveVaultNameInput('');
       setIsVaultDialogOpen(false);
     } catch (error) {
-      toast({
+      showToast({
         title: 'Failed to archive vault',
         description: 'Please try again.',
-        variant: 'destructive', feedbackSeverity: 'error',
+        severity: 'error',
         source: null,
       });
     }
@@ -1301,10 +1300,10 @@ export default function Dashboard() {
         .maybeSingle();
 
       if (existingTag) {
-        toast({
+        showToast({
           title: 'Tag already exists',
           description: `A tag with the name "${name}" already exists in your personal tags.`,
-          variant: 'destructive', feedbackSeverity: 'error',
+          severity: 'error',
         });
         return null;
       }
@@ -1338,18 +1337,18 @@ export default function Dashboard() {
       // Check if the error is due to the unique constraint violation
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       if ((error as any)?.code === '23505') { // PostgreSQL unique violation error code
-        toast({
+        showToast({
           title: 'Tag already exists',
           description: `A tag with the name "${name}" already exists in your personal tags.`,
-          variant: 'destructive', feedbackSeverity: 'error',
+          severity: 'error',
         });
         return null;
       }
 
-      toast({
+      showToast({
         title: 'Could not create tag',
         description: (error as Error).message || 'refhub could not create this tag. Check the name and try again.',
-        variant: 'destructive', feedbackSeverity: 'error',
+        severity: 'error',
         source: null,
       });
       return null;
@@ -1377,7 +1376,7 @@ export default function Dashboard() {
         setEditingVault(updatedVault as Vault);
         void invalidateVaults();
 
-        toast({ title: 'Vault updated ✨', source: null });
+        showToast({ title: 'Vault updated ✨', source: null });
         return updatedVault as Vault;
       } else {
         // Create optimistic vault with temporary ID
@@ -1419,7 +1418,7 @@ export default function Dashboard() {
             navigate(`/vault/${createdVault.id}`);
           }
 
-          toast({ title: 'Vault created ✨', source: null });
+          showToast({ title: 'Vault created ✨', source: null });
           setEditingVault(null);
           return newVault as Vault;
         } catch (error) {
@@ -1429,10 +1428,10 @@ export default function Dashboard() {
         }
       }
     } catch (error) {
-      toast({
+      showToast({
         title: 'Could not add to vaults',
         description: (error as Error).message || 'refhub could not add this paper to the selected vaults. Refresh and try again.',
-        variant: 'destructive', feedbackSeverity: 'error',
+        severity: 'error',
         source: null,
       });
     }

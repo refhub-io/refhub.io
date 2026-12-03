@@ -32,13 +32,13 @@ import { ReadingProgressControl, ImportantToggle } from './ReadingStateControl';
 import { HierarchicalTagSelector } from '@/components/tags/HierarchicalTagSelector';
 import { usePublicationRelations } from '@/hooks/usePublicationRelations';
 import { useAuth } from '@/hooks/useAuth';
-import { useToast } from '@/hooks/use-toast';
 import { uploadPublicationDrivePdf, uploadVaultPublicationDrivePdf } from '@/lib/pdfUpload';
 import { fetchGoogleDriveStatus, GoogleDriveStatus } from '@/lib/googleDrive';
 import { fetchCitationGraph, buildSuggestionsFromCitationGraph, findRelationshipSuggestions, RelationshipSuggestion, CitationGraph } from '@/lib/relationshipSuggestions';
 import { suggestionKey } from './RelationshipSuggestionsList';
 import { formatSemanticScholarErrorMessage } from '@/lib/semanticScholar';
 import { getValidHttpUrl } from '@/lib/safeUrl';
+import { showToast } from '@/lib/toast';
 
 
 interface PublicationDialogProps {
@@ -98,7 +98,6 @@ export function PublicationDialog({
     addRelation,
     removeRelation,
   } = usePublicationRelations(publication?.id || null, user?.id || null);
-  const { toast } = useToast();
   const [relationshipSuggestions, setRelationshipSuggestions] = useState<RelationshipSuggestion[]>([]);
   const [checkingRelationships, setCheckingRelationships] = useState(false);
   const [approvingSuggestionKey, setApprovingSuggestionKey] = useState<string | null>(null);
@@ -139,15 +138,15 @@ export function PublicationDialog({
         return [...prev, ...found.filter((s) => !existingKeys.has(suggestionKey(s)))];
       });
     } catch (error) {
-      toast({
+      showToast({
         title: 'Could not check for relationships',
         description: formatSemanticScholarErrorMessage(error),
-        variant: 'destructive', feedbackSeverity: 'error',
+        severity: 'error',
       });
     } finally {
       setCheckingRelationships(false);
     }
-  }, [publication, vaultPublications, existingRelationsForSuggestions, toast]);
+  }, [publication, vaultPublications, existingRelationsForSuggestions]);
 
   const handleApproveSuggestion = useCallback(async (suggestion: RelationshipSuggestion) => {
     if (!publication?.id) return;

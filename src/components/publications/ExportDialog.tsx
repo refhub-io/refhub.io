@@ -13,9 +13,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Download, FileText, Copy, Check, BookOpen, Table } from 'lucide-react';
 import { exportMultipleToBibtexWithFields, publicationToBibtex, downloadBibtex, BibtexField } from '@/lib/bibtex';
 import { formatAPA, formatMultipleAPA, formatCSV, getCsvRows, buildTagKeywords, downloadTextFile, CsvField, ALL_CSV_FIELDS } from '@/lib/export';
-import { useToast } from '@/hooks/use-toast';
 import { useDialogKeyboardContext } from '@/hooks/useKeyboardNavigation';
 import { KbdHint } from '@/components/ui/KbdHint';
+import { showToast } from '@/lib/toast';
 
 interface ExportDialogProps {
   open: boolean;
@@ -74,7 +74,6 @@ export function ExportDialog({
   tags,
   publicationTags,
 }: ExportDialogProps) {
-  const { toast } = useToast();
   const footerActionGroupRef = useRef<HTMLDivElement>(null);
   const [selectedFields, setSelectedFields] = useState<BibtexField[]>(DEFAULT_SELECTED);
   const [selectedCsvFields, setSelectedCsvFields] = useState<CsvField[]>(ALL_CSV_FIELDS);
@@ -230,13 +229,13 @@ export function ExportDialog({
     try {
       await navigator.clipboard.writeText(content);
       setCopied(true);
-      toast({ title: 'Copied to clipboard', source: footerActionGroupRef });
+      showToast({ title: 'Copied to clipboard', source: footerActionGroupRef });
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      toast({
+      showToast({
         title: 'Copy failed',
         description: 'refhub could not copy the export to your clipboard. Download the file instead, or allow clipboard access and try again.',
-        variant: 'destructive', feedbackSeverity: 'error',
+        severity: 'error',
         source: footerActionGroupRef,
       });
     }

@@ -1,6 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { useToast } from './use-toast';
 import type { VaultSection } from '@/types/database';
 import {
   fetchVaultSections,
@@ -10,9 +9,9 @@ import {
   reorderVaultSections,
   type VaultSectionInput,
 } from '@/lib/vaultSections';
+import { showToast } from '@/lib/toast';
 
 export function useVaultSections(vaultId: string | null) {
-  const { toast } = useToast();
   const [sections, setSections] = useState<VaultSection[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -27,11 +26,11 @@ export function useVaultSections(vaultId: string | null) {
       const data = await fetchVaultSections(supabase, vaultId);
       setSections(data);
     } catch (error) {
-      toast({ title: 'Could not load sections', description: (error as Error).message, variant: 'destructive', feedbackSeverity: 'error' });
+      showToast({ title: 'Could not load sections', description: (error as Error).message, severity: 'error' });
     } finally {
       setLoading(false);
     }
-  }, [vaultId, toast]);
+  }, [vaultId]);
 
   useEffect(() => {
     load();
@@ -43,14 +42,14 @@ export function useVaultSections(vaultId: string | null) {
       try {
         const created = await createVaultSection(supabase, vaultId, { ...input, position: sections.length });
         setSections((prev) => [...prev, created]);
-        toast({ title: 'Section created', source: null });
+        showToast({ title: 'Section created', source: null });
         return created;
       } catch (error) {
-        toast({ title: 'Could not create section', description: (error as Error).message, variant: 'destructive', feedbackSeverity: 'error' });
+        showToast({ title: 'Could not create section', description: (error as Error).message, severity: 'error' });
         return null;
       }
     },
-    [vaultId, sections.length, toast],
+    [vaultId, sections.length],
   );
 
   const renameSection = useCallback(
@@ -59,10 +58,10 @@ export function useVaultSections(vaultId: string | null) {
         const updated = await updateVaultSection(supabase, sectionId, patch);
         setSections((prev) => prev.map((s) => (s.id === sectionId ? updated : s)));
       } catch (error) {
-        toast({ title: 'Could not update section', description: (error as Error).message, variant: 'destructive', feedbackSeverity: 'error' });
+        showToast({ title: 'Could not update section', description: (error as Error).message, severity: 'error' });
       }
     },
-    [toast],
+    [],
   );
 
   const deleteSection = useCallback(
@@ -70,12 +69,12 @@ export function useVaultSections(vaultId: string | null) {
       try {
         await deleteVaultSection(supabase, sectionId);
         setSections((prev) => prev.filter((s) => s.id !== sectionId));
-        toast({ title: 'Section deleted', source: null });
+        showToast({ title: 'Section deleted', source: null });
       } catch (error) {
-        toast({ title: 'Could not delete section', description: (error as Error).message, variant: 'destructive', feedbackSeverity: 'error' });
+        showToast({ title: 'Could not delete section', description: (error as Error).message, severity: 'error' });
       }
     },
-    [toast],
+    [],
   );
 
   const reorderSections = useCallback(
@@ -89,10 +88,10 @@ export function useVaultSections(vaultId: string | null) {
         await reorderVaultSections(supabase, orderedIds);
       } catch (error) {
         setSections(previous);
-        toast({ title: 'Could not reorder sections', description: (error as Error).message, variant: 'destructive', feedbackSeverity: 'error' });
+        showToast({ title: 'Could not reorder sections', description: (error as Error).message, severity: 'error' });
       }
     },
-    [sections, toast],
+    [sections],
   );
 
   return { sections, loading, createSection, renameSection, deleteSection, reorderSections, refresh: load };
