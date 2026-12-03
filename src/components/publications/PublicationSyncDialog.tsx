@@ -1,5 +1,5 @@
 import { useState, useEffect, type Ref } from 'react';
-import { ArrowRight, Check, X, RefreshCw } from 'lucide-react';
+import { ArrowRight, Check, X } from 'lucide-react';
 import {
   Dialog,
   DialogContent,

@@ -26,7 +26,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { cn } from '@/lib/utils';
 import { ResearcherCard } from '@/components/profile/ResearcherCard';
 import { VirtualCardGrid } from '@/components/layout/VirtualCardGrid';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
@@ -43,7 +42,7 @@ const RESEARCHER_COLUMNS = { base: 1, md: 2, lg: 3 };
 
 export default function Users() {
   const { user, loading: authLoading } = useAuth();
-  const { profile, refetch: refetchProfile } = useProfile();
+  const { profile } = useProfile();
   const { ownedVaults: vaults, sharedVaults } = useVaults();
   const invalidateVaults = useInvalidateVaults();
   const navigate = useNavigate();

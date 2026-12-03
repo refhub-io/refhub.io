@@ -37,6 +37,7 @@ import {
   formatSemanticScholarErrorMessage,
 } from '@/lib/semanticScholar';
 import { createPublicationSyncPatch, getPublicationSyncDiffs, PublicationSyncDiff } from '@/lib/publicationSync';
+import { syncFeedback } from '@/lib/publicationSyncFeedback';
 import * as paperWrites from '@/lib/paperWrites';
 import { updatePublicationReadingState } from '@/lib/publicationReadingState';
 import { filterDashboardTags } from '@/lib/dashboardTagScope';
@@ -133,6 +134,8 @@ export default function Dashboard() {
   const [syncDiffsByPublication, setSyncDiffsByPublication] = useState<Record<string, PublicationSyncDiff[]>>({});
   const [syncPreviewPublication, setSyncPreviewPublication] = useState<Publication | null>(null);
   const [syncCooldowns, setSyncCooldowns] = useState<Record<string, number>>({});
+  // The sync dialog's field list, where feedback about the open dialog is anchored
+  const publicationSyncDialogRef = useRef<HTMLDivElement | null>(null);
   const [pdfAssetsMap, setPdfAssetsMap] = useState<Record<string, string | null>>({});
   const [pdfAssetsLoading, setPdfAssetsLoading] = useState(false);
 
@@ -987,10 +990,12 @@ export default function Dashboard() {
   }, [syncCooldowns]);
 
   const handleCheckPublicationSync = useCallback(async (publication: Publication, feedbackSource?: Element | RefObject<Element | null> | null) => {
-    const publicationSyncSource = feedbackSource ?? null;
+    // Without a source (sync started from a list menu), feedback anchors to the sync dialog when
+    // it's open and is centred otherwise.
+    const source = feedbackSource ?? publicationSyncDialogRef.current;
 
     if (!publication.doi) {
-      showToast({ title: 'DOI required for sync', description: 'Semantic Scholar detail sync needs a DOI on this paper before it can look up metadata.', severity: 'error', source: publicationSyncSource });
+      showToast({ ...syncFeedback.needsDoi(), source });
       return;
     }
     if ((syncCooldowns[publication.id] || 0) > 0 || syncLoadingIds.has(publication.id)) {
@@ -1002,24 +1007,20 @@ export default function Dashboard() {
       const metadata = await fetchSemanticScholarMetadataByDoi(publication.doi);
       if (!metadata) {
         setSyncDiffsByPublication(prev => ({ ...prev, [publication.id]: [] }));
-        showToast({ title: 'No Semantic Scholar match', description: 'Semantic Scholar did not return metadata for this DOI.', severity: 'warning', source: publicationSyncSource });
+        showToast({ ...syncFeedback.noMatch(), source });
         return;
       }
+
       const diffs = getPublicationSyncDiffs(publication, metadata);
       setSyncDiffsByPublication(prev => ({ ...prev, [publication.id]: diffs }));
       if (diffs.length > 0) {
         setSyncPreviewPublication(publication);
-        showToast({ title: `Found ${diffs.length} metadata update${diffs.length === 1 ? '' : 's'}`, description: 'Review incoming Semantic Scholar details before applying them to this paper.', severity: 'info', source: publicationSyncSource });
+        showToast({ ...syncFeedback.updatesFound(diffs.length), source });
       } else {
-        showToast({ title: 'Metadata is up to date', description: 'Semantic Scholar details already match this publication.', source: publicationSyncSource });
+        showToast({ ...syncFeedback.upToDate(), source });
       }
     } catch (error) {
-      showToast({
-        title: 'Semantic Scholar sync failed',
-        description: formatSemanticScholarErrorMessage(error),
-        severity: 'error',
-        source: publicationSyncSource,
-      });
+      showToast({ ...syncFeedback.checkFailed(formatSemanticScholarErrorMessage(error)), source });
     } finally {
       setSyncLoadingIds(prev => {
         const next = new Set(prev);
@@ -1049,7 +1050,7 @@ export default function Dashboard() {
         await paperWrites.updatePublication(supabase, syncPreviewPublication.id, patch);
       }
     } catch (error) {
-      showToast({ title: 'Could not apply metadata', description: (error as Error).message || 'refhub could not apply the selected Semantic Scholar fields.', severity: 'error', source: null });
+      showToast({ ...syncFeedback.applyFailed((error as Error).message), source: publicationSyncDialogRef.current });
       return;
     }
 
@@ -1057,6 +1058,9 @@ export default function Dashboard() {
     if (editingPublication?.id === syncPreviewPublication.id) {
       setEditingPublication(prev => prev ? { ...prev, ...patch } as Publication : prev);
     }
+
+    // Centred: the dialog this came from closes now.
+    showToast({ ...syncFeedback.applied(selectedDiffs.length), source: null });
 
     setSyncDiffsByPublication(prev => ({ ...prev, [syncPreviewPublication.id]: [] }));
     setSyncPreviewPublication(null);
@@ -1503,6 +1507,7 @@ export default function Dashboard() {
         onOpenChange={(open) => !open && setSyncPreviewPublication(null)}
         diffs={syncPreviewPublication ? syncDiffsByPublication[syncPreviewPublication.id] || [] : []}
         onApply={handleApplyPublicationSync}
+        feedbackRef={publicationSyncDialogRef}
       />
 
       <AddImportDialog

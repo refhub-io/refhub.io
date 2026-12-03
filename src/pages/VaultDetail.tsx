@@ -26,6 +26,7 @@ import {
   SSPaper,
 } from '@/lib/semanticScholar';
 import { createPublicationSyncPatch, getPublicationSyncDiffs, PublicationSyncDiff } from '@/lib/publicationSync';
+import { syncFeedback } from '@/lib/publicationSyncFeedback';
 import { PublicationSyncDialog } from '@/components/publications/PublicationSyncDialog';
 import { AddImportDialog } from '@/components/publications/AddImportDialog';
 import { VaultDialog } from '@/components/vaults/VaultDialog';
@@ -257,7 +258,7 @@ export default function VaultDetail() {
     animationId = requestAnimationFrame(animate);
 
     return () => cancelAnimationFrame(animationId);
-  }, [loadingPhases, loaderComplete, dataReady]);
+  }, [loadingPhases, loaderComplete, dataReady, setLoadingPhases]);
 
   // Sync editingPublication with publications array for realtime updates
   // This ensures the dialog shows updated notes when another client makes changes
@@ -808,15 +809,12 @@ export default function VaultDetail() {
   }, [syncCooldowns]);
 
   const handleCheckPublicationSync = useCallback(async (publication: Publication, feedbackSource?: Element | RefObject<Element | null> | null) => {
-    const publicationSyncSource = feedbackSource ?? publicationSyncDialogRef.current;
+    // Without a source (sync started from a list menu), feedback anchors to the sync dialog when
+    // it's open and is centred otherwise.
+    const source = feedbackSource ?? publicationSyncDialogRef.current;
 
     if (!publication.doi) {
-      showToast({
-        title: 'Add a DOI before syncing',
-        description: 'Semantic Scholar sync uses the paper DOI to find the matching record. Edit this paper, add a DOI, then try again.',
-        severity: 'error',
-        source: publicationSyncSource,
-      });
+      showToast({ ...syncFeedback.needsDoi(), source });
       return;
     }
     if ((syncCooldowns[publication.id] || 0) > 0 || syncLoadingIds.has(publication.id)) {
@@ -828,12 +826,7 @@ export default function VaultDetail() {
       const metadata = await fetchSemanticScholarMetadataByDoi(publication.doi);
       if (!metadata) {
         setSyncDiffsByPublication(prev => ({ ...prev, [publication.id]: [] }));
-        showToast({
-          title: 'No Semantic Scholar match found',
-          description: 'Semantic Scholar did not return metadata for this DOI. Check the DOI for typos or update the paper manually.',
-          severity: 'warning',
-          source: publicationSyncSource,
-        });
+        showToast({ ...syncFeedback.noMatch(), source });
         return;
       }
 
@@ -841,25 +834,12 @@ export default function VaultDetail() {
       setSyncDiffsByPublication(prev => ({ ...prev, [publication.id]: diffs }));
       if (diffs.length > 0) {
         setSyncPreviewPublication(publication);
-        showToast({
-          title: `${diffs.length} Semantic Scholar update${diffs.length === 1 ? '' : 's'} found`,
-          description: 'Review the incoming fields before applying them to this paper.',
-          source: publicationSyncSource,
-        });
+        showToast({ ...syncFeedback.updatesFound(diffs.length), source });
       } else {
-        showToast({
-          title: 'Paper is already up to date',
-          description: 'Semantic Scholar details match this publication.',
-          source: publicationSyncSource,
-        });
+        showToast({ ...syncFeedback.upToDate(), source });
       }
     } catch (error) {
-      showToast({
-        title: 'Semantic Scholar sync failed',
-        description: formatSemanticScholarErrorMessage(error),
-        severity: 'error',
-        source: publicationSyncSource,
-      });
+      showToast({ ...syncFeedback.checkFailed(formatSemanticScholarErrorMessage(error)), source });
     } finally {
       setSyncLoadingIds(prev => {
         const next = new Set(prev);
@@ -879,20 +859,13 @@ export default function VaultDetail() {
       patch,
       { silent: true },
     );
-    const publicationSyncSource = publicationSyncDialogRef.current;
-
     if (!result.success) {
-      showToast({
-        title: 'Could not apply Semantic Scholar updates',
-        description: result.error?.message || 'refhub could not save the selected fields. Keep the sync dialog open, refresh the paper if needed, and try again.',
-        severity: 'error',
-        source: publicationSyncSource,
-      });
+      showToast({ ...syncFeedback.applyFailed(result.error?.message), source: publicationSyncDialogRef.current });
       return;
     }
 
-    // The toast updateVaultPublication shows when not silent
-    showToast({ title: 'paper_updated ✨' });
+    // Centred: the dialog this came from closes now.
+    showToast({ ...syncFeedback.applied(selectedDiffs.length), source: null });
 
     // Keep the edit dialog form in sync with the applied changes
     if (editingPublication?.id === syncPreviewPublication.id) {
@@ -1501,7 +1474,7 @@ export default function VaultDetail() {
         { id: 'relations', label: 'mapping_connections', status: 'pending' },
       ]);
     }
-  }, [vaultId]);
+  }, [vaultId, setLoadingPhases]);
 
   // Track loading state changes to prevent flickering
   useEffect(() => {
