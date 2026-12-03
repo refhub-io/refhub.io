@@ -1033,9 +1033,21 @@ export default function Dashboard() {
     if (!syncPreviewPublication || selectedDiffs.length === 0) return;
 
     const patch = createPublicationSyncPatch(selectedDiffs);
-    // The paper and its copies outside forks, in one transaction (#260).
+    // A paper whose canonical record the user can't read is listed under a vault copy's id, so
+    // write whichever row the id names, as saving a paper does. Each write also syncs the
+    // paper's other copies, in one transaction (#260).
     try {
-      await paperWrites.updatePublication(supabase, syncPreviewPublication.id, patch);
+      const { data: vaultCopy, error: lookupError } = await supabase
+        .from('vault_publications')
+        .select('id')
+        .eq('id', syncPreviewPublication.id)
+        .maybeSingle();
+      if (lookupError) throw lookupError;
+      if (vaultCopy) {
+        await paperWrites.updateVaultPublication(supabase, syncPreviewPublication.id, patch);
+      } else {
+        await paperWrites.updatePublication(supabase, syncPreviewPublication.id, patch);
+      }
     } catch (error) {
       showToast({ title: 'Could not apply metadata', description: (error as Error).message || 'refhub could not apply the selected Semantic Scholar fields.', severity: 'error', source: null });
       return;
