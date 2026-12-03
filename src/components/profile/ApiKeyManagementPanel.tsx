@@ -44,6 +44,9 @@ import {
   revokeApiKey,
 } from '@/lib/apiKeys';
 
+// Every key includes it; the box stays ticked.
+const REQUIRED_SCOPE: ApiKeyScope = 'vaults:read';
+
 interface ApiKeyManagementPanelProps {
   userId: string | undefined;
   userEmail: string | undefined;
@@ -115,7 +118,7 @@ export function ApiKeyManagementPanel({ userId, userEmail, accessToken }: ApiKey
   const [selectedVaultIds, setSelectedVaultIds] = useState<string[]>([]);
 
   const selectedScopeValues = useMemo(
-    () => API_KEY_SCOPES.filter((scope) => selectedScopes[scope.value]).map((scope) => scope.value),
+    () => API_KEY_SCOPES.filter((scope) => scope.value === REQUIRED_SCOPE || selectedScopes[scope.value]).map((scope) => scope.value),
     [selectedScopes],
   );
 
@@ -233,6 +236,8 @@ export function ApiKeyManagementPanel({ userId, userEmail, accessToken }: ApiKey
   }, [fetchAccessibleVaults]);
 
   const handleScopeToggle = (scope: ApiKeyScope, checked: boolean) => {
+    // Every key can read: the API refuses a key without vaults:read, and the database requires it.
+    if (scope === REQUIRED_SCOPE) return;
     setSelectedScopes((current) => ({ ...current, [scope]: checked }));
   };
 
@@ -433,11 +438,15 @@ export function ApiKeyManagementPanel({ userId, userEmail, accessToken }: ApiKey
                 {API_KEY_SCOPES.map((scope) => (
                   <label key={scope.value} className="flex items-start gap-3">
                     <Checkbox
-                      checked={selectedScopes[scope.value]}
+                      checked={scope.value === REQUIRED_SCOPE || selectedScopes[scope.value]}
+                      disabled={scope.value === REQUIRED_SCOPE}
                       onCheckedChange={(checked) => handleScopeToggle(scope.value, checked === true)}
                     />
                     <div className="space-y-1">
-                      <p className="font-mono text-sm text-foreground">{scope.label}</p>
+                      <p className="font-mono text-sm text-foreground">
+                        {scope.label}
+                        {scope.value === REQUIRED_SCOPE && <span className="ml-2 text-xs text-muted-foreground">// always_included</span>}
+                      </p>
                       <p className="text-sm text-muted-foreground">{scope.description}</p>
                     </div>
                   </label>
