@@ -272,7 +272,7 @@ export function ProfileDialog({ open, onOpenChange }: ProfileDialogProps) {
       await signOut();
       window.location.href = '/auth';
     } catch (error) {
-      // No anchor: the confirm dialog holding the focused button closes right below.
+      // No anchor: the confirm dialog that had focus has closed, and the footer slot is too narrow for this message.
       showError('Error deleting account', (error as Error).message, { source: null });
       setIsDeleting(false);
       setShowDeleteConfirm(false);
