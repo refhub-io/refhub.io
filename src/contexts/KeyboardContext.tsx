@@ -15,8 +15,6 @@ import {
   matchesCombo,
   isEditableTarget,
   isNativeInteractiveTarget,
-  ChordMachine,
-  ChordDef,
 } from '@/lib/keyboard';
 import { debug } from '@/lib/logger';
 
@@ -146,9 +144,6 @@ export function KeyboardProvider({ children }: { children: ReactNode }) {
 
   // Registered shortcuts (mutable ref to avoid re-renders on every register)
   const shortcutsRef = useRef<ShortcutDef[]>([]);
-
-  // Chord machine
-  const chordMachineRef = useRef<ChordMachine>(new ChordMachine([]));
 
   // Analytics callbacks
   const analyticsCallbacksRef = useRef<Set<AnalyticsCallback>>(new Set());
@@ -317,11 +312,6 @@ export function KeyboardProvider({ children }: { children: ReactNode }) {
           }
         }
       }
-
-      // Feed non-modifier keys into chord machine (only when not in an editable target)
-      if (!inInput && !e.ctrlKey && !e.metaKey && !e.altKey) {
-        chordMachineRef.current.feed(e.key);
-      }
     };
 
     // Capture observers run whether or not a shortcut matched, as separate
@@ -339,11 +329,6 @@ export function KeyboardProvider({ children }: { children: ReactNode }) {
       window.removeEventListener('keydown', handleKeyDownBubble);
     };
   }, [enabled, emitAnalytics]);
-
-  // Expose chord machine updater
-  const updateChords = useCallback((defs: ChordDef[]) => {
-    chordMachineRef.current.updateDefs(defs);
-  }, []);
 
   const value: KeyboardContextValue = {
     activeContext,
