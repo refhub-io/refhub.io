@@ -58,6 +58,15 @@ export type KeyboardAnalyticsEvent = {
 
 type AnalyticsCallback = (event: KeyboardAnalyticsEvent) => void;
 
+/**
+ * Sees every keydown, matched or not. For key sequences that aren't one combo
+ * (chords, the easter egg, list bootstrap). `capture` observers run after
+ * shortcut dispatch; `bubble` observers run once the event has bubbled to
+ * window, so they skip keys a component stopped.
+ */
+export type KeyObserver = (e: KeyboardEvent) => void;
+export type KeyObserverPhase = 'capture' | 'bubble';
+
 // ─── Context types ───────────────────────────────────────────────────────────
 
 interface KeyboardState {
@@ -114,6 +123,8 @@ interface KeyboardContextValue extends KeyboardState {
   setEnabled: (enabled: boolean) => void;
   /** Register an analytics callback. */
   onAnalytics: (cb: AnalyticsCallback) => () => void;
+  /** Watch the raw keydown stream; returns an unregister function. */
+  registerKeyObserver: (observer: KeyObserver, phase?: KeyObserverPhase) => () => void;
 }
 
 const KeyboardContext = createContext<KeyboardContextValue | null>(null);
@@ -141,6 +152,12 @@ export function KeyboardProvider({ children }: { children: ReactNode }) {
 
   // Analytics callbacks
   const analyticsCallbacksRef = useRef<Set<AnalyticsCallback>>(new Set());
+
+  // Raw keydown observers, per phase, in registration order
+  const keyObserversRef = useRef<Record<KeyObserverPhase, Set<KeyObserver>>>({
+    capture: new Set(),
+    bubble: new Set(),
+  });
 
   const setEnabled = useCallback((value: boolean) => {
     setEnabledState(value);
@@ -235,6 +252,14 @@ export function KeyboardProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  const registerKeyObserver = useCallback((observer: KeyObserver, phase: KeyObserverPhase = 'bubble') => {
+    const set = keyObserversRef.current[phase];
+    set.add(observer);
+    return () => {
+      set.delete(observer);
+    };
+  }, []);
+
   const emitAnalytics = useCallback((shortcut: string, context: KeyboardContextName) => {
     const event: KeyboardAnalyticsEvent = { shortcut, context, timestamp: Date.now() };
     analyticsCallbacksRef.current.forEach((cb) => {
@@ -247,7 +272,12 @@ export function KeyboardProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!enabled) return;
 
-    const handleKeyDown = (e: KeyboardEvent) => {
+    const runObservers = (phase: KeyObserverPhase, e: KeyboardEvent) => {
+      // Copy first: an observer may unregister itself (or another) while running.
+      for (const observer of [...keyObserversRef.current[phase]]) observer(e);
+    };
+
+    const dispatchShortcuts = (e: KeyboardEvent) => {
       const allShortcuts = shortcutsRef.current;
       const currentContext = contextStackRef.current[contextStackRef.current.length - 1];
       const inInput = isEditableTarget(e);
@@ -294,8 +324,20 @@ export function KeyboardProvider({ children }: { children: ReactNode }) {
       }
     };
 
+    // Capture observers run whether or not a shortcut matched, as separate
+    // capture listeners registered after this one used to.
+    const handleKeyDown = (e: KeyboardEvent) => {
+      dispatchShortcuts(e);
+      runObservers('capture', e);
+    };
+    const handleKeyDownBubble = (e: KeyboardEvent) => runObservers('bubble', e);
+
     window.addEventListener('keydown', handleKeyDown, true);
-    return () => window.removeEventListener('keydown', handleKeyDown, true);
+    window.addEventListener('keydown', handleKeyDownBubble);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown, true);
+      window.removeEventListener('keydown', handleKeyDownBubble);
+    };
   }, [enabled, emitAnalytics]);
 
   // Expose chord machine updater
@@ -329,6 +371,7 @@ export function KeyboardProvider({ children }: { children: ReactNode }) {
     openHelpOverlay,
     setEnabled,
     onAnalytics,
+    registerKeyObserver,
   };
 
   return (

@@ -6,6 +6,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.4.15] - 2026-12-03
+
+### Changed
+- Every keyboard shortcut goes through `KeyboardContext`, which now owns the only `keydown` listeners in the app.
+  - Escape on the mobile sidebar, on the chicken easter egg and in fullscreen notes, and Ctrl+K on `/users`, are registered shortcuts. The context's priority and conflict handling now apply to them.
+  - The chord feeder (`gg`), the list bootstrap that makes the first `j`/`k` work, and the CLUCK sequence watch keys through the new `registerKeyObserver`. Capture observers run right after shortcut dispatch, and bubble observers skip keys a component stopped, so each one sees keys at the same point as before.
+
 ## [2.4.14] - 2026-12-03
 
 ### Changed

@@ -31,6 +31,7 @@ import { ResearcherCard } from '@/components/profile/ResearcherCard';
 import { VirtualCardGrid } from '@/components/layout/VirtualCardGrid';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { RESEARCHERS_PAGE_SIZE, fetchResearchersPage, type ResearcherCardData, type ResearcherSort } from '@/lib/researchers';
+import { useHotkeys } from '@/hooks/useKeyboardNavigation';
 
 interface UsersCache {
   researchers: ResearcherCardData[];
@@ -69,18 +70,22 @@ export default function Users() {
     }
   }, [user, authLoading, navigate]);
 
-  // Keyboard shortcut to focus search (Ctrl+K or Cmd+K)
-  useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'k' && (event.metaKey || event.ctrlKey)) {
-        event.preventDefault();
-        searchInputRef.current?.focus();
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
+  // Ctrl+K / Cmd+K focuses the researcher search
+  useHotkeys(
+    'global',
+    [
+      {
+        combo: 'Meta+k',
+        description: 'Focus search',
+        allowInInput: true,
+        handler: () => {
+          searchInputRef.current?.focus();
+          return true;
+        },
+      },
+    ],
+    [],
+  );
 
   // The database searches, sorts and pages the directory (#275). The page used to load every
   // completed profile, which PostgREST stops at 1,000 rows, and sort them in the browser.

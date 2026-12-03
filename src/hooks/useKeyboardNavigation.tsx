@@ -181,6 +181,7 @@ export function useKeyboardNavigation(
   scrollToIndexRef.current = scrollToIndex;
 
   const kb = useKeyboardContext();
+  const { registerKeyObserver } = kb;
   const [localFocusedIndex, setLocalFocusedIndex] = useState(0);
   const [localSelectedIds, setLocalSelectedIds] = useState<Set<string>>(new Set());
   const rangeAnchorRef = useRef<number | null>(null);
@@ -404,11 +405,10 @@ export function useKeyboardNavigation(
       }
     };
 
-    // Use capture phase so we run before other listeners.
-    window.addEventListener('keydown', handleBootstrap, true);
-    return () => window.removeEventListener('keydown', handleBootstrap, true);
+    // Capture phase: runs right after the context's shortcut dispatch.
+    return registerKeyObserver(handleBootstrap, 'capture');
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bootstrapOnNav, kb.enabled, kb.activeContext, kb.setActiveContext, context, moveFocus, jumpTo]);
+  }, [bootstrapOnNav, kb.enabled, kb.activeContext, kb.setActiveContext, registerKeyObserver, context, moveFocus, jumpTo]);
 
   // Register keyboard shortcuts
   useHotkeys(
@@ -595,9 +595,8 @@ export function useKeyboardNavigation(
       chordRef.current?.feed(e.key);
     };
 
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [kb.enabled, kb.activeContext, context, appWideShortcuts]);
+    return registerKeyObserver(handleKeyDown);
+  }, [kb.enabled, kb.activeContext, registerKeyObserver, context, appWideShortcuts]);
 
   // Item props generator
   const itemProps = useCallback(
