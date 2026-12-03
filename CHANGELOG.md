@@ -19,6 +19,9 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
 - Deleting a vault from the vault page went to the dashboard before the delete finished, so a failure left you on the dashboard with the vault still there. It now navigates after a successful delete.
 - Deleting a vault went ahead when the fork check itself failed. It now stops and reports the error.
 - A failed archive said only "Please try again." It now shows the error.
+- The vault page decided what the vault dialog may do by whether you own the vault on screen, but the sidebar opens settings for any of your vaults. On a vault shared with you, your own vault's settings were read-only and couldn't be deleted or archived; on your own vault, saving another vault replaced the page's heading and details with it. It now goes by the vault in the dialog, and only navigates or updates the page when that vault is the one on screen.
+- Saving a vault you don't own showed the database's "Cannot coerce the result to a single JSON object". It now says only the owner can change its settings.
+- `/inbox` logged a React warning: `InboxQueue` passed `key` inside spread props. It now passes `key` directly.
 
 ## [2.4.19] - 2026-12-03
 

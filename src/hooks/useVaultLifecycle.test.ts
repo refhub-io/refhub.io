@@ -65,6 +65,12 @@ describe('createVault / updateVault', () => {
     expect(lastToast()).toMatchObject({ title: 'Could not save vault', description: 'name too long', severity: 'error' });
     expect(invalidateVaults).not.toHaveBeenCalled();
   });
+  it("says only the owner can save a vault the update didn't match, as for a shared vault", async () => {
+    const failure = { code: 'PGRST116', message: 'Cannot coerce the result to a single JSON object' };
+    results.vaults = { data: null, error: failure };
+    await expect(hook().updateVault('shared', { name: 'x' })).rejects.toBe(failure);
+    expect(lastToast()).toMatchObject({ title: 'Could not save vault', description: "Only the vault's owner can change its settings." });
+  });
 });
 
 describe('archiveVault', () => {

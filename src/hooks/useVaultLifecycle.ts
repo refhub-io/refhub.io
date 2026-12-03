@@ -24,9 +24,14 @@ export function useVaultLifecycle() {
   const invalidateVaults = useInvalidateVaults();
 
   const saveFailed = useCallback((error: unknown): never => {
+    // An update that matched no row: only the owner can write a vault, and the sidebar offers
+    // settings for shared vaults too. PostgREST reports it as "Cannot coerce the result…".
+    const notOwner = (error as { code?: string } | null)?.code === 'PGRST116';
     showToast({
       title: 'Could not save vault',
-      description: (error as Error)?.message || 'refhub could not save this vault. Keep the dialog open, check the fields, and try again.',
+      description: notOwner
+        ? "Only the vault's owner can change its settings."
+        : (error as Error)?.message || 'refhub could not save this vault. Keep the dialog open, check the fields, and try again.',
       severity: 'error',
       source: null,
     });

@@ -161,6 +161,9 @@ export default function VaultDetail() {
 
   const [isVaultDialogOpen, setIsVaultDialogOpen] = useState(false);
   const [editingVault, setEditingVault] = useState<Vault | null>(null);
+  // Whether the vault dialog shows a vault the user owns. It can be any vault from the sidebar,
+  // so this page's isOwner doesn't decide it.
+  const ownsEditingVault = !!editingVault && !!user && editingVault.user_id === user.id;
   const [isGraphOpen, setIsGraphOpen] = useState(false);
   const [isProfileDialogOpen, setIsProfileDialogOpen] = useState(false);
   const [isHealthCheckOpen, setIsHealthCheckOpen] = useState(false);
@@ -1198,29 +1201,34 @@ export default function VaultDetail() {
 
   const { createVault, updateVault, archiveVault, deleteVault } = useVaultLifecycle();
 
+  // The vault dialog can show any of the user's vaults (from the sidebar), not just this page's,
+  // so what follows a delete or an archive depends on which vault it was. deleteVault and
+  // archiveVault check that the user owns it.
   const handleDeleteVault = async () => {
-    if (!deleteVaultConfirmation || !isOwner) return; // Only allow deletion if user is the owner
+    if (!deleteVaultConfirmation) return;
+    const deletedId = deleteVaultConfirmation.id;
     const result = await deleteVault(deleteVaultConfirmation);
     setDeleteVaultConfirmation(null);
     setDeleteVaultNameInput('');
     if (result === 'deleted') {
       setIsVaultDialogOpen(false);
-      navigate('/dashboard');
+      if (deletedId === vaultId) navigate('/dashboard');
     }
   };
 
   const handleArchiveVault = async () => {
-    if (!archiveVaultConfirmation || !isOwner) return; // Only allow archiving if user is the owner
+    if (!archiveVaultConfirmation) return;
     const archived = await archiveVault(archiveVaultConfirmation);
     if (!archived) return;
+    setArchiveVaultConfirmation(null);
+    setArchiveVaultNameInput('');
+    if (archived.id !== vaultId) return;
     // useVaultAccess's realtime subscription refreshes this page's own
     // `vault`/`isArchived` automatically, but `currentVault` in
     // VaultContentContext (which QRCodeDialog and other content-area
     // consumers read) is separate state with its own fetch lifecycle --
     // it doesn't pick up the change on its own.
     updateCurrentVault(archived);
-    setArchiveVaultConfirmation(null);
-    setArchiveVaultNameInput('');
   };
 
   // New tags in this vault. addTags is a no-op if realtime delivered the tag first.
@@ -1308,12 +1316,15 @@ export default function VaultDetail() {
   // Throws on failure, after a toast, so VaultDialog stays open.
   const handleSaveVault = async (data: Partial<Vault>) => {
     if (editingVault) {
-      if (!vaultId || !isOwner) return; // Only allow editing the current vault if user is the owner
+      // The sidebar can open any vault's settings here, not just this page's vault. The database
+      // refuses a vault the user doesn't own, and updateVault says so.
       const updated = await updateVault(editingVault.id, data);
       // Keep the dialog open with the saved data
       setEditingVault(updated);
-      updateCurrentVault(updated);
-      silentRefresh();
+      if (updated.id === vaultId) {
+        updateCurrentVault(updated);
+        silentRefresh();
+      }
       return updated;
     }
     const created = await createVault(data);
@@ -1998,13 +2009,13 @@ export default function VaultDetail() {
             id: pub.id,
             patch: { section_id: pub.section_id, section_position: pub.section_position },
           })))}
-          onSave={!editingVault || isOwner ? handleSaveVault : undefined}
+          onSave={!editingVault || ownsEditingVault ? handleSaveVault : undefined}
           onUpdate={refetchVault}
-          onDelete={isOwner ? (vault) => {
+          onDelete={ownsEditingVault ? (vault) => {
             setDeleteVaultConfirmation(vault);
             setIsVaultDialogOpen(false);
           } : undefined}
-          onArchive={isOwner ? (vault) => {
+          onArchive={ownsEditingVault ? (vault) => {
             setArchiveVaultConfirmation(vault);
             setIsVaultDialogOpen(false);
           } : undefined}
