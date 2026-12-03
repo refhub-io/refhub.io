@@ -5,7 +5,6 @@ import * as paperWrites from '@/lib/paperWrites';
 import { formatVaultPublication } from '@/lib/formatVaultPublication';
 import type { VaultContentEdits } from '@/lib/vaultContentEdits';
 import { showToast } from '@/lib/toast';
-import { randomTagColor } from '@/lib/tagColors';
 
 interface UseSharedVaultOperationsProps {
   vaultId: string | null;
@@ -102,98 +101,6 @@ export function useSharedVaultOperations({
       return { success: false, error: error as Error };
     }
   }, [vaultId, userId, canEdit, publications, edits]);
-
-  /**
-   * Create a new tag in the shared vault with optimistic update
-   */
-  const createTag = useCallback(async (
-    name: string,
-    parentId?: string,
-    color?: string
-  ): Promise<{ success: boolean; tag?: Tag; error?: Error }> => {
-    if (!vaultId || !userId || !canEdit) {
-      return { success: false, error: new Error('Not authorized to create tags') };
-    }
-
-    const operationId = generateOperationId();
-
-    // Generate a temporary ID for optimistic update
-    const tempId = `temp_${operationId}`;
-    // If parent exists, inherit parent's color for consistency
-    let tagColor = color || randomTagColor();
-    if (parentId) {
-      const parentTag = tags.find(t => t.id === parentId);
-      if (parentTag) {
-        tagColor = parentTag.color;
-      }
-    }
-
-    // Calculate depth based on parent
-    let depth = 0;
-    if (parentId) {
-      const parentTag = tags.find(t => t.id === parentId);
-      if (parentTag) {
-        depth = parentTag.depth + 1;
-      }
-    }
-
-    // Create optimistic tag
-    const optimisticTag: Tag = {
-      id: tempId,
-      user_id: userId,
-      name,
-      color: tagColor,
-      parent_id: parentId || null,
-      depth,
-      created_at: new Date().toISOString(),
-    };
-
-    // Apply optimistic update
-    edits.addTags([optimisticTag]);
-
-    try {
-      // Persist to database
-      const { data, error } = await supabase
-        .from('tags')
-        .insert({
-          name,
-          color: tagColor,
-          user_id: userId,
-          parent_id: parentId || null,
-          vault_id: vaultId,
-        })
-        .select()
-        .single();
-
-      if (error) throw error;
-
-      // Replace temporary tag with real one from database
-      edits.replaceTag(tempId, data as Tag);
-
-      return { success: true, tag: data as Tag };
-    } catch (error) {
-      // Rollback optimistic update on error
-      edits.removeTags([tempId]);
-
-      // Check if the error is due to unique constraint violation
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      if ((error as any)?.code === '23505') {
-        showToast({
-          title: 'Tag already exists',
-          description: `A tag with the name "${name}" already exists in this vault.`,
-          severity: 'error',
-        });
-      } else {
-        showToast({
-          title: 'error_creating_tag',
-          description: (error as Error).message,
-          severity: 'error',
-        });
-      }
-
-      return { success: false, error: error as Error };
-    }
-  }, [vaultId, userId, canEdit, tags, edits]);
 
   /**
    * Update an existing tag with optimistic update
@@ -524,7 +431,6 @@ export function useSharedVaultOperations({
     deleteVaultPublication,
     
     // Tag operations
-    createTag,
     updateTag,
     deleteTag,
     

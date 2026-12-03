@@ -6,6 +6,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.4.19] - 2026-12-03
+
+### Changed
+- `useTagActions` creates tags for both the dashboard (personal tags) and the vault page (the vault's tags), replacing the two `handleCreateTag` copies. Each page passes the scope and how to add the new tag to its state.
+
+### Fixed
+- Creating a vault tag whose name already existed showed "Tag already exists" and then recoloured the existing tag: the vault page handed the existing tag back, and the tag manager applies its colour picker to whatever tag it gets. Duplicates now return nothing, as on the dashboard.
+- The dashboard allowed personal tags that differ only in case ("ml" and "ML"). The duplicate check now ignores case on both pages and checks the loaded tags first, before the database lookup personal tags still need (they have no unique constraint).
+
+### Removed
+- `useSharedVaultOperations.createTag`, a third copy of tag creation that nothing called.
 ## [2.4.18] - 2026-12-03
 
 ### Fixed
