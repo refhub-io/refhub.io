@@ -14,17 +14,8 @@ interface LoadingTextProps {
   className?: string;
 }
 
-interface LoadingButtonProps {
-  loading?: boolean;
-  children: React.ReactNode;
-  className?: string;
-  disabled?: boolean;
-}
-
 interface FullScreenLoaderProps {
   message?: string;
-  variant?: 'terminal' | 'minimal' | 'centered';
-  progress?: boolean;
   className?: string;
 }
 
@@ -32,6 +23,11 @@ export interface LoadingPhase {
   id: string;
   label: string;
   status: 'pending' | 'loading' | 'complete' | 'error';
+}
+
+interface LoaderProps {
+  message?: string;
+  className?: string;
 }
 
 interface PhaseLoaderProps {
@@ -56,7 +52,7 @@ const loadingMessages = [
 ];
 
 // Short words for the compact spinner replacement below — loadingMessages
-// above is for full-sentence contexts (FullScreenLoader), these need to fit
+// above is for full-sentence contexts (Loader), these need to fit
 // inline next to other UI (buttons, headers) without wrapping.
 const spinnerWords = ['loading', 'fetching', 'syncing', 'indexing', 'computing', 'parsing'];
 
@@ -110,7 +106,7 @@ export function LoadingSpinner({ size = 'md', variant = 'default', className }: 
 }
 
 // Loading text with optional animated dots
-export function LoadingText({ text, dots = true, className }: LoadingTextProps) {
+function LoadingText({ text, dots = true, className }: LoadingTextProps) {
   const [dotCount, setDotCount] = useState(0);
 
   useEffect(() => {
@@ -131,50 +127,21 @@ export function LoadingText({ text, dots = true, className }: LoadingTextProps) 
   );
 }
 
-// Enhanced button loading state
-export function LoadingButton({ loading, children, className, disabled, ...props }: LoadingButtonProps) {
+// Full-screen loading state for app boot and auth checks
+export function FullScreenLoader({ message, className }: FullScreenLoaderProps) {
   return (
-    <button
-      className={cn(
-        "relative inline-flex items-center justify-center gap-2 font-mono transition-all duration-200",
-        "disabled:opacity-50 disabled:cursor-not-allowed",
-        className
-      )}
-      disabled={loading || disabled}
-      {...props}
-    >
-      {loading && (
-        <LoadingSpinner size="xs" variant="default" />
-      )}
-      <span className={cn("transition-opacity", loading && "opacity-70")}>
-        {children}
-      </span>
-    </button>
-  );
-}
-
-// Inline loader for tight spaces (buttons, forms, etc.) — LoadingSpinner
-// already carries its own cycling "loading..."-style message now.
-export function InlineLoader({ size = 'sm', variant = 'default', className }: Omit<LoadingSpinnerProps, 'variant'> & { variant?: 'default' | 'subtle' }) {
-  return <LoadingSpinner size={size} variant={variant} className={className} />;
-}
-
-// Compact three-dot loader for minimal spaces
-export function CompactLoader({ className }: { className?: string }) {
-  return (
-    <div className={cn("inline-flex items-center gap-1", className)}>
-      <div className="w-1 h-1 rounded-full bg-primary animate-bounce" style={{ animationDelay: '0ms' }} />
-      <div className="w-1 h-1 rounded-full bg-primary animate-bounce" style={{ animationDelay: '150ms' }} />
-      <div className="w-1 h-1 rounded-full bg-primary animate-bounce" style={{ animationDelay: '300ms' }} />
+    <div className={cn("flex flex-col items-center justify-center min-h-screen bg-background", className)}>
+      <LoadingSpinner size="lg" variant="default" />
+      <LoadingText text={message || "loading..."} className="mt-4" />
     </div>
   );
 }
 
-// Enhanced full-screen loader with multiple variants
-export function FullScreenLoader({ message, variant = 'terminal', progress = false, className }: FullScreenLoaderProps) {
+// Terminal-style loader for page sections; fills its container, not the screen
+export function Loader({ message, className }: LoaderProps) {
   const [dots, setDots] = useState('');
   const [currentMessage, setCurrentMessage] = useState(message || loadingMessages[0]);
-  const [progressValue, setProgressValue] = useState(0);
+  const [progress, setProgress] = useState(0);
 
   useEffect(() => {
     // Animate dots
@@ -190,61 +157,38 @@ export function FullScreenLoader({ message, variant = 'terminal', progress = fal
       }, 2000);
     }
 
-    // Progress to 100% in 3 seconds if enabled
-    if (progress) {
-      const startTime = Date.now();
-      const duration = 3000;
+    // Progress to 100% in 3 seconds with random increments
+    const startTime = Date.now();
+    const duration = 3000; // 3 seconds
+    
+    const progressInterval = setInterval(() => {
+      const elapsed = Date.now() - startTime;
+      const targetProgress = Math.min((elapsed / duration) * 100, 100);
       
-      const progressInterval = setInterval(() => {
-        const elapsed = Date.now() - startTime;
-        const targetProgress = Math.min((elapsed / duration) * 100, 100);
-        
-        setProgressValue(prev => {
-          const diff = targetProgress - prev;
-          const increment = Math.random() * Math.max(diff * 0.5, 2);
-          const newProgress = Math.min(prev + increment, 100);
-          return newProgress;
-        });
+      setProgress(prev => {
+        // Add random variation but trend towards target
+        const diff = targetProgress - prev;
+        const increment = Math.random() * Math.max(diff * 0.5, 2);
+        const newProgress = Math.min(prev + increment, 100);
+        return newProgress;
+      });
 
-        if (elapsed >= duration) {
-          setProgressValue(100);
-        }
-      }, 100);
-
-      return () => {
-        clearInterval(dotsInterval);
-        clearInterval(messageInterval);
-        clearInterval(progressInterval);
-      };
-    }
+      // Stop when we reach 100%
+      if (elapsed >= duration) {
+        setProgress(100);
+      }
+    }, 100);
 
     return () => {
       clearInterval(dotsInterval);
-      if (messageInterval) clearInterval(messageInterval);
+      clearInterval(messageInterval);
+      clearInterval(progressInterval);
     };
-  }, [message, progress]);
+  }, [message]);
 
-  if (variant === 'minimal') {
-    return (
-      <div className={cn("flex flex-col items-center justify-center min-h-screen bg-background", className)}>
-        <LoadingSpinner size="lg" variant="default" />
-        <LoadingText text={message || "loading..."} className="mt-4" />
-      </div>
-    );
-  }
-
-  if (variant === 'centered') {
-    return (
-      <div className={cn("flex flex-col items-center justify-center p-8", className)}>
-        <LoadingSpinner size="md" variant="default" />
-        <LoadingText text={message || "loading..."} className="mt-3" />
-      </div>
-    );
-  }
-
-  // Terminal variant (default, maintains existing cool aesthetic)
   return (
-    <div className={cn("flex flex-col items-center justify-center min-h-screen bg-background", className)}>
+    <div className={cn("flex flex-col items-center gap-6 p-4 sm:p-8", className)}>
+      {/* Terminal-style window */}
       <div className="w-full max-w-xl bg-card border-2 border-border rounded-lg overflow-hidden shadow-xl">
         {/* Terminal header */}
         <div className="bg-muted/50 px-4 py-2 flex items-center gap-2 border-b border-border">
@@ -276,49 +220,50 @@ export function FullScreenLoader({ message, variant = 'terminal', progress = fal
           <div className="space-y-2">
             <div className="flex items-center gap-2 text-muted-foreground">
               <span className="text-primary">$</span>
-              <LoadingText text={currentMessage || 'initializing_system...'} dots={false} />
-              {dots && <span className="text-primary">{dots}</span>}
+              <span>{currentMessage}{dots}</span>
             </div>
             
             {/* Progress bar */}
-            {progress && (
-              <>
-                <div className="w-full h-2 bg-muted rounded-full overflow-hidden">
-                  <div 
-                    className="h-full bg-gradient-primary transition-all duration-300 ease-out"
-                    style={{ width: `${progressValue}%` }}
-                  />
-                </div>
-                <div className="text-right text-xs text-muted-foreground">
-                  {progressValue.toFixed(0)}%
-                </div>
-              </>
-            )}
+            <div className="w-full h-2 bg-muted rounded-full overflow-hidden">
+              <div 
+                className="h-full bg-gradient-primary transition-all duration-300 ease-out"
+                style={{ width: `${progress}%` }}
+              />
+            </div>
+            
+            {/* Progress percentage */}
+            <div className="text-right text-xs text-muted-foreground">
+              {progress.toFixed(0)}%
+            </div>
           </div>
 
           {/* Blinking cursor */}
           <div className="flex items-center gap-2 text-muted-foreground">
             <span className="text-primary">▸</span>
-            <div className="inline-block w-2 h-4 bg-primary animate-pulse" />
+            <span className="inline-block w-2 h-4 bg-primary animate-pulse" />
           </div>
         </div>
       </div>
 
       {/* Fun status message */}
-      <p className="text-xs text-muted-foreground font-mono text-center max-w-xs mt-6">
+      <p className="text-xs text-muted-foreground font-mono text-center max-w-xs">
         // brewing_coffee_for_the_neural_network ☕
       </p>
     </div>
   );
 }
 
-// Legacy exports for backward compatibility
-export function Loader({ message, className }: { message?: string; className?: string }) {
-  return <FullScreenLoader message={message} className={className} />;
-}
-
-export function InlineLoaderCompat({ className }: { className?: string }) {
-  return <CompactLoader className={className} />;
+// Minimal loading indicator for icon-sized slots (buttons, inline status
+// rows) — bouncing dots instead of a spinning ring: a ring frozen mid-
+// rotation reads as visibly broken, but a few dots read fine even paused.
+export function SpinnerLoader({ className }: { className?: string }) {
+  return (
+    <div className={cn("flex items-center justify-center gap-0.5", className)}>
+      <div className="w-1 h-1 rounded-full bg-current animate-bounce" style={{ animationDelay: '0ms' }} />
+      <div className="w-1 h-1 rounded-full bg-current animate-bounce" style={{ animationDelay: '150ms' }} />
+      <div className="w-1 h-1 rounded-full bg-current animate-bounce" style={{ animationDelay: '300ms' }} />
+    </div>
+  );
 }
 
 // Phase-based loader with progress visualization
@@ -486,56 +431,4 @@ export function PhaseLoader({ phases, title = 'initializing_refhub', subtitle, c
       </div>
     </div>
   );
-}
-
-// Hook to manage loading phases
-// eslint-disable-next-line react-refresh/only-export-components
-export function useLoadingPhases(initialPhases: { id: string; label: string }[]) {
-  const [phases, setPhases] = useState<LoadingPhase[]>(
-    initialPhases.map((p, index) => ({
-      ...p,
-      status: index === 0 ? 'loading' : 'pending'
-    }))
-  );
-
-  const completePhase = (phaseId: string) => {
-    setPhases(prev => {
-      const index = prev.findIndex(p => p.id === phaseId);
-      if (index === -1) return prev;
-
-      const newPhases = [...prev];
-      newPhases[index] = { ...newPhases[index], status: 'complete' };
-      
-      // Start next pending phase
-      const nextPending = newPhases.findIndex(p => p.status === 'pending');
-      if (nextPending !== -1) {
-        newPhases[nextPending] = { ...newPhases[nextPending], status: 'loading' };
-      }
-      
-      return newPhases;
-    });
-  };
-
-  const setPhaseLoading = (phaseId: string) => {
-    setPhases(prev => prev.map(p => 
-      p.id === phaseId ? { ...p, status: 'loading' } : p
-    ));
-  };
-
-  const setPhaseError = (phaseId: string) => {
-    setPhases(prev => prev.map(p => 
-      p.id === phaseId ? { ...p, status: 'error' } : p
-    ));
-  };
-
-  const resetPhases = () => {
-    setPhases(initialPhases.map((p, index) => ({
-      ...p,
-      status: index === 0 ? 'loading' : 'pending'
-    })));
-  };
-
-  const allComplete = phases.every(p => p.status === 'complete');
-
-  return { phases, completePhase, setPhaseLoading, setPhaseError, resetPhases, allComplete };
 }

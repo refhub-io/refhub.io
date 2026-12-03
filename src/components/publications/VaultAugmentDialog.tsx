@@ -28,7 +28,7 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { SpinnerLoader } from '@/components/ui/loader';
+import { SpinnerLoader } from '@/components/ui/loading';
 import { Plus, Check, ExternalLink, BookOpen, AlertCircle, RotateCcw, CheckCircle2, Search } from 'lucide-react';
 import { getValidHttpUrl } from '@/lib/safeUrl';
 

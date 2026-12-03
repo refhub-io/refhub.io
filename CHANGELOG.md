@@ -6,6 +6,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.4.13] - 2026-12-03
+
+### Changed
+- One loader module: `src/components/ui/loader.tsx` is merged into `src/components/ui/loading.tsx`. The terminal-style `Loader` and the `SpinnerLoader` dots move over unchanged, so every loading screen looks the same as before.
+- `FullScreenLoader` drops its `variant` and `progress` props. Only the plain spinner variant was ever used.
+
+### Removed
+- Unused loader exports: `LoadingButton`, `InlineLoader`, `CompactLoader`, `InlineLoaderCompat`, `useLoadingPhases`, and the old `Loader` alias, which rendered full-screen where the pages expected it to fill its container.
+
 ## [2.4.11] - 2026-12-03
 
 ### Tests

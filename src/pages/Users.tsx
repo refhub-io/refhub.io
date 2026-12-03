@@ -12,8 +12,7 @@ import { ProfileDialog } from '@/components/profile/ProfileDialog';
 import { VaultDialog } from '@/components/vaults/VaultDialog';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Loader } from '@/components/ui/loader';
-import { LoadingSpinner } from '@/components/ui/loading';
+import { Loader, LoadingSpinner } from '@/components/ui/loading';
 import { getPageCache, setPageCache, hasPageCache } from '@/lib/pageCache';
 import { 
   Search, 

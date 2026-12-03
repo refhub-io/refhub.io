@@ -11,7 +11,7 @@ import { VaultDialog } from '@/components/vaults/VaultDialog';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { Loader } from '@/components/ui/loader';
+import { Loader } from '@/components/ui/loading';
 import { logger } from '@/lib/logger';
 import { ArrowLeft, BookOpen, Vault as VaultIcon, ExternalLink } from 'lucide-react';
 import { ProfileLinks } from '@/components/profile/ProfileLinks';

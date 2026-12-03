@@ -12,7 +12,7 @@ const Index = () => {
   const { profile, loading: profileLoading } = useProfile();
 
   if (loading || profileLoading) {
-    return <FullScreenLoader message="initializing_application" variant="minimal" />;
+    return <FullScreenLoader message="initializing_application" />;
   }
 
   if (!user) {
@@ -27,7 +27,7 @@ const Index = () => {
 
   // If profile is missing, fallback to loading spinner (should not happen, but safe)
   if (!profile) {
-    return <FullScreenLoader message="loading_profile" variant="minimal" />;
+    return <FullScreenLoader message="loading_profile" />;
   }
 
   const redirectAfterLogin = resolvePostAuthRedirect(profile, {
