@@ -6,7 +6,7 @@
 
 UPDATE public.api_keys
 SET scopes = array_append(scopes, 'vaults:read')
-WHERE NOT ('vaults:read' = ANY (scopes));
+WHERE ('vaults:read' = ANY (scopes)) IS NOT TRUE;
 
 ALTER TABLE public.api_keys DROP CONSTRAINT IF EXISTS api_keys_scopes_include_read;
-ALTER TABLE public.api_keys ADD CONSTRAINT api_keys_scopes_include_read CHECK ('vaults:read' = ANY (scopes));
+ALTER TABLE public.api_keys ADD CONSTRAINT api_keys_scopes_include_read CHECK (('vaults:read' = ANY (scopes)) IS TRUE);
