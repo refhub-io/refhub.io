@@ -6,7 +6,6 @@ import { useAuth } from '@/hooks/useAuth';
 import { useProfile } from '@/hooks/useProfile';
 import { supabase } from '@/integrations/supabase/client';
 import { Publication, Vault, Tag, PublicationTag, PublicationRelation } from '@/types/database';
-import type { Database } from '@/integrations/supabase/types';
 import { VaultRole } from '@/types/vault-extensions';
 import { DndContext, DragOverlay } from '@dnd-kit/core';
 import { snapCenterToCursor } from '@dnd-kit/modifiers';
@@ -29,9 +28,9 @@ import { useLoadingPhases } from '@/hooks/useLoadingPhases';
 import { useBibtexExport } from '@/hooks/useBibtexExport';
 import { useTagActions } from '@/hooks/useTagActions';
 import { useVaultLifecycle } from '@/hooks/useVaultLifecycle';
+import { usePaperActions, type DeletePapersResult } from '@/hooks/usePaperActions';
 import { getPageCache, setPageCache, hasPageCache, clearPageCache } from '@/lib/pageCache';
 import { fetchLibrary } from '@/lib/library';
-import { buildVaultPublicationCopyPayload } from '@/lib/vaultPublicationAttribution';
 import {
   fetchSemanticScholarMetadataByDoi,
   formatSemanticScholarErrorMessage,
@@ -803,167 +802,22 @@ export default function Dashboard() {
     }
   };
 
-  const handleBulkImport = async (publicationsToImport: Partial<Publication>[], targetVaultId?: string | null): Promise<string[]> => {
-    if (!user) return [];
+  const paperActions = usePaperActions({ userId: user?.id, publications, onAddedToVaults: fetchData });
 
-    const pubsToInsert = publicationsToImport.map(pub => ({
-      ...pub,
-      user_id: user.id,
-      authors: pub.authors || [],
-    }));
-
-    if (pubsToInsert.length === 0) {
-      showToast({
-        title: 'No papers to import',
-        description: 'Every selected paper appears to already exist in your library, so nothing was imported.',
-        severity: 'error',
-        source: null,
-      });
-      return [];
-    }
-
-    try {
-      const { data: insertedPubs, error } = await supabase
-        .from('publications')
-        .insert(pubsToInsert as Omit<Publication, 'id' | 'created_at' | 'updated_at'>[])
-        .select();
-
-      if (error) throw error;
-
-      const insertedIds: string[] = [];
-
-      // Optimistic update
-      if (insertedPubs) {
-        setPublications(prev => [...(insertedPubs as Publication[]), ...prev]);
-        insertedIds.push(...insertedPubs.map(p => p.id));
-
-        // If a target vault is specified, add the papers to that vault
-        if (targetVaultId) {
-          for (const pub of insertedPubs) {
-            // Its own return value (the new vault_publications row) is still
-            // discarded — handleImport/AddImportDialog re-resolves that row
-            // by (vault_id, original_publication_id) afterward anyway — but
-            // the error was being discarded too. An RPC failure here left
-            // the canonical publications row inserted with no matching vault
-            // copy, while the caller still saw insertedIds as a full success:
-            // the "Imported ✨" toast fired, and every downstream consumer of
-            // that vault copy (relationship-suggestion checking, first) then
-            // silently found nothing to work with.
-            const { error: copyError } = await supabase.rpc('copy_publication_to_vault', {
-              pub_id: pub.id,
-              target_vault_id: targetVaultId,
-              user_id: user.id
-            });
-            if (copyError) throw copyError;
-          }
-        }
-      }
-
-      return insertedIds;
-    } catch (error) {
-      showToast({
-        title: 'Could not import papers',
-        description: (error as Error).message || 'refhub could not import the selected papers. Review the preview and try again.',
-        severity: 'error',
-        source: null,
-      });
-      return [];
-    }
-  };
-
-  const handleAddToVaults = async (publicationId: string, vaultIds: string[]) => {
-    if (!user) return;
-
-    try {
-      // The publicationId might be a vault_publications.id (when viewing a vault)
-      // or a publications.id (when viewing the library). We need to resolve it.
-      let sourcePublicationId = publicationId;
-      let sourcePublication:
-        | Database['public']['Tables']['vault_publications']['Row']
-        | Database['public']['Tables']['publications']['Row']
-        | null = null;
-
-      // First, check if this ID is a vault_publication
-      const { data: vaultPub } = await supabase
-        .from('vault_publications')
-        .select('*, original_publication_id')
-        .eq('id', publicationId)
-        .maybeSingle();
-
-      if (vaultPub) {
-        // This is a vault_publication - use it as the source data
-        // If it has an original_publication_id, use that for tracking
-        sourcePublicationId = vaultPub.original_publication_id || publicationId;
-        sourcePublication = vaultPub;
-      } else {
-        // Try to find it in the publications table
-        const { data: publication, error: pubError } = await supabase
-          .from('publications')
-          .select('*')
-          .eq('id', publicationId)
-          .eq('user_id', user.id)
-          .maybeSingle();
-
-        if (pubError) throw pubError;
-        if (!publication) throw new Error('Publication not found');
-        sourcePublication = publication;
-      }
-
-      // For each vault, create a copy from the best metadata we already have in
-      // memory. Bibliographic fields are canonical/static, so the all_papers
-      // merged display row should not fall back to a sparse public.publications
-      // row. Notes and tags remain vault-local and are not copied here.
-      for (const vaultId of vaultIds) {
-        // Check if publication is already in this vault (as a copy)
-        const { data: existingCopy, error: checkError } = await supabase
-          .from('vault_publications')
-          .select('*')
-          .eq('vault_id', vaultId)
-          .or(`original_publication_id.eq.${sourcePublicationId},id.eq.${publicationId}`)
-          .maybeSingle();
-
-        if (checkError) throw checkError;
-
-        // Only add if not already in vault as a copy
-        if (!existingCopy) {
-          const bestAvailableSource = vaultPub || publications.find(p => p.id === sourcePublicationId) || sourcePublication;
-          const { error: insertError } = await supabase
-            .from('vault_publications')
-            .insert(buildVaultPublicationCopyPayload(bestAvailableSource, vaultId, user.id, undefined, {
-              originalPublicationId: sourcePublicationId,
-            }));
-
-          if (insertError) throw insertError;
-        }
-      }
-
-      showToast({ title: `Added to ${vaultIds.length} vault${vaultIds.length > 1 ? 's' : ''} ✨`, source: null });
-
-      // Refresh the data to reflect the changes
-      await fetchData();
-    } catch (error) {
-      showToast({
-        title: 'Error adding paper',
-        description: (error as Error).message,
-        severity: 'error',
-      });
-      throw error;
-    }
-  };
-
-  // Drag-and-drop drops a set of papers onto a single sidebar vault;
-  // handleAddToVaults is shaped the other way (one paper, many vaults), so
-  // fan out across the dragged selection.
-  const handleDropPublicationsOnVault = (publicationIds: string[], vaultId: string) => (
-    Promise.all(publicationIds.map((id) => handleAddToVaults(id, [vaultId]))).then(() => {})
+  // The new library rows show at once; a failed vault copy still throws to the import dialog.
+  const handleBulkImport = (publicationsToImport: Partial<Publication>[], targetVaultId?: string | null) => (
+    paperActions.importPapers(publicationsToImport, targetVaultId, {
+      onInserted: (inserted) => setPublications(prev => [...inserted, ...prev]),
+    })
   );
+  const handleAddToVaults = paperActions.addToVaults;
 
   const vaultDnd = useVaultDragAndDrop({
     userId: user?.id ?? null,
     ownedVaults: vaults,
     sharedVaults,
     sharedVaultRoles,
-    onAddPublicationsToVault: handleDropPublicationsOnVault,
+    onAddPublicationsToVault: paperActions.addPapersToVault,
   });
 
   const startSyncCooldown = useCallback((publicationId: string) => {
@@ -1086,122 +940,25 @@ export default function Dashboard() {
     }
   }, [publications, setPublications]);
 
+  const afterPapersDeleted = ({ deleted, failed }: DeletePapersResult) => {
+    if (deleted.length > 0) {
+      setPublications(prev => prev.filter(p => !deleted.includes(p.id)));
+      setPublicationTags(prev => prev.filter(pt => !deleted.includes(pt.publication_id)));
+      clearPageCache('dashboard');
+    }
+    if (failed) fetchData();
+  };
+
   const handleDeletePublication = async () => {
     if (!deleteConfirmation) return;
-
-    const deletedId = deleteConfirmation.id;
-
-    try {
-      // Determine if this is a vault-specific copy or an original publication
-      const { data: vaultPub, error: vaultPubError } = await supabase
-        .from('vault_publications')
-        .select('id, original_publication_id')
-        .eq('id', deletedId)
-        .maybeSingle();
-
-      let deleteError;
-      let deletedCount = 0;
-
-      if (vaultPub) {
-        // This is a vault-specific copy, delete from vault_publications
-        const { error, count } = await supabase
-          .from('vault_publications')
-          .delete({ count: 'exact' })
-          .eq('id', deletedId);
-
-        deleteError = error;
-        deletedCount = count ?? 0;
-      } else {
-        // This is an original publication, delete from publications table
-        const { error, count } = await supabase
-          .from('publications')
-          .delete({ count: 'exact' })
-          .eq('id', deletedId);
-
-        deleteError = error;
-        deletedCount = count ?? 0;
-      }
-
-      if (deleteError) throw deleteError;
-
-      // Check if any rows were actually deleted (RLS might silently prevent deletion)
-      if (deletedCount === 0) {
-        showToast({
-          title: 'Could not delete paper',
-          description: 'The paper could not be deleted. You may not have permission.',
-          severity: 'error',
-        });
-        return;
-      }
-
-      // Optimistic update
-      setPublications(prev => prev.filter(p => p.id !== deletedId));
-      setPublicationTags(prev => prev.filter(pt => pt.publication_id !== deletedId));
-      clearPageCache('dashboard');
-
-      showToast({ title: 'Paper deleted', source: null });
-    } catch (error) {
-      // Revert on error
-      fetchData();
-      showToast({
-        title: 'Could not delete paper',
-        description: (error as Error).message || 'refhub could not delete this paper. Refresh and try again.',
-        severity: 'error',
-        source: null,
-      });
-    } finally {
-      setDeleteConfirmation(null);
-    }
+    afterPapersDeleted(await paperActions.deletePapers([deleteConfirmation]));
+    setDeleteConfirmation(null);
   };
 
   const handleBulkDeletePublications = async () => {
     if (!bulkDeleteConfirmation.length) return;
-
-    const ids = bulkDeleteConfirmation.map(p => p.id);
-
-    try {
-      // Separate vault-specific copies from original publications
-      const { data: vaultPubs } = await supabase
-        .from('vault_publications')
-        .select('id')
-        .in('id', ids);
-
-      const vaultPubIds = new Set((vaultPubs || []).map((vp: { id: string }) => vp.id));
-      const originalIds = ids.filter(id => !vaultPubIds.has(id));
-
-      if (vaultPubIds.size > 0) {
-        const { error } = await supabase
-          .from('vault_publications')
-          .delete()
-          .in('id', Array.from(vaultPubIds));
-        if (error) throw error;
-      }
-
-      if (originalIds.length > 0) {
-        const { error } = await supabase
-          .from('publications')
-          .delete()
-          .in('id', originalIds);
-        if (error) throw error;
-      }
-
-      // Optimistic update
-      setPublications(prev => prev.filter(p => !ids.includes(p.id)));
-      setPublicationTags(prev => prev.filter(pt => !ids.includes(pt.publication_id)));
-      clearPageCache('dashboard');
-
-      showToast({ title: `${ids.length} paper${ids.length !== 1 ? 's' : ''} deleted`, source: null });
-    } catch (error) {
-      fetchData();
-      showToast({
-        title: 'Could not delete papers',
-        description: (error as Error).message || 'refhub could not delete the selected papers. Refresh and try again.',
-        severity: 'error',
-        source: null,
-      });
-    } finally {
-      setBulkDeleteConfirmation([]);
-    }
+    afterPapersDeleted(await paperActions.deletePapers(bulkDeleteConfirmation));
+    setBulkDeleteConfirmation([]);
   };
 
   const { createVault, updateVault, archiveVault, deleteVault } = useVaultLifecycle();
