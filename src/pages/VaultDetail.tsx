@@ -669,23 +669,17 @@ export default function VaultDetail() {
     }
   };
 
+  // Silent, and throws on failure: the add dialog reports the outcome, and keeps the form when it fails.
   const handleManualCreate = async (pub: Partial<Publication>, _targetVaultId?: string | null): Promise<string | null> => {
-    if (!user || !canEdit) return null;
-    try {
-      const dataToSave = {
-        ...pub,
-        bibtex_key: pub.bibtex_key || generateBibtexKey(pub as Publication),
-      };
-      const result = await sharedVaultOps.createVaultPublication(dataToSave, []);
-      if (result.success && result.publication) {
-        updateLastActivity('publication_added', user.id);
-        return result.publication.id;
-      }
-      return null;
-    } catch (err) {
-      logger.error('VaultDetail', 'Error creating publication manually:', err);
-      return null;
-    }
+    if (!user || !canEdit) throw new Error('You can’t add papers to this vault.');
+    const dataToSave = {
+      ...pub,
+      bibtex_key: pub.bibtex_key || generateBibtexKey(pub as Publication),
+    };
+    const result = await sharedVaultOps.createVaultPublication(dataToSave, [], { silent: true });
+    if (!result.success || !result.publication) throw result.error ?? new Error('refhub could not create this paper.');
+    updateLastActivity('publication_added', user.id);
+    return result.publication.id;
   };
 
   const handleAddSSPaper = async (

@@ -135,7 +135,7 @@ describe('addToVaults / addPapersToVault', () => {
     await hook({ onAddedToVaults }).addPapersToVault(['p1', 'p2', 'p3'], 'v1');
     expect(queries.filter((q) => has(q, 'insert'))).toHaveLength(2);
     expect(toasts()).toHaveLength(1);
-    expect(lastToast()).toMatchObject({ title: 'Added 2 papers to the vault ✨', description: '1 was already in it.' });
+    expect(lastToast()).toMatchObject({ title: 'Added 2 papers to the vault ✨', description: '1 was already in it.', severity: 'success' });
     expect(onAddedToVaults).toHaveBeenCalledTimes(1);
   });
 

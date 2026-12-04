@@ -157,7 +157,7 @@ export function usePaperActions({
           source: null,
         });
       } else {
-        showToast({ title: `Added to ${plural(added, 'vault')} ✨`, source: null });
+        showToast({ title: `Added to ${plural(added, 'vault')} ✨`, severity: 'success', source: null });
       }
       await onAddedToVaults?.();
     } catch (error) {
@@ -194,6 +194,8 @@ export function usePaperActions({
     showToast({
       title: `Added ${plural(added, 'paper')} to the vault ✨`,
       description: skipped > 0 ? `${skipped} ${skipped === 1 ? 'was' : 'were'} already in it.` : undefined,
+      // Explicit: without it, "already" in the description reads as a warning.
+      severity: 'success',
       source: null,
     });
     await onAddedToVaults?.();
