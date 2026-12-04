@@ -296,7 +296,8 @@ export function PublicationDialog({
     const el = footerSaveFeedbackRef.current;
     if (!el) return null;
     const box = el.getBoundingClientRect();
-    const view = el.closest('[data-radix-scroll-area-viewport]')?.getBoundingClientRect() ?? { top: 0, bottom: window.innerHeight };
+    // The dialog's box, not the scroll area's: the form scrolls inside a dialog fixed to the screen.
+    const view = el.closest('[role="dialog"]')?.getBoundingClientRect() ?? { top: 0, bottom: window.innerHeight };
     return box.bottom > view.top && box.top < view.bottom ? footerSaveFeedbackRef : null;
   }, []);
 
