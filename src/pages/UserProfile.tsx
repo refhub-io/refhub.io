@@ -3,6 +3,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useProfile } from '@/hooks/useProfile';
+import { useVaultLifecycle } from '@/hooks/useVaultLifecycle';
 import { Profile, Vault } from '@/types/database';
 import { SidebarDndBoundary } from '@/components/layout/SidebarDndBoundary';
 import { MobileMenuButton } from '@/components/layout/MobileMenuButton';
@@ -140,18 +141,14 @@ export default function UserProfile() {
     }
   }, [userId, fetchProfileData, fetchSidebarVaults]);
 
+  const { updateVault } = useVaultLifecycle();
+  // Throws on failure, after a toast, so VaultDialog stays open.
   const handleSaveVault = async (data: Partial<Vault>) => {
     if (!editingVault) return;
-    const { data: updated, error } = await supabase
-      .from('vaults')
-      .update(data)
-      .eq('id', editingVault.id)
-      .select()
-      .single();
-    if (error) throw error;
-    setSidebarVaults(prev => prev.map(v => v.id === editingVault.id ? { ...v, ...updated } as Vault : v));
-    setEditingVault(updated as Vault);
-    return updated as Vault;
+    const updated = await updateVault(editingVault.id, data);
+    setSidebarVaults(prev => prev.map(v => (v.id === updated.id ? { ...v, ...updated } : v)));
+    setEditingVault(updated);
+    return updated;
   };
 
   const joinedYear = researcherProfile?.created_at

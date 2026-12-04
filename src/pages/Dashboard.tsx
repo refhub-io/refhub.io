@@ -4,7 +4,6 @@ import { findDuplicate } from '@/lib/dupeDetection';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { useProfile } from '@/hooks/useProfile';
-import { useInvalidateVaults } from '@/hooks/useVaults';
 import { supabase } from '@/integrations/supabase/client';
 import { Publication, Vault, Tag, PublicationTag, PublicationRelation } from '@/types/database';
 import type { Database } from '@/integrations/supabase/types';
@@ -29,6 +28,7 @@ import { PhaseLoader } from '@/components/ui/loading';
 import { useLoadingPhases } from '@/hooks/useLoadingPhases';
 import { useBibtexExport } from '@/hooks/useBibtexExport';
 import { useTagActions } from '@/hooks/useTagActions';
+import { useVaultLifecycle } from '@/hooks/useVaultLifecycle';
 import { getPageCache, setPageCache, hasPageCache, clearPageCache } from '@/lib/pageCache';
 import { fetchLibrary } from '@/lib/library';
 import { buildVaultPublicationCopyPayload } from '@/lib/vaultPublicationAttribution';
@@ -77,7 +77,6 @@ interface DashboardCache {
 export default function Dashboard() {
   const { user, loading: authLoading } = useAuth();
   const { profile, loading: profileLoading, refetch: refetchProfile } = useProfile();
-  const invalidateVaults = useInvalidateVaults();
   const navigate = useNavigate();
 
   // Check if we have cached data to determine if this is a "return visit"
@@ -1205,87 +1204,28 @@ export default function Dashboard() {
     }
   };
 
+  const { createVault, updateVault, archiveVault, deleteVault } = useVaultLifecycle();
+
   const handleDeleteVault = async () => {
     if (!deleteVaultConfirmation) return;
-
-    const deletedId = deleteVaultConfirmation.id;
-
-    try {
-      // Check if vault has been forked
-      const { data: forks } = await supabase
-        .from('vault_forks')
-        .select('id')
-        .eq('original_vault_id', deletedId);
-
-      if (forks && forks.length > 0) {
-        showToast({
-          title: 'Cannot delete vault',
-          description: `This vault has ${forks.length} fork${forks.length > 1 ? 's' : ''}. Public vaults with forks cannot be deleted.`,
-          severity: 'error',
-          source: null,
-        });
-        setDeleteVaultConfirmation(null);
-        setDeleteVaultNameInput('');
-        return;
-      }
-
-      // Optimistic update - remove vault from list
-      setVaults(prev => prev.filter(v => v.id !== deletedId));
-
-      const { error } = await supabase.rpc('delete_vault', { p_vault_id: deletedId });
-
-      if (error) throw error;
-
-      void invalidateVaults();
-      showToast({ title: 'Vault deleted', source: null });
+    const vault = deleteVaultConfirmation;
+    const result = await deleteVault(vault);
+    if (result === 'deleted') {
+      setVaults(prev => prev.filter(v => v.id !== vault.id));
       setIsVaultDialogOpen(false);
-    } catch (error) {
-      // Revert on error
-      fetchData();
-      showToast({
-        title: 'Could not delete vault',
-        description: (error as Error).message || 'refhub could not delete this vault. Refresh and try again.',
-        severity: 'error',
-        source: null,
-      });
-    } finally {
-      setDeleteVaultConfirmation(null);
-      setDeleteVaultNameInput('');
     }
+    setDeleteVaultConfirmation(null);
+    setDeleteVaultNameInput('');
   };
 
   const handleArchiveVault = async () => {
-    if (!archiveVaultConfirmation || archiveVaultConfirmation.user_id !== user?.id) return; // Only allow archiving if user is the owner
-
-    const archivedId = archiveVaultConfirmation.id;
-    const archivedAt = new Date().toISOString();
-
-    try {
-      const { error } = await supabase
-        .from('vaults')
-        .update({ archived_at: archivedAt })
-        .eq('id', archivedId);
-
-      if (error) throw error;
-
-      setVaults(prev => prev.map(v => (v.id === archivedId ? { ...v, archived_at: archivedAt } : v)));
-      void invalidateVaults();
-      showToast({
-        title: 'Vault archived',
-        description: `"${archiveVaultConfirmation.name}" is now permanently read-only.`,
-        source: null,
-      });
-      setArchiveVaultConfirmation(null);
-      setArchiveVaultNameInput('');
-      setIsVaultDialogOpen(false);
-    } catch (error) {
-      showToast({
-        title: 'Failed to archive vault',
-        description: 'Please try again.',
-        severity: 'error',
-        source: null,
-      });
-    }
+    if (!archiveVaultConfirmation) return;
+    const archived = await archiveVault(archiveVaultConfirmation);
+    if (!archived) return;
+    setVaults(prev => prev.map(v => (v.id === archived.id ? { ...v, ...archived } : v)));
+    setArchiveVaultConfirmation(null);
+    setArchiveVaultNameInput('');
+    setIsVaultDialogOpen(false);
   };
 
   // New personal tags. Realtime may have added the tag already.
@@ -1294,86 +1234,19 @@ export default function Dashboard() {
   }, [setTags]);
   const { createTag: handleCreateTag } = useTagActions({ userId: user?.id, vaultId: null, tags, onCreated: addCreatedTag });
 
+  // Throws on failure, after a toast, so VaultDialog stays open.
   const handleSaveVault = async (data: Partial<Vault>) => {
-    if (!user) return;
-
-    try {
-      if (editingVault) {
-        const { data: updatedVault, error } = await supabase
-          .from('vaults')
-          .update(data)
-          .eq('id', editingVault.id)
-          .select()
-          .single();
-
-        if (error) throw error;
-        
-        // Optimistic update
-        setVaults(prev => prev.map(v =>
-          v.id === editingVault.id ? { ...v, ...updatedVault } as Vault : v
-        ));
-        setEditingVault(updatedVault as Vault);
-        void invalidateVaults();
-
-        showToast({ title: 'Vault updated ✨', source: null });
-        return updatedVault as Vault;
-      } else {
-        // Create optimistic vault with temporary ID
-        const tempId = `temp_${Date.now()}`;
-        const optimisticVault: Vault = {
-          id: tempId,
-          user_id: user.id,
-          name: data.name || '',
-          description: data.description || null,
-          color: data.color || '#3b82f6',
-          public_slug: data.public_slug || null,
-          category: data.category || null,
-          abstract: data.abstract || null,
-          archived_at: null,
-          visibility: data.visibility || 'private',
-          created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString(),
-        };
-
-        // Apply optimistic update immediately
-        setVaults(prev => [...prev, optimisticVault].sort((a, b) => a.name.localeCompare(b.name)));
-        
-        try {
-          const { data: newVault, error } = await supabase
-            .from('vaults')
-            .insert([{ ...data, user_id: user.id } as Omit<Vault, 'id' | 'created_at' | 'updated_at'>])
-            .select()
-            .single();
-
-          if (error) throw error;
-          
-          // Replace temporary vault with real one from database and go straight to it.
-          if (newVault) {
-            const createdVault = newVault as Vault;
-            setVaults(prev => prev.map(v =>
-              v.id === tempId ? createdVault : v
-            ).sort((a, b) => a.name.localeCompare(b.name)));
-            void invalidateVaults();
-            navigate(`/vault/${createdVault.id}`);
-          }
-
-          showToast({ title: 'Vault created ✨', source: null });
-          setEditingVault(null);
-          return newVault as Vault;
-        } catch (error) {
-          // Rollback optimistic update on error
-          setVaults(prev => prev.filter(v => v.id !== tempId));
-          throw error;
-        }
-      }
-    } catch (error) {
-      showToast({
-        title: 'Could not add to vaults',
-        description: (error as Error).message || 'refhub could not add this paper to the selected vaults. Refresh and try again.',
-        severity: 'error',
-        source: null,
-      });
+    if (editingVault) {
+      const updated = await updateVault(editingVault.id, data);
+      setVaults(prev => prev.map(v => (v.id === updated.id ? { ...v, ...updated } : v)));
+      setEditingVault(updated);
+      return updated;
     }
+    const created = await createVault(data);
+    setVaults(prev => [...prev, created].sort((a, b) => a.name.localeCompare(b.name)));
+    setEditingVault(null);
+    navigate(`/vault/${created.id}`);
+    return created;
   };
 
   // Only show full loading screen on auth loading, not on data loading

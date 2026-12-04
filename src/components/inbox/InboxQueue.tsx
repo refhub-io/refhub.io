@@ -110,7 +110,6 @@ export function InboxQueue({ items, duplicateTitles, vaults, tags, onAccept, onR
   const itemProps = (item: InboxItem, index: number) => {
     const sel = getSelection(item.id);
     return {
-      key: item.id,
       item,
       duplicatePublicationTitle: duplicateTitles[item.id] ?? null,
       vaults,
@@ -178,7 +177,7 @@ export function InboxQueue({ items, duplicateTitles, vaults, tags, onAccept, onR
               </TableHeader>
               <TableBody>
                 {items.map((item, index) => (
-                  <InboxItemRow {...itemProps(item, index)} />
+                  <InboxItemRow key={item.id} {...itemProps(item, index)} />
                 ))}
               </TableBody>
             </table>
@@ -187,7 +186,7 @@ export function InboxQueue({ items, duplicateTitles, vaults, tags, onAccept, onR
       ) : (
         <div className="space-y-3">
           {items.map((item, index) => (
-            <InboxItemCard {...itemProps(item, index)} />
+            <InboxItemCard key={item.id} {...itemProps(item, index)} />
           ))}
         </div>
       )}

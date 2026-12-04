@@ -14,6 +14,7 @@ import { useProfile } from '@/hooks/useProfile';
 import { useVaults, useInvalidateVaults } from '@/hooks/useVaults';
 import { useVaultFavorites } from '@/hooks/useVaultFavorites';
 import { useVaultFork } from '@/hooks/useVaultFork';
+import { useVaultLifecycle } from '@/hooks/useVaultLifecycle';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -251,18 +252,13 @@ export default function TheCodex() {
     }
   };
 
+  const { updateVault } = useVaultLifecycle();
+  // Throws on failure, after a toast, so VaultDialog stays open.
   const handleSaveVault = async (data: Partial<Vault>) => {
     if (!editingVault) return;
-    const { data: updated, error } = await supabase
-      .from('vaults')
-      .update(data)
-      .eq('id', editingVault.id)
-      .select()
-      .single();
-    if (error) throw error;
-    void invalidateVaults();
-    setEditingVault(updated as Vault);
-    return updated as Vault;
+    const updated = await updateVault(editingVault.id, data);
+    setEditingVault(updated);
+    return updated;
   };
 
   return (

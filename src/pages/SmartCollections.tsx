@@ -9,10 +9,10 @@ import { LoadingSpinner } from '@/components/ui/loading';
 import { Plus, Pencil, Trash2, Search } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { useProfile } from '@/hooks/useProfile';
-import { useVaults, useInvalidateVaults } from '@/hooks/useVaults';
+import { useVaults } from '@/hooks/useVaults';
 import { useAllPublications } from '@/hooks/useAllPublications';
 import { useSmartCollections } from '@/hooks/useSmartCollections';
-import { supabase } from '@/integrations/supabase/client';
+import { useVaultLifecycle } from '@/hooks/useVaultLifecycle';
 import { SmartCollectionDialog } from '@/components/collections/SmartCollectionDialog';
 import { ProfileDialog } from '@/components/profile/ProfileDialog';
 import { VaultDialog } from '@/components/vaults/VaultDialog';
@@ -49,7 +49,6 @@ export default function SmartCollections() {
   const { user, loading: authLoading } = useAuth();
   const { profile, refetch: refetchProfile } = useProfile();
   const { ownedVaults, sharedVaults } = useVaults();
-  const invalidateVaults = useInvalidateVaults();
   const { publications, tags, vaults, publicationTagsMap, publicationVaultsMap } = useAllPublications();
   const { collections, loading, createCollection, updateCollection, deleteCollection } = useSmartCollections();
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -98,17 +97,11 @@ export default function SmartCollections() {
     }
   };
 
+  const { updateVault } = useVaultLifecycle();
+  // Throws on failure, after a toast, so VaultDialog stays open.
   const handleSaveVault = async (data: Partial<Vault>) => {
     if (!editingVault) return;
-    const { data: updated, error } = await supabase
-      .from('vaults')
-      .update(data)
-      .eq('id', editingVault.id)
-      .select()
-      .single();
-    if (error) throw error;
-    void invalidateVaults();
-    return updated as Vault;
+    return updateVault(editingVault.id, data);
   };
 
   if (authLoading) {

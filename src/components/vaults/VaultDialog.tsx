@@ -875,6 +875,8 @@ export function VaultDialog({ open, onOpenChange, vault, initialRequestId, onSav
       if (!vault) {
         onOpenChange(false);
       }
+    } catch {
+      // Keep the dialog open with the changes; onSave has shown the error.
     } finally {
       setSaving(false);
     }

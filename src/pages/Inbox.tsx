@@ -2,10 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useInbox } from '@/hooks/useInbox';
 import { useAllPublications } from '@/hooks/useAllPublications';
-import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useProfile } from '@/hooks/useProfile';
-import { useVaults, useInvalidateVaults } from '@/hooks/useVaults';
+import { useVaults } from '@/hooks/useVaults';
+import { useVaultLifecycle } from '@/hooks/useVaultLifecycle';
 import { findDuplicateForItem } from '@/lib/inboxDedup';
 import { suggestVaultForItem, suggestTagsForItem } from '@/lib/inboxSuggestions';
 import { InboxCaptureForm } from '@/components/inbox/InboxCaptureForm';
@@ -24,7 +24,6 @@ export function Inbox() {
   const { user, loading: authLoading } = useAuth();
   const { profile, refetch: refetchProfile } = useProfile();
   const { ownedVaults, sharedVaults, sharedVaultRoles } = useVaults();
-  const invalidateVaults = useInvalidateVaults();
   const { items, acceptItem, rejectItem, mergeItem, postponeItem, updateItemHints, refresh } = useInbox();
   const { publications, tags, publicationVaultsMap, publicationTagsMap, refetch } = useAllPublications();
   const [duplicateTitles, setDuplicateTitles] = useState<Record<string, string>>({});
@@ -46,17 +45,11 @@ export function Inbox() {
     [ownedVaults, sharedVaults, sharedVaultRoles],
   );
 
+  const { updateVault } = useVaultLifecycle();
+  // Throws on failure, after a toast, so VaultDialog stays open.
   const handleSaveVault = async (data: Partial<Vault>) => {
     if (!editingVault) return;
-    const { data: updated, error } = await supabase
-      .from('vaults')
-      .update(data)
-      .eq('id', editingVault.id)
-      .select()
-      .single();
-    if (error) throw error;
-    void invalidateVaults();
-    return updated as Vault;
+    return updateVault(editingVault.id, data);
   };
 
   // Score each not-yet-scored item once the library data is available.

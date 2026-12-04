@@ -16,7 +16,8 @@ import {
 } from '@/lib/codexDiscovery';
 import { useAuth } from '@/hooks/useAuth';
 import { useProfile } from '@/hooks/useProfile';
-import { useVaults, useInvalidateVaults } from '@/hooks/useVaults';
+import { useVaults } from '@/hooks/useVaults';
+import { useVaultLifecycle } from '@/hooks/useVaultLifecycle';
 import { SidebarDndBoundary } from '@/components/layout/SidebarDndBoundary';
 import { MobileMenuButton } from '@/components/layout/MobileMenuButton';
 import { PublicationList } from '@/components/publications/PublicationList';
@@ -46,7 +47,6 @@ export default function CodexTopic() {
   const { user } = useAuth();
   const { profile, refetch: refetchProfile } = useProfile();
   const { ownedVaults, sharedVaults } = useVaults();
-  const invalidateVaults = useInvalidateVaults();
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [topicContextOpen, setTopicContextOpen] = useState(false);
   const [isProfileDialogOpen, setIsProfileDialogOpen] = useState(false);
@@ -167,17 +167,11 @@ export default function CodexTopic() {
   // Tag badges on this page come from each match's `signals`, not FilterBuilder's tag picker.
   const tagsForList: Tag[] = [];
 
+  const { updateVault } = useVaultLifecycle();
+  // Throws on failure, after a toast, so VaultDialog stays open.
   const handleSaveVault = async (data: Partial<Vault>) => {
     if (!editingVault) return;
-    const { data: updated, error: updateError } = await supabase
-      .from('vaults')
-      .update(data)
-      .eq('id', editingVault.id)
-      .select()
-      .single();
-    if (updateError) throw updateError;
-    void invalidateVaults();
-    return updated as Vault;
+    return updateVault(editingVault.id, data);
   };
 
   if (loading) {

@@ -17,6 +17,7 @@ import { SidebarDndBoundary } from '@/components/layout/SidebarDndBoundary';
 import { PublicationList } from '@/components/publications/PublicationList';
 import { PublicVaultSectionsView } from '@/components/vaults/PublicVaultSectionsView';
 import { useVaultSections } from '@/hooks/useVaultSections';
+import { useVaultLifecycle } from '@/hooks/useVaultLifecycle';
 import type { FilterField } from '@/types/filters';
 import { PublicationViewDialog } from '@/components/publications/PublicationViewDialog';
 import { CollectionAnalytics } from '@/components/publications/CollectionAnalytics';
@@ -355,17 +356,11 @@ export default function PublicVault() {
     }
   };
 
+  const { updateVault } = useVaultLifecycle();
+  // Throws on failure, after a toast, so VaultDialog stays open.
   const handleSaveVault = async (data: Partial<Vault>) => {
     if (!editingVault) return;
-    const { data: updated, error } = await supabase
-      .from('vaults')
-      .update(data)
-      .eq('id', editingVault.id)
-      .select()
-      .single();
-    if (error) throw error;
-    void invalidateVaults();
-    return updated as Vault;
+    return updateVault(editingVault.id, data);
   };
 
   if (loading) {

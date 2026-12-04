@@ -4,7 +4,7 @@ import { logger } from '@/lib/logger';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useProfile } from '@/hooks/useProfile';
-import { useVaults, useInvalidateVaults } from '@/hooks/useVaults';
+import { useVaults } from '@/hooks/useVaults';
 import { Vault } from '@/types/database';
 import { SidebarDndBoundary } from '@/components/layout/SidebarDndBoundary';
 import { MobileMenuButton } from '@/components/layout/MobileMenuButton';
@@ -31,6 +31,7 @@ import { VirtualCardGrid } from '@/components/layout/VirtualCardGrid';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { RESEARCHERS_PAGE_SIZE, fetchResearchersPage, type ResearcherCardData, type ResearcherSort } from '@/lib/researchers';
 import { useHotkeys } from '@/hooks/useKeyboardNavigation';
+import { useVaultLifecycle } from '@/hooks/useVaultLifecycle';
 
 interface UsersCache {
   researchers: ResearcherCardData[];
@@ -44,7 +45,6 @@ export default function Users() {
   const { user, loading: authLoading } = useAuth();
   const { profile } = useProfile();
   const { ownedVaults: vaults, sharedVaults } = useVaults();
-  const invalidateVaults = useInvalidateVaults();
   const navigate = useNavigate();
 
   // Check for cached data to skip loading screen on return visits
@@ -153,18 +153,13 @@ export default function Users() {
     }
   }, [user]);
 
+  const { updateVault } = useVaultLifecycle();
+  // Throws on failure, after a toast, so VaultDialog stays open.
   const handleSaveVault = async (data: Partial<Vault>) => {
     if (!editingVault) return;
-    const { data: updated, error } = await supabase
-      .from('vaults')
-      .update(data)
-      .eq('id', editingVault.id)
-      .select()
-      .single();
-    if (error) throw error;
-    void invalidateVaults();
-    setEditingVault(updated as Vault);
-    return updated as Vault;
+    const updated = await updateVault(editingVault.id, data);
+    setEditingVault(updated);
+    return updated;
   };
 
   if (authLoading) {
