@@ -6,6 +6,19 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.4.25] - 2026-12-04
+
+### Changed
+- `useSavePublication` saves the paper open in the paper dialog, for the dashboard and the vault page: its fields, then its tags and its Drive PDF link, with the feedback. Each page passes how it writes a paper: the dashboard writes the library record or the vault copy the paper is listed under (`src/lib/paperRows.ts`), and the vault page goes through `useSharedVaultOperations`. It replaces both pages' `handleSavePublication`.
+- The two pages' branches for creating a paper from the paper dialog are gone: every place opens the dialog on an existing paper, so they couldn't run. New papers come from the add dialog.
+
+### Fixed
+- A failed save from the "unsaved changes" prompt closed the paper dialog and lost the edits (with two error toasts). Saves now throw after their toast, which keeps the dialog open with the changes; the dialog's own save and Ctrl+S settle quietly after the toast.
+- On the dashboard, saving a paper that has no library record behind it (a vault copy whose library paper was deleted, or that never had one) failed at its tags with "new row violates row-level security policy for table publication_tags", even when the tags hadn't changed, after the fields had already been saved. Its tags were looked up and written as a library paper's. They're now a vault copy's.
+- On the vault page, a failed tag change or Drive PDF link still said "Paper updated ✨"; the tag quietly went back. It now says "Paper saved, but not its tags" (or its Drive PDF link), and keeps the dialog open.
+- The dashboard rewrote the paper's Drive PDF records on every manual save, adding a "removed" record for papers without a PDF. A link is now written only when it changed.
+- On the dashboard, a failed lookup of whether the paper is a vault copy was ignored, so the save wrote to the library table instead. It now stops with the error.
+
 ## [2.4.20] - 2026-12-03
 
 ### Changed
