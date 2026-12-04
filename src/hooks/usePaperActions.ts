@@ -91,7 +91,8 @@ export function usePaperActions({
     if (!userId) throw new Error('Sign in to add papers to a vault.');
 
     // The id may be a vault copy's (on a vault page, or a stand-in on the library) or a library
-    // paper's. A copy keeps tracking the library paper it came from.
+    // paper's. A new copy tracks the library paper behind it, when there is one: a copy whose
+    // library paper was deleted, or that never had one, has none to track.
     const { data: vaultCopy, error: copyLookupError } = await supabase
       .from('vault_publications')
       .select('*')
@@ -99,10 +100,10 @@ export function usePaperActions({
       .maybeSingle();
     if (copyLookupError) throw copyLookupError;
 
-    let sourcePublicationId = publicationId;
+    let originalId: string | null;
     let source: VaultPublicationRow | PublicationRow;
     if (vaultCopy) {
-      sourcePublicationId = vaultCopy.original_publication_id || publicationId;
+      originalId = vaultCopy.original_publication_id;
       source = vaultCopy;
     } else {
       const { data: libraryPaper, error: libraryLookupError } = await supabase
@@ -113,32 +114,40 @@ export function usePaperActions({
         .maybeSingle();
       if (libraryLookupError) throw libraryLookupError;
       if (!libraryPaper) throw new Error('Publication not found');
+      originalId = publicationId;
       source = libraryPaper;
     }
 
     // Bibliographic fields are the same everywhere, so copy them from the richest row at hand.
     // Notes and tags belong to each vault and aren't copied.
     const loaded = publications.find((p) => p.id === publicationId
-      || p.id === sourcePublicationId
-      || (p as Publication & { original_publication_id?: string | null }).original_publication_id === sourcePublicationId);
+      || (originalId !== null && (p.id === originalId
+        || (p as Publication & { original_publication_id?: string | null }).original_publication_id === originalId)));
     const bestSource = vaultCopy || loaded || source;
 
     let added = 0;
     for (const targetVaultId of vaultIds) {
-      const { data: existing, error: existingError } = await supabase
-        .from('vault_publications')
-        .select('id')
-        .eq('vault_id', targetVaultId)
-        .or(`original_publication_id.eq.${sourcePublicationId},id.eq.${publicationId}`)
-        .limit(1);
+      // Already there: a copy of the same library paper. Without one, the same DOI, or title.
+      let existingQuery = supabase.from('vault_publications').select('id').eq('vault_id', targetVaultId);
+      if (originalId) {
+        existingQuery = existingQuery.or(`original_publication_id.eq.${originalId},id.eq.${publicationId}`);
+      } else if (source.doi) {
+        existingQuery = existingQuery.eq('doi', source.doi);
+      } else {
+        existingQuery = existingQuery.eq('title', source.title);
+      }
+      const { data: existing, error: existingError } = await existingQuery.limit(1);
       if (existingError) throw existingError;
       if (existing && existing.length > 0) continue;
 
+      // Set explicitly: the payload builder falls back to the source row's own id, which for a
+      // vault copy isn't a library paper and fails the foreign key.
       const { error: insertError } = await supabase
         .from('vault_publications')
-        .insert(buildVaultPublicationCopyPayload(bestSource, targetVaultId, userId, undefined, {
-          originalPublicationId: sourcePublicationId,
-        }));
+        .insert({
+          ...buildVaultPublicationCopyPayload(bestSource, targetVaultId, userId, undefined, { originalPublicationId: originalId }),
+          original_publication_id: originalId,
+        });
       if (insertError) throw insertError;
       added += 1;
     }

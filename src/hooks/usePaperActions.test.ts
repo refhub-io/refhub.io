@@ -120,6 +120,16 @@ describe('addToVaults / addPapersToVault', () => {
     expect(arg(queries.find((q) => has(q, 'insert'))!, 'insert')?.[0]).toMatchObject({ original_publication_id: 'p1' });
   });
 
+  it('copies a vault copy with no library paper as a copy of its own, matched by DOI', async () => {
+    const standalone = { id: 'copy', original_publication_id: null, title: 't', doi: '10.1/x' };
+    respond = (q) => (has(q, 'maybeSingle') ? { data: standalone, error: null } : { data: [], error: null });
+    await hook().addToVaults('copy', ['empty']);
+    const check = queries.find((q) => has(q, 'limit'))!;
+    expect(has(check, 'or')).toBe(false);
+    expect(check.chain.filter((c) => c.verb === 'eq').map((c) => c.args)).toEqual([['vault_id', 'empty'], ['doi', '10.1/x']]);
+    expect(arg(queries.find((q) => has(q, 'insert'))!, 'insert')?.[0]).toMatchObject({ vault_id: 'empty', original_publication_id: null });
+  });
+
   it('stops on a failed lookup instead of treating the id as a library paper', async () => {
     respond = (q) => (has(q, 'maybeSingle') && q.table === 'vault_publications' ? { data: null, error: { message: 'lookup failed' } } : library(q));
     await expect(hook().addToVaults('p1', ['empty'])).rejects.toMatchObject({ message: 'lookup failed' });
