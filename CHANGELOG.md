@@ -6,6 +6,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.4.22] - 2026-12-04
+
+### Changed
+- Migration `20261204000000_vault_publications_authors_default.sql`: `vault_publications.authors` defaults to an empty list, as `publications.authors` does, and existing NULLs become one. The app and the API already send `authors: []`, so this covers only a copy created through the RPC without `authors`, and older rows. The column stays nullable, because a patch can still set it to null on purpose. The backfill keeps each row's `updated_by`.
+
+### Fixed
+- The SQL tests' `expect()` passed when a check came out NULL, not just true: `IF NOT p_ok` skips the error for NULL. Every file in `test/sql/` now uses `IF p_ok IS NOT TRUE`. All 76 checks still pass, so none had been passing vacuously.
+
 ## [2.4.20] - 2026-12-03
 
 ### Changed

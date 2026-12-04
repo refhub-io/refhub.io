@@ -13,7 +13,7 @@ CREATE FUNCTION pg_temp.uid(name text) RETURNS uuid LANGUAGE sql AS $$ SELECT us
 CREATE FUNCTION pg_temp.fx(n text) RETURNS uuid LANGUAGE sql AS $$ SELECT id FROM fx WHERE name = n $$;
 CREATE FUNCTION pg_temp.expect(p_name text, p_ok boolean) RETURNS void LANGUAGE plpgsql AS $$
 BEGIN
-  IF NOT p_ok THEN RAISE EXCEPTION 'FAIL: %', p_name; END IF;
+  IF p_ok IS NOT TRUE THEN RAISE EXCEPTION 'FAIL: %', p_name; END IF;
   RAISE NOTICE 'ok - %', p_name;
 END $$;
 -- The topics and events sent since the mark, as "vault-name:EVENT:table", sorted.

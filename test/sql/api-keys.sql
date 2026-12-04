@@ -8,7 +8,7 @@ DO $$ BEGIN IF (SELECT count(*) FROM who) <> 1 THEN RAISE EXCEPTION 'run test/se
 
 CREATE FUNCTION pg_temp.expect(p_name text, p_ok boolean) RETURNS void LANGUAGE plpgsql AS $$
 BEGIN
-  IF NOT p_ok THEN RAISE EXCEPTION 'FAIL: %', p_name; END IF;
+  IF p_ok IS NOT TRUE THEN RAISE EXCEPTION 'FAIL: %', p_name; END IF;
   RAISE NOTICE 'ok - %', p_name;
 END $$;
 -- Runs p_sql and returns the error's SQLSTATE, or 'ok'.
