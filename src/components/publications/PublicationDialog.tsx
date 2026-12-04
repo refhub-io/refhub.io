@@ -1,13 +1,12 @@
 import { useState, useEffect, useRef, useCallback, useMemo, type RefObject } from 'react';
 import { logger } from '@/lib/logger';
-import { findDuplicate, type DuplicateMatch } from '@/lib/dupeDetection';
 import { Publication, PublicationRelation, Vault, Tag, PUBLICATION_TYPES } from '@/types/database';
 import { UnsavedChangesDialog } from '@/components/ui/unsaved-changes-dialog';
 import { MarkdownRenderer } from '@/components/ui/MarkdownRenderer';
 import { useHotkeys, useDialogKeyboardContext } from '@/hooks/useKeyboardNavigation';
 import { KbdHint } from '@/components/ui/KbdHint';
 import { formatTimeAgo } from '@/lib/utils';
-import { Maximize, Minimize, Save, X, Plus, Loader2 as LoadingIcon, Upload, CheckCircle2, AlertCircle, ExternalLink } from 'lucide-react';
+import { Maximize, Minimize, Save, X, Loader2 as LoadingIcon, Upload, CheckCircle2, AlertCircle, ExternalLink } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -48,10 +47,10 @@ interface PublicationDialogProps {
   vaults: Vault[];
   tags: Tag[];
   publicationTags: string[];
-  allPublications: Publication[];
   vaultPublications?: Publication[]; // Current vault's papers for linking
   publicationVaults?: string[]; // IDs of vaults this publication is already in
-  currentVaultId?: string; // Current vault ID to pre-select when adding new paper
+  /** The vault page's vault: Drive uploads then go to that vault's copy of the paper. */
+  currentVaultId?: string;
   driveUploadContext?: 'publication' | 'vault';
   onSave: (data: Partial<Publication>, tagIds: string[], vaultIds?: string[], isAutoSave?: boolean, driveUrl?: string | null, feedbackSource?: Element | RefObject<Element | null> | null) => Promise<void>;
   onCreateTag: (name: string, parentId?: string) => Promise<Tag | null>;
@@ -71,7 +70,6 @@ export function PublicationDialog({
   vaults,
   tags,
   publicationTags,
-  allPublications,
   vaultPublications,
   publicationVaults,
   currentVaultId,
@@ -204,7 +202,6 @@ export function PublicationDialog({
     important: false,
   });
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
-  const [selectedVaultIds, setSelectedVaultIds] = useState<string[]>(currentVaultId ? [currentVaultId] : []);
   const [authorsInput, setAuthorsInput] = useState('');
   const [editorInput, setEditorInput] = useState('');
   const [keywordsInput, setKeywordsInput] = useState('');
@@ -213,7 +210,6 @@ export function PublicationDialog({
   const [notesFullscreen, setNotesFullscreen] = useState(false);
   const [lastSavedAt, setLastSavedAt] = useState<Date | null>(null);
   const [, setTick] = useState(0); // Force re-render for relative time display
-  const [duplicateWarning, setDuplicateWarning] = useState<DuplicateMatch<Publication> | null>(null);
   const [showUnsavedDialog, setShowUnsavedDialog] = useState(false);
   const [showPendingSuggestionsDialog, setShowPendingSuggestionsDialog] = useState(false);
   const [pendingExitFullscreen, setPendingExitFullscreen] = useState(false);
@@ -248,7 +244,6 @@ export function PublicationDialog({
   const drivePdfFileInputRef = useRef<HTMLInputElement | null>(null);
   const driveUploadResetRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const fullscreenCleanNotesRef = useRef<string>(''); // snapshot of notes when entering fullscreen
-  const duplicateCheckTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const isInitialLoadRef = useRef(true);
   const publicationRef = useRef(publication);
   const openRef = useRef(open);
@@ -295,7 +290,17 @@ export function PublicationDialog({
     return { ...getCurrentFormDataForSave(), authors, editor, keywords };
   }, [getCurrentFormDataForSave]);
 
-  const runAutosaveFromRefs = useCallback((feedbackSource: RefObject<Element | null>) => {
+  // Ctrl+S can come from anywhere in a long form: anchor its feedback to the save button only when
+  // that's in view (on small screens the footer is sticky), and centre it otherwise.
+  const visibleFooterAnchor = useCallback((): RefObject<Element | null> | null => {
+    const el = footerSaveFeedbackRef.current;
+    if (!el) return null;
+    const box = el.getBoundingClientRect();
+    const view = el.closest('[data-radix-scroll-area-viewport]')?.getBoundingClientRect() ?? { top: 0, bottom: window.innerHeight };
+    return box.bottom > view.top && box.top < view.bottom ? footerSaveFeedbackRef : null;
+  }, []);
+
+  const runAutosaveFromRefs = useCallback((feedbackSource: RefObject<Element | null> | null) => {
     setSaving(true);
     const previousSave = autosaveQueueRef.current.catch(() => undefined);
     const queuedSave = previousSave.then(async () => {
@@ -303,7 +308,7 @@ export function PublicationDialog({
       await onSave(
         dataToSave,
         selectedTagsRef.current,
-        publication ? undefined : selectedVaultIds,
+        undefined,
         true,
         undefined,
         feedbackSource,
@@ -322,7 +327,7 @@ export function PublicationDialog({
 
     autosaveQueueRef.current = trackedSave;
     return trackedSave;
-  }, [buildSaveDataFromRefs, onSave, publication, selectedVaultIds]);
+  }, [buildSaveDataFromRefs, onSave]);
 
   // Ctrl+S save without closing
   useHotkeys(
@@ -335,13 +340,13 @@ export function PublicationDialog({
           if (!open) return false;
           e.preventDefault();
           // Trigger form save without closing
-          void runAutosaveFromRefs(notesFullscreenRef.current ? fullscreenSaveFeedbackRef : footerSaveFeedbackRef);
+          void runAutosaveFromRefs(notesFullscreenRef.current ? fullscreenSaveFeedbackRef : visibleFooterAnchor());
           return true;
         },
         allowInInput: true,
       },
     ],
-    [open, runAutosaveFromRefs],
+    [open, runAutosaveFromRefs, visibleFooterAnchor],
   );
 
   // Keep refs in sync for the hotkey handler
@@ -476,12 +481,6 @@ export function PublicationDialog({
     [notesFullscreen, handleExitFullscreen],
   );
 
-  // The shared rule (lib/dupeDetection): same DOI = duplicate (saving is blocked), similar
-  // title/authors = warning. The paper being edited is never its own duplicate.
-  const checkForDuplicate = useCallback(
-    (checkData: Partial<Publication>) => findDuplicate(checkData, allPublications, { excludeId: publication?.id }),
-    [allPublications, publication?.id],
-  );
 
   useEffect(() => {
     // Only reset form data if dialog is opening with a different publication or opening fresh
@@ -492,11 +491,6 @@ export function PublicationDialog({
 
     // Update the open ref
     openRef.current = open;
-
-    // Reset selectedVaultIds when opening for add mode
-    if (isNowOpening && !publication && currentVaultId) {
-      setSelectedVaultIds([currentVaultId]);
-    }
 
     // Only reset if opening fresh or switching publications, not on close or while staying open
     if (!isNowOpening && !isSwitchingPublication) {
@@ -718,38 +712,6 @@ export function PublicationDialog({
     setModifiedFields(prev => new Set(prev).add(fieldName));
   };
 
-  // Debounced duplicate check
-  useEffect(() => {
-    // Only check for duplicates when adding new paper (not editing)
-    if (publication) {
-      setDuplicateWarning(null);
-      return;
-    }
-
-    // Clear any existing timeout
-    if (duplicateCheckTimeoutRef.current) {
-      clearTimeout(duplicateCheckTimeoutRef.current);
-    }
-
-    // Only check if there's meaningful data to check
-    if (!formData.title && !formData.doi) {
-      setDuplicateWarning(null);
-      return;
-    }
-
-    // Debounce the check by 500ms
-    duplicateCheckTimeoutRef.current = setTimeout(() => {
-      const duplicate = checkForDuplicate(formData);
-      setDuplicateWarning(duplicate || null);
-    }, 500);
-
-    return () => {
-      if (duplicateCheckTimeoutRef.current) {
-        clearTimeout(duplicateCheckTimeoutRef.current);
-      }
-    };
-  }, [formData.title, formData.doi, formData, publication, allPublications, checkForDuplicate]);
-
   // Reset state when dialog opens
   useEffect(() => {
     publicationRef.current = publication;
@@ -801,7 +763,7 @@ export function PublicationDialog({
 
     try {
       // Pass vaultIds only for new publications (when publication is null)
-      await onSave({ ...formData, authors, editor, keywords }, selectedTags, publication ? undefined : selectedVaultIds, undefined, drivePdfInput || null, footerSaveFeedbackRef);
+      await onSave({ ...formData, authors, editor, keywords }, selectedTags, undefined, undefined, drivePdfInput || null, footerSaveFeedbackRef);
       setModifiedFields(new Set()); // Clear dirty state
       setLastSavedAt(new Date());
       if (closeOnSave) {
@@ -885,7 +847,7 @@ export function PublicationDialog({
         .map((k) => k.trim())
         .filter((k) => k.length > 0);
 
-      await onSave({ ...formData, authors, editor, keywords }, selectedTags, publication ? undefined : selectedVaultIds, undefined, drivePdfInput || null, notesFullscreen ? fullscreenSaveFeedbackRef : footerSaveFeedbackRef);
+      await onSave({ ...formData, authors, editor, keywords }, selectedTags, undefined, undefined, drivePdfInput || null, notesFullscreen ? fullscreenSaveFeedbackRef : footerSaveFeedbackRef);
       setModifiedFields(new Set()); // Clear dirty state
       setShowUnsavedDialog(false);
       setLastSavedAt(new Date());
@@ -902,12 +864,12 @@ export function PublicationDialog({
           onOpenChange(false);
         }
       }
-    } catch (error) {
+    } catch {
       // Keep dialog open on error
     } finally {
       setSaving(false);
     }
-  }, [authorsInput, editorInput, keywordsInput, formData, selectedTags, selectedVaultIds, publication, onSave, onOpenChange, pendingExitFullscreen, drivePdfInput, notesFullscreen, relationshipSuggestions.length]);
+  }, [authorsInput, editorInput, keywordsInput, formData, selectedTags, onSave, onOpenChange, pendingExitFullscreen, drivePdfInput, notesFullscreen, relationshipSuggestions.length]);
 
   const toggleTag = (tagId: string) => {
     setSelectedTags(
@@ -1110,36 +1072,12 @@ export function PublicationDialog({
           )}
         </DialogHeader>
 
-        {duplicateWarning?.kind === 'doi' && (
-          <div className="mx-2 sm:mx-6 mb-2 bg-red-500/10 border border-red-500/30 rounded-md px-3 py-2">
-            <p className="text-xs font-mono text-red-600 dark:text-red-400">
-              <span className="text-red-500 font-bold">&gt;&gt;</span> duplicate: same doi as an existing paper
-            </p>
-            <p className="text-xs text-muted-foreground mt-1 line-clamp-1">
-              Already saved as: "{duplicateWarning.publication.title}"
-            </p>
-          </div>
-        )}
-        {duplicateWarning?.kind === 'similar' && (
-          <div className="mx-2 sm:mx-6 mb-2 bg-orange-500/10 border border-orange-500/30 rounded-md px-3 py-2">
-            <p className="text-xs font-mono text-orange-600 dark:text-orange-400">
-              <span className="text-orange-500 font-bold">&gt;&gt;</span> warning: possible duplicate detected
-            </p>
-            <p className="text-xs text-muted-foreground mt-1 line-clamp-1">
-              Similar to: "{duplicateWarning.publication.title}"
-            </p>
-          </div>
-        )}
-
         <ScrollArea className="flex-1 min-h-0 overflow-auto w-full min-w-0">
           <form onSubmit={handleSubmit} className="px-2 pt-3 pb-[calc(env(safe-area-inset-bottom)+5.75rem)] sm:p-6 sm:pt-4 sm:pb-6 space-y-3 sm:space-y-5 w-full box-border overflow-hidden">
             {/* Title */}
             <div className="space-y-1 sm:space-y-2 w-full box-border overflow-hidden">
               <div className="flex items-center gap-2">
                 <Label htmlFor="title" className="font-semibold font-mono text-sm block">title<span className="text-red-500 ml-1">*</span></Label>
-                {duplicateWarning && (
-                  <span className="text-[11px] px-2 py-1 rounded bg-orange-500 text-white font-mono font-bold shadow-md">DUPE</span>
-                )}
               </div>
               <Input
                 id="title"
@@ -1687,46 +1625,6 @@ export function PublicationDialog({
                 </div>
               )}
 
-              {/* Multi-select vaults when adding new paper */}
-              {!publication && (
-                <div className="space-y-2">
-                  <p className="text-sm text-muted-foreground font-mono">add_to_vaults:</p>
-                  <div className="border rounded-md p-3 space-y-2 max-h-48 overflow-y-auto">
-                    {vaults.map(vault => (
-                      <label
-                        key={vault.id}
-                        className="flex items-center gap-3 cursor-pointer hover:bg-muted/50 p-2 rounded transition-colors"
-                      >
-                        <input
-                          type="checkbox"
-                          checked={selectedVaultIds.includes(vault.id)}
-                          onChange={(e) => {
-                            if (e.target.checked) {
-                              setSelectedVaultIds([...selectedVaultIds, vault.id]);
-                            } else {
-                              setSelectedVaultIds(selectedVaultIds.filter(id => id !== vault.id));
-                            }
-                          }}
-                          className="w-4 h-4 rounded border-gray-300 text-primary focus:ring-2 focus:ring-primary"
-                        />
-                        <div className="flex items-center gap-2 flex-1">
-                          <div
-                            className="w-3 h-3 rounded-md"
-                            style={{ backgroundColor: vault.color }}
-                          />
-                          <span className="text-sm font-mono">{vault.name}</span>
-                        </div>
-                      </label>
-                    ))}
-                  </div>
-                  {selectedVaultIds.length > 0 && (
-                    <p className="text-xs text-muted-foreground font-mono">
-                      {selectedVaultIds.length} vault{selectedVaultIds.length !== 1 ? 's' : ''} selected
-                    </p>
-                  )}
-                </div>
-              )}
-
               {/* Add to vaults selector for existing publications */}
               {onAddToVaults && publication && (
                 <div className="space-y-2 pt-2">
@@ -1901,10 +1799,8 @@ export function PublicationDialog({
                   <Button ref={saveButtonRef} type="submit" variant="glow" disabled={saving} className="font-mono w-full sm:w-auto text-xs sm:text-sm h-10">
                   {saving ? (
                     'saving...'
-                  ) : publication ? (
-                    <><Save className="w-3 h-3 mr-1.5" />save</>
                   ) : (
-                    <><Plus className="w-3 h-3 mr-1.5" />add_paper</>
+                    <><Save className="w-3 h-3 mr-1.5" />save</>
                   )}
                   <KbdHint shortcut="Ctrl+S" className="ml-1.5 hidden sm:inline-flex [&_kbd]:bg-white/20 [&_kbd]:border-white/30 [&_kbd]:text-primary-foreground [&_kbd]:shadow-none" size="sm" />
                   </Button>

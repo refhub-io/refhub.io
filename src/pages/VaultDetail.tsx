@@ -15,6 +15,7 @@ import { formatTimeAgo } from '@/lib/utils';
 import { logger } from '@/lib/logger';
 import { hasPageCache, clearPageCache } from '@/lib/pageCache';
 import { fetchLibrary } from '@/lib/library';
+import { buildAllPublications } from '@/lib/publicationAggregate';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { PublicationList } from '@/components/publications/PublicationList';
 import { PublicationDialog } from '@/components/publications/PublicationDialog';
@@ -301,7 +302,10 @@ export default function VaultDetail() {
       const library = await fetchLibrary(supabase);
       const publications = library.publications;
       const vaultPublications = library.vault_publications;
-      setAllPublications(publications);
+      // The add dialog's library tab lists what the dashboard lists: library papers, plus vault
+      // copies standing in for papers without a readable library record (a vault shared with the
+      // user, a collaborator's addition, a copy whose library paper was deleted).
+      setAllPublications(buildAllPublications(publications, vaultPublications).allPublications);
 
       // Create publicationVaultsMap to track which vaults each publication belongs to
       const newPublicationVaultsMap: Record<string, string[]> = {};
@@ -1940,7 +1944,6 @@ export default function VaultDetail() {
         vaults={vaults.concat(sharedVaults)} // Pass all user's vaults and shared vaults
         tags={tags}
         publicationTags={editingPublication ? publicationTagsMap[editingPublication.id] || [] : []}
-        allPublications={allPublications} // Use all publications for duplicate checking
         vaultPublications={publications} // Use current vault's publications for paper linking
         publicationVaults={editingPublication ? publicationVaultsMap[editingPublication.id] || [] : []} // Show which vaults this publication is already in
         currentVaultId={vaultId} // Pass current vault ID to pre-select when adding new paper

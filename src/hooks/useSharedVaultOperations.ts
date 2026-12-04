@@ -381,54 +381,10 @@ export function useSharedVaultOperations({
     }
   }, [vaultId, userId, canEdit, edits]);
 
-  /**
-   * Delete a publication from the vault with optimistic update
-   */
-  const deleteVaultPublication = useCallback(async (
-    publicationId: string
-  ): Promise<{ success: boolean; error?: Error }> => {
-    if (!vaultId || !userId || !canEdit) {
-      return { success: false, error: new Error('Not authorized to delete publications') };
-    }
-
-    const removedPublication = publications.find(pub => pub.id === publicationId);
-    const removedLinks = publicationTags.filter(pt =>
-      pt.vault_publication_id === publicationId || pt.publication_id === publicationId);
-
-    // Apply optimistic update
-    edits.removePublications([publicationId]);
-
-    try {
-      const { error } = await supabase
-        .from('vault_publications')
-        .delete()
-        .eq('id', publicationId);
-
-      if (error) throw error;
-
-      showToast({ title: 'paper_removed ✨' });
-
-      return { success: true };
-    } catch (error) {
-      // Rollback optimistic update on error
-      if (removedPublication) edits.addPublication(removedPublication);
-      edits.addPublicationTagLinks(removedLinks);
-
-      showToast({
-        title: 'error_deleting_paper',
-        description: (error as Error).message,
-        severity: 'error',
-      });
-
-      return { success: false, error: error as Error };
-    }
-  }, [vaultId, userId, canEdit, publications, publicationTags, edits]);
-
   return {
     // Publication operations
     updateVaultPublication,
     createVaultPublication,
-    deleteVaultPublication,
     
     // Tag operations
     updateTag,
