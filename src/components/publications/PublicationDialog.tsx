@@ -314,7 +314,9 @@ export function PublicationDialog({
         fullscreenCleanNotesRef.current = dataToSave.notes ?? '';
       }
     });
-    const trackedSave = queuedSave.finally(() => {
+    // onSave reports a failure itself and throws so nothing below marks the paper saved; settle
+    // quietly here, as callers (Ctrl+S, the fullscreen notes button) don't await a result.
+    const trackedSave = queuedSave.catch(() => undefined).finally(() => {
       if (autosaveQueueRef.current === trackedSave) {
         setSaving(false);
       }
@@ -811,6 +813,8 @@ export function PublicationDialog({
           onOpenChange(false);
         }
       }
+    } catch {
+      // onSave showed the error; the dialog stays open with the unsaved changes.
     } finally {
       setSaving(false);
     }

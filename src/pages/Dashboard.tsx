@@ -1,6 +1,5 @@
 import { useState, useEffect, useCallback, useMemo, useRef, type RefObject } from 'react';
 import { logger } from '@/lib/logger';
-import { findDuplicate } from '@/lib/dupeDetection';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { useProfile } from '@/hooks/useProfile';
@@ -12,7 +11,6 @@ import { DndContext, DragOverlay } from '@dnd-kit/core';
 import { snapCenterToCursor } from '@dnd-kit/modifiers';
 import { useVaultDragAndDrop } from '@/hooks/useVaultDragAndDrop';
 import { VaultDragOverlayContent } from '@/components/dnd/VaultDragOverlayContent';
-import { generateBibtexKey } from '@/lib/bibtex';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { PublicationList } from '@/components/publications/PublicationList';
 import { PublicationDialog } from '@/components/publications/PublicationDialog';
@@ -29,6 +27,8 @@ import { useLoadingPhases } from '@/hooks/useLoadingPhases';
 import { useBibtexExport } from '@/hooks/useBibtexExport';
 import { useTagActions } from '@/hooks/useTagActions';
 import { useVaultLifecycle } from '@/hooks/useVaultLifecycle';
+import { useSavePublication, type PaperWriter } from '@/hooks/useSavePublication';
+import { findPaperRow, replacePaperTags, type PaperRow } from '@/lib/paperRows';
 import { getPageCache, setPageCache, hasPageCache, clearPageCache } from '@/lib/pageCache';
 import { fetchLibrary } from '@/lib/library';
 import { buildVaultPublicationCopyPayload } from '@/lib/vaultPublicationAttribution';
@@ -517,291 +517,62 @@ export default function Dashboard() {
   // to ensure proper access to all required data and avoid duplication issues
   // These will be passed to the PublicationList component via state
 
-  const handleSavePublication = async (data: Partial<Publication>, tagIds: string[], _vaultIds?: string[], isAutoSave = false, driveUrl?: string | null, feedbackSource?: Element | RefObject<Element | null> | null) => {
-    if (!user) return;
-
-    try {
-      if (editingPublication) {
-        // Determine if this is a vault-specific copy or an original publication
-        // Check if the ID matches a vault_publications record
-        const { data: vaultPub, error: vaultPubError } = await supabase
-          .from('vault_publications')
-          .select('id, original_publication_id')
-          .eq('id', editingPublication.id)
-          .maybeSingle(); // Use maybeSingle to not throw error if not found
-
-        let updatedPub;
-        let updateError;
-
-        if (vaultPub) {
-          // This is a vault-specific copy, update the vault_publications table
-          const dataToSave = {
-            ...data,
-            bibtex_key: data.bibtex_key || generateBibtexKey({ ...editingPublication, ...data } as Publication),
-            updated_at: new Date().toISOString(),
-            updated_by: user.id,
-          };
-
-          // One transaction: this copy, and its bibliographic fields synced to the paper's
-          // canonical record and other copies as far as the database's sync rule allows (#260).
-          try {
-            updatedPub = await paperWrites.updateVaultPublication(supabase, editingPublication.id, dataToSave);
-          } catch (error) {
-            updateError = error;
-          }
-
-          // Persist Drive PDF asset — runs for both a new upload and an explicit
-          // removal (driveUrl === null), and fans out to the canonical row and
-          // every sibling vault copy of the same paper, like bibliographic fields.
-          if (!updateError && driveUrl !== undefined) {
-            syncDrivePdfAsset(supabase, {
-              userId: user.id,
-              publicationId: vaultPub.original_publication_id,
-              storedPdfUrl: driveUrl,
-              originVaultPublicationId: editingPublication.id,
-            }).catch((e) => {
-              logger.warn('drive', 'pdf asset sync:', e.message);
-              showToast({
-                title: 'Drive PDF may not have synced everywhere',
-                description: e.message,
-                severity: 'error',
-                source: feedbackSource ?? null,
-              });
-            });
-            setPdfAssetsMap(prev => ({ ...prev, [editingPublication.id]: driveUrl }));
-          }
-        } else {
-          // This is an original publication, update the publications table
-          const dataToSave = {
-            ...data,
-            bibtex_key: data.bibtex_key || generateBibtexKey({ ...editingPublication, ...data } as Publication)
-          };
-
-          // One transaction: the paper, and its bibliographic fields synced to its copies outside
-          // forks (#260).
-          try {
-            updatedPub = await paperWrites.updatePublication(supabase, editingPublication.id, dataToSave);
-          } catch (error) {
-            updateError = error;
-          }
-
-          // Persist Drive PDF asset for the canonical publication — runs for
-          // both a new upload and an explicit removal, and fans out to every
-          // vault copy of this publication, like bibliographic fields.
-          if (!updateError && driveUrl !== undefined) {
-            syncDrivePdfAsset(supabase, {
-              userId: user.id,
-              publicationId: editingPublication.id,
-              storedPdfUrl: driveUrl,
-            }).catch((e) => {
-              logger.warn('drive', 'pdf asset sync:', e.message);
-              showToast({
-                title: 'Drive PDF may not have synced everywhere',
-                description: e.message,
-                severity: 'error',
-                source: feedbackSource ?? null,
-              });
-            });
-            setPdfAssetsMap(prev => ({ ...prev, [editingPublication.id]: driveUrl }));
-          }
-        }
-
-        if (updateError) throw updateError;
-
-        // Update tags - use the original publication ID for tagging
-        // Check if this is a vault-specific copy and get the original publication ID
-
-        let originalPublicationId = editingPublication.id;
-
-        if (editingPublication.original_publication_id) {
-          // If the publication object already has the original ID, use it
-          originalPublicationId = editingPublication.original_publication_id;
-        } else {
-          // Otherwise, check if it's a vault-specific copy by querying vault_publications
-          const { data: vaultPubRecord, error: vaultPubError } = await supabase
-            .from('vault_publications')
-            .select('original_publication_id')
-            .eq('id', editingPublication.id)
-            .maybeSingle();
-
-          if (vaultPubRecord?.original_publication_id) {
-            originalPublicationId = vaultPubRecord.original_publication_id;
-          }
-        }
-
-
-        // In the Dashboard (personal context), continue using publication_id
-        // First, get existing tag associations to compare
-        // For vault-specific copies, use vault_publication_id; for original publications, use publication_id
-        let query;
-        if (editingPublication.original_publication_id) {
-          // This is a vault-specific copy - use vault_publication_id
-          query = supabase
-            .from('publication_tags')
-            .select('tag_id')
-            .eq('vault_publication_id', editingPublication.id);
-        } else {
-          // This is an original publication - use publication_id
-          query = supabase
-            .from('publication_tags')
-            .select('tag_id')
-            .eq('publication_id', originalPublicationId);
-        }
-
-        const { data: existingTags, error: fetchError } = await query;
-
-        if (fetchError) {
-          logger.error('Dashboard', 'Error fetching existing tags:', fetchError);
-          throw fetchError;
-        }
-
-        const existingTagIds = existingTags?.map(tag => tag.tag_id) || [];
-
-        // Determine which tags to remove (exist but not in new selection)
-        const tagsToRemove = existingTagIds.filter(existingId => !tagIds.includes(existingId));
-
-        // Delete tags that are no longer selected
-        if (tagsToRemove.length > 0) {
-          const { error: deleteError } = await supabase
-            .from('publication_tags')
-            .delete()
-            // For vault-specific copies, use vault_publication_id; for original publications, use publication_id
-            .eq(editingPublication.original_publication_id ? 'vault_publication_id' : 'publication_id',
-                editingPublication.original_publication_id ? editingPublication.id : originalPublicationId)
-            .in('tag_id', tagsToRemove);
-
-          if (deleteError) {
-            logger.error('Dashboard', 'Error deleting existing tags:', deleteError);
-            throw deleteError;
-          }
-        }
-
-        // Determine which tags to add (in new selection but don't exist yet)
-        const tagsToAdd = tagIds.filter(newId => !existingTagIds.includes(newId));
-
-        if (tagsToAdd.length > 0) {
-          // For vault-specific copies, use vault_publication_id; for original publications, use publication_id
-          let tagInsertData;
-          if (editingPublication.original_publication_id) {
-            // This is a vault-specific copy - use vault_publication_id
-            tagInsertData = tagsToAdd.map((tagId) => ({
-              publication_id: null, // Set to null for vault-specific copies
-              vault_publication_id: editingPublication.id,
-              tag_id: tagId,
-            }));
-          } else {
-            // This is an original publication - use publication_id
-            tagInsertData = tagsToAdd.map((tagId) => ({
-              publication_id: originalPublicationId,
-              vault_publication_id: null, // Set to null for original publications
-              tag_id: tagId,
-            }));
-          }
-
-          const { error: insertError } = await supabase.from('publication_tags').insert(tagInsertData);
-
-          if (insertError) {
-            logger.error('Dashboard', 'Error inserting new tags:', insertError);
-            throw insertError;
-          }
-        }
-
-        // Optimistic update
-        setPublications(prev => prev.map(p =>
-          p.id === editingPublication.id ? { ...p, ...updatedPub } as Publication : p
-        ));
-
-        // For vault-specific copies, we use vault_publication_id; for original publications, we use publication_id
-        let newTagRecords;
-        if (editingPublication.original_publication_id) {
-          // This is a vault-specific copy - use vault_publication_id
-          newTagRecords = tagIds.map(tagId => ({ id: crypto.randomUUID(), vault_publication_id: editingPublication.id, tag_id: tagId }));
-        } else {
-          // This is an original publication - use publication_id
-          newTagRecords = tagIds.map(tagId => ({ id: crypto.randomUUID(), publication_id: originalPublicationId, tag_id: tagId }));
-        }
-
-        setPublicationTags(prev => [
-          ...prev.filter(pt => {
-            // Filter out tags for this publication based on whether it's a vault copy or original
-            if (editingPublication.original_publication_id) {
-              return pt.vault_publication_id !== editingPublication.id;
-            } else {
-              return pt.publication_id !== originalPublicationId;
-            }
-          }),
-          ...newTagRecords
-        ]);
-
-        // Update editingPublication with persisted data so the still-open dialog
-        // stays in sync after manual saves as well as auto-saves.
-        setEditingPublication({ ...editingPublication, ...updatedPub } as Publication);
-
-        if (!isAutoSave) {
-          showToast({ title: 'Paper updated ✨', source: feedbackSource ?? null });
-        }
-      } else {
-        // A paper with the same DOI blocks the save. A similar title/author match only warns
-        // (PublicationDialog shows that before saving), so it can be saved on purpose.
-        const duplicate = findDuplicate(data, publications);
-        if (duplicate?.kind === 'doi') {
-          showToast({
-            title: 'Duplicate paper detected',
-            description: `"${duplicate.publication.title.substring(0, 50)}..." has the same DOI. Open the existing record or change the DOI before saving.`,
-            severity: 'error',
-            source: feedbackSource ?? null,
-          });
-          return;
-        }
-
-        // Auto-generate bibkey if empty
-        const dataToSave = {
-          ...data,
-          user_id: user.id,
-          bibtex_key: data.bibtex_key || generateBibtexKey(data as Publication)
-        };
-        
-        const { data: newPub, error } = await supabase
-          .from('publications')
-          .insert([dataToSave as Omit<Publication, 'id' | 'created_at' | 'updated_at'>])
-          .select()
-          .single();
-
-        if (error) throw error;
-
-        if (tagIds.length > 0 && newPub) {
-          await supabase.from('publication_tags').insert(
-            tagIds.map((tagId) => ({
-              publication_id: newPub.id,
-              tag_id: tagId,
-            }))
-          );
-        }
-
-        // Optimistic update
-        setPublications(prev => [newPub as Publication, ...prev]);
-        if (tagIds.length > 0 && newPub) {
-          setPublicationTags(prev => [
-            ...prev,
-            ...tagIds.map(tagId => ({ id: crypto.randomUUID(), publication_id: newPub.id, tag_id: tagId }))
-          ]);
-        }
-
-        showToast({ title: 'Paper added ✨', source: feedbackSource ?? null });
-      }
-
-      // Keep the current publication selected after manual save so the dialog can
-      // continue showing the persisted values instead of reopening in empty
-      // create mode. The dialog close handler clears editingPublication.
-    } catch (error) {
-      showToast({
-        title: 'Could not save paper',
-        description: (error as Error).message || 'refhub could not save this paper. Your edits are still in the dialog.',
-        severity: 'error',
-        source: feedbackSource ?? null,
+  // The paper dialog writes whichever row the paper is listed under: its library record, or a vault
+  // copy (a paper whose library record the user can't read, or that has none). Each write also
+  // syncs the paper's other copies, in one transaction (#260).
+  const paperRowsRef = useRef(new Map<string, PaperRow>());
+  const paperRowOf = useCallback(async (id: string) => {
+    const known = paperRowsRef.current.get(id);
+    if (known) return known;
+    const row = await findPaperRow(supabase, id);
+    paperRowsRef.current.set(id, row);
+    return row;
+  }, []);
+  const paperWriter = useMemo<PaperWriter>(() => ({
+    fields: async (pub, data) => {
+      paperRowsRef.current.delete(pub.id);
+      const row = await paperRowOf(pub.id);
+      const saved = row.vaultCopy
+        ? await paperWrites.updateVaultPublication(supabase, pub.id, { ...data, updated_at: new Date().toISOString(), updated_by: user?.id })
+        : await paperWrites.updatePublication(supabase, pub.id, data);
+      setPublications(prev => prev.map(p => (p.id === pub.id ? { ...p, ...saved } as Publication : p)));
+      return saved as Partial<Publication>;
+    },
+    tags: async (pub, tagIds) => {
+      const row = await paperRowOf(pub.id);
+      await replacePaperTags(supabase, { id: pub.id, vaultCopy: row.vaultCopy }, tagIds);
+      const column = row.vaultCopy ? 'vault_publication_id' : 'publication_id';
+      setPublicationTags(prev => [
+        ...prev.filter(pt => pt[column] !== pub.id),
+        ...tagIds.map(tagId => ({
+          id: crypto.randomUUID(),
+          publication_id: row.vaultCopy ? null : pub.id,
+          vault_publication_id: row.vaultCopy ? pub.id : null,
+          tag_id: tagId,
+        })),
+      ]);
+    },
+    // Fans out to the library record and every copy of the paper, like bibliographic fields.
+    pdf: async (pub, url) => {
+      if (!user) throw new Error('Sign in to save a Drive PDF link.');
+      const row = await paperRowOf(pub.id);
+      await syncDrivePdfAsset(supabase, {
+        userId: user.id,
+        publicationId: row.vaultCopy ? row.originalId : pub.id,
+        storedPdfUrl: url,
+        originVaultPublicationId: row.vaultCopy ? pub.id : null,
       });
-    }
-  };
+      setPdfAssetsMap(prev => ({ ...prev, [pub.id]: url }));
+    },
+  }), [user, paperRowOf, setPublications, setPublicationTags]);
+
+  const handleSavePublication = useSavePublication({
+    userId: user?.id,
+    editingPublication,
+    setEditingPublication,
+    pdfUrlOf: (pub) => pdfAssetsMap[pub.id],
+    write: paperWriter,
+  });
 
   const handleBulkImport = async (publicationsToImport: Partial<Publication>[], targetVaultId?: string | null): Promise<string[]> => {
     if (!user) return [];
