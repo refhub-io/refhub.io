@@ -9,7 +9,7 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
 ## [2.5.3] - 2026-12-05
 
 ### Security
-- `minimatch` 3.1.5 → 3.1.6 through `npm audit fix` (low; development only, through ESLint). `npm audit` reports no vulnerabilities. Only `package-lock.json` changes.
+- `minimatch` 11.0.9 → 11.0.10 through `npm audit fix` (low; development only, through `typescript-eslint`). `npm audit` reports no vulnerabilities. Only `package-lock.json` changes.
 
 ## [2.5.2] - 2026-12-05
 
