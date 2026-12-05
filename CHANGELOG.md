@@ -21,6 +21,25 @@ Follow-ups from the duplicate finder's review (#310).
 - The merge's relation re-pointing is a pure function, `planRelationRewrites`, with tests, and deletes redundant relations in one request. Behaviour is unchanged: a pair of papers holds one relation per direction (`unique_relation`), so the kept copy's relation wins over a dropped copy's.
 - The accent-stripping regex spells its combining-mark range as escapes.
 - `normalizeMathBlocks` moved from `MarkdownRenderer.tsx` to `src/lib/markdownMath.ts`, with its own tests.
+## [2.5.1] - 2026-12-05
+
+### Changed
+- Dialog, alert and sheet backdrops follow the theme: white at 80% with a light blur in light mode, black at 80% in dark mode (#234). Light mode used the dark backdrop. The onboarding dialog keeps its transparent one.
+- CI fails on lint warnings, and lints the whole repository (`npm run lint`, now with `--max-warnings 0`), not only `src/` (#304).
+- The SQL permission tests (`test/sql/`) run in CI, in a new workflow, on pull requests and pushes that touch `supabase/` or `test/` (#306). It isn't a required check yet.
+- `AGENTS.md` and `CONTRIBUTING.md` give `npm run typecheck` as the typecheck command (#305). The bare `npx tsc --noEmit` they gave checks no files, since the root `tsconfig.json` only lists project references.
+
+### Fixed
+- All 45 lint warnings (#304):
+  - unused imports, variables and catch bindings removed;
+  - `useInbox` memoizes its item list, so its callbacks keep their identity across renders;
+  - `VaultDialog`'s relationship-scan effect depends only on the vault's id;
+  - `ProfileDialog`'s unsaved-changes warning on leaving the page uses the `isDirty` it reads during render, which is what makes react-hook-form track it.
+
+### Removed
+- `QRCodeDialog` built a blob URL for every QR code it rendered and never used it.
+- `useKeyboardNavigation`'s `containerRef` option and `AuthProviderBadge`'s `provider` prop, which did nothing.
+- `suggestionKey` moved from `RelationshipSuggestionsList.tsx` to `src/lib/relationshipSuggestions.ts`, so the component file exports only components (React fast refresh).
 
 ## [2.5.0] - 2026-12-05
 

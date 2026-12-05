@@ -70,7 +70,7 @@ export function HierarchicalTagBadge({
           className="bg-popover/95 backdrop-blur-xl border p-2"
         >
           <div className="flex items-center gap-1 text-xs font-mono">
-            {parentChain.map((parent, idx) => (
+            {parentChain.map((parent) => (
               <span key={parent.id} className="flex items-center gap-1">
                 <span 
                   className="px-1.5 py-0.5 rounded"

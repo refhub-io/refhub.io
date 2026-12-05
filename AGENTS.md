@@ -15,7 +15,7 @@ No unrequested refactors, no speculative abstractions, no drive-by cleanups bund
 Don't let one commit accumulate multiple unrelated changes, and don't sit on working code uncommitted. As soon as a change does what it was supposed to do, verify it and commit it:
 
 - `npx vitest run` (or `npm test`) — all tests passing
-- `npx tsc --noEmit` — no type errors
+- `npm run typecheck` — no type errors (the bare `npx tsc --noEmit` checks nothing: the root `tsconfig.json` only lists project references; this is the command CI runs)
 - `npx eslint <changed files>` — no lint errors on what you touched
 - For UI changes: actually exercise the change (dev server / browser), not just tests
 

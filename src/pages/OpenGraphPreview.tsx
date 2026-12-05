@@ -1,4 +1,4 @@
-import { BookOpen, Users, Download, Tag, GitFork, Share2, Zap } from 'lucide-react';
+import { BookOpen, Download, Tag, GitFork, Share2, Zap } from 'lucide-react';
 import { BrandMark } from '@/components/branding/BrandMark';
 
 export default function OpenGraphPreview() {

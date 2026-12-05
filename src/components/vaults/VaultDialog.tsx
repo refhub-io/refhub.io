@@ -31,7 +31,7 @@ import { cn } from '@/lib/utils';
 import { createVaultPublicSlugCandidate, normalizeVaultPublicSlug } from '@/lib/vaultSlug';
 import type { RelationshipSuggestion } from '@/lib/relationshipSuggestions';
 import { runVaultRelationshipScan } from '@/lib/vaultRelationshipScan';
-import { suggestionKey } from '@/components/publications/RelationshipSuggestionsList';
+import { suggestionKey } from '@/lib/relationshipSuggestions';
 import type { SemanticScholarQueueProgress } from '@/lib/semanticScholar';
 import type { PublicationRelation } from '@/types/database';
 import { showError, showToast } from '@/lib/toast';
@@ -599,21 +599,22 @@ export function VaultDialog({ open, onOpenChange, vault, initialRequestId, onSav
   // the settings-form reset above: it always resets on a vault switch (never
   // carries stale suggestions from a previously-viewed vault into this one)
   // and only fetches when there's an actual vault to scope the query to.
+  const scanVaultId = vault?.id ?? null;
   useEffect(() => {
     setRelationshipSuggestions([]);
     setCanForceRescan(false);
     setRelationshipScanProgress(null);
     setApprovingRelationshipKey(null);
     setLastScanFailedCount(0);
-    if (!vault || !open) {
+    if (!scanVaultId || !open) {
       setVaultPublications([]);
       setVaultRelations([]);
       return;
     }
-    fetchVaultRelationshipData(vault.id).catch((err) => {
+    fetchVaultRelationshipData(scanVaultId).catch((err) => {
       logger.error('VaultDialog', 'fetchVaultRelationshipData failed:', err);
     });
-  }, [vault?.id, open, fetchVaultRelationshipData]);
+  }, [scanVaultId, open, fetchVaultRelationshipData]);
 
   useEffect(() => {
     if (!vault || !open) {
@@ -857,7 +858,7 @@ export function VaultDialog({ open, onOpenChange, vault, initialRequestId, onSav
       } else {
         onOpenChange(false);
       }
-    } catch (error) {
+    } catch {
       // Keep dialog open on error
     } finally {
       setSaving(false);

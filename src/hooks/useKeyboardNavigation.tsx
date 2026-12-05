@@ -100,8 +100,6 @@ export interface UseKeyboardNavigationOptions {
   onExport?: (ids: string[]) => void;
   /** Whether to activate this context when the hook mounts. Default: false. */
   activateOnMount?: boolean;
-  /** Ref to the list container for aria-activedescendant management. */
-  containerRef?: React.RefObject<HTMLElement>;
   /** When this key changes, force-reactivate the context and reset navigation state. */
   resetKey?: string;
   /**
@@ -171,7 +169,6 @@ export function useKeyboardNavigation(
     onToggleView,
     onExport,
     activateOnMount = false,
-    containerRef,
     resetKey,
     bootstrapOnNav = false,
     appWideShortcuts = false,

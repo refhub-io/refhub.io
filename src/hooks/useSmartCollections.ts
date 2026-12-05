@@ -26,7 +26,7 @@ export function useSmartCollections() {
     try {
       const data = await fetchSmartCollections(supabase, user.id);
       setCollections(data);
-    } catch (error) {
+    } catch {
       showToast({ title: 'Could not load smart collections', severity: 'error' });
     } finally {
       setLoading(false);
@@ -52,7 +52,7 @@ export function useSmartCollections() {
         setCollections((prev) => [created, ...prev]);
         showToast({ title: 'Smart collection created ✨' });
         return created;
-      } catch (error) {
+      } catch {
         showToast({ title: 'Could not create smart collection', severity: 'error' });
         return null;
       }
@@ -68,7 +68,7 @@ export function useSmartCollections() {
         setCollections((prev) => prev.map((c) => (c.id === id ? updated : c)));
         showToast({ title: 'Smart collection updated ✨' });
         return updated;
-      } catch (error) {
+      } catch {
         showToast({ title: 'Could not update smart collection', severity: 'error' });
         return null;
       }
@@ -83,7 +83,7 @@ export function useSmartCollections() {
       try {
         await deleteSmartCollection(supabase, id);
         return true;
-      } catch (error) {
+      } catch {
         setCollections(previous);
         showToast({ title: 'Could not delete smart collection', severity: 'error' });
         return false;

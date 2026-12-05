@@ -42,7 +42,6 @@ export function QRCodeDialog({ vault, onVaultUpdate }: QRCodeDialogProps) {
   const [upgrading, setUpgrading] = useState(false);
   const [gradientColor, setGradientColor] = useState('#8b5cf6');
   const [customQrSvg, setCustomQrSvg] = useState<string | null>(null);
-  const [customQrUrl, setCustomQrUrl] = useState<string | null>(null);
   const [customQrLoading, setCustomQrLoading] = useState(false);
   const [customQrError, setCustomQrError] = useState<string | null>(null);
   const qrRef = useRef<HTMLDivElement>(null);
@@ -126,18 +125,6 @@ export function QRCodeDialog({ vault, onVaultUpdate }: QRCodeDialogProps) {
       controller.abort();
     };
   }, [canShare, open, shareUrl]);
-
-  useEffect(() => {
-    if (!customQrSvg) {
-      setCustomQrUrl(null);
-      return;
-    }
-
-    const blobUrl = URL.createObjectURL(new Blob([customQrSvg], { type: 'image/svg+xml' }));
-    setCustomQrUrl(blobUrl);
-
-    return () => URL.revokeObjectURL(blobUrl);
-  }, [customQrSvg]);
 
   const copyShareUrl = () => {
     navigator.clipboard.writeText(shareUrl);

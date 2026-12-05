@@ -40,7 +40,6 @@ export function CollectionAnalytics({
   publicationTags,
   onSelectPublication,
 }: CollectionAnalyticsProps) {
-  const pubsWithYear = publications.filter((p) => p.year != null).length;
   const relCount = relations.length;
   const tagCount = tags.length;
 

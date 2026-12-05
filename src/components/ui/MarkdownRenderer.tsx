@@ -178,8 +178,8 @@ export function MarkdownRenderer({
           [rehypeKatex, { errorColor: 'hsl(var(--destructive))', strict: false, throwOnError: false }],
         ]}
         components={{
-          pre: ({ node, ...props }) => <CodeBlock {...props} />,
-          a: ({ node, children, href, ...props }) => (
+          pre: ({ node: _node, ...props }) => <CodeBlock {...props} />,
+          a: ({ node: _node, children, href, ...props }) => (
             <a
               href={href}
               target={href?.startsWith('#') ? undefined : '_blank'}

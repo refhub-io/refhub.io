@@ -137,6 +137,9 @@ can't reach, as the seeded users and under row-level security:
 
 Each file rolls back everything it does, prints `ok - ...` per check, and stops at the first failure.
 
+CI runs the same three steps (`.github/workflows/sql-tests.yml`) on pull requests and pushes to
+`main` that touch `supabase/`, `test/` or the workflow itself. It isn't a required check yet.
+
 ## stopping / cleaning up
 
 ```bash

@@ -9,7 +9,8 @@ vi.mock('@/hooks/useAuth', () => ({
 }));
 
 const mockFindRelationshipSuggestions = vi.fn();
-vi.mock('@/lib/relationshipSuggestions', () => ({
+vi.mock('@/lib/relationshipSuggestions', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/relationshipSuggestions')>()),
   findRelationshipSuggestions: (...args: unknown[]) => mockFindRelationshipSuggestions(...args),
 }));
 
