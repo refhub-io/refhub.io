@@ -6,6 +6,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.5.0] - 2026-12-05
+
+Phase 4 of the v2.5 milestone (#270), maintainability, is complete with this release, and with it v2.5: guardrails (2.2), correctness (2.3), performance (2.4) and maintainability (2.5). See 2.4.1 to 2.4.26.
+
+- **Shared code for the dashboard and the vault page (#261):** tag creation, the vault dialog's actions, Semantic Scholar sync, paper import / add to vaults / delete, and saving a paper each live in one hook (`useTagActions`, `useVaultLifecycle`, `usePublicationSync`, `usePaperActions`, `useSavePublication`). Bringing the two copies together fixed the faults listed under 2.4.18 to 2.4.26.
+- **One loader module, one toast API, one keyboard registry (#262):** see 2.4.13 to 2.4.15.
+
+### Added
+- A "What's New" note for 2.5: speed improvements and bug fixes, in general terms.
+
 ## [2.4.26] - 2026-12-04
 
 ### Fixed
