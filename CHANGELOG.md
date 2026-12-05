@@ -13,6 +13,13 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
 
 ### Fixed
 - The SQL tests' `expect()` passed when a check came out NULL, not just true: `IF NOT p_ok` skips the error for NULL. Every file in `test/sql/` now uses `IF p_ok IS NOT TRUE`. All 76 checks still pass, so none had been passing vacuously.
+## [2.4.21] - 2026-12-04
+
+### Security
+- Dependency updates for published advisories. `npm audit` reported 4 vulnerabilities (1 critical, 2 high, 1 moderate); it now reports none. Every update stays within the current major version, and only `package-lock.json` changes:
+  - `react-router` and `react-router-dom` 7.18.2 → 7.18.7, and their `set-cookie-parser` 2.7.2 → 2.7.3;
+  - `ws` 8.21.0 → 8.23.1, through `@supabase/realtime-js`;
+  - `cross-spawn` 7.0.6 → 7.1.2, through `eslint`, which only runs in development.
 
 ## [2.4.20] - 2026-12-03
 
