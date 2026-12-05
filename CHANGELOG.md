@@ -10,6 +10,20 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
 
 ### Changed
 - `usePublicationSync` holds Semantic Scholar sync for the dashboard and the vault page: checking a paper (with its 10-second cooldown), the preview dialog's state, and applying the chosen fields, with their toasts. It replaces the copies of the sync state, the cooldown timer, `handleCheckPublicationSync` and `handleApplyPublicationSync` in both pages. Each page passes how a patch is written (the dashboard picks the vault copy or the canonical paper; the vault page writes the vault copy) and what follows (refetching, or logging the activity). Sync looks and behaves as before.
+## [2.4.22] - 2026-12-04
+
+### Changed
+- Migration `20261204000000_vault_publications_authors_default.sql`: `vault_publications.authors` defaults to an empty list, as `publications.authors` does, and existing NULLs become one. The app and the API already send `authors: []`, so this covers only a copy created through the RPC without `authors`, and older rows. The column stays nullable, because a patch can still set it to null on purpose. The backfill keeps each row's `updated_by`.
+
+### Fixed
+- The SQL tests' `expect()` passed when a check came out NULL, not just true: `IF NOT p_ok` skips the error for NULL. Every file in `test/sql/` now uses `IF p_ok IS NOT TRUE`. All 76 checks still pass, so none had been passing vacuously.
+## [2.4.21] - 2026-12-04
+
+### Security
+- Dependency updates for published advisories. `npm audit` reported 4 vulnerabilities (1 critical, 2 high, 1 moderate); it now reports none. Every update stays within the current major version, and only `package-lock.json` changes:
+  - `react-router` and `react-router-dom` 7.18.2 → 7.18.7, and their `set-cookie-parser` 2.7.2 → 2.7.3;
+  - `ws` 8.21.0 → 8.23.1, through `@supabase/realtime-js`;
+  - `cross-spawn` 7.0.6 → 7.1.2, through `eslint`, which only runs in development.
 
 ## [2.4.20] - 2026-12-03
 
