@@ -374,7 +374,6 @@ export function PublicationList({
     activateOnMount: true,
     bootstrapOnNav: true,
     appWideShortcuts: true,
-    containerRef: listContainerRef as React.RefObject<HTMLElement>,
     resetKey: selectedVault?.id ?? 'all_papers',
     scrollToIndex: (index) => scrollToIndexRef.current?.(index),
   });

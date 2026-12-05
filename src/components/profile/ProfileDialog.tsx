@@ -121,13 +121,14 @@ export function ProfileDialog({ open, onOpenChange }: ProfileDialogProps) {
     }
   }, [open]);
 
-  // Get dirty state from react-hook-form
+  // Read during render: react-hook-form only tracks isDirty once something subscribes to it, and
+  // the unload warning below depends on it.
   const isDirty = form.formState.isDirty;
 
   // Handle beforeunload when dialog is open and dirty
   useEffect(() => {
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
-      if (open && form.formState.isDirty) {
+      if (open && isDirty) {
         e.preventDefault();
         e.returnValue = 'You have unsaved changes. Are you sure you want to leave?';
         return e.returnValue;
@@ -136,7 +137,7 @@ export function ProfileDialog({ open, onOpenChange }: ProfileDialogProps) {
 
     window.addEventListener('beforeunload', handleBeforeUnload);
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
-  }, [open, form.formState.isDirty]);
+  }, [open, isDirty]);
 
   useEffect(() => {
     if (!watchedUsername || watchedUsername.length < 3) {

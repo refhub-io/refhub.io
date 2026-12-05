@@ -4,7 +4,6 @@ import { supabase } from '@/integrations/supabase/client';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Search, Check } from 'lucide-react';
 import { LoadingSpinner } from '@/components/ui/loading';
@@ -14,7 +13,8 @@ import { showError } from '@/lib/toast';
 import { logger } from '@/lib/logger';
 import { formatVaultPublication } from '@/lib/formatVaultPublication';
 import { findRelationshipSuggestions, type RelationshipSuggestion } from '@/lib/relationshipSuggestions';
-import { RelationshipSuggestionsList, suggestionKey } from './RelationshipSuggestionsList';
+import { RelationshipSuggestionsList } from './RelationshipSuggestionsList';
+import { suggestionKey } from '@/lib/relationshipSuggestions';
 
 interface ExistingPaperSelectorProps {
   publications: Publication[];

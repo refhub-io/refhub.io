@@ -3,7 +3,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { logger } from '@/lib/logger';
 import { Link, useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
-import { Vault, VAULT_CATEGORIES } from '@/types/database';
+import { Vault } from '@/types/database';
 import { topicToSlug } from '@/lib/codexDiscovery';
 import { CODEX_PAGE_SIZE, fetchCodexTopicSuggestions, fetchCodexVaultsPage, type CodexVault, type CodexVaultsCursor } from '@/lib/codexVaults';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
@@ -15,11 +15,9 @@ import { useVaults, useInvalidateVaults } from '@/hooks/useVaults';
 import { useVaultFavorites } from '@/hooks/useVaultFavorites';
 import { useVaultFork } from '@/hooks/useVaultFork';
 import { useVaultLifecycle } from '@/hooks/useVaultLifecycle';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { LoadingSpinner } from '@/components/ui/loading';
-import { NotificationDropdown } from '@/components/notifications/NotificationDropdown';
 import { SidebarDndBoundary } from '@/components/layout/SidebarDndBoundary';
 import { ProfileDialog } from '@/components/profile/ProfileDialog';
 import { VaultDialog } from '@/components/vaults/VaultDialog';
@@ -27,11 +25,8 @@ import { getPageCache, setPageCache, hasPageCache } from '@/lib/pageCache';
 import { 
   Search, 
   FolderOpen,
-  Clock,
   Filter,
-  Scroll,
-  Library,
-  Menu
+  Library
 } from 'lucide-react';
 import {
   Select,
@@ -40,7 +35,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { ThemeToggle } from '@/components/layout/ThemeToggle';
 import { showToast } from '@/lib/toast';
 
 interface CodexCache {

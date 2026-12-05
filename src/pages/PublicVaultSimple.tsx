@@ -278,7 +278,7 @@ export default function PublicVault() {
         setPublicationTags([]);
         setTags([]);
       }
-    } catch (error) {
+    } catch {
       setNotFound(true);
     } finally {
       setLoading(false);

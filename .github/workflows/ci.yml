@@ -39,8 +39,9 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
+      # Warnings fail too (#304): the count is zero, and stays there.
       - name: Lint
-        run: npx eslint src
+        run: npm run lint
 
       - name: Test
         run: npx vitest run

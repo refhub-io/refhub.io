@@ -249,7 +249,7 @@ import {
   type TopicMatch,
 } from './codexDiscovery';
 
-const makeMatch = (id: string, overrides: Partial<Publication> = {}, tags: Tag[] = []): TopicMatch => ({
+const makeMatch = (id: string, overrides: Partial<Publication> = {}): TopicMatch => ({
   publication: makePublication(id, overrides),
   vault: makeVault('v1'),
   signals: [{ type: 'tag', value: 'graph drawing' }],

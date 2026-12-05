@@ -10,7 +10,6 @@ import {
   Share2,
   Mail,
   Trash2,
-  X,
   Edit3,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';

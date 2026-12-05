@@ -84,7 +84,6 @@ export default function Dashboard() {
   const [vaultPublicationLinks, setVaultPublicationLinks] = useState<VaultPublicationLink[]>([]);
   const [sharedVaults, setSharedVaults] = useState<Vault[]>([]);
   const [sharedVaultRoles, setSharedVaultRoles] = useState<Record<string, VaultRole>>({});
-  const [isInitialLoad, setIsInitialLoad] = useState(true);
   // Only show loader if we don't have cached data (true first visit)
   const [showLoader, setShowLoader] = useState(!hasCachedData.current);
   const [loaderProgress, setLoaderProgress] = useState(0); // Track fake progress
@@ -399,8 +398,6 @@ export default function Dashboard() {
         severity: 'error',
         source: null,
       });
-    } finally {
-      setIsInitialLoad(false);
     }
   // Depend on user?.id, not the user object itself — Supabase's
   // onAuthStateChange fires with a new `user` object of the same id on every
@@ -408,8 +405,7 @@ export default function Dashboard() {
   // failure during session restoration never got a real retry once the
   // session settled, since the object reference had no reason to change
   // again. Same fix already applied in useAllPublications.ts and
-  // VaultDetail.tsx's fetchAllPublications. isInitialLoad isn't read here: as
-  // a dependency, it made the load run twice, since its first run flips it.
+  // VaultDetail.tsx's fetchAllPublications.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id, updatePhase]);
   fetchDataRef.current = fetchData;
@@ -430,7 +426,6 @@ export default function Dashboard() {
         setPublicationTags(cached.publicationTags);
         setPublicationRelations(cached.publicationRelations);
         setVaultPublicationLinks(cached.vaultPublicationLinks);
-        setIsInitialLoad(false);
         // Skip loader animation for cached data
         setLoaderProgress(100);
       }

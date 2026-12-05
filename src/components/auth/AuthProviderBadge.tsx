@@ -1,12 +1,10 @@
 import { cn } from '@/lib/utils';
-import { type SupportedAuthProvider } from '@/lib/authProviders';
 
 interface AuthProviderBadgeProps {
-  provider: SupportedAuthProvider;
   className?: string;
 }
 
-export function AuthProviderBadge({ provider, className }: AuthProviderBadgeProps) {
+export function AuthProviderBadge({ className }: AuthProviderBadgeProps) {
   return (
     <span
       className={cn(

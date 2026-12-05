@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
@@ -121,7 +121,8 @@ export function useInbox() {
     enabled: !!user,
   });
 
-  const items = query.data ?? [];
+  // A new [] on every render would change every callback below that depends on items.
+  const items = useMemo(() => query.data ?? [], [query.data]);
 
   const setItems = useCallback((updater: (prev: InboxItem[]) => InboxItem[]) => {
     queryClient.setQueryData(inboxItemsQueryKey(user?.id), (prev: InboxItem[] | undefined) => updater(prev ?? []));

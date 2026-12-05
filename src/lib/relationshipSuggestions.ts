@@ -12,6 +12,11 @@ export interface RelationshipSuggestion {
   discoveredVia: 'references' | 'citations';
 }
 
+/** Identifies a suggestion by the pair of papers it would relate. */
+export function suggestionKey(suggestion: RelationshipSuggestion): string {
+  return `${suggestion.sourcePublicationId}:${suggestion.targetPublicationId}`;
+}
+
 export interface CitationGraph {
   references: SSPaper[];
   citations: SSPaper[];

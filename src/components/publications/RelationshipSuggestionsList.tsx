@@ -1,11 +1,7 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Check, CheckCheck, X } from 'lucide-react';
-import type { RelationshipSuggestion } from '@/lib/relationshipSuggestions';
-
-export function suggestionKey(suggestion: RelationshipSuggestion): string {
-  return `${suggestion.sourcePublicationId}:${suggestion.targetPublicationId}`;
-}
+import { suggestionKey, type RelationshipSuggestion } from '@/lib/relationshipSuggestions';
 
 interface RelationshipSuggestionsListProps {
   suggestions: RelationshipSuggestion[];
