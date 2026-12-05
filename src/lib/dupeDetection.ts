@@ -11,7 +11,7 @@ export function normalizeBiblioString(value: string | null | undefined): string 
     .replace(/\\[a-zA-Z]+/g, '') // latex commands: \textit, \c — removed without splitting words
     .replace(/\\[^a-zA-Z\s]/g, '') // accent escapes: \" \' \^ \~ \` \=
     .normalize('NFKD')
-    .replace(/[̀-ͯ]/g, '') // combining marks left by NFKD
+    .replace(/[\u0300-\u036f]/g, '') // combining marks left by NFKD
     .replace(/[{}]/g, '') // braces removed (not spaced) so {\"u} variants stay one word
     .toLowerCase()
     .replace(/[^a-z0-9\s]/g, ' ') // remaining punctuation
@@ -37,12 +37,18 @@ export function normalizeDoi(doi: string | null | undefined): string {
   return stripDoiPrefix(doi).toLowerCase();
 }
 
-/** last name of one author string, handling both "Last, First" and "First Last" */
+const NAME_SUFFIXES = new Set(['jr', 'sr', 'ii', 'iii', 'iv']);
+
+/**
+ * The comparable last name of one author string: the last word of the family name, so name
+ * particles don't matter ("van Beethoven, Ludwig" and "Ludwig van Beethoven" are both
+ * "beethoven"). Handles "Last, First", BibTeX's "Last, Jr, First" and "First Last", and drops a
+ * trailing Jr/Sr/II–IV.
+ */
 export function normalizeLastName(author: string): string {
-  const norm = normalizeBiblioString(author);
-  if (!norm) return '';
-  const tokens = norm.split(' ');
-  if (author.includes(',')) return tokens[0] ?? '';
+  const family = author.includes(',') ? author.slice(0, author.indexOf(',')) : author;
+  const tokens = normalizeBiblioString(family).split(' ').filter(Boolean);
+  while (tokens.length > 1 && NAME_SUFFIXES.has(tokens[tokens.length - 1])) tokens.pop();
   return tokens[tokens.length - 1] ?? '';
 }
 
@@ -163,55 +169,108 @@ export interface PairScore {
 
 const venueOf = (p: DupeCheckable) => p.journal || p.booktitle || '';
 
+interface NormalizedFields {
+  doi: string;
+  /** title tokens, sorted, as tokenSortRatio compares them */
+  sortedTitle: string;
+  lastNames: Set<string>;
+  venue: string;
+}
+
+// Normalizing is most of a comparison's cost outside Levenshtein, and each paper is compared with
+// many others: keep its normalized fields for as long as the object lives. Objects are replaced,
+// not edited, when a paper changes, so a cached entry never goes stale.
+const normalizedCache = new WeakMap<object, NormalizedFields>();
+
+function normalizedFields(p: DupeCheckable): NormalizedFields {
+  const cached = normalizedCache.get(p);
+  if (cached) return cached;
+  const fields: NormalizedFields = {
+    doi: normalizeDoi(p.doi),
+    sortedTitle: normalizeBiblioString(p.title).split(' ').filter(Boolean).sort().join(' '),
+    lastNames: new Set((p.authors ?? []).map(normalizeLastName).filter(Boolean)),
+    venue: normalizeBiblioString(venueOf(p)),
+  };
+  normalizedCache.set(p, fields);
+  return fields;
+}
+
+const jaccard = (a: Set<string>, b: Set<string>) => {
+  if (a.size === 0 || b.size === 0) return 0;
+  let intersection = 0;
+  for (const name of a) if (b.has(name)) intersection++;
+  return intersection / (a.size + b.size - intersection);
+};
+
+/** Levenshtein similarity can't exceed shorter/longer length, so this bounds it without computing it. */
+const ratioUpperBound = (a: string, b: string) => {
+  const max = Math.max(a.length, b.length);
+  return max === 0 ? 0 : Math.min(a.length, b.length) / max;
+};
+
 /**
  * Weighted score over the enabled signals. Signals missing on either side are
  * excluded from the weight normalization so sparse metadata isn't punished.
  */
 export function scorePair(a: DupeCheckable, b: DupeCheckable, config: DupeHeuristicConfig): PairScore {
-  const doiA = normalizeDoi(a.doi);
-  const doiB = normalizeDoi(b.doi);
-  const doiMatch = Boolean(doiA && doiB && doiA === doiB);
+  return scorePairAtLeast(a, b, config, -Infinity) as PairScore;
+}
 
-  const raw: Array<{ signal: DupeSignal; available: boolean; score: number }> = [
-    {
-      signal: 'title',
-      available: Boolean(a.title && b.title),
-      score: tokenSortRatio(normalizeBiblioString(a.title), normalizeBiblioString(b.title)),
-    },
-    {
-      signal: 'authors',
-      available: Boolean(a.authors?.length && b.authors?.length),
-      score: lastNameJaccard(a.authors, b.authors),
-    },
-    {
-      signal: 'year',
-      available: a.year != null && b.year != null,
-      score: a.year === b.year ? 1 : Math.abs((a.year ?? 0) - (b.year ?? 0)) === 1 ? 0.5 : 0,
-    },
-    {
-      signal: 'venue',
-      available: Boolean(venueOf(a) && venueOf(b)),
-      score: similarityRatio(normalizeBiblioString(venueOf(a)), normalizeBiblioString(venueOf(b))),
-    },
-  ];
+/**
+ * scorePair, but gives up (returns null) as soon as the pair can't reach `floor`: before the
+ * expensive title and venue comparisons, it bounds them by their lengths. A pair that could reach
+ * the floor is scored exactly as scorePair scores it.
+ */
+function scorePairAtLeast(a: DupeCheckable, b: DupeCheckable, config: DupeHeuristicConfig, floor: number): PairScore | null {
+  const na = normalizedFields(a);
+  const nb = normalizedFields(b);
+  const doiMatch = Boolean(na.doi && nb.doi && na.doi === nb.doi);
+  if (doiMatch && config.doiShortCircuit) {
+    return { score: 1, doiMatch, breakdown: [{ signal: 'doi', score: 1, weight: 0 }, ...scoreSignals(a, b, na, nb, config).breakdown] };
+  }
 
+  const { signals } = config;
+  const titleOn = signals.title.enabled && Boolean(a.title && b.title);
+  const venueOn = signals.venue.enabled && Boolean(venueOf(a) && venueOf(b));
+  if (floor > -Infinity && (titleOn || venueOn)) {
+    // Best case: everything but title and venue scores 1, and those score their length bounds.
+    let total = 0;
+    let best = 0;
+    const add = (on: boolean, weight: number, score: number) => { if (on) { total += weight; best += weight * score; } };
+    add(titleOn, signals.title.weight, ratioUpperBound(na.sortedTitle, nb.sortedTitle));
+    add(signals.authors.enabled && Boolean(a.authors?.length && b.authors?.length), signals.authors.weight, 1);
+    add(signals.year.enabled && a.year != null && b.year != null, signals.year.weight, 1);
+    add(venueOn, signals.venue.weight, ratioUpperBound(na.venue, nb.venue));
+    if (total > 0 && best / total < floor) return null;
+  }
+  return scoreSignals(a, b, na, nb, config, doiMatch);
+}
+
+function scoreSignals(
+  a: DupeCheckable,
+  b: DupeCheckable,
+  na: NormalizedFields,
+  nb: NormalizedFields,
+  config: DupeHeuristicConfig,
+  doiMatch = false,
+): PairScore {
+  const { signals } = config;
   const breakdown: SignalScore[] = [];
   let totalWeight = 0;
   let weighted = 0;
-  for (const r of raw) {
-    const cfg = config.signals[r.signal];
-    if (!cfg.enabled || !r.available) continue;
+  const add = (signal: DupeSignal, available: boolean, score: () => number) => {
+    const cfg = signals[signal];
+    if (!cfg.enabled || !available) return;
+    const value = score();
     totalWeight += cfg.weight;
-    weighted += cfg.weight * r.score;
-    breakdown.push({ signal: r.signal, score: r.score, weight: cfg.weight });
-  }
-
-  let score = totalWeight > 0 ? weighted / totalWeight : 0;
-  if (doiMatch && config.doiShortCircuit) {
-    score = 1;
-    breakdown.unshift({ signal: 'doi', score: 1, weight: 0 });
-  }
-  return { score, doiMatch, breakdown };
+    weighted += cfg.weight * value;
+    breakdown.push({ signal, score: value, weight: cfg.weight });
+  };
+  add('title', Boolean(a.title && b.title), () => similarityRatio(na.sortedTitle, nb.sortedTitle));
+  add('authors', Boolean(a.authors?.length && b.authors?.length), () => jaccard(na.lastNames, nb.lastNames));
+  add('year', a.year != null && b.year != null, () => (a.year === b.year ? 1 : Math.abs((a.year ?? 0) - (b.year ?? 0)) === 1 ? 0.5 : 0));
+  add('venue', Boolean(venueOf(a) && venueOf(b)), () => similarityRatio(na.venue, nb.venue));
+  return { score: totalWeight > 0 ? weighted / totalWeight : 0, doiMatch, breakdown };
 }
 
 export interface DupeCandidate<T extends DupeCheckable = DupeCheckable> {
@@ -245,7 +304,7 @@ export function findDuplicateCandidates<T extends DupeCheckable>(
     if (firstAuthor) add(`a:${firstAuthor}`, i);
     const firstToken = normalizeBiblioString(p.title).split(' ')[0];
     if (firstToken) add(`t:${firstToken}`, i);
-    const doi = normalizeDoi(p.doi);
+    const { doi } = normalizedFields(p);
     if (doi) add(`d:${doi}`, i);
   });
 
@@ -261,8 +320,8 @@ export function findDuplicateCandidates<T extends DupeCheckable>(
         const key = `${i}:${j}`;
         if (seen.has(key)) continue;
         seen.add(key);
-        const result = scorePair(pubs[i], pubs[j], config);
-        if (result.score >= config.threshold) out.push({ left: pubs[i], right: pubs[j], result });
+        const result = scorePairAtLeast(pubs[i], pubs[j], config, config.threshold);
+        if (result && result.score >= config.threshold) out.push({ left: pubs[i], right: pubs[j], result });
       }
     }
   }
@@ -290,15 +349,16 @@ export function findDuplicate<T extends DupeCheckable>(
   const pool = options.excludeId ? existing.filter((pub) => pub.id !== options.excludeId) : existing;
   const doi = normalizeDoi(candidate.doi);
   if (doi) {
-    const byDoi = pool.find((pub) => normalizeDoi(pub.doi) === doi);
+    const byDoi = pool.find((pub) => normalizedFields(pub).doi === doi);
     if (byDoi) return { kind: 'doi', publication: byDoi };
   }
   const preset = DUPE_PRESETS.strict;
   const withoutDoi = { ...candidate, doi: null };
   let best: { publication: T; score: number } | null = null;
   for (const pub of pool) {
-    const { score } = scorePair(withoutDoi, pub, preset);
-    if (score >= preset.threshold && (!best || score > best.score)) best = { publication: pub, score };
+    // Pairs that can't beat the threshold, or the best so far, are skipped before Levenshtein.
+    const result = scorePairAtLeast(withoutDoi, pub, preset, Math.max(preset.threshold, best?.score ?? 0));
+    if (result && result.score >= preset.threshold && (!best || result.score > best.score)) best = { publication: pub, score: result.score };
   }
   return best ? { kind: 'similar', publication: best.publication } : null;
 }

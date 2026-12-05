@@ -16,42 +16,7 @@ import rehypeKatex from 'rehype-katex';
 import 'katex/dist/katex.min.css';
 import { Check, Copy, Github } from 'lucide-react';
 import { cn } from '@/lib/utils';
-
-const SINGLE_LINE_DISPLAY_MATH = /^\s*\$\$([^\n]*?)\$\$\s*$/;
-
-/** remark-math only treats $$…$$ as display math when the fences sit on
- *  their own lines; rewrite single-line $$…$$ paragraphs into that form. */
-function normalizeMathBlocks(markdown: string): string {
-  const lines = markdown.split('\n');
-  let inFencedCode = false;
-
-  return lines
-    .map((line) => {
-      // Track fenced code blocks (``` ... ```) so we never touch math inside them.
-      if (/^\s*```/.test(line)) {
-        inFencedCode = !inFencedCode;
-        return line;
-      }
-      if (inFencedCode) {
-        return line;
-      }
-
-      const match = line.match(SINGLE_LINE_DISPLAY_MATH);
-      if (!match) {
-        return line;
-      }
-
-      const content = match[1];
-      // Non-empty content that itself contains no further `$$` (i.e. not two
-      // adjacent display-math expressions on one line).
-      if (content.trim().length === 0 || content.includes('$$')) {
-        return line;
-      }
-
-      return `$$\n${content}\n$$`;
-    })
-    .join('\n');
-}
+import { normalizeMathBlocks } from '@/lib/markdownMath';
 
 // Custom sanitize schema that allows anchors, ids, names for footnotes
 const sanitizeSchema = {

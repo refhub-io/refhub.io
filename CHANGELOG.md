@@ -6,6 +6,21 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.5.2] - 2026-12-05
+
+Follow-ups from the duplicate finder's review (#310).
+
+### Fixed
+- An author written with a name particle counted as two people: "van Beethoven, Ludwig" compared as "van" and "Ludwig van Beethoven" as "beethoven". Last names are now the last word of the family name in either order, without a Jr/Sr/II–IV suffix.
+- Display math written on one line (`$$…$$`) inside a list item rendered outside the list: making room for remark-math put its fences at the start of the line. They now keep the line's indentation.
+- After a merge, the kept paper's other candidate pairs still showed its old fields and score. They now show the merged paper, scored again, and drop out if they no longer reach the threshold.
+- The "Papers merged" confirmation never showed: it was anchored to the merge button, which leaves with the view. It's now centred.
+
+### Changed
+- Duplicate scoring caches each paper's normalized fields and skips the title and venue comparison for pairs whose lengths alone rule out the threshold. Results are unchanged; a test checks them against scoring every pair.
+- The merge's relation re-pointing is a pure function, `planRelationRewrites`, with tests, and deletes redundant relations in one request. Behaviour is unchanged: a pair of papers holds one relation per direction (`unique_relation`), so the kept copy's relation wins over a dropped copy's.
+- The accent-stripping regex spells its combining-mark range as escapes.
+- `normalizeMathBlocks` moved from `MarkdownRenderer.tsx` to `src/lib/markdownMath.ts`, with its own tests.
 ## [2.5.1] - 2026-12-05
 
 ### Changed

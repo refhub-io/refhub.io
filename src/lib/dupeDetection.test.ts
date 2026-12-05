@@ -69,6 +69,87 @@ describe('normalizeLastName', () => {
   it('handles "First Last" order', () => {
     expect(normalizeLastName('Jane van Doe')).toBe('doe');
   });
+
+  it('gives the same name with or without particles, in either order', () => {
+    expect(normalizeLastName('van Beethoven, Ludwig')).toBe('beethoven');
+    expect(normalizeLastName('Ludwig van Beethoven')).toBe('beethoven');
+    expect(normalizeLastName('van der Waals, Johannes')).toBe('waals');
+    expect(normalizeLastName('de la Cruz, María')).toBe('cruz');
+  });
+
+  it('drops a Jr/Sr/II suffix, including BibTeX\'s "Last, Jr, First"', () => {
+    expect(normalizeLastName('Martin Luther King Jr.')).toBe('king');
+    expect(normalizeLastName('King, Jr., Martin Luther')).toBe('king');
+    expect(normalizeLastName('Henry Ford II')).toBe('ford');
+  });
+
+  it('makes particle and suffix variants count as the same author', () => {
+    expect(lastNameJaccard(['van Beethoven, Ludwig'], ['Ludwig van Beethoven'])).toBe(1);
+  });
+});
+
+describe('accents', () => {
+  it('matches precomposed and decomposed accented letters', () => {
+    expect(normalizeBiblioString('Mu\u0308ller')).toBe(normalizeBiblioString('M\u00fcller'));
+    expect(normalizeBiblioString('Mu\u0308ller')).toBe('muller');
+  });
+});
+
+describe('pruned scoring finds exactly what scoring every pair finds', () => {
+  // A deterministic corpus of near-duplicates and distinct papers, all in one year, so every
+  // pair shares a block and the candidate search can be checked against all pairs.
+  let seed = 7;
+  const rand = () => (seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31;
+  const words = ['graph', 'layout', 'visual', 'analytics', 'network', 'dynamic', 'stable', 'treemap', 'edge', 'bundling', 'matrix', 'ordering'];
+  const names = ['Doe, Jane', 'Smith, Bob', 'Ng, Ada', 'van Lee, Eve', 'Kim, Ho'];
+  const pick = <T,>(xs: T[]) => xs[Math.floor(rand() * xs.length)];
+  const corpus = Array.from({ length: 80 }, (_, i) => {
+    const title = Array.from({ length: 3 + Math.floor(rand() * 5) }, () => pick(words)).join(' ');
+    return {
+      id: `p${i}`,
+      title: rand() < 0.3 && i > 0 ? `${title} ${pick(words)}` : title,
+      authors: [pick(names), pick(names)],
+      year: 2020,
+      journal: rand() < 0.5 ? pick(['IEEE VIS', 'CHI', 'EuroVis']) : null,
+    };
+  });
+
+  it('for the candidate search, in each preset', () => {
+    let pairs = 0;
+    for (const config of Object.values(DUPE_PRESETS)) {
+      const expected = new Set<string>();
+      for (let i = 0; i < corpus.length; i++) {
+        for (let j = i + 1; j < corpus.length; j++) {
+          if (scorePair(corpus[i], corpus[j], config).score >= config.threshold) expected.add(`${corpus[i].id}:${corpus[j].id}`);
+        }
+      }
+      const found = new Set(findDuplicateCandidates(corpus, config).map((c) => `${c.left.id}:${c.right.id}`));
+      expect(found).toEqual(expected);
+      pairs += expected.size;
+    }
+    expect(pairs).toBeGreaterThan(0); // the corpus has duplicates to find
+  });
+
+  it('for findDuplicate', () => {
+    let matches = 0;
+    // Near-copies of corpus papers (a typo, a trailing word), and the corpus papers themselves.
+    const variants = corpus.slice(0, 20).map((p, i) => ({
+      ...p,
+      id: `v${i}`,
+      title: i % 2 ? p.title.replace(/a/, 'e') : `${p.title}!`,
+    }));
+    for (const candidate of [...variants, ...corpus.slice(20, 30)]) {
+      const pool = corpus.filter((p) => p.id !== candidate.id);
+      let best: { id: string; score: number } | null = null;
+      for (const pub of pool) {
+        const { score } = scorePair({ ...candidate, doi: null }, pub, DUPE_PRESETS.strict);
+        if (score >= DUPE_PRESETS.strict.threshold && (!best || score > best.score)) best = { id: pub.id, score };
+      }
+      expect(findDuplicate(candidate, pool)?.publication.id ?? null).toBe(best?.id ?? null);
+      if (best) matches++;
+    }
+    expect(matches).toBeGreaterThan(0);
+  });
 });
 
 describe('lastNameJaccard', () => {
