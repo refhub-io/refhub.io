@@ -6,6 +6,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.6.1] - 2026-12-06
+
+### Changed
+- **`researchers` and `smart_collections` now match the design of `the_codex` and `inbox`** (#235): a hero with a pill badge, a gradient title, a `//` subtitle and a stat row, in each page's sidebar colours (researchers rose→pink, smart collections purple→pink). Search and sort sit in a band under it.
+  - **researchers:** cards have an accent strip, and the papers, vaults and public counts are colour-coded tiles.
+  - **smart_collections:** each collection's card takes its own colour (strip, icon tile, match count), and its rules show as chips. The hero counts collections, rules and distinct papers matched. With no collections yet, the page explains them and offers `new_collection` instead of staying blank.
+  - Matches are worked out once per change rather than on every render.
+
 ## [2.5.8] - 2026-12-05
 
 ### Fixed
