@@ -18,6 +18,40 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
 - On the vault page, a failed tag change or Drive PDF link still said "Paper updated ✨"; the tag quietly went back. It now says "Paper saved, but not its tags" (or its Drive PDF link), and keeps the dialog open.
 - The dashboard rewrote the paper's Drive PDF records on every manual save, adding a "removed" record for papers without a PDF. A link is now written only when it changed.
 - On the dashboard, a failed lookup of whether the paper is a vault copy was ignored, so the save wrote to the library table instead. It now stops with the error.
+## [2.4.24] - 2026-12-04
+
+### Changed
+- `usePaperActions` imports papers, adds them to vaults (from the paper dialog, the library picker or a drop on a sidebar vault) and deletes them, for the dashboard and the vault page. It replaces both pages' `handleBulkImport`, `handleAddToVaults`, `handleDropPublicationsOnVault`, `handleDeletePublication` and `handleBulkDeletePublications`. Each page keeps only its own follow-up: updating its list, refetching, logging the activity.
+- Dropping several papers on a vault shows one toast ("Added 2 papers to the vault ✨") and refreshes once, instead of one of each per paper.
+
+### Fixed
+- A failed import closed the add dialog and emptied its preview, though the error said to review the preview. It now shows "Import failed" and keeps the dialog and the preview. A failed manual entry on the dashboard did the same, under "Could not import papers"; it now says "Could not create paper" and keeps the form.
+- On the vault page, a manual entry showed nothing at all, whether it worked or not: both toasts were anchored inside the dialog as it closed. A failure also emptied the form. It now shows one toast either way and keeps the form on failure.
+- A successful import on the dashboard showed no toast, for the same reason. The add dialog's success toasts are now centred.
+- Dropping a paper on a vault it was already in said "Added to 1 vault ✨". It now says it's already there.
+- On the vault page, a failed change to a paper's reading state or importance was undone without a word. It now shows an error.
+- A bulk delete reported success for papers that row-level security kept; only the single delete checked. Both now count the rows actually deleted and say how many couldn't be.
+- A failed lookup of whether an id is a vault copy was ignored when deleting, adding to vaults or changing the reading state, so the action went on against the wrong table. It now stops with the error.
+- The vault page's delete tried the library's table for any id it didn't find in the vault. It now only ever removes this vault's copies, as its confirmation says.
+- A paper with no library record behind it (a vault copy whose library paper was deleted, or that never had one) couldn't be added to another vault from the add dialog's library tab or by dropping it on a vault: the new copy named the vault copy as its library paper, which the database's foreign key refused. It's now copied as a paper of its own, and "already in that vault" goes by its DOI, or its title without one.
+## [2.4.23] - 2026-12-04
+
+### Changed
+- `usePublicationSync` holds Semantic Scholar sync for the dashboard and the vault page: checking a paper (with its 10-second cooldown), the preview dialog's state, and applying the chosen fields, with their toasts. It replaces the copies of the sync state, the cooldown timer, `handleCheckPublicationSync` and `handleApplyPublicationSync` in both pages. Each page passes how a patch is written (the dashboard picks the vault copy or the canonical paper; the vault page writes the vault copy) and what follows (refetching, or logging the activity). Sync looks and behaves as before.
+## [2.4.22] - 2026-12-04
+
+### Changed
+- Migration `20261204000000_vault_publications_authors_default.sql`: `vault_publications.authors` defaults to an empty list, as `publications.authors` does, and existing NULLs become one. The app and the API already send `authors: []`, so this covers only a copy created through the RPC without `authors`, and older rows. The column stays nullable, because a patch can still set it to null on purpose. The backfill keeps each row's `updated_by`.
+
+### Fixed
+- The SQL tests' `expect()` passed when a check came out NULL, not just true: `IF NOT p_ok` skips the error for NULL. Every file in `test/sql/` now uses `IF p_ok IS NOT TRUE`. All 76 checks still pass, so none had been passing vacuously.
+## [2.4.21] - 2026-12-04
+
+### Security
+- Dependency updates for published advisories. `npm audit` reported 4 vulnerabilities (1 critical, 2 high, 1 moderate); it now reports none. Every update stays within the current major version, and only `package-lock.json` changes:
+  - `react-router` and `react-router-dom` 7.18.2 → 7.18.7, and their `set-cookie-parser` 2.7.2 → 2.7.3;
+  - `ws` 8.21.0 → 8.23.1, through `@supabase/realtime-js`;
+  - `cross-spawn` 7.0.6 → 7.1.2, through `eslint`, which only runs in development.
 
 ## [2.4.20] - 2026-12-03
 

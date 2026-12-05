@@ -335,8 +335,9 @@ export function AddImportDialog({
         return;
       }
       const insertedIds = await onImport(toImport, targetVaultId);
+      // Centred: the dialog closes below, taking anything anchored inside it along.
       const targetVault = vaults.find(v => v.id === targetVaultId);
-      showToast({ title: `Imported ${insertedIds.length} paper${insertedIds.length === 1 ? '' : 's'} ✨`, description: targetVault ? `Added to ${targetVault.name}` : undefined, source: importActionGroupRef });
+      showToast({ title: `Imported ${insertedIds.length} paper${insertedIds.length === 1 ? '' : 's'} ✨`, description: targetVault ? `Added to ${targetVault.name}` : undefined, source: null });
 
       // Commit any relationship suggestions staged during the pre-import
       // scan (see handleScanEphemeralRelationships above) — only meaningful
@@ -378,7 +379,7 @@ export function AddImportDialog({
               logger.error('AddImportDialog', 'Failed to commit staged relationship suggestions after import', insertError);
               showError('Paper imported, but could not save its relationships', insertError.message);
             } else {
-              showToast({ title: `Linked ${rows.length} relationship${rows.length === 1 ? '' : 's'} ✨`, source: importActionGroupRef });
+              showToast({ title: `Linked ${rows.length} relationship${rows.length === 1 ? '' : 's'} ✨`, source: null });
             }
           }
         } catch (error) {
@@ -433,7 +434,7 @@ export function AddImportDialog({
         await updatePdfAsset(newId, manualDrivePdf.trim());
       }
 
-      showToast({ title: 'Paper created ✨', description: manualForm.title, source: manualActionGroupRef });
+      showToast({ title: 'Paper created ✨', description: manualForm.title, source: null });
       setManualForm({ title: '', authors: [], year: null, journal: '', doi: '', url: '', pdf_url: '', abstract: '', publication_type: 'article', notes: '', volume: '', issue: '', pages: '', booktitle: '', chapter: '', edition: '', editor: [], howpublished: '', institution: '', number: '', organization: '', publisher: '', school: '', series: '', type: '', eid: '', isbn: '', issn: '', keywords: [] });
       setManualAuthorsInput('');
       setManualEditorInput('');
