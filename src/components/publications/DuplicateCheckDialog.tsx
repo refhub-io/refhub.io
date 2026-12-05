@@ -25,6 +25,7 @@ import {
 import {
   buildMergePlan,
   executeMergePlan,
+  refreshCandidatesAfterMerge,
   listFieldConflicts,
   listVaultConflicts,
   type Side,
@@ -128,10 +129,11 @@ export function DuplicateCheckDialog({
       showToast({
         title: 'Papers merged',
         description: `Kept "${(survivor === 'left' ? active.left : active.right).title}"; re-pointed ${plan.repointCopyIds.length} vault ${plan.repointCopyIds.length === 1 ? 'copy' : 'copies'}.`,
+        // Centred: the merge button it would anchor to goes with the view it was on.
+        source: null,
       });
-      // drop every remaining candidate touching the deleted paper
-      const loserId = plan.loserId;
-      setCandidates((prev) => prev.filter((c) => c.left.id !== loserId && c.right.id !== loserId));
+      // Pairs with the deleted paper go; the kept paper's pairs show its merged fields, scored again.
+      setCandidates((prev) => refreshCandidatesAfterMerge(prev, plan, config));
       setActive(null);
       setStep('review');
       onMergeComplete();

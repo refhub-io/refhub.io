@@ -6,6 +6,7 @@
 import { supabase } from '@/integrations/supabase/client';
 import { BIBLIOGRAPHIC_FIELDS, type BibliographicField } from '@/lib/publicationSync';
 import type { Publication } from '@/types/database';
+import { scorePair, type DupeCandidate, type DupeHeuristicConfig } from '@/lib/dupeDetection';
 
 export type Side = 'left' | 'right';
 
@@ -133,6 +134,75 @@ export function buildMergePlan(
 }
 
 /**
+ * The candidate list after a merge: pairs with the deleted paper go, and the kept paper shows its
+ * merged fields. Its pairs are scored again, and dropped if they no longer reach the threshold.
+ */
+export function refreshCandidatesAfterMerge(
+  candidates: DupeCandidate<Publication>[],
+  plan: Pick<MergePlan, 'survivorId' | 'loserId' | 'survivorPatch'>,
+  config: DupeHeuristicConfig,
+): DupeCandidate<Publication>[] {
+  let merged: Publication | null = null;
+  const kept = (p: Publication) => {
+    if (p.id !== plan.survivorId) return p;
+    merged ??= { ...p, ...plan.survivorPatch } as Publication;
+    return merged;
+  };
+  const out: DupeCandidate<Publication>[] = [];
+  for (const candidate of candidates) {
+    if (candidate.left.id === plan.loserId || candidate.right.id === plan.loserId) continue;
+    if (candidate.left.id !== plan.survivorId && candidate.right.id !== plan.survivorId) {
+      out.push(candidate);
+      continue;
+    }
+    const left = kept(candidate.left);
+    const right = kept(candidate.right);
+    const result = scorePair(left, right, config);
+    if (result.score >= config.threshold) out.push({ left, right, result });
+  }
+  return out;
+}
+
+export interface RelationRow {
+  id: string;
+  publication_id: string;
+  related_publication_id: string;
+  relation_type: string;
+}
+
+/**
+ * How a dropped vault copy's relations move to the copy that replaces it: each one is re-pointed,
+ * unless it would then relate the kept copy to itself, or the kept copy already has a relation
+ * between the same two papers in the same direction, in which case it's deleted. The table allows
+ * one relation per direction and pair, whatever its type (the unique_relation constraint), so
+ * re-pointing that one would fail; the kept copy's own relation wins.
+ */
+export function planRelationRewrites(
+  droppedCopyId: string,
+  keptCopyId: string,
+  droppedRelations: RelationRow[],
+  keptRelations: Omit<RelationRow, 'id'>[],
+): { deleteIds: string[]; updates: Array<{ id: string; publication_id: string; related_publication_id: string }> } {
+  const key = (from: string, to: string) => `${from}:${to}`;
+  const existing = new Set(keptRelations.map((r) => key(r.publication_id, r.related_publication_id)));
+  const deleteIds: string[] = [];
+  const updates: Array<{ id: string; publication_id: string; related_publication_id: string }> = [];
+  for (const relation of droppedRelations) {
+    const from = relation.publication_id === droppedCopyId ? keptCopyId : relation.publication_id;
+    const to = relation.related_publication_id === droppedCopyId ? keptCopyId : relation.related_publication_id;
+    const k = key(from, to);
+    if (from === to || existing.has(k)) {
+      deleteIds.push(relation.id);
+      continue;
+    }
+    // Two dropped relations can land on the same relation once re-pointed: keep only the first.
+    existing.add(k);
+    updates.push({ id: relation.id, publication_id: from, related_publication_id: to });
+  }
+  return { deleteIds, updates };
+}
+
+/**
  * Applies a merge plan. Steps run in dependency order; the first failure
  * throws with a step description and aborts the remaining steps.
  */
@@ -149,32 +219,32 @@ export async function executeMergePlan(plan: MergePlan): Promise<void> {
   for (const { droppedCopyId, keptCopyId } of plan.droppedCopyReplacements) {
     const { data: droppedRelations, error: droppedRelationsError } = await supabase
       .from('publication_relations')
-      .select('id, publication_id, related_publication_id')
+      .select('id, publication_id, related_publication_id, relation_type')
       .or(`publication_id.eq.${droppedCopyId},related_publication_id.eq.${droppedCopyId}`);
     if (droppedRelationsError) throw new Error(`reading dropped copy relations: ${droppedRelationsError.message}`);
     if (!droppedRelations || droppedRelations.length === 0) continue;
 
     const { data: keptRelations, error: keptRelationsError } = await supabase
       .from('publication_relations')
-      .select('publication_id, related_publication_id')
+      .select('publication_id, related_publication_id, relation_type')
       .or(`publication_id.eq.${keptCopyId},related_publication_id.eq.${keptCopyId}`);
     if (keptRelationsError) throw new Error(`reading kept copy relations: ${keptRelationsError.message}`);
-    const existingPairs = new Set(
-      (keptRelations ?? []).map((r) => `${r.publication_id}:${r.related_publication_id}`),
-    );
 
-    for (const relation of droppedRelations) {
-      const from = relation.publication_id === droppedCopyId ? keptCopyId : relation.publication_id;
-      const to = relation.related_publication_id === droppedCopyId ? keptCopyId : relation.related_publication_id;
-      if (from === to || existingPairs.has(`${from}:${to}`)) {
-        const { error } = await supabase.from('publication_relations').delete().eq('id', relation.id);
-        if (error) throw new Error(`dropping redundant relation: ${error.message}`);
-        continue;
-      }
+    const { deleteIds, updates } = planRelationRewrites(
+      droppedCopyId,
+      keptCopyId,
+      droppedRelations as RelationRow[],
+      (keptRelations ?? []) as Omit<RelationRow, 'id'>[],
+    );
+    if (deleteIds.length > 0) {
+      const { error } = await supabase.from('publication_relations').delete().in('id', deleteIds);
+      if (error) throw new Error(`dropping redundant relation: ${error.message}`);
+    }
+    for (const update of updates) {
       const { error } = await supabase
         .from('publication_relations')
-        .update({ publication_id: from, related_publication_id: to })
-        .eq('id', relation.id);
+        .update({ publication_id: update.publication_id, related_publication_id: update.related_publication_id })
+        .eq('id', update.id);
       if (error) throw new Error(`re-pointing dropped copy relation: ${error.message}`);
     }
   }
