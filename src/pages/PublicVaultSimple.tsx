@@ -39,6 +39,7 @@ import {
 import VaultAccessBadge from '../components/vaults/VaultAccessBadge';
 import VaultAbstractBlock from '../components/vaults/VaultAbstractBlock';
 import { showToast } from '@/lib/toast';
+import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 
 // Anonymous visitors get a public-appropriate subset of FilterBuilder's
 // fields: drops `vault` (always exactly one vault on this page) and the
@@ -56,6 +57,7 @@ export default function PublicVault() {
   const navigate = useNavigate();
   const [vault, setVault] = useState<Vault | null>(null);
   const [vaultOwner, setVaultOwner] = useState<{ display_name: string | null; username: string | null } | null>(null);
+  useDocumentTitle(vault?.name);
   const [lastUpdatedActivity, setLastUpdatedActivity] = useState<{
     profile: { display_name: string | null; username: string | null } | null;
     timestamp: string;

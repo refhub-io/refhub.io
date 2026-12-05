@@ -38,11 +38,13 @@ import TopicSummaryPanel from '@/components/codex/TopicSummaryPanel';
 import MatchProvenanceList from '@/components/codex/MatchProvenanceList';
 import { ArrowLeft, ArrowUpDown, ChevronDown, ChevronRight, Scroll } from 'lucide-react';
 import type { Publication, Vault, Tag } from '@/types/database';
+import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 
 export default function CodexTopic() {
   const { topicSlug } = useParams();
   const navigate = useNavigate();
   const topic = topicSlug ? slugToTopic(topicSlug) : '';
+  useDocumentTitle(topic ? `${topic} · the codex` : null);
 
   const { user } = useAuth();
   const { profile, refetch: refetchProfile } = useProfile();

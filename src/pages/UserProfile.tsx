@@ -17,6 +17,7 @@ import { logger } from '@/lib/logger';
 import { ArrowLeft, BookOpen, Vault as VaultIcon, ExternalLink } from 'lucide-react';
 import { ProfileLinks } from '@/components/profile/ProfileLinks';
 import { PUBLIC_PROFILE_COLUMNS } from '@/lib/profile';
+import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 
 // vault_publications(count) comes back as [{ count }]: the paper count, without the papers' ids (#275).
 type VaultWithCount = Vault & { vault_publications: { count: number }[]; is_fork?: boolean };
@@ -35,6 +36,7 @@ export default function UserProfile() {
   const navigate = useNavigate();
 
   const [researcherProfile, setResearcherProfile] = useState<Profile | null>(null);
+  useDocumentTitle(researcherProfile ? (researcherProfile.display_name || `@${researcherProfile.username}`) : null);
   const [publicVaults, setPublicVaults] = useState<VaultWithCount[]>([]);
   const [totalPapers, setTotalPapers] = useState(0);
   const [loading, setLoading] = useState(true);

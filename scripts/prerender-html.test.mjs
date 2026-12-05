@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { failureMatters, pageFile, renderProblem, withRenderedRoot } from './prerender-html.mjs';
+import { readFileSync } from 'node:fs';
+import { failureMatters, metaDescription, pageFile, publicVaultFile, renderProblem, withPageMeta, withRenderedRoot } from './prerender-html.mjs';
 
 const template = '<!doctype html><html><head><title>t</title></head><body><div id="root"></div><script type="module" src="/assets/index.js"></script></body></html>';
 
@@ -46,5 +47,56 @@ describe('failureMatters', () => {
 
   it('ignores media, which Chrome aborts as it streams, and images and fonts', () => {
     for (const type of ['Media', 'Image', 'Font']) expect(failureMatters(type)).toBe(false);
+  });
+});
+
+describe('withPageMeta', () => {
+  const index = readFileSync('index.html', 'utf8'); // tests run from the repo root
+  const meta = { title: 'graph drawing | refhub.io', description: 'Layouts & "stability" <b>', url: 'https://refhub.io/public/graph-drawing' };
+
+  it('sets the title, description and link-preview tags of the real index.html, escaped', () => {
+    const html = withPageMeta(index, meta);
+    expect(html).toContain('<title>graph drawing | refhub.io</title>');
+    expect(html).toContain('<meta name="description" content="Layouts &amp; &quot;stability&quot; &lt;b&gt;" />');
+    expect(html).toContain('<meta property="og:url" content="https://refhub.io/public/graph-drawing" />');
+    expect(html).toContain('<meta property="og:title" content="graph drawing | refhub.io" />');
+    expect(html).toContain('<meta name="twitter:description" content="Layouts &amp; &quot;stability&quot; &lt;b&gt;" />');
+    expect(html).not.toContain('your_research_organized');
+  });
+
+  it('keeps everything else, the empty root included', () => {
+    const html = withPageMeta(index, meta);
+    expect(html.split('<div id="root"></div>')).toHaveLength(2);
+    expect(html).toContain('og-image.png');
+  });
+
+  it('refuses a shell missing one of the tags, rather than shipping a half-changed head', () => {
+    expect(() => withPageMeta(template, meta)).toThrow(/no tag matching/);
+  });
+});
+
+describe('metaDescription', () => {
+  it('flattens to one line and shortens to 160 characters', () => {
+    expect(metaDescription('a\n\n  b', 'x')).toBe('a b');
+    const long = metaDescription('word '.repeat(60), 'x');
+    expect(long.length).toBeLessThanOrEqual(160);
+    expect(long.endsWith('…')).toBe(true);
+  });
+
+  it('falls back when empty', () => {
+    expect(metaDescription('  ', 'fallback')).toBe('fallback');
+    expect(metaDescription(null, 'fallback')).toBe('fallback');
+  });
+});
+
+describe('publicVaultFile', () => {
+  it('names a public vault\'s file', () => {
+    expect(publicVaultFile('graph-drawing')).toBe('public/graph-drawing.html');
+  });
+
+  it('refuses anything the app couldn\'t have made, path tricks included', () => {
+    for (const bad of ['../index', 'a/b', '', 'Graph-Drawing', '-x', 'x-', 'a--b', '%2e%2e', 'a.b', null]) {
+      expect(publicVaultFile(bad)).toBeNull();
+    }
   });
 });

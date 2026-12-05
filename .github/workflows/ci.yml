@@ -7,6 +7,10 @@ on:
     branches: [main]
   push:
     branches: [main]
+  # Weekly rebuild, so the public vault and profile pages (scripts/prerender-meta.mjs) follow
+  # vaults that were published, renamed or made private since the last push (#319).
+  schedule:
+    - cron: '0 4 * * 1'
   workflow_dispatch:
 
 permissions:
@@ -85,6 +89,13 @@ jobs:
         env:
           CHROME_PATH: google-chrome
         run: npm run prerender
+
+      # One file per public vault and profile, with its own title and description (#319).
+      - name: Write the public vault and profile pages
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+        run: npm run prerender:meta
 
       - name: Setup Pages
         uses: actions/configure-pages@v4
