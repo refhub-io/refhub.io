@@ -1,14 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
 import { updatePublicationReadingState } from './publicationReadingState';
 
-function makeSupabaseMock({ vaultPubFound, updateError = null }: { vaultPubFound: boolean; updateError?: { message: string } | null }) {
+function makeSupabaseMock({ vaultPubFound, updateError = null, lookupError = null }: { vaultPubFound: boolean; updateError?: { message: string } | null; lookupError?: { message: string } | null }) {
   const updateEqSpy = vi.fn().mockResolvedValue({ error: updateError });
   const from = vi.fn((table: string) => {
     if (table === 'vault_publications') {
       return {
         select: () => ({
           eq: () => ({
-            maybeSingle: async () => ({ data: vaultPubFound ? { id: 'pub-1' } : null, error: null }),
+            maybeSingle: async () => ({ data: vaultPubFound ? { id: 'pub-1' } : null, error: lookupError }),
           }),
         }),
         update: () => ({ eq: updateEqSpy }),
@@ -24,6 +24,15 @@ function makeSupabaseMock({ vaultPubFound, updateError = null }: { vaultPubFound
 }
 
 describe('updatePublicationReadingState', () => {
+  it('reports a failed lookup instead of guessing the table', async () => {
+    const { supabase, updateEqSpy } = makeSupabaseMock({ vaultPubFound: false, lookupError: { message: 'lookup failed' } });
+
+    const result = await updatePublicationReadingState(supabase, 'pub-1', { important: true });
+
+    expect(result.error?.message).toBe('lookup failed');
+    expect(updateEqSpy).not.toHaveBeenCalled();
+  });
+
   it('updates vault_publications when the id is a vault copy', async () => {
     const { supabase, from } = makeSupabaseMock({ vaultPubFound: true });
 

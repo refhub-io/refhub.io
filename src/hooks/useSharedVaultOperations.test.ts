@@ -56,6 +56,7 @@ vi.mock('@/integrations/supabase/client', () => ({
 vi.mock('@/lib/toast', () => ({ showToast: vi.fn() }));
 
 import { useSharedVaultOperations } from './useSharedVaultOperations';
+import { showToast } from '@/lib/toast';
 
 describe('useSharedVaultOperations.createVaultPublication', () => {
   beforeEach(() => {
@@ -139,6 +140,24 @@ describe('useSharedVaultOperations.createVaultPublication', () => {
 
     expect(outcome?.success).toBe(false);
     expect(state).toEqual([]);
+  });
+
+  it('leaves the feedback to the caller when silent', async () => {
+    createResult.error = { message: "you can't add papers to this vault" };
+    const edits = createVaultContentEdits({ publications: () => {}, tags: () => {}, publicationTags: () => {} });
+    const { result } = renderHook(() => useSharedVaultOperations({
+      vaultId: 'vault-1', userId: 'user-1', canEdit: true,
+      publications: [], tags: [], publicationTags: [], edits,
+    }));
+    vi.mocked(showToast).mockClear();
+
+    let outcome: Awaited<ReturnType<typeof result.current.createVaultPublication>> | undefined;
+    await act(async () => {
+      outcome = await result.current.createVaultPublication({ title: 'A Paper' }, [], { silent: true });
+    });
+
+    expect(outcome?.error?.message).toBe("you can't add papers to this vault");
+    expect(showToast).not.toHaveBeenCalled();
   });
 
   // #252: the paper in state had no original_publication_id, so its first edit skipped the
