@@ -103,7 +103,7 @@ export function OnboardingWelcomeDialog({ open, onOpenChange, onOpenGuide }: Onb
       />
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent
-          overlayClassName="bg-transparent"
+          overlayClassName="bg-transparent dark:bg-transparent backdrop-blur-none"
           className="z-[70] w-[95vw] max-w-lg overflow-hidden border-primary/20 bg-card/95 p-0 shadow-2xl shadow-primary/10 backdrop-blur-xl sm:rounded-2xl"
         >
           <DialogHeader className="px-6 pt-6 pb-4 border-b border-border/60">
