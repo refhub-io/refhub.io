@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.5.11] - 2026-12-05
+
+### Fixed
+- **The loading screen no longer cuts its phase list off halfway** (#347). The dashboard and vault page loaders now mark every phase green, fill the bar, and hold that for 400 ms before showing the page. On a fast load, the vault page's loader used to vanish with 2 of its 5 phases done, and the dashboard's flipped its last phase green in the same frame it disappeared. Cold loads take about 0.4 s longer; cached loads never show the loader.
+
 ## [2.5.8] - 2026-12-05
 
 ### Fixed
