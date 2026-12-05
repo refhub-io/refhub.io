@@ -20,13 +20,7 @@ import { PublicationList } from '@/components/publications/PublicationList';
 import { PublicationDialog } from '@/components/publications/PublicationDialog';
 import { PublicationViewDialog } from '@/components/publications/PublicationViewDialog';
 import { VaultAugmentDialog } from '@/components/publications/VaultAugmentDialog';
-import {
-  fetchSemanticScholarMetadataByDoi,
-  formatSemanticScholarErrorMessage,
-  SSPaper,
-} from '@/lib/semanticScholar';
-import { createPublicationSyncPatch, getPublicationSyncDiffs, PublicationSyncDiff } from '@/lib/publicationSync';
-import { syncFeedback } from '@/lib/publicationSyncFeedback';
+import type { SSPaper } from '@/lib/semanticScholar';
 import { PublicationSyncDialog } from '@/components/publications/PublicationSyncDialog';
 import { AddImportDialog } from '@/components/publications/AddImportDialog';
 import { VaultDialog } from '@/components/vaults/VaultDialog';
@@ -39,6 +33,7 @@ import { useLoadingPhases } from '@/hooks/useLoadingPhases';
 import { useBibtexExport } from '@/hooks/useBibtexExport';
 import { useTagActions } from '@/hooks/useTagActions';
 import { useVaultLifecycle } from '@/hooks/useVaultLifecycle';
+import { usePublicationSync } from '@/hooks/usePublicationSync';
 import { storeRedirectAfterLogin } from '@/lib/authRedirect';
 import { findDuplicate } from '@/lib/dupeDetection';
 import { useVaultAccess, requestVaultAccess } from '@/hooks/useVaultAccess';
@@ -153,11 +148,6 @@ export default function VaultDetail() {
   const [editingPublication, setEditingPublication] = useState<Publication | null>(null);
   const [viewingPublication, setViewingPublication] = useState<Publication | null>(null);
   const currentlyEditingPublicationId = useRef<string | null>(null);
-  const [syncDiffsByPublication, setSyncDiffsByPublication] = useState<Record<string, PublicationSyncDiff[]>>({});
-  const [syncLoadingIds, setSyncLoadingIds] = useState<Set<string>>(new Set());
-  const [syncPreviewPublication, setSyncPreviewPublication] = useState<Publication | null>(null);
-  const [syncCooldowns, setSyncCooldowns] = useState<Record<string, number>>({});
-  const publicationSyncDialogRef = useRef<HTMLDivElement | null>(null);
 
   const [isVaultDialogOpen, setIsVaultDialogOpen] = useState(false);
   const [editingVault, setEditingVault] = useState<Vault | null>(null);
@@ -785,101 +775,23 @@ export default function VaultDetail() {
     }
   };
 
-  const syncDiffCounts = useMemo(
-    () => Object.fromEntries(Object.entries(syncDiffsByPublication).map(([id, diffs]) => [id, diffs.length])),
-    [syncDiffsByPublication],
-  );
-
-  const startSyncCooldown = useCallback((publicationId: string) => {
-    setSyncCooldowns(prev => ({ ...prev, [publicationId]: 10 }));
-  }, []);
-
-  useEffect(() => {
-    const hasActiveCooldown = Object.values(syncCooldowns).some(seconds => seconds > 0);
-    if (!hasActiveCooldown) return;
-
-    const timer = window.setTimeout(() => {
-      setSyncCooldowns(prev => {
-        const next: Record<string, number> = {};
-        for (const [id, seconds] of Object.entries(prev)) {
-          const remaining = Math.max(0, seconds - 1);
-          if (remaining > 0) next[id] = remaining;
-        }
-        return next;
-      });
-    }, 1000);
-
-    return () => window.clearTimeout(timer);
-  }, [syncCooldowns]);
-
-  const handleCheckPublicationSync = useCallback(async (publication: Publication, feedbackSource?: Element | RefObject<Element | null> | null) => {
-    // Without a source (sync started from a list menu), feedback anchors to the sync dialog when
-    // it's open and is centred otherwise.
-    const source = feedbackSource ?? publicationSyncDialogRef.current;
-
-    if (!publication.doi) {
-      showToast({ ...syncFeedback.needsDoi(), source });
-      return;
-    }
-    if ((syncCooldowns[publication.id] || 0) > 0 || syncLoadingIds.has(publication.id)) {
-      return;
-    }
-    startSyncCooldown(publication.id);
-    setSyncLoadingIds(prev => new Set(prev).add(publication.id));
-    try {
-      const metadata = await fetchSemanticScholarMetadataByDoi(publication.doi);
-      if (!metadata) {
-        setSyncDiffsByPublication(prev => ({ ...prev, [publication.id]: [] }));
-        showToast({ ...syncFeedback.noMatch(), source });
-        return;
-      }
-
-      const diffs = getPublicationSyncDiffs(publication, metadata);
-      setSyncDiffsByPublication(prev => ({ ...prev, [publication.id]: diffs }));
-      if (diffs.length > 0) {
-        setSyncPreviewPublication(publication);
-        showToast({ ...syncFeedback.updatesFound(diffs.length), source });
-      } else {
-        showToast({ ...syncFeedback.upToDate(), source });
-      }
-    } catch (error) {
-      showToast({ ...syncFeedback.checkFailed(formatSemanticScholarErrorMessage(error)), source });
-    } finally {
-      setSyncLoadingIds(prev => {
-        const next = new Set(prev);
-        next.delete(publication.id);
-        return next;
-      });
-    }
-  }, [startSyncCooldown, syncCooldowns, syncLoadingIds]);
-
-  const handleApplyPublicationSync = useCallback(async (selectedDiffs: PublicationSyncDiff[]) => {
-    if (!syncPreviewPublication || !canEdit || selectedDiffs.length === 0) return;
-
-    const patch = createPublicationSyncPatch(selectedDiffs);
-    // Silent: this handler shows the outcome, so a failure gets one toast, not two.
-    const result = await sharedVaultOps.updateVaultPublication(
-      syncPreviewPublication.id,
-      patch,
-      { silent: true },
-    );
-    if (!result.success) {
-      showToast({ ...syncFeedback.applyFailed(result.error?.message), source: publicationSyncDialogRef.current });
-      return;
-    }
-
-    // Centred: the dialog this came from closes now.
-    showToast({ ...syncFeedback.applied(selectedDiffs.length), source: null });
-
+  // Silent: the sync hook shows the outcome, so a failure gets one toast, not two.
+  const writeSyncPatch = useCallback(async (publicationId: string, patch: Partial<Publication>) => {
+    const result = await sharedVaultOps.updateVaultPublication(publicationId, patch, { silent: true });
+    if (!result.success) throw result.error ?? new Error('refhub could not save the selected fields.');
+  }, [sharedVaultOps]);
+  const afterSyncApplied = useCallback((publicationId: string, patch: Partial<Publication>) => {
     // Keep the edit dialog form in sync with the applied changes
-    if (editingPublication?.id === syncPreviewPublication.id) {
-      setEditingPublication(prev => prev ? { ...prev, ...patch } as Publication : prev);
-    }
-
-    setSyncDiffsByPublication(prev => ({ ...prev, [syncPreviewPublication.id]: [] }));
-    setSyncPreviewPublication(null);
+    setEditingPublication(prev => (prev?.id === publicationId ? { ...prev, ...patch } as Publication : prev));
     updateLastActivity('publication_updated', user?.id || null);
-  }, [canEdit, editingPublication, sharedVaultOps, syncPreviewPublication, updateLastActivity, user?.id]);
+  }, [updateLastActivity, user?.id]);
+  const {
+    syncDiffCounts,
+    syncLoadingIds,
+    syncCooldowns,
+    checkSync: handleCheckPublicationSync,
+    dialogProps: syncDialogProps,
+  } = usePublicationSync({ writePatch: writeSyncPatch, onApplied: afterSyncApplied, canEdit });
 
   const handleApplyHealthCheckDiffs = useCallback(async (
     patches: { publicationId: string; patch: Partial<Publication> }[]
@@ -1967,14 +1879,7 @@ export default function VaultDetail() {
         showWorkflowBadges
       />
 
-      <PublicationSyncDialog
-        open={!!syncPreviewPublication}
-        onOpenChange={(open) => !open && setSyncPreviewPublication(null)}
-        diffs={syncPreviewPublication ? syncDiffsByPublication[syncPreviewPublication.id] || [] : []}
-        onApply={handleApplyPublicationSync}
-        disabled={!canEdit}
-        feedbackRef={publicationSyncDialogRef}
-      />
+      <PublicationSyncDialog {...syncDialogProps} disabled={!canEdit} />
 
       <VaultAugmentDialog
         open={isAugmentDialogOpen}

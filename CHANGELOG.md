@@ -6,6 +6,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.4.23] - 2026-12-04
+
+### Changed
+- `usePublicationSync` holds Semantic Scholar sync for the dashboard and the vault page: checking a paper (with its 10-second cooldown), the preview dialog's state, and applying the chosen fields, with their toasts. It replaces the copies of the sync state, the cooldown timer, `handleCheckPublicationSync` and `handleApplyPublicationSync` in both pages. Each page passes how a patch is written (the dashboard picks the vault copy or the canonical paper; the vault page writes the vault copy) and what follows (refetching, or logging the activity). Sync looks and behaves as before.
 ## [2.4.22] - 2026-12-04
 
 ### Changed
