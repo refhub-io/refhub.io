@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.5.6] - 2026-12-05
+
+### Fixed
+- Profile settings → `api_keys`: the "API key revoked" and "API key deleted" toasts sat between the `active_keys` header and the list, sticking out past the card's padding. They now appear inside the list, lined up with the keys.
+
 ## [2.5.5] - 2026-12-05
 
 ### Added

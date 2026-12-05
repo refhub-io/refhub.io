@@ -582,7 +582,9 @@ export function ApiKeyManagementPanel({ userId, userEmail, accessToken }: ApiKey
             </div>
             <Separator />
           </CardHeader>
-          <CardContent ref={keyListFeedbackRef} data-quoterm-anchor="account-api-list" className="space-y-4">
+          <CardContent className="space-y-4">
+            {/* toasts insert next to their anchor: keep it inside the padded content, not the card */}
+            <div ref={keyListFeedbackRef} data-quoterm-anchor="account-api-list" />
             {loadingKeys && (
               <div className="space-y-3">
                 <Skeleton className="h-28 w-full" />
