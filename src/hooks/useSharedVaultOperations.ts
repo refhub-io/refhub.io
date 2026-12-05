@@ -320,7 +320,8 @@ export function useSharedVaultOperations({
    */
   const createVaultPublication = useCallback(async (
     data: Partial<Publication>,
-    tagIds: string[] = []
+    tagIds: string[] = [],
+    options: { silent?: boolean } = {}
   ): Promise<{ success: boolean; publication?: Publication; error?: Error }> => {
     if (!vaultId || !userId || !canEdit) {
       return { success: false, error: new Error('Not authorized to create publications') };
@@ -364,18 +365,20 @@ export function useSharedVaultOperations({
       edits.replacePublication(tempId, finalPublication);
       if (links.length > 0) edits.addPublicationTagLinks(links);
 
-      showToast({ title: 'paper_added ✨' });
+      if (!options.silent) showToast({ title: 'paper_added ✨' });
 
       return { success: true, publication: finalPublication };
     } catch (error) {
       // Rollback optimistic update on error
       edits.removePublications([tempId]);
 
-      showToast({
-        title: 'error_creating_paper',
-        description: (error as Error).message,
-        severity: 'error',
-      });
+      if (!options.silent) {
+        showToast({
+          title: 'error_creating_paper',
+          description: (error as Error).message,
+          severity: 'error',
+        });
+      }
 
       return { success: false, error: error as Error };
     }

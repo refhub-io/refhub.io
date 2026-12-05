@@ -1,11 +1,10 @@
-import { useState, useEffect, useCallback, useMemo, useRef, type RefObject } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Link, useParams, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { useProfile } from '@/hooks/useProfile';
 import { useVaults, useInvalidateVaults } from '@/hooks/useVaults';
 import { supabase } from '@/integrations/supabase/client';
 import { Publication, Vault, Tag } from '@/types/database';
-import type { Database } from '@/integrations/supabase/types';
 import { DndContext, DragOverlay } from '@dnd-kit/core';
 import { snapCenterToCursor } from '@dnd-kit/modifiers';
 import { useVaultDragAndDrop } from '@/hooks/useVaultDragAndDrop';
@@ -21,13 +20,7 @@ import { PublicationList } from '@/components/publications/PublicationList';
 import { PublicationDialog } from '@/components/publications/PublicationDialog';
 import { PublicationViewDialog } from '@/components/publications/PublicationViewDialog';
 import { VaultAugmentDialog } from '@/components/publications/VaultAugmentDialog';
-import {
-  fetchSemanticScholarMetadataByDoi,
-  formatSemanticScholarErrorMessage,
-  SSPaper,
-} from '@/lib/semanticScholar';
-import { createPublicationSyncPatch, getPublicationSyncDiffs, PublicationSyncDiff } from '@/lib/publicationSync';
-import { syncFeedback } from '@/lib/publicationSyncFeedback';
+import type { SSPaper } from '@/lib/semanticScholar';
 import { PublicationSyncDialog } from '@/components/publications/PublicationSyncDialog';
 import { AddImportDialog } from '@/components/publications/AddImportDialog';
 import { VaultDialog } from '@/components/vaults/VaultDialog';
@@ -40,8 +33,10 @@ import { useLoadingPhases } from '@/hooks/useLoadingPhases';
 import { useBibtexExport } from '@/hooks/useBibtexExport';
 import { useTagActions } from '@/hooks/useTagActions';
 import { useVaultLifecycle } from '@/hooks/useVaultLifecycle';
+import { useSavePublication, type PaperWriter } from '@/hooks/useSavePublication';
+import { usePaperActions, type DeletePapersResult } from '@/hooks/usePaperActions';
+import { usePublicationSync } from '@/hooks/usePublicationSync';
 import { storeRedirectAfterLogin } from '@/lib/authRedirect';
-import { findDuplicate } from '@/lib/dupeDetection';
 import { useVaultAccess, requestVaultAccess } from '@/hooks/useVaultAccess';
 import { useVaultFavorites } from '@/hooks/useVaultFavorites';
 import { useVaultFork } from '@/hooks/useVaultFork';
@@ -49,7 +44,6 @@ import { useVaultContent, useVaultContentActions } from '@/contexts/VaultContent
 import { useSharedVaultOperations } from '@/hooks/useSharedVaultOperations';
 import { useReloadWhenAccessArrives } from '@/hooks/useReloadWhenAccessArrives';
 import { getForkSourceHref, getForkSourceLabel, getVaultForkInfo, VaultForkInfo } from '@/lib/vaultFork';
-import { buildVaultPublicationCopyPayload } from '@/lib/vaultPublicationAttribution';
 import { Lock, Globe, Shield, Clock, Crown, Edit, Eye, Heart, GitFork, PencilLine, Stethoscope, Archive, RefreshCw } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -116,11 +110,20 @@ export default function VaultDetail() {
     edits: contentActions,
   });
 
-  const handleUpdateReadingState = useCallback((
+  // Silent: a change shows for itself. A failure is put back by the operation and reported here.
+  const handleUpdateReadingState = useCallback(async (
     pub: Publication,
     patch: Partial<Pick<Publication, 'reading_state' | 'important'>>,
   ) => {
-    sharedVaultOps.updateVaultPublication(pub.id, patch, { silent: true });
+    const result = await sharedVaultOps.updateVaultPublication(pub.id, patch, { silent: true });
+    if (!result.success) {
+      showToast({
+        title: 'error_updating_paper',
+        description: result.error?.message,
+        severity: 'error',
+        source: null,
+      });
+    }
   }, [sharedVaultOps]);
 
   // Local state for UI elements
@@ -154,11 +157,6 @@ export default function VaultDetail() {
   const [editingPublication, setEditingPublication] = useState<Publication | null>(null);
   const [viewingPublication, setViewingPublication] = useState<Publication | null>(null);
   const currentlyEditingPublicationId = useRef<string | null>(null);
-  const [syncDiffsByPublication, setSyncDiffsByPublication] = useState<Record<string, PublicationSyncDiff[]>>({});
-  const [syncLoadingIds, setSyncLoadingIds] = useState<Set<string>>(new Set());
-  const [syncPreviewPublication, setSyncPreviewPublication] = useState<Publication | null>(null);
-  const [syncCooldowns, setSyncCooldowns] = useState<Record<string, number>>({});
-  const publicationSyncDialogRef = useRef<HTMLDivElement | null>(null);
 
   const [isVaultDialogOpen, setIsVaultDialogOpen] = useState(false);
   const [editingVault, setEditingVault] = useState<Vault | null>(null);
@@ -359,6 +357,21 @@ export default function VaultDetail() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id]);
 
+  // silentRefresh() only re-checks the vault's access and details; publicationVaultsMap comes from
+  // fetchAllPublications, so without it the paper dialog kept showing "not_in_any_vault" for a vault
+  // the paper was just added to.
+  const paperActions = usePaperActions({
+    userId: user?.id,
+    vaultId,
+    canEdit,
+    publications,
+    onAddedToVaults: () => {
+      silentRefresh();
+      fetchAllPublications();
+    },
+  });
+  const handleAddToVaults = paperActions.addToVaults;
+
   // Initialize and update vault content when vaultId changes
   useEffect(() => {
     if (vaultId) {
@@ -512,161 +525,44 @@ export default function VaultDetail() {
     void invalidateVaults(); // Also refresh sidebar vaults to update visibility icons
   };
 
-  const handleSavePublication = async (data: Partial<Publication>, tagIds: string[], vaultIds?: string[], isAutoSave = false, driveUrl?: string | null, feedbackSource?: Element | RefObject<Element | null> | null) => {
-    if (!user || !vaultId || !canEdit) return; // Only allow editing if user has edit permission
+  // The vault page writes this vault's copy through the shared operations, which update the page
+  // at once and put it back on failure. Silent: the save reports the outcome.
+  const paperWriter = useMemo<PaperWriter>(() => ({
+    fields: async (pub, data) => {
+      const result = await sharedVaultOps.updateVaultPublication(pub.id, data, { silent: true });
+      if (!result.success) throw result.error ?? new Error('refhub could not save this paper.');
+      return data;
+    },
+    tags: async (pub, tagIds) => {
+      const result = await sharedVaultOps.updatePublicationTags(pub.id, tagIds, { silent: true });
+      if (!result.success) throw result.error ?? new Error('refhub could not save the tags.');
+    },
+    pdf: (pub, url) => updatePdfAsset(pub.id, url),
+  }), [sharedVaultOps, updatePdfAsset]);
 
-    try {
-      if (editingPublication) {
-        // Use the optimistic update hook for updating publications
-        const dataToSave = {
-          ...data,
-          bibtex_key: data.bibtex_key || generateBibtexKey({ ...editingPublication, ...data } as Publication),
-        };
+  const handleSavePublication = useSavePublication({
+    userId: user?.id,
+    canEdit: canEdit && !!vaultId,
+    editingPublication,
+    setEditingPublication,
+    pdfUrlOf: (pub) => pdfAssetsMap[pub.id],
+    write: paperWriter,
+    onSaved: (_pub, { isAutoSave }) => {
+      if (!isAutoSave && user) updateLastActivity('publication_updated', user.id);
+    },
+  });
 
-        // Use optimistic update for publication data
-        const pubResult = await sharedVaultOps.updateVaultPublication(
-          editingPublication.id,
-          dataToSave,
-          { silent: true }
-        );
-
-        if (!pubResult.success) {
-          throw pubResult.error || new Error('Failed to update publication');
-        }
-
-        // Use optimistic update for tags
-        const tagResult = await sharedVaultOps.updatePublicationTags(
-          editingPublication.id,
-          tagIds,
-          { silent: true } // Tags are updated silently, toast shown with pub update
-        );
-
-        if (!tagResult.success) {
-          logger.error('VaultDetail', 'Error updating tags:', tagResult.error);
-          // Don't throw - publication was already saved successfully
-        }
-
-        // Save Drive URL if changed (skip on auto-save to avoid excessive writes)
-        if (!isAutoSave && driveUrl !== undefined) {
-          const currentDriveUrl = pdfAssetsMap[editingPublication.id] ?? null;
-          const newDriveUrl = driveUrl || null;
-          if (newDriveUrl !== currentDriveUrl) {
-            try {
-              await updatePdfAsset(editingPublication.id, newDriveUrl);
-            } catch (err) {
-              logger.error('VaultDetail', 'Error saving drive url:', err);
-            }
-          }
-        }
-
-        // Update editingPublication with new data so dialog stays in sync after
-        // manual saves as well as auto-saves. Otherwise the still-open dialog can
-        // fall back to empty create state when editingPublication is cleared.
-        setEditingPublication({ ...editingPublication, ...data } as Publication);
-
-        if (!isAutoSave) {
-          showToast({ title: 'Paper updated ✨', source: feedbackSource ?? null });
-          // Update last activity for the updated publication
-          updateLastActivity('publication_updated', user.id);
-        }
-
-        if (!isAutoSave) {
-          // Only show toast if not already shown by optimistic update
-          // showToast({ title: 'paper_updated ✨' }); // Already shown by sharedVaultOps
-        }
-      } else {
-        // Creating a new publication
-        // A paper with the same DOI blocks the save. A similar title/author match only warns
-        // (PublicationDialog shows that before saving), so it can be saved on purpose.
-        const duplicate = findDuplicate(data, publications);
-        if (duplicate?.kind === 'doi') {
-          showToast({
-            title: 'Duplicate paper detected',
-            description: `"${duplicate.publication.title.substring(0, 50)}..." has the same DOI. Open the existing record or change the DOI before saving.`,
-            severity: 'error',
-            source: null,
-          });
-          return;
-        }
-
-        // Auto-generate bibkey if empty
-        const dataToSave = {
-          ...data,
-          bibtex_key: data.bibtex_key || generateBibtexKey(data as Publication),
-        };
-
-        // Use the optimistic update hook for creating publications in the current vault
-        const result = await sharedVaultOps.createVaultPublication(dataToSave, tagIds);
-
-        if (!result.success) {
-          throw result.error || new Error('Failed to create publication');
-        }
-
-        // Without this, the dialog never learns the new publication's id after a
-        // plain "Save" (as opposed to "Save & Close") — the sync effect at
-        // (search this file for "Sync editingPublication with publications array")
-        // only re-syncs an ALREADY non-null editingPublication, so a create (which
-        // starts null) would otherwise never pick up its own new record.
-        if (result.publication) {
-          setEditingPublication(result.publication);
-        }
-
-        // If vaultIds are specified and include other vaults, add to those vaults too
-        if (vaultIds && vaultIds.length > 0 && result.publication) {
-          const otherVaultIds = vaultIds.filter(id => id !== vaultId);
-          if (otherVaultIds.length > 0) {
-            try {
-              await handleAddToVaults(result.publication.id, otherVaultIds);
-            } catch (error) {
-              logger.error('VaultDetail', 'Error adding to additional vaults:', error);
-              // Don't throw - the publication was created successfully in the main vault
-            }
-          }
-        }
-
-        // Save Drive URL for new publication if provided
-        if (driveUrl && result.publication) {
-          try {
-            await updatePdfAsset(result.publication.id, driveUrl);
-          } catch (err) {
-            logger.error('VaultDetail', 'Error saving drive url for new publication:', err);
-          }
-        }
-
-        // Update last activity for the new publication
-        updateLastActivity('publication_added', user.id);
-      }
-
-      // Keep the current publication selected after manual save so the dialog can
-      // continue showing the persisted values instead of reopening in empty
-      // create mode. The dialog close handler clears editingPublication.
-    } catch (error) {
-      showToast({
-        title: 'Could not save paper',
-        description: (error as Error).message || 'refhub could not save this paper. Check the required fields and try again.',
-        severity: 'error',
-        source: feedbackSource ?? null,
-      });
-    }
-  };
-
+  // Silent, and throws on failure: the add dialog reports the outcome, and keeps the form when it fails.
   const handleManualCreate = async (pub: Partial<Publication>, _targetVaultId?: string | null): Promise<string | null> => {
-    if (!user || !canEdit) return null;
-    try {
-      const dataToSave = {
-        ...pub,
-        bibtex_key: pub.bibtex_key || generateBibtexKey(pub as Publication),
-      };
-      const result = await sharedVaultOps.createVaultPublication(dataToSave, []);
-      if (result.success && result.publication) {
-        updateLastActivity('publication_added', user.id);
-        return result.publication.id;
-      }
-      return null;
-    } catch (err) {
-      logger.error('VaultDetail', 'Error creating publication manually:', err);
-      return null;
-    }
+    if (!user || !canEdit) throw new Error('You can’t add papers to this vault.');
+    const dataToSave = {
+      ...pub,
+      bibtex_key: pub.bibtex_key || generateBibtexKey(pub as Publication),
+    };
+    const result = await sharedVaultOps.createVaultPublication(dataToSave, [], { silent: true });
+    if (!result.success || !result.publication) throw result.error ?? new Error('refhub could not create this paper.');
+    updateLastActivity('publication_added', user.id);
+    return result.publication.id;
   };
 
   const handleAddSSPaper = async (
@@ -715,175 +611,29 @@ export default function VaultDetail() {
   };
 
   const handleBulkImport = async (publicationsToImport: Partial<Publication>[], targetVaultId?: string | null): Promise<string[]> => {
-    if (!user || !canEdit) return []; // Only allow importing if user has edit permission
-
-    // Use the provided targetVaultId or fall back to current vaultId
-    const effectiveVaultId = targetVaultId || vaultId;
-
-    const pubsToInsert = publicationsToImport.map(pub => ({
-      ...pub,
-      user_id: user.id,
-      authors: pub.authors || [],
-    }));
-
-    if (pubsToInsert.length === 0) {
-      showToast({
-        title: 'No new papers to import',
-        description: 'Every selected paper appears to already exist in this vault. Review the duplicate matches or choose different entries.',
-        severity: 'error',
-        source: null,
-      });
-      return [];
-    }
-
-    try {
-      const { data: insertedPubs, error } = await supabase
-        .from('publications')
-        .insert(pubsToInsert as Omit<Publication, 'id' | 'created_at' | 'updated_at'>[])
-        .select();
-
-      if (error) throw error;
-
-      const insertedIds: string[] = [];
-
-      // Add imported publications to the target vault using the copy-based model
-      if (insertedPubs && effectiveVaultId) {
-        for (const pub of insertedPubs) {
-          // Its own return value (the new vault_publications row) is still
-          // discarded — handleImport/AddImportDialog re-resolves that row
-          // by (vault_id, original_publication_id) afterward anyway — but
-          // the error was being discarded too. An RPC failure here left the
-          // canonical publications row inserted with no matching vault copy,
-          // while the caller still saw insertedIds as a full success: the
-          // "Imported ✨" toast fired, and every downstream consumer of that
-          // vault copy (relationship-suggestion checking, first) then
-          // silently found nothing to work with.
-          const { error: copyError } = await supabase.rpc('copy_publication_to_vault', {
-            pub_id: pub.id,
-            target_vault_id: effectiveVaultId,
-            user_id: user.id
-          });
-          if (copyError) throw copyError;
-          insertedIds.push(pub.id);
-        }
-
-        // Don't manually update state here - realtime subscription will handle it
-        // This prevents duplicate entries when realtime INSERT fires
-        
-        // Update last activity for bulk import
-        updateLastActivity('publication_added', user.id);
-      } else if (insertedPubs) {
-        // No vault specified, just return the IDs
-        insertedIds.push(...insertedPubs.map(p => p.id));
-      }
-
-      return insertedIds;
-    } catch (error) {
-      showToast({
-        title: 'Could not import papers',
-        description: (error as Error).message || 'refhub could not import the selected papers. Nothing was removed from your import preview.',
-        severity: 'error',
-        source: null,
-      });
-      return [];
-    }
+    const ids = await paperActions.importPapers(publicationsToImport, targetVaultId);
+    // The new copies arrive through the realtime subscription, not from here, so they aren't listed twice.
+    updateLastActivity('publication_added', user?.id || null);
+    return ids;
   };
 
-  const syncDiffCounts = useMemo(
-    () => Object.fromEntries(Object.entries(syncDiffsByPublication).map(([id, diffs]) => [id, diffs.length])),
-    [syncDiffsByPublication],
-  );
-
-  const startSyncCooldown = useCallback((publicationId: string) => {
-    setSyncCooldowns(prev => ({ ...prev, [publicationId]: 10 }));
-  }, []);
-
-  useEffect(() => {
-    const hasActiveCooldown = Object.values(syncCooldowns).some(seconds => seconds > 0);
-    if (!hasActiveCooldown) return;
-
-    const timer = window.setTimeout(() => {
-      setSyncCooldowns(prev => {
-        const next: Record<string, number> = {};
-        for (const [id, seconds] of Object.entries(prev)) {
-          const remaining = Math.max(0, seconds - 1);
-          if (remaining > 0) next[id] = remaining;
-        }
-        return next;
-      });
-    }, 1000);
-
-    return () => window.clearTimeout(timer);
-  }, [syncCooldowns]);
-
-  const handleCheckPublicationSync = useCallback(async (publication: Publication, feedbackSource?: Element | RefObject<Element | null> | null) => {
-    // Without a source (sync started from a list menu), feedback anchors to the sync dialog when
-    // it's open and is centred otherwise.
-    const source = feedbackSource ?? publicationSyncDialogRef.current;
-
-    if (!publication.doi) {
-      showToast({ ...syncFeedback.needsDoi(), source });
-      return;
-    }
-    if ((syncCooldowns[publication.id] || 0) > 0 || syncLoadingIds.has(publication.id)) {
-      return;
-    }
-    startSyncCooldown(publication.id);
-    setSyncLoadingIds(prev => new Set(prev).add(publication.id));
-    try {
-      const metadata = await fetchSemanticScholarMetadataByDoi(publication.doi);
-      if (!metadata) {
-        setSyncDiffsByPublication(prev => ({ ...prev, [publication.id]: [] }));
-        showToast({ ...syncFeedback.noMatch(), source });
-        return;
-      }
-
-      const diffs = getPublicationSyncDiffs(publication, metadata);
-      setSyncDiffsByPublication(prev => ({ ...prev, [publication.id]: diffs }));
-      if (diffs.length > 0) {
-        setSyncPreviewPublication(publication);
-        showToast({ ...syncFeedback.updatesFound(diffs.length), source });
-      } else {
-        showToast({ ...syncFeedback.upToDate(), source });
-      }
-    } catch (error) {
-      showToast({ ...syncFeedback.checkFailed(formatSemanticScholarErrorMessage(error)), source });
-    } finally {
-      setSyncLoadingIds(prev => {
-        const next = new Set(prev);
-        next.delete(publication.id);
-        return next;
-      });
-    }
-  }, [startSyncCooldown, syncCooldowns, syncLoadingIds]);
-
-  const handleApplyPublicationSync = useCallback(async (selectedDiffs: PublicationSyncDiff[]) => {
-    if (!syncPreviewPublication || !canEdit || selectedDiffs.length === 0) return;
-
-    const patch = createPublicationSyncPatch(selectedDiffs);
-    // Silent: this handler shows the outcome, so a failure gets one toast, not two.
-    const result = await sharedVaultOps.updateVaultPublication(
-      syncPreviewPublication.id,
-      patch,
-      { silent: true },
-    );
-    if (!result.success) {
-      showToast({ ...syncFeedback.applyFailed(result.error?.message), source: publicationSyncDialogRef.current });
-      return;
-    }
-
-    // Centred: the dialog this came from closes now.
-    showToast({ ...syncFeedback.applied(selectedDiffs.length), source: null });
-
+  // Silent: the sync hook shows the outcome, so a failure gets one toast, not two.
+  const writeSyncPatch = useCallback(async (publicationId: string, patch: Partial<Publication>) => {
+    const result = await sharedVaultOps.updateVaultPublication(publicationId, patch, { silent: true });
+    if (!result.success) throw result.error ?? new Error('refhub could not save the selected fields.');
+  }, [sharedVaultOps]);
+  const afterSyncApplied = useCallback((publicationId: string, patch: Partial<Publication>) => {
     // Keep the edit dialog form in sync with the applied changes
-    if (editingPublication?.id === syncPreviewPublication.id) {
-      setEditingPublication(prev => prev ? { ...prev, ...patch } as Publication : prev);
-    }
-
-    setSyncDiffsByPublication(prev => ({ ...prev, [syncPreviewPublication.id]: [] }));
-    setSyncPreviewPublication(null);
+    setEditingPublication(prev => (prev?.id === publicationId ? { ...prev, ...patch } as Publication : prev));
     updateLastActivity('publication_updated', user?.id || null);
-  }, [canEdit, editingPublication, sharedVaultOps, syncPreviewPublication, updateLastActivity, user?.id]);
+  }, [updateLastActivity, user?.id]);
+  const {
+    syncDiffCounts,
+    syncLoadingIds,
+    syncCooldowns,
+    checkSync: handleCheckPublicationSync,
+    dialogProps: syncDialogProps,
+  } = usePublicationSync({ writePatch: writeSyncPatch, onApplied: afterSyncApplied, canEdit });
 
   const handleApplyHealthCheckDiffs = useCallback(async (
     patches: { publicationId: string; patch: Partial<Publication> }[]
@@ -929,278 +679,33 @@ export default function VaultDetail() {
     updateLastActivity('publication_updated', user?.id || null);
   }, [canEdit, sharedVaultOps, updateLastActivity, user?.id]);
 
-  const handleAddToVaults = async (publicationId: string, vaultIds: string[]) => {
-    if (!user || !canEdit) return; // Only allow adding if user has edit permission
-
-    try {
-      // The publicationId might be a vault_publications.id (when viewing a vault)
-      // or a publications.id (when viewing the library). We need to resolve it.
-      let sourcePublicationId = publicationId;
-      let sourcePublication:
-        | Database['public']['Tables']['vault_publications']['Row']
-        | Database['public']['Tables']['publications']['Row']
-        | null = null;
-
-      // First, check if this ID is a vault_publication
-      const { data: vaultPub } = await supabase
-        .from('vault_publications')
-        .select('*, original_publication_id')
-        .eq('id', publicationId)
-        .maybeSingle();
-
-      if (vaultPub) {
-        // This is a vault_publication - use it as the source data
-        // If it has an original_publication_id, use that for tracking
-        sourcePublicationId = vaultPub.original_publication_id || publicationId;
-        sourcePublication = vaultPub;
-      } else {
-        // Try to find it in the publications table
-        const { data: publication, error: pubError } = await supabase
-          .from('publications')
-          .select('*')
-          .eq('id', publicationId)
-          .eq('user_id', user.id)
-          .maybeSingle();
-
-        if (pubError) throw pubError;
-        if (!publication) throw new Error('Publication not found');
-        sourcePublication = publication;
-      }
-
-      // For each vault, create a copy of the publication using the RPC function
-      for (const vaultIdToAdd of vaultIds) {
-        // Check if publication is already in this vault (as a copy)
-        const { data: existingCopy, error: checkError } = await supabase
-          .from('vault_publications')
-          .select('*')
-          .eq('vault_id', vaultIdToAdd)
-          .or(`original_publication_id.eq.${sourcePublicationId},id.eq.${publicationId}`)
-          .maybeSingle();
-
-        if (checkError) throw checkError;
-
-        // Only add if not already in vault as a copy. Bibliographic fields are
-        // canonical/static, so copy from the richest available row. Notes and
-        // tags remain vault-local and are not copied between vaults.
-        if (!existingCopy) {
-          const bestAvailableSource = vaultPub || publications.find(p => p.id === publicationId || p.original_publication_id === sourcePublicationId) || sourcePublication;
-          const { error: insertError } = await supabase
-            .from('vault_publications')
-            .insert(buildVaultPublicationCopyPayload(bestAvailableSource, vaultIdToAdd, user.id, undefined, {
-              originalPublicationId: sourcePublicationId,
-            }));
-
-          if (insertError) throw insertError;
-        }
-      }
-
-      showToast({
-        title: `Added to ${vaultIds.length} vault${vaultIds.length > 1 ? 's' : ''} ✨`,
-        source: null,
-      });
-
-      // silentRefresh() only re-checks vault access/metadata — it never
-      // touches publicationVaultsMap, which is built once from a separate
-      // fetch and otherwise only updates on full page load. Without also
-      // refetching it here, the publication's own edit dialog kept showing
-      // "not_in_any_vault" for the vault just added until a manual reload.
-      silentRefresh();
-      fetchAllPublications();
-    } catch (error) {
-      showToast({
-        title: 'Error adding paper',
-        description: (error as Error).message,
-        severity: 'error',
-      });
-      throw error;
-    }
-  };
-
-  // Drag-and-drop drops a set of papers onto a single sidebar vault;
-  // handleAddToVaults is shaped the other way (one paper, many vaults), so
-  // fan out across the dragged selection.
-  const handleDropPublicationsOnVault = (publicationIds: string[], targetVaultId: string) => (
-    Promise.all(publicationIds.map((id) => handleAddToVaults(id, [targetVaultId]))).then(() => {})
-  );
-
   const vaultDnd = useVaultDragAndDrop({
     userId: user?.id ?? null,
     ownedVaults: vaults,
     sharedVaults,
     sharedVaultRoles,
-    onAddPublicationsToVault: handleDropPublicationsOnVault,
+    onAddPublicationsToVault: paperActions.addPapersToVault,
   });
 
-  const handleDeletePublication = async () => {
-    if (!deleteConfirmation || !vaultId || !canEdit) {
-      logger.debug('[handleDeletePublication] Early return - missing required data', { 
-        hasDeleteConfirmation: !!deleteConfirmation, 
-        vaultId, 
-        canEdit 
-      });
-      return;
-    }
-
-    const deletedId = deleteConfirmation.id;
-    logger.debug('[handleDeletePublication] Starting delete', { deletedId, vaultId });
-
-    try {
-      // Determine if this is a vault-specific copy or an original publication
-      // First check if the ID exists in vault_publications
-      const { data: vaultPub, error: vaultPubError } = await supabase
-        .from('vault_publications')
-        .select('id, original_publication_id, vault_id')
-        .eq('id', deletedId)
-        .maybeSingle();
-
-      logger.debug('[handleDeletePublication] vault_publications lookup', { 
-        vaultPub, 
-        vaultPubError,
-        lookupVaultId: vaultPub?.vault_id,
-        currentVaultId: vaultId
-      });
-
-      let deleteError;
-      let deletedCount = 0;
-
-      if (vaultPub) {
-        // This is a vault-specific copy, delete from vault_publications
-        // Also ensure it belongs to the current vault
-        logger.debug('[handleDeletePublication] Deleting from vault_publications', { 
-          deletedId, 
-          vaultId,
-          matchesVault: vaultPub.vault_id === vaultId
-        });
-        
-        const { error, count } = await supabase
-          .from('vault_publications')
-          .delete({ count: 'exact' })
-          .eq('id', deletedId)
-          .eq('vault_id', vaultId);
-
-        deleteError = error;
-        deletedCount = count ?? 0;
-        
-        logger.debug('[handleDeletePublication] Delete result', { deleteError, deletedCount });
-      } else {
-        // This might be an original publication ID, try to delete from publications
-        logger.debug('[handleDeletePublication] Trying publications table', { deletedId });
-        
-        const { error, count } = await supabase
-          .from('publications')
-          .delete({ count: 'exact' })
-          .eq('id', deletedId);
-
-        deleteError = error;
-        deletedCount = count ?? 0;
-        
-        logger.debug('[handleDeletePublication] Publications delete result', { deleteError, deletedCount });
-      }
-
-      if (deleteError) {
-        // Check if it's a permission error
-        if (deleteError.code === '42501' || deleteError.message?.includes('permission')) {
-          showToast({
-            title: 'Permission denied',
-            description: 'You do not have permission to delete this paper from the vault. Ask the vault owner for editor access.',
-            severity: 'error',
-            source: null,
-          });
-          return;
-        }
-        throw deleteError;
-      }
-
-      // Check if any rows were actually deleted (RLS might silently prevent deletion)
-      if (deletedCount === 0) {
-        showToast({
-          title: 'Could not delete paper',
-          description: 'The paper could not be deleted. You may not have permission.',
-          severity: 'error',
-        });
-        return;
-      }
-
-      // Optimistic update
-      removePublications([deletedId]);
+  const afterPapersRemoved = ({ deleted, failed }: DeletePapersResult) => {
+    if (deleted.length > 0) {
+      removePublications(deleted);
       clearPageCache(`vault-content-${vaultId}`);
-
-      // Update last activity for the deleted publication
       updateLastActivity('publication_removed', user?.id || null);
-
-      showToast({
-        title: 'Paper removed from vault',
-        description: deleteConfirmation.title ? `Removed “${deleteConfirmation.title}” from this vault.` : 'The selected paper was removed from this vault.',
-        source: null,
-      });
-    } catch (error) {
-      // Revert on error
-      refetchVault();
-      showToast({
-        title: 'Could not delete paper',
-        description: (error as Error).message || 'refhub could not remove this paper. Refresh the vault and try again.',
-        severity: 'error',
-        source: null,
-      });
-    } finally {
-      setDeleteConfirmation(null);
     }
+    if (failed) refetchVault();
+  };
+
+  const handleDeletePublication = async () => {
+    if (!deleteConfirmation || !vaultId || !canEdit) return;
+    afterPapersRemoved(await paperActions.deletePapers([deleteConfirmation]));
+    setDeleteConfirmation(null);
   };
 
   const handleBulkDeletePublications = async () => {
     if (!bulkDeleteConfirmation.length || !vaultId || !canEdit) return;
-
-    const ids = bulkDeleteConfirmation.map(p => p.id);
-
-    try {
-      // Separate vault-specific copies from original publications
-      const { data: vaultPubs } = await supabase
-        .from('vault_publications')
-        .select('id')
-        .in('id', ids)
-        .eq('vault_id', vaultId);
-
-      const vaultPubIds = new Set((vaultPubs || []).map((vp: { id: string }) => vp.id));
-      const originalIds = ids.filter(id => !vaultPubIds.has(id));
-
-      if (vaultPubIds.size > 0) {
-        const { error } = await supabase
-          .from('vault_publications')
-          .delete()
-          .in('id', Array.from(vaultPubIds))
-          .eq('vault_id', vaultId);
-        if (error) throw error;
-      }
-
-      if (originalIds.length > 0) {
-        const { error } = await supabase
-          .from('publications')
-          .delete()
-          .in('id', originalIds);
-        if (error) throw error;
-      }
-
-      // Optimistic update
-      removePublications(ids);
-      clearPageCache(`vault-content-${vaultId}`);
-
-      updateLastActivity('publication_removed', user?.id || null);
-
-      showToast({
-        title: `${ids.length} paper${ids.length !== 1 ? 's' : ''} removed from vault`,
-        source: null,
-      });
-    } catch (error) {
-      refetchVault();
-      showToast({
-        title: 'Could not remove papers',
-        description: (error as Error).message || 'refhub could not remove the selected papers. Refresh the vault and try again.',
-        severity: 'error',
-        source: null,
-      });
-    } finally {
-      setBulkDeleteConfirmation([]);
-    }
+    afterPapersRemoved(await paperActions.deletePapers(bulkDeleteConfirmation));
+    setBulkDeleteConfirmation([]);
   };
 
   const { createVault, updateVault, archiveVault, deleteVault } = useVaultLifecycle();
@@ -1970,14 +1475,7 @@ export default function VaultDetail() {
         showWorkflowBadges
       />
 
-      <PublicationSyncDialog
-        open={!!syncPreviewPublication}
-        onOpenChange={(open) => !open && setSyncPreviewPublication(null)}
-        diffs={syncPreviewPublication ? syncDiffsByPublication[syncPreviewPublication.id] || [] : []}
-        onApply={handleApplyPublicationSync}
-        disabled={!canEdit}
-        feedbackRef={publicationSyncDialogRef}
-      />
+      <PublicationSyncDialog {...syncDialogProps} disabled={!canEdit} />
 
       <VaultAugmentDialog
         open={isAugmentDialogOpen}

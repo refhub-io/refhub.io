@@ -131,6 +131,7 @@ can't reach, as the seeded users and under row-level security:
   visibility only grants reading (#242); and which tags a link may use;
 - `vault-access.sql`: what `user_can_access_vault()` grants each kind of user, who may record a
   fork, and that a vault can be deleted after it's been forked (#303);
+- `vault-publications-authors.sql`: a vault copy's authors default to an empty list, and the backfill keeps `updated_by`;
 - `vault-realtime.sql`: which vault topics a tag link or relation change is sent to, and who may
   receive each one (#259).
 

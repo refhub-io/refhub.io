@@ -14,11 +14,13 @@ export async function updatePublicationReadingState(
   publicationId: string,
   patch: ReadingStatePatch,
 ): Promise<{ error: Error | null }> {
-  const { data: vaultPub } = await supabase
+  const { data: vaultPub, error: lookupError } = await supabase
     .from('vault_publications')
     .select('id')
     .eq('id', publicationId)
     .maybeSingle();
+  // Without the lookup, a vault copy's id would be written to the publications table and match nothing.
+  if (lookupError) return { error: new Error(lookupError.message) };
 
   const table = vaultPub ? 'vault_publications' : 'publications';
   const { error } = await supabase.from(table).update(patch).eq('id', publicationId);
