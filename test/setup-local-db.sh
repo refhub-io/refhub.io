@@ -56,6 +56,8 @@ POST_DUMP_MIGRATIONS=(
   # the next re-dump (#302).
   # Every API key includes vaults:read: existing keys get it, and a constraint requires it.
   "20261203000000_api_keys_require_read.sql"
+  # vault_publications.authors defaults to an empty list; NULL authors become one.
+  "20261204000000_vault_publications_authors_default.sql"
 )
 
 cleanup() {

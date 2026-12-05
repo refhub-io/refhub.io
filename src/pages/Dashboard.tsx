@@ -29,14 +29,9 @@ import { useBibtexExport } from '@/hooks/useBibtexExport';
 import { useTagActions } from '@/hooks/useTagActions';
 import { useVaultLifecycle } from '@/hooks/useVaultLifecycle';
 import { usePaperActions, type DeletePapersResult } from '@/hooks/usePaperActions';
+import { usePublicationSync } from '@/hooks/usePublicationSync';
 import { getPageCache, setPageCache, hasPageCache, clearPageCache } from '@/lib/pageCache';
 import { fetchLibrary } from '@/lib/library';
-import {
-  fetchSemanticScholarMetadataByDoi,
-  formatSemanticScholarErrorMessage,
-} from '@/lib/semanticScholar';
-import { createPublicationSyncPatch, getPublicationSyncDiffs, PublicationSyncDiff } from '@/lib/publicationSync';
-import { syncFeedback } from '@/lib/publicationSyncFeedback';
 import * as paperWrites from '@/lib/paperWrites';
 import { updatePublicationReadingState } from '@/lib/publicationReadingState';
 import { filterDashboardTags } from '@/lib/dashboardTagScope';
@@ -128,19 +123,8 @@ export default function Dashboard() {
   const [deleteVaultNameInput, setDeleteVaultNameInput] = useState('');
   const [archiveVaultConfirmation, setArchiveVaultConfirmation] = useState<Vault | null>(null);
   const [archiveVaultNameInput, setArchiveVaultNameInput] = useState('');
-  const [syncLoadingIds, setSyncLoadingIds] = useState<Set<string>>(new Set());
-  const [syncDiffsByPublication, setSyncDiffsByPublication] = useState<Record<string, PublicationSyncDiff[]>>({});
-  const [syncPreviewPublication, setSyncPreviewPublication] = useState<Publication | null>(null);
-  const [syncCooldowns, setSyncCooldowns] = useState<Record<string, number>>({});
-  // The sync dialog's field list, where feedback about the open dialog is anchored
-  const publicationSyncDialogRef = useRef<HTMLDivElement | null>(null);
   const [pdfAssetsMap, setPdfAssetsMap] = useState<Record<string, string | null>>({});
   const [pdfAssetsLoading, setPdfAssetsLoading] = useState(false);
-
-  const syncDiffCounts = useMemo(
-    () => Object.fromEntries(Object.entries(syncDiffsByPublication).map(([id, diffs]) => [id, diffs.length])),
-    [syncDiffsByPublication],
-  );
 
   // Derived from the raw arrays (not cached maps) so a save anywhere -- tags,
   // relations, notes -- is reflected in the list immediately, without needing
@@ -820,105 +804,34 @@ export default function Dashboard() {
     onAddPublicationsToVault: paperActions.addPapersToVault,
   });
 
-  const startSyncCooldown = useCallback((publicationId: string) => {
-    setSyncCooldowns(prev => ({ ...prev, [publicationId]: 10 }));
+  // A paper whose canonical record the user can't read is listed under a vault copy's id, so
+  // write whichever row the id names, as saving a paper does. Each write also syncs the paper's
+  // other copies, in one transaction (#260).
+  const writeSyncPatch = useCallback(async (publicationId: string, patch: Partial<Publication>) => {
+    const { data: vaultCopy, error: lookupError } = await supabase
+      .from('vault_publications')
+      .select('id')
+      .eq('id', publicationId)
+      .maybeSingle();
+    if (lookupError) throw lookupError;
+    if (vaultCopy) {
+      await paperWrites.updateVaultPublication(supabase, publicationId, patch);
+    } else {
+      await paperWrites.updatePublication(supabase, publicationId, patch);
+    }
   }, []);
-
-  useEffect(() => {
-    const hasActiveCooldown = Object.values(syncCooldowns).some(seconds => seconds > 0);
-    if (!hasActiveCooldown) return;
-
-    const timer = window.setTimeout(() => {
-      setSyncCooldowns(prev => {
-        const next: Record<string, number> = {};
-        for (const [id, seconds] of Object.entries(prev)) {
-          const remaining = Math.max(0, seconds - 1);
-          if (remaining > 0) next[id] = remaining;
-        }
-        return next;
-      });
-    }, 1000);
-
-    return () => window.clearTimeout(timer);
-  }, [syncCooldowns]);
-
-  const handleCheckPublicationSync = useCallback(async (publication: Publication, feedbackSource?: Element | RefObject<Element | null> | null) => {
-    // Without a source (sync started from a list menu), feedback anchors to the sync dialog when
-    // it's open and is centred otherwise.
-    const source = feedbackSource ?? publicationSyncDialogRef.current;
-
-    if (!publication.doi) {
-      showToast({ ...syncFeedback.needsDoi(), source });
-      return;
-    }
-    if ((syncCooldowns[publication.id] || 0) > 0 || syncLoadingIds.has(publication.id)) {
-      return;
-    }
-    startSyncCooldown(publication.id);
-    setSyncLoadingIds(prev => new Set(prev).add(publication.id));
-    try {
-      const metadata = await fetchSemanticScholarMetadataByDoi(publication.doi);
-      if (!metadata) {
-        setSyncDiffsByPublication(prev => ({ ...prev, [publication.id]: [] }));
-        showToast({ ...syncFeedback.noMatch(), source });
-        return;
-      }
-
-      const diffs = getPublicationSyncDiffs(publication, metadata);
-      setSyncDiffsByPublication(prev => ({ ...prev, [publication.id]: diffs }));
-      if (diffs.length > 0) {
-        setSyncPreviewPublication(publication);
-        showToast({ ...syncFeedback.updatesFound(diffs.length), source });
-      } else {
-        showToast({ ...syncFeedback.upToDate(), source });
-      }
-    } catch (error) {
-      showToast({ ...syncFeedback.checkFailed(formatSemanticScholarErrorMessage(error)), source });
-    } finally {
-      setSyncLoadingIds(prev => {
-        const next = new Set(prev);
-        next.delete(publication.id);
-        return next;
-      });
-    }
-  }, [startSyncCooldown, syncCooldowns, syncLoadingIds]);
-
-  const handleApplyPublicationSync = useCallback(async (selectedDiffs: PublicationSyncDiff[]) => {
-    if (!syncPreviewPublication || selectedDiffs.length === 0) return;
-
-    const patch = createPublicationSyncPatch(selectedDiffs);
-    // A paper whose canonical record the user can't read is listed under a vault copy's id, so
-    // write whichever row the id names, as saving a paper does. Each write also syncs the
-    // paper's other copies, in one transaction (#260).
-    try {
-      const { data: vaultCopy, error: lookupError } = await supabase
-        .from('vault_publications')
-        .select('id')
-        .eq('id', syncPreviewPublication.id)
-        .maybeSingle();
-      if (lookupError) throw lookupError;
-      if (vaultCopy) {
-        await paperWrites.updateVaultPublication(supabase, syncPreviewPublication.id, patch);
-      } else {
-        await paperWrites.updatePublication(supabase, syncPreviewPublication.id, patch);
-      }
-    } catch (error) {
-      showToast({ ...syncFeedback.applyFailed((error as Error).message), source: publicationSyncDialogRef.current });
-      return;
-    }
-
+  const afterSyncApplied = useCallback(async (publicationId: string, patch: Partial<Publication>) => {
     // Keep the edit dialog form in sync with the applied changes
-    if (editingPublication?.id === syncPreviewPublication.id) {
-      setEditingPublication(prev => prev ? { ...prev, ...patch } as Publication : prev);
-    }
-
-    // Centred: the dialog this came from closes now.
-    showToast({ ...syncFeedback.applied(selectedDiffs.length), source: null });
-
-    setSyncDiffsByPublication(prev => ({ ...prev, [syncPreviewPublication.id]: [] }));
-    setSyncPreviewPublication(null);
+    setEditingPublication(prev => (prev?.id === publicationId ? { ...prev, ...patch } as Publication : prev));
     await fetchData();
-  }, [syncPreviewPublication, fetchData, editingPublication]);
+  }, [fetchData]);
+  const {
+    syncDiffCounts,
+    syncLoadingIds,
+    syncCooldowns,
+    checkSync: handleCheckPublicationSync,
+    dialogProps: syncDialogProps,
+  } = usePublicationSync({ writePatch: writeSyncPatch, onApplied: afterSyncApplied });
 
   const handleUpdateReadingState = useCallback(async (
     pub: Publication,
@@ -1132,13 +1045,7 @@ export default function Dashboard() {
         syncCooldownSeconds={editingPublication ? syncCooldowns[editingPublication.id] || 0 : 0}
       />
 
-      <PublicationSyncDialog
-        open={!!syncPreviewPublication}
-        onOpenChange={(open) => !open && setSyncPreviewPublication(null)}
-        diffs={syncPreviewPublication ? syncDiffsByPublication[syncPreviewPublication.id] || [] : []}
-        onApply={handleApplyPublicationSync}
-        feedbackRef={publicationSyncDialogRef}
-      />
+      <PublicationSyncDialog {...syncDialogProps} />
 
       <AddImportDialog
         open={isImportDialogOpen}
