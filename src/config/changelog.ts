@@ -25,6 +25,19 @@ export interface ChangelogEntry {
 
 const changelog: ChangelogEntry[] = [
   {
+    id: 28,
+    date: '2026-12-05',
+    title: 'refhub 2.5: smoother all round',
+    features: [
+      {
+        tag: 'improvement',
+        title: 'faster, steadier, fewer surprises',
+        description:
+          'pages and dialogs do less work behind the scenes, and a long list of bugs is gone: saving, importing and organising papers now behave the same everywhere, and tell you clearly when something goes wrong.',
+      },
+    ],
+  },
+  {
     id: 27,
     date: '2026-11-29',
     title: 'refhub 2.4: faster, and in sync',
