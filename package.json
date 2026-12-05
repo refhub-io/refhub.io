@@ -1,7 +1,7 @@
 {
   "name": "refhub.io",
   "private": true,
-  "version": "2.5.0",
+  "version": "2.5.1",
   "type": "module",
   "description": "a modern reference manager for the command line generation",
   "author": "velitchko",
@@ -11,7 +11,7 @@
     "build": "vite build",
     "build:dev": "vite build --mode development",
     "prerender": "node scripts/prerender.mjs dist",
-    "lint": "eslint .",
+    "lint": "eslint . --max-warnings 0",
     "typecheck": "tsc -b . && tsc -p tsconfig.strict.json --noEmit",
     "preview": "vite preview",
     "test": "vitest run",

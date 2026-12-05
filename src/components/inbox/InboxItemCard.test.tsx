@@ -1,7 +1,7 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { InboxItemCard } from './InboxItemCard';
-import type { InboxItem, Vault, Tag } from '@/types/database';
+import type { InboxItem, Vault } from '@/types/database';
 
 const item: InboxItem = {
   id: 'item-1', user_id: 'user-1', status: 'pending', source_type: 'doi', source_ref: '10.1/x',

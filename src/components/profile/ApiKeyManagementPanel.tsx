@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { formatDistanceToNowStrict } from 'date-fns';
-import { AlertCircle, CheckCircle2, Copy, KeyRound, Loader2 as LoadingIcon, RefreshCw, ShieldAlert, ShieldOff, Trash2 } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Copy, KeyRound, Loader2 as LoadingIcon, RefreshCw, ShieldOff, Trash2 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -38,8 +38,6 @@ import {
   ApiKeyScope,
   createApiKey,
   deleteApiKey,
-  getApiKeyManagementBaseUrl,
-  isApiKeyManagementUsingDefaultBaseUrl,
   listApiKeys,
   revokeApiKey,
 } from '@/lib/apiKeys';
@@ -87,8 +85,6 @@ function getScopeLabel(scope: ApiKeyScope) {
 }
 
 export function ApiKeyManagementPanel({ userId, userEmail, accessToken }: ApiKeyManagementPanelProps) {
-  const managementBaseUrl = getApiKeyManagementBaseUrl();
-  const usingDefaultManagementBaseUrl = isApiKeyManagementUsingDefaultBaseUrl();
   const [apiKeys, setApiKeys] = useState<ApiKeyRecord[]>([]);
   const [loadingKeys, setLoadingKeys] = useState(true);
   const [keyLoadError, setKeyLoadError] = useState<string | null>(null);

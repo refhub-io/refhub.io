@@ -49,9 +49,11 @@ Run checks that match the changed surface:
 
 ```sh
 npx vitest run
-npx tsc --noEmit
+npm run typecheck
 npx eslint <changed files>
 ```
+
+Use `npm run typecheck`, as CI does, not a bare `npx tsc --noEmit`: the root `tsconfig.json` only lists project references, so the bare command checks no files and always passes.
 
 For UI changes, also exercise the change in a browser. Verify responsive layout for mobile-sized and desktop-sized viewports when layout is touched.
 

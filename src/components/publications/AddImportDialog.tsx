@@ -39,7 +39,8 @@ import { logger } from '@/lib/logger';
 import { supabase } from '@/integrations/supabase/client';
 import { formatVaultPublication } from '@/lib/formatVaultPublication';
 import { findRelationshipSuggestions, type RelationshipSuggestion } from '@/lib/relationshipSuggestions';
-import { RelationshipSuggestionsList, suggestionKey } from './RelationshipSuggestionsList';
+import { RelationshipSuggestionsList } from './RelationshipSuggestionsList';
+import { suggestionKey } from '@/lib/relationshipSuggestions';
 
 interface AddImportDialogProps {
   open: boolean;

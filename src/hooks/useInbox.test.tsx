@@ -46,13 +46,6 @@ vi.mock('@/hooks/useAuth', () => ({
 }));
 
 vi.mock('@/integrations/supabase/client', () => {
-  const createChainable = () => ({
-    select: vi.fn(function() { return this; }),
-    eq: vi.fn(function() { return this; }),
-    order: vi.fn(function() { return this; }),
-    then: vi.fn(function(onFulfill) { return onFulfill({ data: mockItems, error: null }); }),
-  });
-
   return {
     supabase: {
       from: (table: string) => {

@@ -1,0 +1,54 @@
+name: SQL permission tests
+
+# test/sql/ checks the database rules the vitest suite can't reach: who may create, edit and tag
+# papers, what an edit syncs to, who receives a vault's live updates (#306). It runs against a
+# throwaway local Supabase stack, built from supabase/schema.sql and the migrations, and seeded
+# with the demo data. Not a required check until its runtime and stability are known.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'supabase/**'
+      - 'test/**'
+      - '.github/workflows/sql-tests.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/**'
+      - 'test/**'
+      - '.github/workflows/sql-tests.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sql:
+    name: SQL permission tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Start the local Supabase stack
+        run: bash test/setup-local-db.sh
+
+      - name: Seed demo data
+        run: bash test/seed.sh
+
+      - name: Run the SQL tests
+        run: npm run test:sql
+
+      - name: Stop the stack
+        if: always()
+        run: npx --yes supabase stop --no-backup || true

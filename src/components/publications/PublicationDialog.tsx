@@ -34,7 +34,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { uploadPublicationDrivePdf, uploadVaultPublicationDrivePdf } from '@/lib/pdfUpload';
 import { fetchGoogleDriveStatus, GoogleDriveStatus } from '@/lib/googleDrive';
 import { fetchCitationGraph, buildSuggestionsFromCitationGraph, findRelationshipSuggestions, RelationshipSuggestion, CitationGraph } from '@/lib/relationshipSuggestions';
-import { suggestionKey } from './RelationshipSuggestionsList';
+import { suggestionKey } from '@/lib/relationshipSuggestions';
 import { formatSemanticScholarErrorMessage } from '@/lib/semanticScholar';
 import { getValidHttpUrl } from '@/lib/safeUrl';
 import { showToast } from '@/lib/toast';

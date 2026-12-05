@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
   fetchVaultSections,
   createVaultSection,
@@ -13,7 +13,7 @@ describe('fetchVaultSections', () => {
   it('selects sections for a vault ordered by position', async () => {
     const sections = [{ id: 's1', vault_id: 'v1', name: 'starter_papers', description: null, position: 0, created_at: '', updated_at: '' }];
     const supabase = {
-      from: (table: string) => ({
+      from: () => ({
         select: () => ({
           eq: () => ({
             order: () => Promise.resolve({ data: sections, error: null }),

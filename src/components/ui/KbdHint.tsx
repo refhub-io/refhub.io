@@ -1,5 +1,5 @@
 import { ReactNode } from 'react';
-import { formatCombo, isMac } from '@/lib/keyboard';
+import { formatCombo } from '@/lib/keyboard';
 import { cn } from '@/lib/utils';
 
 interface KbdHintProps {

@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { PublicationRelation, Publication } from '@/types/database';
+import { Publication } from '@/types/database';
 import { debug, warn, error as logError } from '@/lib/logger';
 import { showToast } from '@/lib/toast';
 

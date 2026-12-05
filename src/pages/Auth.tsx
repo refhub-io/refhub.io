@@ -56,7 +56,7 @@ function OAuthButton({
   return (
     <div className="relative">
       {isLastUsed && (
-        <AuthProviderBadge provider={provider} className="absolute -top-3 right-4 z-10" />
+        <AuthProviderBadge className="absolute -top-3 right-4 z-10" />
       )}
       <Button
         ref={buttonRef}
@@ -394,7 +394,7 @@ export default function Auth() {
                 <div className="flex items-center gap-2">
                   <Label htmlFor="email" className="text-sm font-semibold font-mono">email</Label>
                   {lastLoginProvider === 'email' && (
-                    <AuthProviderBadge provider="email" />
+                    <AuthProviderBadge />
                   )}
                 </div>
                 <div className="relative">
