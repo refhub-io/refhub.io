@@ -60,6 +60,8 @@ POST_DUMP_MIGRATIONS=(
   "20261204000000_vault_publications_authors_default.sql"
   # Users' own Semantic Scholar / OpenAlex keys, readable only by the API (.netlify#31).
   "20261206000000_user_provider_keys.sql"
+  # Vault editors can change and delete a vault's relations (.netlify#49).
+  "20261207000000_relations_editor_writes.sql"
 )
 
 cleanup() {

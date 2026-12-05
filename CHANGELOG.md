@@ -11,6 +11,11 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
 ### Fixed
 - Profile settings → `api_keys`: the "API key revoked" and "API key deleted" toasts sat between the `active_keys` header and the list, sticking out past the card's padding. They now appear inside the list, lined up with the keys.
 
+## [2.5.7] - 2026-12-05
+
+### Fixed
+- **Vault editors can change and delete any of the vault's relations,** not only ones they created. Migration `20261207000000_relations_editor_writes.sql`. Until now, only a relation's creator could change its type, and only the creator or the vault owner could delete it. In the web app, an editor's change or delete on someone else's relation was silently ignored. The API allowed it, and now runs these writes under RLS (refhub-io/.netlify#49), so the database decides for both. Archived vaults stay read-only. An update can no longer change who created a relation (new `publication_relations_keep_created_by` trigger).
+
 ## [2.5.5] - 2026-12-05
 
 ### Added
