@@ -58,6 +58,8 @@ POST_DUMP_MIGRATIONS=(
   "20261203000000_api_keys_require_read.sql"
   # vault_publications.authors defaults to an empty list; NULL authors become one.
   "20261204000000_vault_publications_authors_default.sql"
+  # Users' own Semantic Scholar / OpenAlex keys, readable only by the API (.netlify#31).
+  "20261206000000_user_provider_keys.sql"
 )
 
 cleanup() {
