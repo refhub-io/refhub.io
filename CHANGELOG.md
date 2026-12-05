@@ -6,6 +6,20 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.5.10] - 2026-12-05
+
+### Changed
+- **Tag links' row-level security is much cheaper; the rules are unchanged.** Migration `20261208000000_publication_tags_rls_helpers.sql`.
+  - **Before:** `publication_tags`' two policies checked each row with subqueries over `vault_publications`, `vaults`, `vault_shares`, `publications` and `vault_papers`. Those tables have row-level security of their own, so every row's check set off theirs too: over 2,300 subplans in one plan. A 900-paper vault with 11,000 tag links pushed parallel tag writes through the API past the 8 s statement timeout.
+  - **After:** each branch of each policy calls a `SECURITY DEFINER` helper with the same condition (`publication_tag_canonical_readable`, `publication_tag_vault_paper_readable`, `publication_tag_canonical_writable`, `publication_tag_vault_paper_writable`, `publication_tag_tag_allowed`).
+  - **Measured as the user, on a 900-paper vault:**
+    - reading one paper's links: 26 ms → 1.5 ms;
+    - deleting one paper's links: 61 ms → 8.6 ms;
+    - the API's tag updates, 5 at a time: median 492 ms → about 200 ms, worst 1.65 s → about 0.3 s.
+    
+    Bulk reads of many papers' links are about the same: a policy still checks each row.
+  - **Who may read or write a tag link is exactly as before.** New `test/sql/publication-tags-access.sql` pins the rules, and a row-by-row comparison of the old and new policies found no difference.
+
 ## [2.5.8] - 2026-12-05
 
 ### Fixed
