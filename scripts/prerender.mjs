@@ -17,10 +17,23 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { extname, join, normalize } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { failureMatters, pageFile, renderProblem, withRenderedRoot } from './prerender-html.mjs';
+import { failureMatters, pageFile, renderProblem, withPageMeta, withRenderedRoot } from './prerender-html.mjs';
 
 // /tos and /privacy are hand-written pages in public/, served as /tos/ and /privacy/ already.
 const PAGES = ['/about', '/codex'];
+// Each prerendered page's own head, in place of the shell's (#319).
+const PAGE_META = {
+  '/about': {
+    title: 'about | refhub.io',
+    description: 'refhub is a reference manager for researchers: organize papers into vaults, tag and annotate them, map how they cite each other, and share curated collections.',
+    url: 'https://refhub.io/about',
+  },
+  '/codex': {
+    title: 'the codex | refhub.io',
+    description: 'the codex: public vaults of curated research papers on refhub.io, by topic.',
+    url: 'https://refhub.io/codex',
+  },
+};
 // Page views from the prerender aren't visits.
 const BLOCKED = ['*gc.zgo.at*', '*goatcounter.com*'];
 const dist = process.argv[2] ?? 'dist';
@@ -150,7 +163,7 @@ try {
       warn(`${page} was not prerendered, so it keeps the 404 fallback: ${problem}`);
       continue;
     }
-    writeFileSync(join(dist, pageFile(page)), withRenderedRoot(template, result.html));
+    writeFileSync(join(dist, pageFile(page)), withRenderedRoot(withPageMeta(template, PAGE_META[page]), result.html));
     console.log(`prerendered ${page} -> ${pageFile(page)} (${Math.round(result.html.length / 1024)} KB)`);
   }
 } finally {

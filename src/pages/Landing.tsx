@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { ArrowRight, BookOpen, Network, FileDown, Bot } from 'lucide-react';
 import { AnimatedGradientBackdrop } from '@/components/layout/AnimatedGradientBackdrop';
 import { BrandMark } from '@/components/branding/BrandMark';
@@ -8,6 +8,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useIsDarkMode } from '@/hooks/useIsDarkMode';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { PromoVideoPlayer } from '@/components/landing/PromoVideoPlayer';
+import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 
 // `label` is the snake_case comment heading rendered above each card. It is kept
 // separate from `title` on purpose: deriving it from the human-readable title
@@ -42,6 +43,8 @@ const FEATURES = [
 
 export default function Landing() {
   const { user } = useAuth();
+  // / keeps index.html's title; /about, the same page, gets its own (#319).
+  useDocumentTitle(useLocation().pathname === '/about' ? 'about' : null);
   const isDark = useIsDarkMode();
   const isMobile = useIsMobile();
   const promoBase = isDark ? '/promo/dark' : '/promo/light';

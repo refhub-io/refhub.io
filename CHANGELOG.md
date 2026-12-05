@@ -6,6 +6,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.5.4] - 2026-12-05
+
+### Changed
+- Public vault pages (`/public/<slug>`) are served with a 200 and their own title, description and link-preview tags (#319). GitHub Pages used to answer them with `404.html` and a 404, and with the same title as every other page. The deploy writes one file per public vault (`scripts/prerender-meta.mjs`, `npm run prerender:meta`): the built shell with that vault's head, and an empty root, since the app renders the vault itself. Only the vault's name and description go into the file. It reads signed out, with the public key, so it writes exactly the vaults a signed-out visitor can open. If the database can't be reached, the deploy goes on with the 404 fallback.
+- The site rebuilds weekly (Mondays, 04:00 UTC), so those files follow vaults published, renamed or made private since the last push. A vault made private keeps its name and description in its file until then.
+- `/about` and `/codex`, prerendered since 2.4.6, get their own title and description.
+- Public pages set the browser title as you navigate: a public vault, the Codex and its topics, `/about`, and a profile (`useDocumentTitle`). Leaving one puts back the default title.
+
+### Not changed
+- Profiles (`/profile/<username>`) keep the 404: they send signed-out visitors to the landing page, so they aren't public pages a crawler could index.
+
 ## [2.5.3] - 2026-12-05
 
 ### Security

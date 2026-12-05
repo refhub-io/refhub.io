@@ -36,3 +36,51 @@ export function renderProblem({ text, html, failed }) {
   if (failed.length > 0) return `requests failed: ${failed.join(', ')}`;
   return null;
 }
+
+const escapeHtml = (value) => String(value)
+  .replace(/&/g, '&amp;')
+  .replace(/</g, '&lt;')
+  .replace(/>/g, '&gt;')
+  .replace(/"/g, '&quot;');
+
+/** A description fit for a meta tag: one line, at most 160 characters. */
+export function metaDescription(text, fallback) {
+  const line = String(text ?? '').replace(/\s+/g, ' ').trim();
+  if (!line) return fallback;
+  return line.length <= 160 ? line : `${line.slice(0, 157).trimEnd()}…`;
+}
+
+// The tags index.html carries for every page, by how each is written in it.
+const META_TAGS = [
+  [/<title>[^<]*<\/title>/, (m) => `<title>${escapeHtml(m.title)}</title>`],
+  [/<meta name="title" content="[^"]*" \/>/, (m) => `<meta name="title" content="${escapeHtml(m.title)}" />`],
+  [/<meta name="description" content="[^"]*" \/>/, (m) => `<meta name="description" content="${escapeHtml(m.description)}" />`],
+  [/<meta property="og:url" content="[^"]*" \/>/, (m) => `<meta property="og:url" content="${escapeHtml(m.url)}" />`],
+  [/<meta property="og:title" content="[^"]*" \/>/, (m) => `<meta property="og:title" content="${escapeHtml(m.title)}" />`],
+  [/<meta property="og:description" content="[^"]*" \/>/, (m) => `<meta property="og:description" content="${escapeHtml(m.description)}" />`],
+  [/<meta name="twitter:url" content="[^"]*" \/>/, (m) => `<meta name="twitter:url" content="${escapeHtml(m.url)}" />`],
+  [/<meta name="twitter:title" content="[^"]*" \/>/, (m) => `<meta name="twitter:title" content="${escapeHtml(m.title)}" />`],
+  [/<meta name="twitter:description" content="[^"]*" \/>/, (m) => `<meta name="twitter:description" content="${escapeHtml(m.description)}" />`],
+];
+
+/** The built shell with a page's own title, description and link-preview URL in its head. */
+export function withPageMeta(template, meta) {
+  let html = template;
+  for (const [pattern, tag] of META_TAGS) {
+    if (!pattern.test(html)) throw new Error(`the built index.html has no tag matching ${pattern}`);
+    html = html.replace(pattern, () => tag(meta));
+  }
+  return html;
+}
+
+// normalizeVaultPublicSlug (src/lib/vaultSlug.ts) makes only these.
+const PUBLIC_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+/**
+ * The file for a public vault, or null when the slug isn't one the app could have made. It comes
+ * from the database, so it's checked before it becomes part of a file path.
+ */
+export function publicVaultFile(slug) {
+  if (typeof slug !== 'string' || !PUBLIC_SLUG.test(slug)) return null;
+  return `public/${slug}.html`;
+}

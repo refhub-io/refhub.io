@@ -36,6 +36,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { showToast } from '@/lib/toast';
+import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 
 interface CodexCache {
   vaults: CodexVault[];
@@ -49,6 +50,7 @@ interface CodexCache {
 const MAX_REFRESH = 200;
 
 export default function TheCodex() {
+  useDocumentTitle('the codex');
   const { user } = useAuth();
   const { profile, refetch: refetchProfile } = useProfile();
   const { isFavorite, toggleFavorite } = useVaultFavorites();
