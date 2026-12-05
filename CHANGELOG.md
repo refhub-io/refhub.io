@@ -6,6 +6,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.4.26] - 2026-12-04
+
+### Fixed
+- The add dialog's library tab on a vault page listed only papers with a library record, and was empty for anyone whose papers are all vault copies. It now lists what the dashboard lists, including papers from vaults shared with you and copies whose library paper was deleted. (Adding such a paper to a vault needs 2.4.24.)
+- An error from Ctrl+S in the paper dialog was anchored to the save button, out of view when the form was scrolled up. It now shows by the button only when the button is in view, and in view otherwise.
+
+### Removed
+- The paper dialog's mode for creating a paper: its vault checkboxes, its `add_paper` button label and its duplicate warning. Every page opens the dialog on an existing paper, so none of it could show. New papers come from the add dialog, which keeps its own duplicate checks. The dialog's `allPublications` prop went with it.
+- `useSharedVaultOperations.deleteVaultPublication`, which nothing called, and its test.
 ## [2.4.25] - 2026-12-04
 
 ### Changed

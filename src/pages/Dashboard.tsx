@@ -804,7 +804,6 @@ export default function Dashboard() {
         vaults={vaults}
         tags={tags}
         publicationTags={editingPublication ? publicationTagsMap[editingPublication.id] || [] : []}
-        allPublications={publications}
         publicationVaults={editingPublication ? publicationVaultsMap[editingPublication.id] || [] : []}
         onSave={handleSavePublication}
         driveUploadContext="publication"
