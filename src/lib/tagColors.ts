@@ -9,6 +9,9 @@ export const TAG_COLORS: readonly string[] = [
   '#f59e0b',
 ];
 
+/** tags.color's database default: what a tag without a colour (one made through the API or CLI) shows. */
+export const DEFAULT_TAG_COLOR = '#6366f1';
+
 export function randomTagColor(): string {
   return TAG_COLORS[Math.floor(Math.random() * TAG_COLORS.length)];
 }

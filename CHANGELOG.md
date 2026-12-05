@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.5.8] - 2026-12-05
+
+### Fixed
+- **A vault page went blank** ("can't access property startsWith, e is null") when it held a paper tagged with a nested tag whose top-level tag had no colour. Tags made through the API or CLI can be saved without one, since `tags.color` is nullable, and the tag colour helpers assumed a string. A missing colour now shows the database's default (`#6366f1`) in tag badges, the tag picker, the tag manager and the analytics treemap.
+
 ## [2.5.7] - 2026-12-05
 
 ### Fixed

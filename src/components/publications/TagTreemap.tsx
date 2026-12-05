@@ -28,7 +28,8 @@ interface RenderItem {
 }
 
 // Parse color string to HSL values
-function parseToHSL(color: string): { h: number; s: number; l: number } {
+function parseToHSL(color: string | null | undefined): { h: number; s: number; l: number } {
+  if (!color) return { h: 262, s: 83, l: 65 };
   if (color.startsWith('#')) {
     const hex = color.slice(1);
     const r = parseInt(hex.slice(0, 2), 16) / 255;

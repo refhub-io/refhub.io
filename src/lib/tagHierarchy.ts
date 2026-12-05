@@ -1,4 +1,5 @@
 import { Tag } from '@/types/database';
+import { DEFAULT_TAG_COLOR } from '@/lib/tagColors';
 
 /**
  * Hierarchical tag utilities
@@ -13,7 +14,9 @@ export interface HierarchicalTag extends Tag {
 /**
  * Parse HSL color string or hex to HSL values
  */
-function parseColor(color: string): { h: number; s: number; l: number } | null {
+function parseColor(color: string | null | undefined): { h: number; s: number; l: number } | null {
+  // Tags made through the API or CLI can have no colour (tags.color is nullable).
+  if (!color) return null;
   // Handle hex colors
   if (color.startsWith('#')) {
     const hex = color.slice(1);
@@ -87,7 +90,7 @@ function hslToHex(h: number, s: number, l: number): string {
  */
 export function getHierarchicalColor(tag: Tag, allTags: Tag[]): string {
   if (!tag.parent_id) {
-    return tag.color;
+    return tag.color || DEFAULT_TAG_COLOR;
   }
   
   // Find the root parent to get base hue
@@ -105,7 +108,7 @@ export function getHierarchicalColor(tag: Tag, allTags: Tag[]): string {
   }
   
   const parsed = parseColor(rootTag.color);
-  if (!parsed) return tag.color;
+  if (!parsed) return tag.color || DEFAULT_TAG_COLOR;
   
   // Vary lightness based on depth: deeper = lighter
   // Base lightness around 50%, each level adds 10% up to 80%
