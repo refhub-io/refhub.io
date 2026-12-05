@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo, useRef, type RefObject } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Link, useParams, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { useProfile } from '@/hooks/useProfile';
@@ -32,10 +32,10 @@ import { useLoadingPhases } from '@/hooks/useLoadingPhases';
 import { useBibtexExport } from '@/hooks/useBibtexExport';
 import { useTagActions } from '@/hooks/useTagActions';
 import { useVaultLifecycle } from '@/hooks/useVaultLifecycle';
+import { useSavePublication, type PaperWriter } from '@/hooks/useSavePublication';
 import { usePaperActions, type DeletePapersResult } from '@/hooks/usePaperActions';
 import { usePublicationSync } from '@/hooks/usePublicationSync';
 import { storeRedirectAfterLogin } from '@/lib/authRedirect';
-import { findDuplicate } from '@/lib/dupeDetection';
 import { useVaultAccess, requestVaultAccess } from '@/hooks/useVaultAccess';
 import { useVaultFavorites } from '@/hooks/useVaultFavorites';
 import { useVaultFork } from '@/hooks/useVaultFork';
@@ -521,143 +521,32 @@ export default function VaultDetail() {
     void invalidateVaults(); // Also refresh sidebar vaults to update visibility icons
   };
 
-  const handleSavePublication = async (data: Partial<Publication>, tagIds: string[], vaultIds?: string[], isAutoSave = false, driveUrl?: string | null, feedbackSource?: Element | RefObject<Element | null> | null) => {
-    if (!user || !vaultId || !canEdit) return; // Only allow editing if user has edit permission
+  // The vault page writes this vault's copy through the shared operations, which update the page
+  // at once and put it back on failure. Silent: the save reports the outcome.
+  const paperWriter = useMemo<PaperWriter>(() => ({
+    fields: async (pub, data) => {
+      const result = await sharedVaultOps.updateVaultPublication(pub.id, data, { silent: true });
+      if (!result.success) throw result.error ?? new Error('refhub could not save this paper.');
+      return data;
+    },
+    tags: async (pub, tagIds) => {
+      const result = await sharedVaultOps.updatePublicationTags(pub.id, tagIds, { silent: true });
+      if (!result.success) throw result.error ?? new Error('refhub could not save the tags.');
+    },
+    pdf: (pub, url) => updatePdfAsset(pub.id, url),
+  }), [sharedVaultOps, updatePdfAsset]);
 
-    try {
-      if (editingPublication) {
-        // Use the optimistic update hook for updating publications
-        const dataToSave = {
-          ...data,
-          bibtex_key: data.bibtex_key || generateBibtexKey({ ...editingPublication, ...data } as Publication),
-        };
-
-        // Use optimistic update for publication data
-        const pubResult = await sharedVaultOps.updateVaultPublication(
-          editingPublication.id,
-          dataToSave,
-          { silent: true }
-        );
-
-        if (!pubResult.success) {
-          throw pubResult.error || new Error('Failed to update publication');
-        }
-
-        // Use optimistic update for tags
-        const tagResult = await sharedVaultOps.updatePublicationTags(
-          editingPublication.id,
-          tagIds,
-          { silent: true } // Tags are updated silently, toast shown with pub update
-        );
-
-        if (!tagResult.success) {
-          logger.error('VaultDetail', 'Error updating tags:', tagResult.error);
-          // Don't throw - publication was already saved successfully
-        }
-
-        // Save Drive URL if changed (skip on auto-save to avoid excessive writes)
-        if (!isAutoSave && driveUrl !== undefined) {
-          const currentDriveUrl = pdfAssetsMap[editingPublication.id] ?? null;
-          const newDriveUrl = driveUrl || null;
-          if (newDriveUrl !== currentDriveUrl) {
-            try {
-              await updatePdfAsset(editingPublication.id, newDriveUrl);
-            } catch (err) {
-              logger.error('VaultDetail', 'Error saving drive url:', err);
-            }
-          }
-        }
-
-        // Update editingPublication with new data so dialog stays in sync after
-        // manual saves as well as auto-saves. Otherwise the still-open dialog can
-        // fall back to empty create state when editingPublication is cleared.
-        setEditingPublication({ ...editingPublication, ...data } as Publication);
-
-        if (!isAutoSave) {
-          showToast({ title: 'Paper updated ✨', source: feedbackSource ?? null });
-          // Update last activity for the updated publication
-          updateLastActivity('publication_updated', user.id);
-        }
-
-        if (!isAutoSave) {
-          // Only show toast if not already shown by optimistic update
-          // showToast({ title: 'paper_updated ✨' }); // Already shown by sharedVaultOps
-        }
-      } else {
-        // Creating a new publication
-        // A paper with the same DOI blocks the save. A similar title/author match only warns
-        // (PublicationDialog shows that before saving), so it can be saved on purpose.
-        const duplicate = findDuplicate(data, publications);
-        if (duplicate?.kind === 'doi') {
-          showToast({
-            title: 'Duplicate paper detected',
-            description: `"${duplicate.publication.title.substring(0, 50)}..." has the same DOI. Open the existing record or change the DOI before saving.`,
-            severity: 'error',
-            source: null,
-          });
-          return;
-        }
-
-        // Auto-generate bibkey if empty
-        const dataToSave = {
-          ...data,
-          bibtex_key: data.bibtex_key || generateBibtexKey(data as Publication),
-        };
-
-        // Use the optimistic update hook for creating publications in the current vault
-        const result = await sharedVaultOps.createVaultPublication(dataToSave, tagIds);
-
-        if (!result.success) {
-          throw result.error || new Error('Failed to create publication');
-        }
-
-        // Without this, the dialog never learns the new publication's id after a
-        // plain "Save" (as opposed to "Save & Close") — the sync effect at
-        // (search this file for "Sync editingPublication with publications array")
-        // only re-syncs an ALREADY non-null editingPublication, so a create (which
-        // starts null) would otherwise never pick up its own new record.
-        if (result.publication) {
-          setEditingPublication(result.publication);
-        }
-
-        // If vaultIds are specified and include other vaults, add to those vaults too
-        if (vaultIds && vaultIds.length > 0 && result.publication) {
-          const otherVaultIds = vaultIds.filter(id => id !== vaultId);
-          if (otherVaultIds.length > 0) {
-            try {
-              await handleAddToVaults(result.publication.id, otherVaultIds);
-            } catch (error) {
-              logger.error('VaultDetail', 'Error adding to additional vaults:', error);
-              // Don't throw - the publication was created successfully in the main vault
-            }
-          }
-        }
-
-        // Save Drive URL for new publication if provided
-        if (driveUrl && result.publication) {
-          try {
-            await updatePdfAsset(result.publication.id, driveUrl);
-          } catch (err) {
-            logger.error('VaultDetail', 'Error saving drive url for new publication:', err);
-          }
-        }
-
-        // Update last activity for the new publication
-        updateLastActivity('publication_added', user.id);
-      }
-
-      // Keep the current publication selected after manual save so the dialog can
-      // continue showing the persisted values instead of reopening in empty
-      // create mode. The dialog close handler clears editingPublication.
-    } catch (error) {
-      showToast({
-        title: 'Could not save paper',
-        description: (error as Error).message || 'refhub could not save this paper. Check the required fields and try again.',
-        severity: 'error',
-        source: feedbackSource ?? null,
-      });
-    }
-  };
+  const handleSavePublication = useSavePublication({
+    userId: user?.id,
+    canEdit: canEdit && !!vaultId,
+    editingPublication,
+    setEditingPublication,
+    pdfUrlOf: (pub) => pdfAssetsMap[pub.id],
+    write: paperWriter,
+    onSaved: (_pub, { isAutoSave }) => {
+      if (!isAutoSave && user) updateLastActivity('publication_updated', user.id);
+    },
+  });
 
   // Silent, and throws on failure: the add dialog reports the outcome, and keeps the form when it fails.
   const handleManualCreate = async (pub: Partial<Publication>, _targetVaultId?: string | null): Promise<string | null> => {
