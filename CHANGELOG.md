@@ -6,6 +6,19 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.5.5] - 2026-12-05
+
+### Added
+- **Your own Semantic Scholar and OpenAlex keys** (refhub-io/.netlify#31): profile settings → `api_keys`, a new `discovery_provider_keys` section below refhub's own API keys.
+  - Paste a key and refhub checks it with the provider before saving.
+  - The section shows whether discovery is using your key or refhub's shared one, and why a saved key is failing (rejected, or at its own rate limit; the shared key covers in the meantime). Keys can be replaced or removed.
+  - Only a key's last four characters are ever shown, and the field is a password input that's cleared after saving.
+  - The API (`.netlify` 2.12.0, refhub-io/.netlify#69) uses the key for all your discovery requests, from the app, the CLI and your API keys.
+
+### Deploy
+- Apply migration `20261206000000_user_provider_keys.sql` **before** deploying API 2.12.0. It adds `user_provider_keys`, which only the API's service role can read: RLS is on with no policies, and `anon` and `authenticated` have no grants. `test/sql/user-provider-keys.sql` checks this, and runs in the SQL tests workflow.
+- The section says "not available" until the API has `PROVIDER_KEY_SECRET`.
+
 ## [2.5.4] - 2026-12-05
 
 ### Changed
