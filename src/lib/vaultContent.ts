@@ -50,9 +50,11 @@ export function buildPdfAssetsMap(publications: Publication[], assets: StoredPdf
 }
 
 /**
- * The tagging a public vault's page shows: the links on the vault's own papers, and the tags those
- * links use. get_vault_content() also returns a signed-in visitor's personal tags and the owner's
- * links on their canonical papers, which don't belong on the public page.
+ * The tagging a public vault's page shows: the links on the vault's own papers, the tags those
+ * links use, and those tags' parents, up to the top level. get_vault_content() also returns a
+ * signed-in visitor's personal tags and the owner's links on their canonical papers, which don't
+ * belong on the public page. The parents do: without them, a vault whose papers carry only nested
+ * tags had no top-level tags, so the analytics treemap (and tag nesting) had nothing to start from.
  */
 export function publicVaultTagging(
   content: Pick<VaultContentRows, 'publication_tags' | 'tags'>,
@@ -62,6 +64,13 @@ export function publicVaultTagging(
   const publicationTags = content.publication_tags.filter(
     (link) => link.vault_publication_id != null && ids.has(link.vault_publication_id),
   );
-  const used = new Set(publicationTags.map((link) => link.tag_id));
-  return { publicationTags, tags: content.tags.filter((tag) => used.has(tag.id)) };
+  const byId = new Map(content.tags.map((tag) => [tag.id, tag]));
+  const kept = new Set<string>();
+  for (const link of publicationTags) {
+    // The tag and its ancestors; `kept` also stops a parent cycle.
+    for (let tag = byId.get(link.tag_id); tag && !kept.has(tag.id); tag = tag.parent_id ? byId.get(tag.parent_id) : undefined) {
+      kept.add(tag.id);
+    }
+  }
+  return { publicationTags, tags: content.tags.filter((tag) => kept.has(tag.id)) };
 }

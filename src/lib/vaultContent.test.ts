@@ -42,7 +42,7 @@ describe('fetchVaultContentRows', () => {
 describe('publicVaultTagging', () => {
   const link = (id: string, tagId: string, vaultPublicationId: string | null, publicationId: string | null = null) =>
     ({ id, tag_id: tagId, vault_publication_id: vaultPublicationId, publication_id: publicationId }) as PublicationTag;
-  const tag = (id: string, vaultId: string | null) => ({ id, name: id, vault_id: vaultId }) as Tag;
+  const tag = (id: string, vaultId: string | null, parentId: string | null = null) => ({ id, name: id, vault_id: vaultId, parent_id: parentId }) as Tag;
 
   it("keeps the links on the vault's papers and the tags they use", () => {
     const tagging = publicVaultTagging(
@@ -60,5 +60,25 @@ describe('publicVaultTagging', () => {
     );
     expect(tagging.publicationTags.map((l) => l.id)).toEqual(['l-1']);
     expect(tagging.tags.map((t) => t.id)).toEqual(['vault-tag']);
+  });
+
+  it('keeps the parents of the tags used, up to the top level, and no other tags', () => {
+    // Papers tagged only with nested tags: the treemap starts from top-level tags, so they must stay.
+    const tagging = publicVaultTagging(
+      {
+        publication_tags: [link('l-1', 'leaf', 'vp-1')],
+        tags: [tag('root', 'v-1'), tag('mid', 'v-1', 'root'), tag('leaf', 'v-1', 'mid'), tag('sibling', 'v-1', 'root'), tag('other-root', 'v-1')],
+      },
+      ['vp-1'],
+    );
+    expect(tagging.tags.map((t) => t.id).sort()).toEqual(['leaf', 'mid', 'root']);
+  });
+
+  it('stops on a parent cycle', () => {
+    const tagging = publicVaultTagging(
+      { publication_tags: [link('l-1', 'a', 'vp-1')], tags: [tag('a', 'v-1', 'b'), tag('b', 'v-1', 'a')] },
+      ['vp-1'],
+    );
+    expect(tagging.tags.map((t) => t.id).sort()).toEqual(['a', 'b']);
   });
 });
