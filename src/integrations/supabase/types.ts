@@ -556,6 +556,18 @@ isOneToOne: true
               "publication_id": string,"vault_publication_id": string
             }[]
                            },
+"biblio_last_name":
+{ Args: { "author": string }; Returns: string
+                           },
+"biblio_last_names":
+{ Args: { "authors": Json }; Returns: (string)[]
+                           },
+"biblio_normalize":
+{ Args: { "value": string }; Returns: string
+                           },
+"biblio_title_words":
+{ Args: { "title": string }; Returns: (string)[]
+                           },
 "can_edit_vault":
 { Args: { "p_user_id": string,"p_vault_id": string }; Returns: boolean
                            },
@@ -584,6 +596,9 @@ isOneToOne: true
                            },
 "delete_vault":
 { Args: { "p_vault_id": string }; Returns: undefined
+                           },
+"doi_normalize":
+{ Args: { "doi": string }; Returns: string
                            },
 "fill_display_fields":
 { Args: { "base": Json,"others": (Json)[] }; Returns: Json
@@ -640,6 +655,9 @@ isOneToOne: true
                            },
 "library_filter_counts":
 { Args: { "p_filter_sets": Json }; Returns: Json
+                           },
+"library_match_candidates":
+{ Args: { "p_items": Json,"p_limit"?: number }; Returns: Json
                            },
 "library_paper_ids":
 { Args: { "p_filters"?: Json,"p_query"?: string }; Returns: (string)[]

@@ -6,6 +6,21 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.14.0] - 2026-12-06
+
+### Changed
+- **The inbox no longer loads your whole library** (#295, step 5). To flag duplicates and suggest a vault and tags for new items, it loaded every paper and compared each item with all of them. Now the server finds each item's *candidates*: papers sharing its DOI, a title word or an author's last name. The same scoring runs over only those. All new items are looked up in one call.
+  - **Duplicates:** compared with the whole-library scoring on 184 test items (the seeded inbox, 150 altered copies of library papers, 30 unrelated papers), they were identical.
+  - **Vault and tag suggestions:** identical too, except where the only thing in common was the year and the venue, with titles under 25% alike: 2 of the 4 seeded inbox items, both against LLaMA (also arXiv 2023). Those now get no suggestion.
+  - **A known duplicate's title** after a reload comes from a lookup by id.
+  - **Measured** on a local 917-paper library: opening the inbox went from loading the whole library (about 4.9 MB) to 207 KB, and 18 KB once its items are scored.
+
+### Fixed
+- **New inbox items could be scored against an empty library.** Scoring ran as soon as the items arrived, often before the library had loaded, and saved "no duplicate, no suggestion" for good. It now waits for the vaults and asks the server per item.
+
+### Added
+- **`library_match_candidates(items, limit)`** (migration `20261214000000_library_match_candidates.sql`), with text helpers that normalize as the browser's duplicate detection does: `biblio_normalize`, `biblio_title_words`, `biblio_last_name(s)` and `doi_normalize`.
+
 ## [2.13.0] - 2026-12-06
 
 ### Changed

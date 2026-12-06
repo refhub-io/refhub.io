@@ -72,6 +72,8 @@ POST_DUMP_MIGRATIONS=(
   "20261212000000_library_paging.sql"
   # library_filter_counts(): smart collection counts on the server (#295, step 5).
   "20261213000000_library_filter_counts.sql"
+  # library_match_candidates(): the inbox's duplicate and suggestion candidates on the server (#295, step 5).
+  "20261214000000_library_match_candidates.sql"
 )
 
 cleanup() {

@@ -41,7 +41,9 @@ const mockTags = [{
 }];
 
 const mockAcceptItem = vi.fn();
-const mockRefetch = vi.fn();
+let lastHints: Partial<InboxItem> | null = null;
+// What library_match_candidates answers: the server's candidates for each item (#295).
+let mockCandidates: { candidates: Record<string, string[]>; papers: unknown[]; tags: Record<string, string[]>; vaults: Record<string, string[]> } = { candidates: {}, papers: [], tags: {}, vaults: {} };
 
 // updateItemHints is a real, stateful setter here (not a bare vi.fn()) so
 // tests can exercise the actual feedback loop between Inbox.tsx's scoring
@@ -54,6 +56,7 @@ vi.mock('@/hooks/useInbox', () => ({
     const [items, setItems] = useState<InboxItem[]>(mockItems as InboxItem[]);
     const updateItemHints = (id: string, hints: Partial<InboxItem>) => {
       updateItemHintsCallCount += 1;
+      lastHints = hints;
       setItems((prev) => prev.map((item) => (item.id === id ? { ...item, ...hints } : item)));
     };
     return {
@@ -63,10 +66,9 @@ vi.mock('@/hooks/useInbox', () => ({
   },
 }));
 
-vi.mock('@/hooks/useAllPublications', () => ({
-  useAllPublications: () => ({
-    publications: [], vaults: mockVaults, tags: mockTags, publicationVaultsMap: {}, publicationTagsMap: {},
-    tagsIncomplete: false, loading: false, refetch: mockRefetch,
+vi.mock('@/hooks/useLibraryScope', () => ({
+  useLibraryScope: () => ({
+    vaults: mockVaults, ownedVaults: mockVaults, sharedVaults: [], sharedVaultRoles: {}, tags: mockTags, loading: false,
   }),
 }));
 
@@ -84,7 +86,7 @@ vi.mock('@/hooks/useVaults', () => ({
 // The page writes to Supabase itself only to save a vault it edits. Accepting goes
 // through useInbox().acceptItem in one call, so these record any direct write or
 // RPC the accept flow makes: there should be none (#225). Reads, like the
-// sidebar's favorites, aren't recorded.
+// sidebar's favorites and the scoring's candidate lookup, aren't recorded.
 const mockWrite = vi.fn();
 const mockRpc = vi.fn();
 vi.mock('@/integrations/supabase/client', () => ({
@@ -96,7 +98,11 @@ vi.mock('@/integrations/supabase/client', () => ({
       upsert: (...args: unknown[]) => mockWrite(table, 'upsert', ...args),
       delete: (...args: unknown[]) => mockWrite(table, 'delete', ...args),
     }),
-    rpc: (...args: unknown[]) => { mockRpc(...args); return Promise.resolve({ data: null, error: null }); },
+    rpc: (fn: string, ...args: unknown[]) => {
+      if (fn === 'library_match_candidates') return Promise.resolve({ data: mockCandidates, error: null });
+      mockRpc(fn, ...args);
+      return Promise.resolve({ data: null, error: null });
+    },
   },
 }));
 
@@ -123,8 +129,9 @@ async function fileItem(user: ReturnType<typeof userEvent.setup>) {
 describe('Inbox page', () => {
   beforeEach(() => {
     updateItemHintsCallCount = 0;
+    lastHints = null;
+    mockCandidates = { candidates: {}, papers: [], tags: {}, vaults: {} };
     mockAcceptItem.mockReset();
-    mockRefetch.mockClear();
     mockWrite.mockClear();
     mockRpc.mockClear();
     mockShowError.mockClear();
@@ -136,7 +143,7 @@ describe('Inbox page', () => {
     await waitFor(() => expect(screen.getByText('Some Paper')).toBeInTheDocument());
   });
 
-  it('accept files the item in one call, with the chosen vault and tag, then refreshes the library', async () => {
+  it('accept files the item in one call, with the chosen vault and tag', async () => {
     mockAcceptItem.mockResolvedValue(undefined);
     const user = userEvent.setup();
     renderInbox();
@@ -144,15 +151,14 @@ describe('Inbox page', () => {
 
     await fileItem(user);
 
-    await waitFor(() => expect(mockRefetch).toHaveBeenCalled());
-    expect(mockAcceptItem).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(mockAcceptItem).toHaveBeenCalledTimes(1));
     expect(mockAcceptItem).toHaveBeenCalledWith('item-1', 'vault-1', ['tag-1']);
     expect(mockWrite).not.toHaveBeenCalled();
     expect(mockRpc).not.toHaveBeenCalled();
     expect(mockShowError).not.toHaveBeenCalled();
   });
 
-  it('a failed accept shows why, and leaves the library alone', async () => {
+  it('a failed accept shows why', async () => {
     mockAcceptItem.mockRejectedValue({ code: '42501', message: "you can't add papers to this vault" });
     const user = userEvent.setup();
     renderInbox();
@@ -161,7 +167,19 @@ describe('Inbox page', () => {
     await fileItem(user);
 
     await waitFor(() => expect(mockShowError).toHaveBeenCalledWith('Could not file paper into vault', "you can't add papers to this vault"));
-    expect(mockRefetch).not.toHaveBeenCalled();
+  });
+
+  it("flags a duplicate and suggests the vault and tags from the server's candidates, without loading the library", async () => {
+    mockCandidates = {
+      candidates: { 'item-1': ['p-1'] },
+      papers: [{ id: 'p-1', is_library_record: true, user_id: 'user-1', title: 'Some Paper', authors: ['A'], year: 2020, created_at: '', updated_at: '' }],
+      tags: { 'p-1': ['tag-1'] },
+      vaults: { 'p-1': ['vault-1'] },
+    };
+    renderInbox();
+    await waitFor(() => expect(updateItemHintsCallCount).toBe(1));
+    expect(lastHints).toEqual({ duplicate_of_publication_id: 'p-1', suggested_vault_id: 'vault-1', suggested_tag_ids: ['tag-1'] });
+    expect(mockRpc).not.toHaveBeenCalledWith('get_library', expect.anything());
   });
 
   it('scores an item exactly once even when no vault/tag/duplicate match is found', async () => {
@@ -170,8 +188,8 @@ describe('Inbox page', () => {
     // null, indistinguishable from "not yet scored" if that's the only
     // signal used to skip already-scored items -- updateItemHints's own
     // write then re-triggers the scoring effect forever. mockItems / the
-    // mocked useAllPublications (publications: []) are set up so nothing
-    // can possibly match, deliberately hitting that null/null case.
+    // server's candidates (none) are set up so nothing can possibly match,
+    // deliberately hitting that null/null case.
     renderInbox();
     await waitFor(() => expect(screen.getByText('Some Paper')).toBeInTheDocument());
     await waitFor(() => expect(updateItemHintsCallCount).toBe(1));
