@@ -149,8 +149,48 @@ describe('addToVaults / addPapersToVault', () => {
     expect(onAddedToVaults).toHaveBeenCalledTimes(1);
   });
 
-  it('does nothing without edit rights', async () => {
-    await hook({ canEdit: false }).addPapersToVault(['p1'], 'v1');
+  // From a page you can only view (#339): the copy is a paper of your own, made by
+  // create_vault_publication(), with bibliographic fields only and no tie to the source.
+  const viewedCopy = { id: 'copy', original_publication_id: 'their-paper', title: 'Their Paper', doi: '10.1/y', year: 2020, notes: 'their notes', reading_state: 'read' };
+
+  it('from a page you only view, copies the paper as one of your own', async () => {
+    respond = (q) => (has(q, 'maybeSingle') ? { data: viewedCopy, error: null } : { data: [], error: null });
+    const onAddedToVaults = vi.fn();
+    await hook({ canEdit: false, onAddedToVaults }).addToVaults('copy', ['mine']);
+    expect(queries.some((q) => has(q, 'insert'))).toBe(false);
+    expect(rpcCalls).toHaveLength(1);
+    expect(rpcCalls[0].name).toBe('create_vault_publication');
+    const args = rpcCalls[0].args as { p_vault_id: string; p_data: Record<string, unknown>; p_tag_ids: string[] };
+    expect(args.p_vault_id).toBe('mine');
+    expect(args.p_data).toMatchObject({ title: 'Their Paper', doi: '10.1/y', year: 2020 });
+    for (const personal of ['notes', 'reading_state', 'original_publication_id', 'id', 'vault_id']) expect(args.p_data).not.toHaveProperty(personal);
+    expect(args.p_tag_ids).toEqual([]);
+    expect(lastToast()).toMatchObject({ title: 'Added to 1 vault ✨' });
+    expect(onAddedToVaults).toHaveBeenCalledTimes(1);
+  });
+
+  it('from a page you only view, matches an existing copy by DOI, or by title without one', async () => {
+    respond = (q) => (has(q, 'maybeSingle') ? { data: viewedCopy, error: null } : { data: [{ id: 'there' }], error: null });
+    await hook({ canEdit: false }).addToVaults('copy', ['mine']);
+    expect(rpcCalls).toHaveLength(0);
+    expect(queries.find((q) => has(q, 'limit'))!.chain.filter((c) => c.verb === 'eq').map((c) => c.args)).toEqual([['vault_id', 'mine'], ['doi', '10.1/y']]);
+    expect(lastToast()).toMatchObject({ title: 'Already in that vault', severity: 'warning' });
+
+    queries.length = 0;
+    respond = (q) => (has(q, 'maybeSingle') ? { data: { ...viewedCopy, doi: null }, error: null } : { data: [], error: null });
+    await hook({ canEdit: false }).addToVaults('copy', ['mine']);
+    expect(queries.find((q) => has(q, 'limit'))!.chain.filter((c) => c.verb === 'eq').map((c) => c.args)).toEqual([['vault_id', 'mine'], ['title', 'Their Paper']]);
+  });
+
+  it('from a page you only view, a dropped paper is copied too', async () => {
+    respond = (q) => (has(q, 'maybeSingle') ? { data: viewedCopy, error: null } : { data: [], error: null });
+    await hook({ canEdit: false }).addPapersToVault(['copy'], 'mine');
+    expect(rpcCalls.map((c) => c.name)).toEqual(['create_vault_publication']);
+    expect(lastToast()).toMatchObject({ title: 'Added 1 paper to the vault ✨' });
+  });
+
+  it('without a signed-in user, does nothing', async () => {
+    renderHook(() => usePaperActions({ userId: null, publications: [] })).result.current.addPapersToVault(['p1'], 'v1');
     expect(queries).toHaveLength(0);
     expect(showToast).not.toHaveBeenCalled();
   });
