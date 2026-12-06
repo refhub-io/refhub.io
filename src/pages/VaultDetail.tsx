@@ -29,7 +29,7 @@ import { VaultHealthCheckDialog } from '@/components/vaults/VaultHealthCheckDial
 import { CollectionAnalytics } from '@/components/publications/CollectionAnalytics';
 import { ProfileDialog } from '@/components/profile/ProfileDialog';
 import { ExportDialog } from '@/components/publications/ExportDialog';
-import { PhaseLoader } from '@/components/ui/loading';
+import { PHASE_LOADER_FINISH_MS, PhaseLoader } from '@/components/ui/loading';
 import { useLoadingPhases } from '@/hooks/useLoadingPhases';
 import { useBibtexExport } from '@/hooks/useBibtexExport';
 import { useTagActions } from '@/hooks/useTagActions';
@@ -904,13 +904,16 @@ export default function VaultDetail() {
     }
   }, [accessStatus, authLoading, contentLoading, hasStartedInitialLoad, dataReady]);
 
-  // Show the vault as soon as its data is ready. Waiting for the loader's progress animation to
-  // reach 100% used to add up to a second to every vault open.
+  // Once the data is ready, mark every phase green and fill the bar, then show the vault a moment
+  // later (#347). Waiting for the progress animation to reach 100% used to add up to a second to
+  // every vault open; showing it instantly cut the phase list off mid-way.
   useEffect(() => {
-    if (dataReady && !finishedInitialLoad) {
-      setFinishedInitialLoad(true);
-    }
-  }, [dataReady, finishedInitialLoad]);
+    if (!dataReady || finishedInitialLoad) return;
+    setLoadingPhases((phases) => phases.map((phase) => ({ ...phase, status: 'complete' as const })));
+    setLoaderProgress(100);
+    const timer = setTimeout(() => setFinishedInitialLoad(true), PHASE_LOADER_FINISH_MS);
+    return () => clearTimeout(timer);
+  }, [dataReady, finishedInitialLoad, setLoadingPhases]);
 
   // Determine if we should show the loading screen.
   // Cached vaults should render immediately while access/content silently refresh.
