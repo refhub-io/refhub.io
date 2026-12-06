@@ -414,6 +414,48 @@ export function AddImportDialog({
 
   // ─── Manual entry ────────────────────────────────────────────────────────────
 
+  // Fill the manual form's empty fields from its DOI (#308), with the DOI tab's lookup (CrossRef,
+  // then OpenAlex, then Semantic Scholar). Never overwrites what's been typed.
+  const [manualDoiFilling, setManualDoiFilling] = useState(false);
+  const manualDoiFillRef = useRef<HTMLButtonElement>(null);
+  const handleManualFillFromDoi = async () => {
+    const doi = manualForm.doi?.trim();
+    if (!doi) return;
+    setManualDoiFilling(true);
+    try {
+      const metadata = await fetchDOIMetadata(doi);
+      const isEmpty = (value: unknown) => value == null || (typeof value === 'string' && value.trim() === '');
+      const candidates: Partial<Publication> = {
+        title: metadata.title, year: metadata.year, journal: metadata.journal, volume: metadata.volume,
+        issue: metadata.issue, pages: metadata.pages, url: metadata.url, abstract: metadata.abstract,
+      };
+      const patch: Partial<Publication> = {};
+      for (const [field, value] of Object.entries(candidates) as [keyof Publication, unknown][]) {
+        if (!isEmpty(value) && isEmpty(manualForm[field])) (patch as Record<string, unknown>)[field] = value;
+      }
+      const filled = Object.keys(patch);
+      setManualForm((f) => ({ ...f, ...patch }));
+      if (!manualAuthorsInput.trim() && metadata.authors.length > 0) {
+        setManualAuthorsInput(metadata.authors.join(', '));
+        filled.push('authors');
+      }
+      const duplicate = checkForDuplicate({ ...manualForm, ...patch, doi, authors: metadata.authors });
+      if (duplicate) {
+        showToast({ title: 'Possible duplicate', description: `"${duplicate.title}" looks like this paper, and is already in your library.`, severity: 'warning', source: manualDoiFillRef });
+      } else {
+        showToast({
+          title: filled.length > 0 ? `Filled ${filled.length} field${filled.length === 1 ? '' : 's'} from the DOI` : 'Nothing to fill',
+          description: filled.length > 0 ? filled.join(', ') : 'Every field the DOI has is already filled in.',
+          source: manualDoiFillRef,
+        });
+      }
+    } catch (error) {
+      showToast({ title: 'DOI lookup failed', description: (error as Error).message || 'refhub could not resolve that DOI.', severity: 'error', source: manualDoiFillRef });
+    } finally {
+      setManualDoiFilling(false);
+    }
+  };
+
   const handleManualCreate = async () => {
     if (!manualForm.title?.trim()) {
       showToast({ title: 'Paper title required', description: 'Add a title before creating a manual paper entry.', severity: 'error', source: manualActionGroupRef });
@@ -624,8 +666,15 @@ export function AddImportDialog({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label className="font-semibold font-mono">doi</Label>
-                    <Input value={manualForm.doi || ''} onChange={(e) => setManualForm(f => ({ ...f, doi: e.target.value }))}
-                      placeholder="10.xxxx/..." className="font-mono text-sm" />
+                    <div className="flex gap-2">
+                      <Input value={manualForm.doi || ''} onChange={(e) => setManualForm(f => ({ ...f, doi: e.target.value }))}
+                        onKeyDown={(e) => { if (e.key === 'Enter' && manualForm.doi?.trim()) { e.preventDefault(); void handleManualFillFromDoi(); } }}
+                        aria-label="manual doi" placeholder="10.xxxx/..." className="font-mono text-sm" />
+                      <Button ref={manualDoiFillRef} type="button" variant="outline" onClick={() => void handleManualFillFromDoi()}
+                        disabled={manualDoiFilling || !manualForm.doi?.trim()} title="Fill the empty fields from this DOI" className="font-mono text-xs shrink-0">
+                        {manualDoiFilling ? 'filling...' : 'fill_from_doi'}
+                      </Button>
+                    </div>
                   </div>
                   <div className="space-y-2">
                     <Label className="font-semibold font-mono">url</Label>
