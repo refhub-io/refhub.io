@@ -3,14 +3,14 @@
 // built in the browser (library papers, and vault copies standing in for those the user can't
 // read), then search, filter, sort and page it, with the vault list's rules.
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { Publication, Tag, Vault } from '@/types/database';
+import type { Publication, PublicationRelation, PublicationTag, Tag, Vault } from '@/types/database';
 import { filterDashboardTags } from '@/lib/dashboardTagScope';
 import type { PublicationFilter } from '@/types/filters';
 import type { Json } from '@/integrations/supabase/types';
 import { formatLibraryCopy, type RawVaultPublicationRow, type VaultPublicationLink } from '@/lib/publicationAggregate';
 import { fetchAllRowsForIds } from '@/lib/fetchAllRows';
 import { findDuplicate } from '@/lib/dupeDetection';
-import { completeFilters, VAULT_PAGE_SIZE, type VaultCursor, type VaultQuery } from '@/lib/vaultPaging';
+import { completeFilters, DEFAULT_VAULT_QUERY, fetchRelationsForPapers, VAULT_PAGE_SIZE, type VaultCursor, type VaultQuery } from '@/lib/vaultPaging';
 
 
 export interface LibraryPage {
@@ -78,6 +78,7 @@ export async function fetchLibraryPage(
   query: VaultQuery,
   after: VaultCursor | null = null,
   limit = VAULT_PAGE_SIZE,
+  { withPdfs = true }: { withPdfs?: boolean } = {},
 ): Promise<LibraryPage> {
   const { data, error } = await supabase.rpc('list_library_papers', {
     p_query: query.search.trim() || null,
@@ -90,7 +91,7 @@ export async function fetchLibraryPage(
   if (error) throw error;
   const raw = data as unknown as RawLibraryPage;
   const papers = (raw.papers ?? []).map(toEntry);
-  const pdfAssetsMap = papers.length > 0 ? await fetchLibraryPdfAssets(supabase, papers.map((p) => p.id)) : {};
+  const pdfAssetsMap = withPdfs && papers.length > 0 ? await fetchLibraryPdfAssets(supabase, papers.map((p) => p.id)) : {};
   return {
     papers,
     tagsMap: raw.tags ?? {},
@@ -234,4 +235,58 @@ export async function findLibraryDuplicates(supabase: SupabaseClient, papers: Pa
     });
   }
   return results;
+}
+
+/**
+ * The whole library, for what needs every paper: the dashboard's analytics and finding
+ * duplicates (#295). get_library() returned it as raw rows; this reads the "all papers" pages
+ * (500 at a time) and puts everything in terms of the list's entries: a tag link per entry and
+ * tag, and each relation between the entries its two papers belong to (an entry, or one of its
+ * vault copies). `links` are the vault copies, with their vaults, for merging duplicates.
+ */
+export interface WholeLibrary {
+  publications: Publication[];
+  publicationTags: PublicationTag[];
+  relations: PublicationRelation[];
+  links: VaultPublicationLink[];
+}
+
+export async function fetchWholeLibrary(supabase: SupabaseClient): Promise<WholeLibrary> {
+  const publications: Publication[] = [];
+  const tagsMap: Record<string, string[]> = {};
+  const copiesMap: Record<string, string[]> = {};
+  let after: VaultCursor | null = null;
+  do {
+    const page: LibraryPage = await fetchLibraryPage(supabase, DEFAULT_VAULT_QUERY, after, 500, { withPdfs: false });
+    publications.push(...page.papers);
+    Object.assign(tagsMap, page.tagsMap);
+    Object.assign(copiesMap, page.copiesMap);
+    after = page.nextCursor;
+  } while (after);
+
+  // Each paper id (an entry's, or one of its copies') to its entry.
+  const entryOf = new Map<string, string>();
+  for (const pub of publications) {
+    entryOf.set(pub.id, pub.id);
+    for (const copyId of copiesMap[pub.id] ?? []) entryOf.set(copyId, pub.id);
+  }
+  const copyIds = Object.values(copiesMap).flat();
+  const [links, rawRelations] = await Promise.all([
+    fetchCopyLinks(supabase, [...new Set(copyIds)]),
+    fetchRelationsForPapers(supabase, [...entryOf.keys()]),
+  ]);
+
+  const relations: PublicationRelation[] = [];
+  const seen = new Set<string>();
+  for (const rel of rawRelations) {
+    const from = entryOf.get(rel.publication_id);
+    const to = entryOf.get(rel.related_publication_id);
+    if (!from || !to || from === to || seen.has(rel.id)) continue;
+    seen.add(rel.id);
+    relations.push({ ...rel, publication_id: from, related_publication_id: to });
+  }
+  const publicationTags = Object.entries(tagsMap).flatMap(([entryId, tagIds]) => tagIds.map((tagId) => ({
+    id: `${entryId}:${tagId}`, publication_id: entryId, vault_publication_id: null, tag_id: tagId,
+  })));
+  return { publications, publicationTags, relations, links };
 }

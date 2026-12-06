@@ -179,9 +179,16 @@ export async function fetchWholeVault(supabase: SupabaseClient, vaultId: string)
     pdfAssetsMap = { ...pdfAssetsMap, ...page.pdfAssetsMap };
     after = page.nextCursor;
   } while (after);
-  // PostgREST returns at most 1000 rows per call, silently: read the relations a range at a time.
-  const ids = publications.map((p) => p.id);
-  const publicationRelations: PublicationRelation[] = [];
+  const publicationRelations = await fetchRelationsForPapers(supabase, publications.map((p) => p.id));
+  return { publications, publicationTags, publicationRelations, pdfAssetsMap };
+}
+
+/**
+ * Every relation touching these papers (relations_for_papers). PostgREST returns at most 1000 rows
+ * per call, silently: they're read a range at a time.
+ */
+export async function fetchRelationsForPapers(supabase: SupabaseClient, ids: string[]): Promise<PublicationRelation[]> {
+  const relations: PublicationRelation[] = [];
   for (let from = 0; ids.length > 0; from += RELATION_RANGE) {
     const { data, error } = await supabase
       .rpc('relations_for_papers', { p_publication_ids: ids })
@@ -189,10 +196,10 @@ export async function fetchWholeVault(supabase: SupabaseClient, vaultId: string)
       .range(from, from + RELATION_RANGE - 1);
     if (error) throw error;
     const rows = (data as PublicationRelation[] | null) ?? [];
-    publicationRelations.push(...rows);
+    relations.push(...rows);
     if (rows.length < RELATION_RANGE) break;
   }
-  return { publications, publicationTags, publicationRelations, pdfAssetsMap };
+  return relations;
 }
 
 /** What a paged list needs from its page (PublicationList's server mode). */
