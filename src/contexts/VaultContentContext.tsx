@@ -1,14 +1,18 @@
 import { createContext, useContext, useState, ReactNode, useEffect, useCallback, useMemo, useRef, type Context } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
-import { Publication, Vault, Tag, PublicationTag, PublicationRelation, VaultShare } from '@/types/database';
+import { Publication, Vault, Tag, PublicationTag, VaultShare } from '@/types/database';
 import { handleError } from '@/lib/toast';
 import { debug, warn, error as logError } from '@/lib/logger';
 import { clearPageCache, getPageCache, setPageCache } from '@/lib/pageCache';
 import { ownerTag } from '@/lib/cacheOwner';
 import { syncDrivePdfAsset } from '@/lib/pdfAssets';
 import { formatVaultPublication } from '@/lib/formatVaultPublication';
-import { buildPdfAssetsMap, fetchVaultContentRows } from '@/lib/vaultContent';
+import {
+  DEFAULT_VAULT_QUERY, fetchVaultMeta, fetchVaultPage, fetchVaultTagCounts, fetchWholeVault, sameVaultQuery,
+  type VaultCursor, type VaultQuery, type WholeVault,
+} from '@/lib/vaultPaging';
+import type { SortDirection, SortField } from '@/types/sorting';
 import { createVaultContentEdits, type VaultContentEdits } from '@/lib/vaultContentEdits';
 
 // Info about the last activity in the vault
@@ -24,21 +28,57 @@ export interface LastActivityInfo {
 // Cache structure for vault content
 interface VaultContentCache {
   currentVault: Vault | null;
+  /** The loaded pages of the current query, not the whole vault (#295). */
   publications: Publication[];
   tags: Tag[];
   publicationTags: PublicationTag[];
-  publicationRelations: PublicationRelation[];
+  paging: VaultPaging;
   vaultShares: VaultShare[];
   pdfAssetsMap: Record<string, string | null>;
 }
 
 /** What the vault page shows. */
+/**
+ * The vault's papers load a page at a time (#295): the query the list shows, where the next page
+ * starts, and the counts the page shows for the whole vault, not only the loaded papers.
+ */
+export interface VaultPaging {
+  query: VaultQuery;
+  /** Papers matching the query. */
+  total: number;
+  /** Every paper in the vault. */
+  vaultPaperCount: number;
+  nextCursor: VaultCursor | null;
+  /** Paper id to relation count, for the loaded papers. */
+  relationCounts: Record<string, number>;
+  /** Tag id to paper count, over the whole vault. */
+  tagCounts: Record<string, number>;
+}
+
+const EMPTY_PAGING: VaultPaging = { query: DEFAULT_VAULT_QUERY, total: 0, vaultPaperCount: 0, nextCursor: null, relationCounts: {}, tagCounts: {} };
+
+/** The list's sort and filters as last chosen (useViewSettingsPersistence), so the first page loads in that order. */
+function persistedVaultQuery(): VaultQuery {
+  try {
+    const stored = JSON.parse(localStorage.getItem('refhub-view-settings') ?? '{}') as { sortBy?: SortField; sortDirection?: SortDirection; filters?: VaultQuery['filters'] };
+    return { search: '', filters: stored.filters ?? [], sortBy: stored.sortBy ?? 'created', sortDirection: stored.sortDirection ?? 'desc' };
+  } catch {
+    return DEFAULT_VAULT_QUERY;
+  }
+}
+
 export interface VaultContentState {
   currentVault: Vault | null;
+  /** The loaded papers of the current query (paging.query), in its order. */
   publications: Publication[];
   tags: Tag[];
+  /** The loaded papers' tag links. */
   publicationTags: PublicationTag[];
-  publicationRelations: PublicationRelation[];
+  paging: VaultPaging;
+  /** Loading the next page. */
+  loadingMore: boolean;
+  /** The whole vault, once ensureWholeVault() has loaded it; null again after a change. */
+  wholeVault: WholeVault | null;
   loading: boolean;
   error: string | null;
   lastActivity: LastActivityInfo | null;
@@ -62,6 +102,14 @@ export interface VaultContentActions extends VaultContentEdits {
   updateCurrentVault: (vault: Vault) => void;
   updateLastActivity: (type: ActivityType, userId: string | null) => void;
   updatePdfAsset: (vaultPublicationId: string, url: string | null) => Promise<void>;
+  /** Shows the first page for a new search, filters or sort. */
+  setQuery: (query: VaultQuery) => void;
+  /** Loads the next page of the current query. */
+  loadMore: () => Promise<void>;
+  /** Loads every remaining page of the current query. */
+  loadAll: () => Promise<void>;
+  /** The whole vault, for what needs every paper (analytics, health check, discovery); loads it once. */
+  ensureWholeVault: () => Promise<WholeVault | null>;
 }
 
 // Separate contexts, so a component re-renders only for what it reads.
@@ -87,7 +135,9 @@ export function VaultContentProvider({ children }: VaultContentProviderProps) {
   const [publications, setPublications] = useState<Publication[]>([]);
   const [tags, setTags] = useState<Tag[]>([]);
   const [publicationTags, setPublicationTags] = useState<PublicationTag[]>([]);
-  const [publicationRelations, setPublicationRelations] = useState<PublicationRelation[]>([]);
+  const [paging, setPaging] = useState<VaultPaging>(() => ({ ...EMPTY_PAGING, query: persistedVaultQuery() }));
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [wholeVault, setWholeVault] = useState<WholeVault | null>(null);
   const [vaultShares, setVaultShares] = useState<VaultShare[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -106,8 +156,8 @@ export function VaultContentProvider({ children }: VaultContentProviderProps) {
   const [visitNonce, setVisitNonce] = useState(0);
 
   // The latest state, read by actions when they run, so they keep one identity across updates.
-  const latest = useRef({ currentVaultId, currentVault, publications, tags, publicationTags, publicationRelations, vaultShares, pdfAssetsMap });
-  latest.current = { currentVaultId, currentVault, publications, tags, publicationTags, publicationRelations, vaultShares, pdfAssetsMap };
+  const latest = useRef({ currentVaultId, currentVault, publications, tags, publicationTags, paging, vaultShares, pdfAssetsMap });
+  latest.current = { currentVaultId, currentVault, publications, tags, publicationTags, paging, vaultShares, pdfAssetsMap };
 
   // Stable ref to the latest publications array so the realtime subscription
   // callback can check relevance without causing the subscription to be torn
@@ -150,7 +200,7 @@ export function VaultContentProvider({ children }: VaultContentProviderProps) {
       publications: preferState ? now.publications : cached.publications,
       tags: preferState ? now.tags : cached.tags,
       publicationTags: preferState ? now.publicationTags : cached.publicationTags,
-      publicationRelations: preferState ? now.publicationRelations : cached.publicationRelations,
+      paging: preferState ? now.paging : cached.paging,
       vaultShares: preferState ? now.vaultShares : cached.vaultShares,
       pdfAssetsMap: preferState ? now.pdfAssetsMap : cached.pdfAssetsMap,
     }, owner);
@@ -260,10 +310,13 @@ export function VaultContentProvider({ children }: VaultContentProviderProps) {
   }, []);
 
   // Named edits over the content: optimistic updates, their rollbacks, local follow-ups.
+  // An edit changes what the counts and the whole-vault copy hold: both refresh (#295). Through a ref,
+  // as those helpers are declared below.
+  const afterEditRef = useRef<(counts: boolean) => void>(() => {});
   const edits = useMemo(() => createVaultContentEdits({
-    publications: setPublications,
-    tags: setTags,
-    publicationTags: setPublicationTags,
+    publications: (update) => { setPublications(update); afterEditRef.current(true); },
+    tags: (update) => { setTags(update); afterEditRef.current(true); },
+    publicationTags: (update) => { setPublicationTags(update); afterEditRef.current(true); },
   }), []);
 
   // Fetch vault content - extracted as a reusable function
@@ -288,11 +341,14 @@ export function VaultContentProvider({ children }: VaultContentProviderProps) {
     setError(null);
 
     try {
-      // The whole vault in one round trip (#258). It doesn't wait for an access check: row-level
-      // security scopes the call, so a vault the user can't read comes back empty, and
-      // VaultDetail's own check decides what the page shows. A second check here repeated that
-      // one and held the content back until it finished.
-      const content = await fetchVaultContentRows(supabase, requestedVaultId);
+      // The vault and the first page of its papers (#295): the list's query, a page at a time.
+      // Row-level security scopes every call, so a vault the user can't read comes back empty.
+      const query = latest.current.paging.query;
+      const [meta, page, tagCounts] = await Promise.all([
+        fetchVaultMeta(supabase, requestedVaultId),
+        fetchVaultPage(supabase, requestedVaultId, query),
+        fetchVaultTagCounts(supabase, requestedVaultId),
+      ]);
 
       if (isStale()) {
         // A newer switch (e.g. rapid vault-hopping via keybinds) has already
@@ -304,62 +360,54 @@ export function VaultContentProvider({ children }: VaultContentProviderProps) {
       }
 
       const cacheKey = `vault-content-${requestedVaultId}` as const;
-      if (!content.vault) {
+      if (!meta.vault) {
         // The user can't read this vault, or it's gone: nothing to show or keep.
         clearPageCache(cacheKey);
         setCurrentVault(null);
         setPublications([]);
         setTags([]);
         setPublicationTags([]);
-        setPublicationRelations([]);
+        setPaging((prev) => ({ ...EMPTY_PAGING, query: prev.query }));
+        setWholeVault(null);
         setVaultShares([]);
         setPdfAssetsMap({});
         return;
       }
 
-      const vaultPublications = content.vault_publications;
-      // Convert vault publications to the same format as original publications
-      const formattedVaultPublications = vaultPublications.map(formatVaultPublication);
-      const pdfAssets = buildPdfAssetsMap(formattedVaultPublications, content.pdf_assets);
-
-      // Find the most recently updated publication to set initial lastActivity
-      let mostRecentActivity: { timestamp: string; updatedBy: string | null } | null = null;
-      if (vaultPublications.length > 0) {
-        const sorted = [...vaultPublications].sort((a, b) =>
-          new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime()
-        );
-        const mostRecent = sorted[0];
-        if (mostRecent) {
-          mostRecentActivity = {
-            timestamp: mostRecent.updated_at,
-            updatedBy: mostRecent.updated_by || mostRecent.created_by || null,
-          };
-        }
-      }
+      const nextPaging: VaultPaging = {
+        query,
+        total: page.total,
+        vaultPaperCount: meta.paperCount,
+        nextCursor: page.nextCursor,
+        relationCounts: page.relationCounts,
+        tagCounts,
+      };
 
       // Batch state updates to reduce re-renders
-      setCurrentVault(content.vault);
-      setPublications(formattedVaultPublications);
-      setPdfAssetsMap(pdfAssets);
-      setTags(content.tags);
-      setPublicationTags(content.publication_tags);
-      setPublicationRelations(content.publication_relations);
-      setVaultShares(content.vault_shares);
+      setCurrentVault(meta.vault);
+      setPublications(page.papers);
+      setPdfAssetsMap(page.pdfAssetsMap);
+      setTags(meta.tags);
+      setPublicationTags(page.tagLinks);
+      setPaging(nextPaging);
+      setWholeVault(null);
+      setVaultShares(meta.vaultShares);
 
       // Save to cache for instant restore when switching back
       setPageCache<VaultContentCache>(cacheKey, {
-        currentVault: content.vault,
-        publications: formattedVaultPublications,
-        tags: content.tags,
-        publicationTags: content.publication_tags,
-        publicationRelations: content.publication_relations,
-        vaultShares: content.vault_shares,
-        pdfAssetsMap: pdfAssets,
+        currentVault: meta.vault,
+        publications: page.papers,
+        tags: meta.tags,
+        publicationTags: page.tagLinks,
+        paging: nextPaging,
+        vaultShares: meta.vaultShares,
+        pdfAssetsMap: page.pdfAssetsMap,
       }, ownerTag(userId));
 
-      // Set initial lastActivity based on most recently updated publication
-      // Now uses updated_by field if available to show who made the last update
-      // Only set if we don't already have a more recent local activity
+      // The vault's latest change, as the last activity, unless there's a more recent local one.
+      const mostRecentActivity = meta.lastUpdate
+        ? { timestamp: meta.lastUpdate.updated_at, updatedBy: meta.lastUpdate.updated_by }
+        : null;
       if (mostRecentActivity && Date.now() - lastLocalActivityUpdateRef.current > 2000) {
         const activity = mostRecentActivity;
         // Who made the last update is decorative, so the vault doesn't wait for the name.
@@ -373,7 +421,6 @@ export function VaultContentProvider({ children }: VaultContentProviderProps) {
           });
         }, () => {});
       }
-      
       debug('VaultContentContext', 'Completed fetch, all state updated');
     } catch (err) {
       if (isStale()) {
@@ -399,6 +446,108 @@ export function VaultContentProvider({ children }: VaultContentProviderProps) {
       debug('VaultContentContext', 'Loading set to false');
     }
   }, [currentVaultId, getUserDisplayName]);
+
+  // ─── Paging (#295) ─────────────────────────────────────────────────────────
+  // Requests for the list are numbered: an answer for an older query (or vault) is dropped.
+  const pageRequestRef = useRef(0);
+
+  const setQuery = useCallback((query: VaultQuery) => {
+    const vaultId = latest.current.currentVaultId;
+    if (sameVaultQuery(query, latest.current.paging.query)) return;
+    setPaging((prev) => ({ ...prev, query }));
+    if (!vaultId) return;
+    const request = ++pageRequestRef.current;
+    void fetchVaultPage(supabase, vaultId, query).then((page) => {
+      if (request !== pageRequestRef.current || latest.current.currentVaultId !== vaultId) return;
+      setPublications(page.papers);
+      setPublicationTags(page.tagLinks);
+      setPdfAssetsMap((prev) => ({ ...prev, ...page.pdfAssetsMap }));
+      setPaging((prev) => ({ ...prev, query, total: page.total, nextCursor: page.nextCursor, relationCounts: page.relationCounts }));
+    }, (err) => handleError(err, 'loading papers', true));
+  }, []);
+
+  const loadMoreRef = useRef<Promise<void> | null>(null);
+  const loadPage = useCallback((limit?: number): Promise<void> => {
+    if (loadMoreRef.current) return loadMoreRef.current;
+    const { currentVaultId: vaultId, paging: now } = latest.current;
+    if (!vaultId || !now.nextCursor) return Promise.resolve();
+    const request = pageRequestRef.current;
+    setLoadingMore(true);
+    const run = fetchVaultPage(supabase, vaultId, now.query, now.nextCursor, limit).then((page) => {
+      if (request !== pageRequestRef.current || latest.current.currentVaultId !== vaultId) return;
+      const loaded = new Set(latest.current.publications.map((p) => p.id));
+      const fresh = page.papers.filter((p) => !loaded.has(p.id));
+      // Set now, not on the next render, so a loadAll() loop sees the new cursor right away.
+      latest.current = { ...latest.current, publications: [...latest.current.publications, ...fresh], paging: { ...latest.current.paging, nextCursor: page.nextCursor } };
+      setPublications((prev) => [...prev, ...page.papers.filter((p) => !prev.some((q) => q.id === p.id))]);
+      setPublicationTags((prev) => [...prev, ...page.tagLinks.filter((l) => !prev.some((q) => q.id === l.id))]);
+      setPdfAssetsMap((prev) => ({ ...prev, ...page.pdfAssetsMap }));
+      setPaging((prev) => ({ ...prev, total: page.total, nextCursor: page.nextCursor, relationCounts: { ...prev.relationCounts, ...page.relationCounts } }));
+    }, (err) => { handleError(err, 'loading more papers', true); }).finally(() => {
+      loadMoreRef.current = null;
+      setLoadingMore(false);
+    });
+    loadMoreRef.current = run;
+    return run;
+  }, []);
+  const loadMore = useCallback(() => loadPage(), [loadPage]);
+  const loadAll = useCallback(async () => {
+    // Pages of 500 until the end: select all needs every match.
+    let guard = 0;
+    while (latest.current.paging.nextCursor && guard++ < 1000) {
+      await loadPage(500);
+    }
+  }, [loadPage]);
+
+  // The whole vault, for what needs every paper; one load at a time, kept until something changes.
+  const wholeVaultRef = useRef<{ vaultId: string; promise: Promise<WholeVault | null> } | null>(null);
+  const invalidateWholeVault = useCallback(() => {
+    wholeVaultRef.current = null;
+    setWholeVault(null);
+  }, []);
+  const ensureWholeVault = useCallback((): Promise<WholeVault | null> => {
+    const vaultId = latest.current.currentVaultId;
+    if (!vaultId) return Promise.resolve(null);
+    if (wholeVaultRef.current?.vaultId === vaultId) return wholeVaultRef.current.promise;
+    const entry = {
+      vaultId,
+      promise: fetchWholeVault(supabase, vaultId).then((whole) => {
+        if (wholeVaultRef.current === entry) setWholeVault(whole);
+        return whole;
+      }, (err) => {
+        if (wholeVaultRef.current === entry) wholeVaultRef.current = null;
+        handleError(err, 'loading the vault', true);
+        return null;
+      }),
+    };
+    wholeVaultRef.current = entry;
+    return entry.promise;
+  }, []);
+
+  // After papers or tag links change, the totals and tag counts come from the server again, a
+  // moment later, rather than being worked out here.
+  const countsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const scheduleCountsRefresh = useCallback(() => {
+    if (countsTimerRef.current) clearTimeout(countsTimerRef.current);
+    countsTimerRef.current = setTimeout(() => {
+      countsTimerRef.current = null;
+      const { currentVaultId: vaultId, paging: now } = latest.current;
+      if (!vaultId) return;
+      void Promise.all([
+        fetchVaultMeta(supabase, vaultId),
+        fetchVaultTagCounts(supabase, vaultId),
+        fetchVaultPage(supabase, vaultId, now.query, null, 1),
+      ]).then(([meta, tagCounts, first]) => {
+        if (latest.current.currentVaultId !== vaultId) return;
+        setPaging((prev) => ({ ...prev, vaultPaperCount: meta.paperCount, tagCounts, total: sameVaultQuery(prev.query, now.query) ? first.total : prev.total }));
+      }, () => {});
+    }, 500);
+  }, []);
+  useEffect(() => () => { if (countsTimerRef.current) clearTimeout(countsTimerRef.current); }, []);
+  afterEditRef.current = (counts) => {
+    invalidateWholeVault();
+    if (counts) scheduleCountsRefresh();
+  };
 
   // Refresh function that can be called externally
   const refreshVaultContent = useCallback(async () => {
@@ -437,7 +586,7 @@ export function VaultContentProvider({ children }: VaultContentProviderProps) {
       setPublications(cached.publications);
       setTags(cached.tags);
       setPublicationTags(cached.publicationTags);
-      setPublicationRelations(cached.publicationRelations);
+      setPaging(cached.paging);
       setVaultShares(cached.vaultShares);
       setPdfAssetsMap(cached.pdfAssetsMap);
       // Don't set loading - we have cached data
@@ -448,10 +597,14 @@ export function VaultContentProvider({ children }: VaultContentProviderProps) {
       setPublications([]);
       setTags([]);
       setPublicationTags([]);
-      setPublicationRelations([]);
+      setPaging((prev) => ({ ...EMPTY_PAGING, query: prev.query }));
       setVaultShares([]);
       setPdfAssetsMap({});
     }
+    // A new page of results is coming for this vault; an answer for the last one is dropped.
+    pageRequestRef.current += 1;
+    wholeVaultRef.current = null;
+    setWholeVault(null);
 
     setCurrentVaultIdState(vaultId);
     // Force the fetch effect to re-run even if vaultId is unchanged from
@@ -476,6 +629,10 @@ export function VaultContentProvider({ children }: VaultContentProviderProps) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const applyPublicationTagChange = (eventType: string, newRecord: any, oldRecord: any) => {
       debug('VaultContentContext', 'Received realtime update for publication tags:', eventType, newRecord ?? oldRecord);
+      // Tag counts cover the whole vault, and the whole-vault copy holds every link: both refresh,
+      // whether or not the paper is loaded (this topic only carries this vault's changes).
+      invalidateWholeVault();
+      scheduleCountsRefresh();
 
       // Check if this publication tag belongs to a publication in the current vault
       const vaultPublicationId = newRecord?.vault_publication_id || oldRecord?.vault_publication_id;
@@ -537,26 +694,26 @@ export function VaultContentProvider({ children }: VaultContentProviderProps) {
 
       if (!isRelevant) return;
 
-      if (eventType === 'INSERT') {
-        setPublicationRelations(prev => {
-          if (prev.some(r => r.id === newRecord.id)) {
-            return prev;
-          }
-          return [...prev, newRecord as PublicationRelation];
-        });
-      } else if (eventType === 'UPDATE') {
-        setPublicationRelations(prev =>
-          prev.map(relation =>
-            relation.id === newRecord.id ? { ...relation, ...newRecord } : relation
-          )
-        );
-      } else if (eventType === 'DELETE') {
-        const deletedId = oldRecord?.id;
-        if (deletedId) {
-          setPublicationRelations(prev => prev.filter(relation => relation.id !== deletedId));
+      // The loaded papers' relation counts follow the change (#295); the whole-vault copy, which
+      // holds the relations themselves, loads again when next needed.
+      invalidateWholeVault();
+      const relationId = newRecord?.id ?? oldRecord?.id;
+      const step = eventType === 'INSERT' ? 1 : eventType === 'DELETE' ? -1 : 0;
+      if (!step || !relationId) return;
+      // Each relation counts once, however often its event arrives.
+      const key = `${eventType}:${relationId}`;
+      if (countedRelationEvents.has(key)) return;
+      countedRelationEvents.add(key);
+      const loaded = new Set(publicationsRef.current.map((p) => p.id));
+      setPaging((prev) => {
+        const relationCounts = { ...prev.relationCounts };
+        for (const end of [pubId, relatedPubId]) {
+          if (end && loaded.has(end)) relationCounts[end] = Math.max(0, (relationCounts[end] ?? 0) + step);
         }
-      }
+        return { ...prev, relationCounts };
+      });
     };
+    const countedRelationEvents = new Set<string>();
 
     // A bulk edit (the vault health check's apply, a script through the API) sends one UPDATE per
     // paper. Applying each on its own re-rendered the whole vault hundreds of times in a row and froze
@@ -605,14 +762,22 @@ export function VaultContentProvider({ children }: VaultContentProviderProps) {
           const oldRecord = payload.old as any;
 
           if (eventType === 'INSERT') {
-            // Add new publication (from another client)
-            setPublications(prev => {
-              // Check if we already have this publication
-              if (prev.some(p => p.id === newRecord.id)) {
-                return prev;
-              }
-              return [formatVaultPublication(newRecord), ...prev];
-            });
+            // A paper added elsewhere goes to the top of a list showing every paper, newest first.
+            // Under a search, filters or another sort it may not belong on the loaded pages; there
+            // only the counts follow (#295).
+            const { query } = latest.current.paging;
+            const newestFirst = !query.search.trim() && query.filters.length === 0 && query.sortBy === 'created' && query.sortDirection === 'desc';
+            if (newestFirst) {
+              setPublications(prev => {
+                // Check if we already have this publication
+                if (prev.some(p => p.id === newRecord.id)) {
+                  return prev;
+                }
+                return [formatVaultPublication(newRecord), ...prev];
+              });
+            }
+            invalidateWholeVault();
+            scheduleCountsRefresh();
             // Track activity (from realtime)
             updateLastActivity('publication_added', newRecord.created_by, newRecord.created_at, true);
           } else if (eventType === 'UPDATE') {
@@ -620,9 +785,12 @@ export function VaultContentProvider({ children }: VaultContentProviderProps) {
             pendingUpdates.set(newRecord.id, { ...(pendingUpdates.get(newRecord.id) ?? {}), ...newRecord });
             latestUpdate = newRecord;
             if (!flushTimer) flushTimer = setTimeout(flushUpdates, 100);
+            invalidateWholeVault();
           } else if (eventType === 'DELETE') {
             // Remove publication
             const deletedId = oldRecord?.id;
+            invalidateWholeVault();
+            scheduleCountsRefresh();
             if (deletedId) {
               setPublications(prev => prev.filter(pub => pub.id !== deletedId));
               // Also remove associated publication tags
@@ -778,18 +946,19 @@ export function VaultContentProvider({ children }: VaultContentProviderProps) {
       supabase.removeChannel(channel);
       supabase.removeChannel(vaultChannel);
     };
-  }, [currentVaultId, userId, updateLastActivity]);
+  }, [currentVaultId, userId, updateLastActivity, invalidateWholeVault, scheduleCountsRefresh]);
 
   const state = useMemo<VaultContentState>(() => ({
-    currentVault, publications, tags, publicationTags, publicationRelations, loading, error, lastActivity, pdfAssetsMap,
-  }), [currentVault, publications, tags, publicationTags, publicationRelations, loading, error, lastActivity, pdfAssetsMap]);
+    currentVault, publications, tags, publicationTags, paging, loadingMore, wholeVault, loading, error, lastActivity, pdfAssetsMap,
+  }), [currentVault, publications, tags, publicationTags, paging, loadingMore, wholeVault, loading, error, lastActivity, pdfAssetsMap]);
   const status = useMemo<VaultContentStatus>(
     () => ({ vaultShares, isRealtimeConnected }),
     [vaultShares, isRealtimeConnected],
   );
   const actions = useMemo<VaultContentActions>(() => ({
     ...edits, setCurrentVaultId, refreshVaultContent, updateCurrentVault, updateLastActivity, updatePdfAsset,
-  }), [edits, setCurrentVaultId, refreshVaultContent, updateCurrentVault, updateLastActivity, updatePdfAsset]);
+    setQuery, loadMore, loadAll, ensureWholeVault,
+  }), [edits, setCurrentVaultId, refreshVaultContent, updateCurrentVault, updateLastActivity, updatePdfAsset, setQuery, loadMore, loadAll, ensureWholeVault]);
 
   return (
     <VaultContentActionsContext.Provider value={actions}>
