@@ -1300,6 +1300,24 @@ export type Database = {
         }[]
       }
       get_vault_content: { Args: { p_vault_id: string }; Returns: Json }
+      get_vault_meta: { Args: { p_vault_id: string }; Returns: Json }
+      list_vault_papers: {
+        Args: {
+          p_vault_id: string
+          p_query?: string | null
+          p_filters?: Json
+          p_sort?: string
+          p_direction?: string
+          p_after?: Json | null
+          p_limit?: number
+        }
+        Returns: Json
+      }
+      vault_paper_ids: {
+        Args: { p_vault_id: string; p_query?: string | null; p_filters?: Json }
+        Returns: string[]
+      }
+      vault_tag_counts: { Args: { p_vault_id: string }; Returns: Json }
       get_vault_metadata: {
         Args: { vault_id: string }
         Returns: {
