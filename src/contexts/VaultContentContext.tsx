@@ -9,10 +9,9 @@ import { ownerTag } from '@/lib/cacheOwner';
 import { syncDrivePdfAsset } from '@/lib/pdfAssets';
 import { formatVaultPublication } from '@/lib/formatVaultPublication';
 import {
-  DEFAULT_VAULT_QUERY, fetchVaultMeta, fetchVaultPage, fetchVaultTagCounts, fetchWholeVault, sameVaultQuery,
+  DEFAULT_VAULT_QUERY, fetchVaultMeta, fetchVaultPage, fetchVaultTagCounts, fetchWholeVault, persistedVaultQuery, sameVaultQuery,
   type VaultCursor, type VaultQuery, type WholeVault,
 } from '@/lib/vaultPaging';
-import type { SortDirection, SortField } from '@/types/sorting';
 import { createVaultContentEdits, type VaultContentEdits } from '@/lib/vaultContentEdits';
 
 // Info about the last activity in the vault
@@ -56,16 +55,6 @@ export interface VaultPaging {
 }
 
 const EMPTY_PAGING: VaultPaging = { query: DEFAULT_VAULT_QUERY, total: 0, vaultPaperCount: 0, nextCursor: null, relationCounts: {}, tagCounts: {} };
-
-/** The list's sort and filters as last chosen (useViewSettingsPersistence), so the first page loads in that order. */
-function persistedVaultQuery(): VaultQuery {
-  try {
-    const stored = JSON.parse(localStorage.getItem('refhub-view-settings') ?? '{}') as { sortBy?: SortField; sortDirection?: SortDirection; filters?: VaultQuery['filters'] };
-    return { search: '', filters: stored.filters ?? [], sortBy: stored.sortBy ?? 'created', sortDirection: stored.sortDirection ?? 'desc' };
-  } catch {
-    return DEFAULT_VAULT_QUERY;
-  }
-}
 
 export interface VaultContentState {
   currentVault: Vault | null;
