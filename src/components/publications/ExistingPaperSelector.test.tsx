@@ -8,6 +8,23 @@ vi.mock('@/hooks/useAuth', () => ({
   useAuth: () => ({ user: { id: 'user-1', email: 'user@example.com' }, session: null }),
 }));
 
+// The library comes a page at a time from usePagedLibrary (#295); here, from this stand-in.
+let libraryPapers: Publication[] = [];
+let libraryVaults: Record<string, string[]> = {};
+let libraryHasMore = false;
+const mockOnQueryChange = vi.fn();
+const mockLoadMore = vi.fn();
+const pagedFor: (string | null)[] = [];
+vi.mock('@/hooks/usePagedLibrary', () => ({
+  usePagedLibrary: (userId: string | null) => {
+    pagedFor.push(userId);
+    return {
+      papers: userId ? libraryPapers : [], vaultsMap: libraryVaults, total: 250, loaded: true, loading: false,
+      source: { total: 250, hasMore: libraryHasMore, loadingMore: false, loadMore: mockLoadMore, loadAll: vi.fn(), onQueryChange: mockOnQueryChange },
+    };
+  },
+}));
+
 const mockFindRelationshipSuggestions = vi.fn();
 vi.mock('@/lib/relationshipSuggestions', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/relationshipSuggestions')>()),
@@ -36,10 +53,6 @@ vi.mock('@/integrations/supabase/client', () => ({
     from: (table: string) => {
       if (table === 'vault_publications') {
         return makeQueryBuilder((calls) => {
-          if (calls.some((c) => c.method === 'in')) {
-            // Mount-time "which vaults already have this paper" loader.
-            return { data: [], error: null };
-          }
           if (calls.some((c) => c.method === 'eq' && c.args[0] === 'original_publication_id')) {
             // Resolving the newly-created vault_publications copy's id.
             return { data: { id: 'new-copy-id' }, error: null };
@@ -127,9 +140,9 @@ const mockSuggestion: RelationshipSuggestion = {
 
 const renderSelector = (overrides: Partial<Publication> = {}, onAddToVaults = vi.fn().mockResolvedValue(undefined), onDone = vi.fn()) => {
   const publication = { ...basePublication, ...overrides };
+  libraryPapers = [publication];
   const { rerender } = render(
     <ExistingPaperSelector
-      publications={[publication]}
       vaults={[mockVault]}
       currentVaultId={null}
       onAddToVaults={onAddToVaults}
@@ -139,7 +152,6 @@ const renderSelector = (overrides: Partial<Publication> = {}, onAddToVaults = vi
   );
   const setOpen = (open: boolean) => rerender(
     <ExistingPaperSelector
-      publications={[publication]}
       vaults={[mockVault]}
       currentVaultId={null}
       onAddToVaults={onAddToVaults}
@@ -157,6 +169,11 @@ const selectPaperAndVault = async () => {
 
 describe('ExistingPaperSelector — pre-add relationship scan (ephemeral, single vault)', () => {
   beforeEach(() => {
+    libraryVaults = {};
+    libraryHasMore = false;
+    mockOnQueryChange.mockReset();
+    mockLoadMore.mockReset();
+    pagedFor.length = 0;
     mockFindRelationshipSuggestions.mockReset();
     mockInsert.mockReset();
     mockInsert.mockResolvedValue({ data: null, error: null });
@@ -265,5 +282,42 @@ describe('ExistingPaperSelector — pre-add relationship scan (ephemeral, single
 
     expect(screen.getByText(/search your papers/i)).toBeInTheDocument();
     expect(screen.queryByText('Other Paper In Vault')).not.toBeInTheDocument();
+  });
+});
+
+describe('ExistingPaperSelector — your papers a page at a time (#295)', () => {
+  beforeEach(() => {
+    libraryVaults = {};
+    libraryHasMore = false;
+    mockOnQueryChange.mockReset();
+    mockLoadMore.mockReset();
+    pagedFor.length = 0;
+  });
+
+  it('loads the library only while the dialog is open', () => {
+    const { setOpen } = renderSelector();
+    expect(pagedFor.at(-1)).toBe('user-1');
+    setOpen(false);
+    expect(pagedFor.at(-1)).toBeNull();
+  });
+
+  it('sends the search to the server, once typing stops', async () => {
+    renderSelector();
+    fireEvent.change(screen.getByPlaceholderText(/search by title or author/i), { target: { value: 'layout' } });
+    await waitFor(() => expect(mockOnQueryChange).toHaveBeenLastCalledWith({ search: 'layout', filters: [], sortBy: 'created', sortDirection: 'desc' }));
+  });
+
+  it('offers to load more while there is more, saying how many of how many', () => {
+    libraryHasMore = true;
+    renderSelector();
+    fireEvent.click(screen.getByRole('button', { name: /showing 1 of 250: load_more/ }));
+    expect(mockLoadMore).toHaveBeenCalledTimes(1);
+  });
+
+  it('marks the vaults the selected paper is already in, from its page', async () => {
+    libraryVaults = { 'lib-pub-1': ['vault-1'] };
+    renderSelector();
+    fireEvent.click(await screen.findByText('Selected Paper'));
+    expect(screen.getByRole('button', { name: /Target Vault.*\(current\)/ })).toBeDisabled();
   });
 });

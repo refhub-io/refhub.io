@@ -22,7 +22,6 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { parseBibtexWithSkipped, describeSkippedFields, fetchDOIMetadata, generateBibtexKey } from '@/lib/bibtex';
 import { orderImportPreviewIndices } from '@/lib/importOrdering';
-import { findDuplicate } from '@/lib/dupeDetection';
 import { FileText, Link, Upload, Check, X, Library, PenLine } from 'lucide-react';
 import { LoadingSpinner } from '@/components/ui/loading';
 import { ExistingPaperSelector } from './ExistingPaperSelector';
@@ -34,9 +33,10 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { useAuth } from '@/hooks/useAuth';
-import { showError, showToast } from '@/lib/toast';
+import { handleError, showError, showToast } from '@/lib/toast';
 import { logger } from '@/lib/logger';
 import { supabase } from '@/integrations/supabase/client';
+import { findLibraryDuplicates } from '@/lib/libraryPaging';
 import { formatVaultPublication } from '@/lib/formatVaultPublication';
 import { findRelationshipSuggestions, type RelationshipSuggestion } from '@/lib/relationshipSuggestions';
 import { RelationshipSuggestionsList } from './RelationshipSuggestionsList';
@@ -46,7 +46,6 @@ interface AddImportDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   vaults: Vault[];
-  allPublications: Publication[];
   currentVaultId: string | null;
   onImport?: (publications: Partial<Publication>[], targetVaultId?: string | null) => Promise<string[]>;
   onAddToVaults?: (publicationId: string, vaultIds: string[]) => Promise<void>;
@@ -61,7 +60,6 @@ export function AddImportDialog({
   open,
   onOpenChange,
   vaults,
-  allPublications,
   currentVaultId,
   onImport,
   onAddToVaults,
@@ -215,9 +213,25 @@ export function AddImportDialog({
   // Uses the strict preset (title-heavy, 0.9 threshold): the balanced preset factors in
   // authors+year+venue, so any title similarity ≥0.5 alone crosses its 0.75 threshold,
   // false-flagging distinct series papers from the same group/venue/year as duplicates.
+  //
+  // The library isn't loaded for this (#295): the server finds candidates, papers sharing a DOI,
+  // a title word or an author, and findDuplicate scores those (findLibraryDuplicates).
+  // If the check fails, the papers can still be imported: unchecked, with a warning.
+  const [checkingDuplicates, setCheckingDuplicates] = useState(false);
+  const checkForDuplicates = useCallback(async (newPubs: Partial<Publication>[]): Promise<(Publication | null)[]> => {
+    setCheckingDuplicates(true);
+    try {
+      return await findLibraryDuplicates(supabase, newPubs);
+    } catch (error) {
+      handleError(error, 'checking for duplicates in your library');
+      return newPubs.map(() => null);
+    } finally {
+      setCheckingDuplicates(false);
+    }
+  }, []);
   const checkForDuplicate = useCallback(
-    (newPub: Partial<Publication>) => findDuplicate(newPub, allPublications)?.publication,
-    [allPublications],
+    async (newPub: Partial<Publication>) => (await checkForDuplicates([newPub]))[0],
+    [checkForDuplicates],
   );
 
   // ─── DOI flow ────────────────────────────────────────────────────────────────
@@ -241,7 +255,7 @@ export function AddImportDialog({
         publication_type: metadata.type || 'article',
       };
       pub.bibtex_key = generateBibtexKey(pub as Publication);
-      const isDuplicate = checkForDuplicate(pub);
+      const isDuplicate = await checkForDuplicate(pub);
       const newIndex = parsedPublications.length;
       setParsedPublications(prev => [...prev, pub]);
       setSelectedIndices(prev => new Set([...prev, newIndex]));
@@ -261,7 +275,7 @@ export function AddImportDialog({
 
   // ─── BibTeX flow ─────────────────────────────────────────────────────────────
 
-  const handleBibtexParse = () => {
+  const handleBibtexParse = async () => {
     if (!bibtexInput.trim()) return;
     try {
       const parsedEntries = parseBibtexWithSkipped(bibtexInput);
@@ -276,10 +290,11 @@ export function AddImportDialog({
       const newIndices = new Set(selectedIndices);
       const newDuplicates = new Set(duplicateIndices);
       let duplicateCount = 0;
+      const duplicates = await checkForDuplicates(parsed);
       parsed.forEach((pub, i) => {
         const idx = startIdx + i;
         newIndices.add(idx);
-        if (checkForDuplicate(pub)) { newDuplicates.add(idx); duplicateCount++; }
+        if (duplicates[i]) { newDuplicates.add(idx); duplicateCount++; }
       });
       setSelectedIndices(newIndices);
       setDuplicateIndices(newDuplicates);
@@ -439,7 +454,7 @@ export function AddImportDialog({
         setManualAuthorsInput(metadata.authors.join(', '));
         filled.push('authors');
       }
-      const duplicate = checkForDuplicate({ ...manualForm, ...patch, doi, authors: metadata.authors });
+      const duplicate = await checkForDuplicate({ ...manualForm, ...patch, doi, authors: metadata.authors });
       if (duplicate) {
         showToast({ title: 'Possible duplicate', description: `"${duplicate.title}" looks like this paper, and is already in your library.`, severity: 'warning', source: manualDoiFillRef });
       } else {
@@ -550,7 +565,6 @@ export function AddImportDialog({
             {/* ─── Library tab ───────────────────────────────────── */}
             <TabsContent value="library" className="space-y-4 flex-1 min-h-0 overflow-hidden flex flex-col">
               <ExistingPaperSelector
-                publications={allPublications}
                 vaults={vaults}
                 currentVaultId={currentVaultId}
                 onAddToVaults={async (pubId, vaultIds) => {
@@ -599,8 +613,8 @@ export function AddImportDialog({
                   placeholder={`@article{key,\n  title = {Paper Title},\n  author = {Author Name},\n  year = {2024},\n  ...\n}`}
                   rows={6} className="font-mono text-sm w-full min-w-0" />
                 <div ref={bibtexParseRef} className="flex w-full flex-col gap-2">
-                  <Button onClick={handleBibtexParse} disabled={!bibtexInput.trim()} variant="glow" className="w-full font-mono">
-                    parse_bibtex
+                  <Button onClick={handleBibtexParse} disabled={!bibtexInput.trim() || checkingDuplicates} variant="glow" className="w-full font-mono">
+                    {checkingDuplicates ? <><LoadingSpinner size="xs" className="mr-2" />checking_duplicates...</> : 'parse_bibtex'}
                   </Button>
                 </div>
               </div>

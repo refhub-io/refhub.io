@@ -74,6 +74,8 @@ POST_DUMP_MIGRATIONS=(
   "20261213000000_library_filter_counts.sql"
   # library_match_candidates(): the inbox's duplicate and suggestion candidates on the server (#295, step 5).
   "20261214000000_library_match_candidates.sql"
+  # library_match_candidates() ranks ties on an identical title, then every shared word (#295).
+  "20261215000000_library_match_ranking.sql"
 )
 
 cleanup() {

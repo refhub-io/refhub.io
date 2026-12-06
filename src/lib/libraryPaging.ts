@@ -9,6 +9,7 @@ import type { PublicationFilter } from '@/types/filters';
 import type { Json } from '@/integrations/supabase/types';
 import { formatLibraryCopy, type RawVaultPublicationRow, type VaultPublicationLink } from '@/lib/publicationAggregate';
 import { fetchAllRowsForIds } from '@/lib/fetchAllRows';
+import { findDuplicate } from '@/lib/dupeDetection';
 import { completeFilters, VAULT_PAGE_SIZE, type VaultCursor, type VaultQuery } from '@/lib/vaultPaging';
 
 
@@ -211,4 +212,26 @@ export async function fetchPaperTitles(supabase: SupabaseClient, ids: string[]):
   if (library.error) throw library.error;
   if (copies.error) throw copies.error;
   return Object.fromEntries([...library.data, ...copies.data].map((row) => [row.id, row.title]));
+}
+
+/** Items per candidate lookup: a BibTeX import can bring hundreds. */
+const MATCH_BATCH = 100;
+
+/**
+ * For each paper, the library paper it duplicates, or null (#295): the add and import dialogs'
+ * check. The server finds candidates (fetchMatchCandidates) and findDuplicate scores them, as it
+ * scored the whole library before.
+ */
+export async function findLibraryDuplicates(supabase: SupabaseClient, papers: Partial<Publication>[]): Promise<(Publication | null)[]> {
+  const results: (Publication | null)[] = [];
+  for (let start = 0; start < papers.length; start += MATCH_BATCH) {
+    const batch = papers.slice(start, start + MATCH_BATCH);
+    const { candidatesFor } = await fetchMatchCandidates(supabase, batch.map((paper, i) => ({
+      key: String(start + i), title: paper.title, authors: paper.authors, doi: paper.doi,
+    })));
+    batch.forEach((paper, i) => {
+      results.push(findDuplicate(paper, candidatesFor(String(start + i)))?.publication ?? null);
+    });
+  }
+  return results;
 }

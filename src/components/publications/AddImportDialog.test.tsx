@@ -26,6 +26,26 @@ vi.mock('@/lib/bibtex', () => ({
   generateBibtexKey: vi.fn().mockReturnValue('resolved2021'),
 }));
 
+// The library tab lists your papers a page at a time (#295); not exercised here.
+vi.mock('@/hooks/usePagedLibrary', () => ({
+  usePagedLibrary: () => ({
+    papers: [], vaultsMap: {}, total: 0, loaded: true, loading: false,
+    source: { total: 0, hasMore: false, loadingMore: false, loadMore: vi.fn(), loadAll: vi.fn(), onQueryChange: vi.fn() },
+  }),
+}));
+
+// The duplicate check asks library_match_candidates (#295): this is its answer, or its error.
+let candidatesAnswer: { data: unknown; error: unknown } = { data: { candidates: {}, papers: [], tags: {}, vaults: {} }, error: null };
+const candidateCalls: unknown[] = [];
+
+const mockShowToast = vi.fn();
+const mockHandleError = vi.fn();
+vi.mock('@/lib/toast', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/toast')>()),
+  showToast: (...args: unknown[]) => mockShowToast(...args),
+  handleError: (...args: unknown[]) => { mockHandleError(...args); return ''; },
+}));
+
 const mockFindRelationshipSuggestions = vi.fn();
 vi.mock('@/lib/relationshipSuggestions', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/relationshipSuggestions')>()),
@@ -51,6 +71,11 @@ function makeQueryBuilder(resolve: (calls: { method: string; args: unknown[] }[]
 
 vi.mock('@/integrations/supabase/client', () => ({
   supabase: {
+    rpc: (fn: string, args: unknown) => {
+      if (fn !== 'library_match_candidates') throw new Error(`unexpected ${fn}`);
+      candidateCalls.push(args);
+      return Promise.resolve(candidatesAnswer);
+    },
     from: (table: string) => {
       if (table === 'vault_publications') {
         return makeQueryBuilder((calls) => {
@@ -104,7 +129,6 @@ const renderDialog = (onImport = vi.fn().mockResolvedValue(['canonical-pub-id'])
       open
       onOpenChange={onOpenChange}
       vaults={[mockVault]}
-      allPublications={[]}
       currentVaultId="vault-1"
       onImport={onImport}
     />,
@@ -114,7 +138,6 @@ const renderDialog = (onImport = vi.fn().mockResolvedValue(['canonical-pub-id'])
       open={open}
       onOpenChange={onOpenChange}
       vaults={[mockVault]}
-      allPublications={[]}
       currentVaultId="vault-1"
       onImport={onImport}
     />,
@@ -243,5 +266,37 @@ describe('manual tab: fill_from_doi (#308)', () => {
     expect(title).toHaveValue('My Own Title');
     expect(screen.getByPlaceholderText('Author 1, Author 2, ...')).toHaveValue('Author One');
     expect(screen.getByPlaceholderText('2024')).toHaveValue(2021);
+  });
+});
+
+describe('AddImportDialog — duplicate check on the server (#295)', () => {
+  beforeEach(() => {
+    candidateCalls.length = 0;
+    mockShowToast.mockReset();
+    mockHandleError.mockReset();
+    candidatesAnswer = { data: { candidates: {}, papers: [], tags: {}, vaults: {} }, error: null };
+  });
+
+  it("flags a looked-up paper the server's candidates show is already in the library", async () => {
+    candidatesAnswer = {
+      data: {
+        candidates: { 0: ['p-1'] },
+        papers: [{ id: 'p-1', is_library_record: true, user_id: 'user-1', title: 'Resolved Paper', authors: ['Author One'], year: 2021, doi: '10.1/RESOLVED', created_at: '', updated_at: '' }],
+        tags: {}, vaults: {},
+      },
+      error: null,
+    };
+    renderDialog();
+    await lookupOneDoiPaper();
+    expect(candidateCalls[0]).toEqual({ p_items: [{ key: '0', title: 'Resolved Paper', authors: ['Author One'], doi: '10.1/resolved' }] });
+    await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Possible duplicate found' })));
+  });
+
+  it('a failed check warns and still adds the paper, unchecked', async () => {
+    candidatesAnswer = { data: null, error: { message: 'boom' } };
+    renderDialog();
+    await lookupOneDoiPaper();
+    expect(mockHandleError).toHaveBeenCalledWith({ message: 'boom' }, 'checking for duplicates in your library');
+    expect(mockShowToast).toHaveBeenCalledWith(expect.objectContaining({ title: 'DOI resolved ✨' }));
   });
 });
