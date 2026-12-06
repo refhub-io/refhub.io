@@ -208,7 +208,7 @@ export function countNewInLastDays(matches: TopicMatch[], days: number, now: Dat
   return matches.filter((m) => new Date(m.publication.created_at).getTime() >= cutoff).length;
 }
 
-function rawRowToPublication(row: RawVaultPublicationRow): Publication {
+export function rawRowToPublication(row: RawVaultPublicationRow): Publication {
   return {
     id: row.id,
     user_id: row.created_by,
