@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { Publication } from '@/types/database';
 
 interface PublicationTimelineProps {
@@ -39,7 +39,6 @@ export function PublicationTimeline({ publications }: PublicationTimelineProps) 
     return result;
   }, [publications]);
 
-  const maxCount = useMemo(() => Math.max(...data.map((d) => d.count), 1), [data]);
 
   if (data.length === 0) {
     return (
@@ -85,18 +84,8 @@ export function PublicationTimeline({ publications }: PublicationTimelineProps) 
               }}
               cursor={{ fill: 'hsl(262, 83%, 65%, 0.08)' }}
             />
-            <Bar dataKey="count" radius={[3, 3, 0, 0]} maxBarSize={40}>
-              {data.map((entry, index) => (
-                <Cell
-                  key={`cell-${index}`}
-                  fill={entry.count === maxCount
-                    ? 'hsl(262, 83%, 65%)'
-                    : 'hsl(262, 60%, 50%)'
-                  }
-                  fillOpacity={0.3 + (entry.count / maxCount) * 0.7}
-                />
-              ))}
-            </Bar>
+            {/* One colour: the bar's height already shows the count. */}
+            <Bar dataKey="count" radius={[3, 3, 0, 0]} maxBarSize={40} fill="hsl(262, 83%, 65%)" />
           </BarChart>
         </ResponsiveContainer>
       </div>
