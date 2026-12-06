@@ -2,6 +2,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { PublicVaultSectionsView } from './PublicVaultSectionsView';
+import { KeyboardProvider } from '@/contexts/KeyboardContext';
 import type { Publication, Vault, VaultSection } from '@/types/database';
 
 vi.mock('@/components/notifications/NotificationDropdown', () => ({
@@ -45,13 +46,15 @@ describe('PublicVaultSectionsView', () => {
     ];
 
     render(
+      <KeyboardProvider>
       <PublicVaultSectionsView
         vault={makeVault()}
         sections={sections}
         publications={publications}
         tags={[]}
         onOpenPublication={() => {}}
-      />,
+      />
+      </KeyboardProvider>,
     );
 
     expect(screen.getByText('starter_papers')).toBeInTheDocument();
@@ -69,13 +72,15 @@ describe('PublicVaultSectionsView', () => {
     const sections: VaultSection[] = [{ id: 's1', vault_id: 'v1', name: 'starter_papers', description: null, position: 0, created_at: '', updated_at: '' }];
 
     render(
+      <KeyboardProvider>
       <PublicVaultSectionsView
         vault={makeVault()}
         sections={sections}
         publications={[makePub({ id: 'p1', title: 'Featured Paper', section_id: 's1', featured: true, featured_note: 'why it matters' })]}
         tags={[]}
         onOpenPublication={() => {}}
-      />,
+      />
+      </KeyboardProvider>,
     );
 
     // The note renders inline as part of one combined text node

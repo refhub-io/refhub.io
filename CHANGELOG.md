@@ -6,6 +6,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.7.3] - 2026-12-06
+
+### Fixed
+- **Keyboard hints, consistent across the app:**
+  - **Search shortcut everywhere there's a search box.** Ctrl+K (⌘K on a Mac) is documented as a global "focus search", but only worked on paper lists and researchers. It now also focuses the search on the Codex, smart collections and a public vault's curated view. Every search box shows the same hint, from one config entry (`useFocusSearchShortcut`, `SearchKbdHint`).
+  - **No more ⌘ on Linux and Windows.** The researchers page drew its own ⌘K badge on every platform; it now uses the standard hint (Ctrl+K, or ⌘K on a Mac). Hint tooltips showed the raw combo ("Meta+K"); they now match the hint.
+  - **Bound keys without a hint now have one:** `o` (vault settings) on the `vault_settings` button, and `j`/`k` (navigate) in the inbox. The help button's `?` hover hint is now a standard key hint.
+  - **Help center:** "copy shortcuts" copies keys as displayed (Ctrl+K), not raw combos (Meta+K). The papers footer shows `Del`, not `del`.
+
 ## [2.7.0] - 2026-12-06
 
 ### Changed

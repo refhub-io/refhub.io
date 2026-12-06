@@ -1,5 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { BarChart3, MoreVertical, Search } from 'lucide-react';
+import { useFocusSearchShortcut } from '@/hooks/useFocusSearchShortcut';
+import { SearchKbdHint } from '@/components/ui/KbdHint';
+import { cn } from '@/lib/utils';
 import { CuratedSectionsBody } from '@/components/vaults/CuratedSectionsBody';
 import { MobileMenuButton } from '@/components/layout/MobileMenuButton';
 import { NotificationDropdown } from '@/components/notifications/NotificationDropdown';
@@ -33,6 +36,8 @@ interface PublicVaultSectionsViewProps {
 // each time a visitor switched from all_papers back to curated.
 export function PublicVaultSectionsView({ vault, sections, publications, tags, vaultOwnerName, onOpenPublication, onExportBibtex, onOpenGraph, onMobileMenuOpen, onVaultUpdate }: PublicVaultSectionsViewProps) {
   const [searchQuery, setSearchQuery] = useState('');
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  useFocusSearchShortcut(searchInputRef);
 
   const grouped = useMemo(() => {
     const searchLower = searchQuery.toLowerCase();
@@ -108,12 +113,14 @@ export function PublicVaultSectionsView({ vault, sections, publications, tags, v
           <div className="relative w-full sm:flex-1 sm:min-w-[220px]">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input
+              ref={searchInputRef}
               type="text"
               placeholder="search_papers..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-10 h-9 font-mono"
+              className={cn("pl-10 h-9 font-mono", !searchQuery && "md:pr-16")}
             />
+            <SearchKbdHint hidden={!!searchQuery} />
           </div>
         </div>
       </header>

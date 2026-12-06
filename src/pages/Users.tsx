@@ -17,7 +17,6 @@ import { getPageCache, setPageCache, hasPageCache } from '@/lib/pageCache';
 import { 
   Search, 
   Users as UsersIcon,
-  Command,
   SortAsc
 } from 'lucide-react';
 import {
@@ -30,7 +29,9 @@ import { ResearcherCard } from '@/components/profile/ResearcherCard';
 import { VirtualCardGrid } from '@/components/layout/VirtualCardGrid';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { RESEARCHERS_PAGE_SIZE, fetchResearchersPage, type ResearcherCardData, type ResearcherSort } from '@/lib/researchers';
-import { useHotkeys } from '@/hooks/useKeyboardNavigation';
+import { useFocusSearchShortcut } from '@/hooks/useFocusSearchShortcut';
+import { SearchKbdHint } from '@/components/ui/KbdHint';
+import { cn } from '@/lib/utils';
 import { useVaultLifecycle } from '@/hooks/useVaultLifecycle';
 
 interface UsersCache {
@@ -76,22 +77,8 @@ export default function Users() {
     }
   }, [user, authLoading, navigate]);
 
-  // Ctrl+K / Cmd+K focuses the researcher search
-  useHotkeys(
-    'global',
-    [
-      {
-        combo: 'Meta+k',
-        description: 'Focus search',
-        allowInInput: true,
-        handler: () => {
-          searchInputRef.current?.focus();
-          return true;
-        },
-      },
-    ],
-    [],
-  );
+  // Ctrl+K (⌘K on a Mac) focuses the researcher search.
+  useFocusSearchShortcut(searchInputRef);
 
   // The database searches, sorts and pages the directory (#275). The page used to load every
   // completed profile, which PostgREST stops at 1,000 rows, and sort them in the browser.
@@ -241,12 +228,9 @@ export default function Users() {
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="search_researchers..."
-                    className="pl-11 font-mono"
+                    className={cn("pl-11 font-mono", !searchQuery && "md:pr-16")}
                   />
-                  <div className="absolute right-3 top-1/2 -translate-y-1/2 hidden lg:flex items-center gap-1 text-xs text-muted-foreground border border-border rounded-md px-1.5 py-0.5">
-                    <Command className="w-3 h-3" />
-                    <span>K</span>
-                  </div>
+<SearchKbdHint hidden={!!searchQuery} />
                 </div>
 
                 <DropdownMenu>

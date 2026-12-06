@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { SidebarDndBoundary } from '@/components/layout/SidebarDndBoundary';
 import { MobileMenuButton } from '@/components/layout/MobileMenuButton';
@@ -7,6 +7,9 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { LoadingSpinner } from '@/components/ui/loading';
 import { Plus, Pencil, Trash2, Search, Sparkles, Filter, FileText } from 'lucide-react';
+import { useFocusSearchShortcut } from '@/hooks/useFocusSearchShortcut';
+import { SearchKbdHint } from '@/components/ui/KbdHint';
+import { cn } from '@/lib/utils';
 import { useAuth } from '@/hooks/useAuth';
 import { useProfile } from '@/hooks/useProfile';
 import { useVaults } from '@/hooks/useVaults';
@@ -60,6 +63,8 @@ export default function SmartCollections() {
   const [isVaultDialogOpen, setIsVaultDialogOpen] = useState(false);
   const [editingVault, setEditingVault] = useState<Vault | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  useFocusSearchShortcut(searchInputRef);
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -192,11 +197,13 @@ export default function SmartCollections() {
               <div className="relative max-w-3xl mx-auto">
                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <Input
+                  ref={searchInputRef}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="search_collections..."
-                  className="pl-11 font-mono"
+                  className={cn("pl-11 font-mono", !searchQuery && "md:pr-16")}
                 />
+                <SearchKbdHint hidden={!!searchQuery} />
               </div>
             </div>
           </div>
