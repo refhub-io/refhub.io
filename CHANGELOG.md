@@ -6,6 +6,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.7.0] - 2026-12-06
+
+### Changed
+- **Vault analytics graph on a dense vault** (800 papers, 4,000 relations), part of #213:
+  - **A real layout.** The graph ran none: each connected group of papers was pinned to a small circle, so a large group stacked its papers on top of each other. Papers are now placed by a force-directed layout (many-body repulsion, link springs, collision avoidance). It's computed once, in a background worker with a `laying_out_n_papers` progress bar, then pinned, so panning and zooming do no layout work. The same graph reuses its layout for the rest of the session.
+  - **Labels by zoom.** Paper labels appear as you zoom in, each from the zoom at which it can't overlap the label of a better-connected paper, and are drawn above nodes and edges. Relation-type labels show only for the hovered paper's edges, instead of all 4,000 at once.
+  - **Hover** highlights a paper's neighbourhood, with its labels and arrowheads, and fades the rest.
+  - **Node size** shows how many papers a paper is related to, and nodes no longer grow past that size as you zoom in.
+  - **Relation-type filter:** click a type in the legend to hide or show its edges. The legend shows each type's count. Hiding a type keeps every paper where it is.
+  - **Cost:** about half the main-thread work while zooming, and a quarter while panning. Edges are drawn in one stroke per colour instead of one draw call (and one label) each.
+- **Timeline:** every bar is the same colour. The shading by count repeated what the bar's height already shows.
+
 ## [2.5.8] - 2026-12-05
 
 ### Fixed

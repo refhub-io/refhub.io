@@ -2,30 +2,27 @@ import { useRef, useEffect, useCallback, useMemo, useState, useLayoutEffect } fr
 import ForceGraph2D, { ForceGraphMethods } from 'react-force-graph-2d';
 import { Publication, PublicationRelation, RELATION_TYPES } from '@/types/database';
 import { RELATION_COLORS, relationColor } from '@/lib/relationColors';
+import { GraphLayoutInput, LABEL_FONT_PX, screenRadius } from '@/lib/graphLayout';
+import { useGraphLayout } from '@/hooks/useGraphLayout';
+import { Progress } from '@/components/ui/progress';
+import { SpinnerLoader } from '@/components/ui/loading';
 
 interface GraphNode {
   id: string;
   name: string;
-  year?: number | null;
-  authors?: string[];
-  val: number;
-  x?: number;
-  y?: number;
+  x: number;
+  y: number;
+  fx: number;
+  fy: number;
+  radius: number;
+  /** The zoom from which this node's label shows (see computeLabelZooms). */
+  labelZoom: number;
 }
 
 interface GraphLink {
-  source: string;
-  target: string;
+  source: string | GraphNode;
+  target: string | GraphNode;
   type: string;
-  color: string;
-}
-
-// Type for link object after it's been transformed by the force graph library
-interface TransformedGraphLink {
-  source: { x: number; y: number };
-  target: { x: number; y: number };
-  type: string;
-  color: string;
 }
 
 export interface RelationshipGraphPanelProps {
@@ -34,6 +31,27 @@ export interface RelationshipGraphPanelProps {
   onSelectPublication?: (publication: Publication) => void;
 }
 
+// Edges are faint until a paper is hovered: then its own edges show in full and the rest fade out.
+// Colours are #rrggbb, so an alpha byte can be appended.
+const EDGE_COLORS: Record<string, { full: string; normal: string; faded: string }> = Object.fromEntries(
+  Object.entries(RELATION_COLORS).map(([type, color]) => [type, { full: color, normal: `${color}66`, faded: `${color}14` }]),
+);
+const NODE_COLOR = 'hsl(260, 80%, 60%)';
+const NODE_STROKE = 'hsl(260, 80%, 80%)';
+const FADED_NODE = 'hsla(260, 30%, 50%, 0.15)';
+
+const linkEnd = (end: string | GraphNode) => (typeof end === 'string' ? end : end.id);
+
+/** FNV-1a over the graph's node ids and edges: the same graph gets the same layout from the cache. */
+function graphKey(ids: string[], edges: [number, number][]): string {
+  let hash = 0x811c9dc5;
+  const mix = (value: string) => {
+    for (let i = 0; i < value.length; i++) hash = Math.imul(hash ^ value.charCodeAt(i), 0x01000193);
+  };
+  ids.forEach(mix);
+  edges.forEach(([a, b]) => mix(`${a}>${b}`));
+  return `${ids.length}:${edges.length}:${(hash >>> 0).toString(36)}`;
+}
 
 export function RelationshipGraphPanel({
   publications,
@@ -47,6 +65,8 @@ export function RelationshipGraphPanel({
   // Track container dimensions
   const [dimensions, setDimensions] = useState({ width: 0, height: 0 });
   const [isReady, setIsReady] = useState(false);
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [hiddenTypes, setHiddenTypes] = useState<Set<string>>(new Set());
 
   // Measure container after layout
   useLayoutEffect(() => {
@@ -72,99 +92,64 @@ export function RelationshipGraphPanel({
     };
   }, []);
 
-  // Build graph data with nodes pre-positioned by connected component
-  const graphData = useMemo(() => {
-    const connectedIds = new Set<string>();
-    relations.forEach((rel) => {
-      connectedIds.add(rel.publication_id);
-      connectedIds.add(rel.related_publication_id);
-    });
-
-    const connectedPubs = publications.filter((pub) => connectedIds.has(pub.id));
-
-    const nodes: GraphNode[] = connectedPubs.map((pub) => ({
-      id: pub.id,
-      name: pub.bibtex_key || (pub.title.length > 20 ? pub.title.slice(0, 20) + '...' : pub.title),
-      year: pub.year,
-      authors: pub.authors,
-      val: 1,
-    }));
-
-    const links: GraphLink[] = relations.map((rel) => ({
-      source: rel.publication_id,
-      target: rel.related_publication_id,
-      type: rel.relation_type,
-      color: relationColor(rel.relation_type),
-    }));
-
-    // Find connected components via BFS so each component starts in its own grid cell
-    const adj = new Map<string, Set<string>>();
-    nodes.forEach((n) => adj.set(n.id, new Set()));
-    links.forEach((l) => {
-      const s = l.source as string;
-      const t = l.target as string;
-      adj.get(s)?.add(t);
-      adj.get(t)?.add(s);
-    });
-
-    const visited = new Set<string>();
-    const components: string[][] = [];
-    nodes.forEach((node) => {
-      if (visited.has(node.id)) return;
-      const comp: string[] = [];
-      const queue = [node.id];
-      while (queue.length > 0) {
-        const id = queue.shift()!;
-        if (visited.has(id)) continue;
-        visited.add(id);
-        comp.push(id);
-        adj.get(id)?.forEach((nb) => { if (!visited.has(nb)) queue.push(nb); });
+  // The papers that have a relation, the relations, and what the layout needs.
+  const graph = useMemo(() => {
+    const pubById = new Map(publications.map((pub) => [pub.id, pub]));
+    const index = new Map<string, number>();
+    const ids: string[] = [];
+    const edges: [number, number][] = [];
+    const links: GraphLink[] = [];
+    const neighbours = new Map<string, Set<string>>();
+    const typeCounts = new Map<string, number>();
+    const indexOf = (id: string) => {
+      let i = index.get(id);
+      if (i === undefined) {
+        i = ids.length;
+        index.set(id, i);
+        ids.push(id);
+        neighbours.set(id, new Set());
       }
-      components.push(comp);
-    });
-
-    // Place each component in a grid, nodes in a small circle within their cell
-    const cols = Math.max(1, Math.ceil(Math.sqrt(components.length)));
-    const cellW = 180;
-    const cellH = 140;
-    const offsetX = -(cols * cellW) / 2;
-    const offsetY = -(Math.ceil(components.length / cols) * cellH) / 2;
-
-    const posMap = new Map<string, { x: number; y: number }>();
-    components.forEach((comp, ci) => {
-      const col = ci % cols;
-      const row = Math.floor(ci / cols);
-      const cx = offsetX + (col + 0.5) * cellW;
-      const cy = offsetY + (row + 0.5) * cellH;
-      comp.forEach((id, j) => {
-        const angle = (2 * Math.PI * j) / Math.max(1, comp.length);
-        const r = comp.length > 1 ? 45 : 0;
-        posMap.set(id, { x: cx + Math.cos(angle) * r, y: cy + Math.sin(angle) * r });
-      });
-    });
-
-    return {
-      nodes: nodes.map((n) => {
-        const pos = posMap.get(n.id) ?? { x: 0, y: 0 };
-        return { ...n, x: pos.x, y: pos.y, fx: pos.x, fy: pos.y };
-      }),
-      links,
+      return i;
     };
+    for (const rel of relations) {
+      // A relation to a paper that isn't loaded (or not in this vault) has nothing to draw.
+      if (!pubById.has(rel.publication_id) || !pubById.has(rel.related_publication_id)) continue;
+      edges.push([indexOf(rel.publication_id), indexOf(rel.related_publication_id)]);
+      links.push({ source: rel.publication_id, target: rel.related_publication_id, type: rel.relation_type });
+      neighbours.get(rel.publication_id)!.add(rel.related_publication_id);
+      neighbours.get(rel.related_publication_id)!.add(rel.publication_id);
+      typeCounts.set(rel.relation_type, (typeCounts.get(rel.relation_type) ?? 0) + 1);
+    }
+    const names = ids.map((id) => {
+      const pub = pubById.get(id)!;
+      return pub.bibtex_key || (pub.title.length > 20 ? pub.title.slice(0, 20) + '...' : pub.title);
+    });
+    const input: GraphLayoutInput = { nodeCount: ids.length, edges, labelLengths: names.map((name) => name.length) };
+    return { pubById, ids, names, links, neighbours, typeCounts, input, key: graphKey(ids, edges) };
   }, [publications, relations]);
 
-  // With fx/fy pinning, only need a light link force — no charge or global centering
-  useEffect(() => {
-    if (!graphRef.current || graphData.nodes.length === 0) return;
-    const fg = graphRef.current;
-    fg.d3Force('x', null);
-    fg.d3Force('y', null);
-    fg.d3Force('charge', null);
-  }, [graphData]);
+  const { layout, progress } = useGraphLayout(graph.key, graph.ids.length > 0 ? graph.input : null);
 
-  // Reset zoom flag when data changes significantly
+  // Positions are pinned (fx/fy): the layout is done, so the graph library has nothing to simulate.
+  const graphData = useMemo(() => {
+    if (!layout) return null;
+    const nodes: GraphNode[] = graph.ids.map((id, i) => ({
+      id,
+      name: graph.names[i],
+      x: layout.x[i],
+      y: layout.y[i],
+      fx: layout.x[i],
+      fy: layout.y[i],
+      radius: layout.radius[i],
+      labelZoom: layout.labelZoom[i],
+    }));
+    return { nodes, links: graph.links.map((link) => ({ ...link })) };
+  }, [graph, layout]);
+
+  // A new graph zooms to fit again.
   useEffect(() => {
     hasZoomedRef.current = false;
-  }, [publications, relations]);
+  }, [graph.key]);
 
   const handleEngineStop = useCallback(() => {
     if (!hasZoomedRef.current && graphRef.current) {
@@ -176,102 +161,167 @@ export function RelationshipGraphPanel({
 
   const handleNodeClick = useCallback(
     (node: GraphNode) => {
-      const pub = publications.find((p) => p.id === node.id);
-      if (pub && onSelectPublication) {
-        onSelectPublication(pub);
-      }
+      const pub = graph.pubById.get(node.id);
+      if (pub && onSelectPublication) onSelectPublication(pub);
     },
-    [publications, onSelectPublication]
+    [graph, onSelectPublication],
   );
+
+  // The hovered paper and its neighbours. Held in refs, so the drawing callbacks stay the same
+  // functions across hovers: the graph library redraws for every prop that changes, and only
+  // linkColor (below) changes with the hover, so a hover costs one redraw.
+  const hoveredRef = useRef<string | null>(null);
+  const highlightedRef = useRef<Set<string> | null>(null);
+  hoveredRef.current = hoveredId;
+  highlightedRef.current = useMemo(
+    () => (hoveredId ? new Set([hoveredId, ...(graph.neighbours.get(hoveredId) ?? [])]) : null),
+    [hoveredId, graph],
+  );
+  const hiddenTypesRef = useRef(hiddenTypes);
+  hiddenTypesRef.current = hiddenTypes;
+  const touchesHovered = useCallback((link: GraphLink) => {
+    const hovered = hoveredRef.current;
+    return hovered !== null && (linkEnd(link.source) === hovered || linkEnd(link.target) === hovered);
+  }, []);
 
   const nodeCanvasObject = useCallback(
-    (node: { name: string; x: number; y: number }, ctx: CanvasRenderingContext2D, globalScale: number) => {
-      const label = node.name;
-      const fontSize = Math.max(10 / globalScale, 3);
-      ctx.font = `${fontSize}px "SF Mono", Monaco, monospace`;
-      
-      const nodeRadius = 4;
+    (node: GraphNode, ctx: CanvasRenderingContext2D, globalScale: number) => {
+      const highlighted = highlightedRef.current;
+      const faded = highlighted !== null && !highlighted.has(node.id);
+      const radius = screenRadius(node.radius, globalScale) / globalScale;
       ctx.beginPath();
-      ctx.arc(node.x, node.y, nodeRadius, 0, 2 * Math.PI);
-      ctx.fillStyle = 'hsl(260, 80%, 60%)';
+      ctx.arc(node.x, node.y, radius, 0, 2 * Math.PI);
+      ctx.fillStyle = faded ? FADED_NODE : NODE_COLOR;
       ctx.fill();
-      ctx.strokeStyle = 'hsl(260, 80%, 80%)';
-      ctx.lineWidth = 1.2 / globalScale;
-      ctx.stroke();
-
-      const textWidth = ctx.measureText(label).width;
-      const bckgDimensions = [textWidth + 4, fontSize + 2].map((n) => n);
-      
-      ctx.fillStyle = 'hsla(240, 10%, 10%, 0.85)';
-      ctx.fillRect(
-        node.x - bckgDimensions[0] / 2,
-        node.y + nodeRadius + 2,
-        bckgDimensions[0],
-        bckgDimensions[1]
-      );
-
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'top';
-      ctx.fillStyle = 'hsl(0, 0%, 95%)';
-      ctx.fillText(label, node.x, node.y + nodeRadius + 3);
+      if (!faded) {
+        ctx.strokeStyle = NODE_STROKE;
+        ctx.lineWidth = 1.2 / globalScale;
+        ctx.stroke();
+      }
     },
-    []
+    [],
   );
 
-  const linkCanvasObject = useCallback(
-    (link: TransformedGraphLink, ctx: CanvasRenderingContext2D, globalScale: number) => {
-      const start = link.source;
-      const end = link.target;
+  // The one callback that changes with the hover, so the graph redraws once per hover.
+  const linkColor = useCallback(
+    (link: GraphLink) => {
+      const colors = EDGE_COLORS[link.type] ?? EDGE_COLORS.related;
+      if (hoveredId === null) return colors.normal;
+      return touchesHovered(link) ? colors.full : colors.faded;
+    },
+    [hoveredId, touchesHovered],
+  );
+  const linkWidth = useCallback((link: GraphLink) => (touchesHovered(link) ? 1.5 : 0.6), [touchesHovered]);
+  const linkVisibility = useCallback((link: GraphLink) => !hiddenTypesRef.current.has(link.type), []);
+  const linkArrowLength = useCallback((link: GraphLink) => (touchesHovered(link) ? 4 : 0), [touchesHovered]);
+  const linkArrowColor = useCallback((link: GraphLink) => relationColor(link.type), []);
+  const handleNodeHover = useCallback((node: GraphNode | null) => setHoveredId(node?.id ?? null), []);
+  const nodePointerAreaPaint = useCallback((node: GraphNode, color: string, ctx: CanvasRenderingContext2D, globalScale: number) => {
+    ctx.beginPath();
+    ctx.arc(node.x, node.y, Math.max(screenRadius(node.radius, globalScale) + 1, 6) / globalScale, 0, 2 * Math.PI);
+    ctx.fillStyle = color;
+    ctx.fill();
+  }, []);
+  // Hiding a type changes no callback (they read the ref): ask for one redraw.
+  useEffect(() => {
+    graphRef.current?.d3ReheatSimulation();
+  }, [hiddenTypes]);
 
-      if (typeof start !== 'object' || typeof end !== 'object') return;
-
-      ctx.beginPath();
-      ctx.moveTo(start.x, start.y);
-      ctx.lineTo(end.x, end.y);
-      ctx.strokeStyle = link.color;
-      ctx.lineWidth = 2 / globalScale;
-      ctx.stroke();
-
-      const midX = (start.x + end.x) / 2;
-      const midY = (start.y + end.y) / 2;
-      const label = RELATION_TYPES.find((t) => t.value === link.type)?.label || link.type;
-      
-      const fontSize = Math.max(10 / globalScale, 2);
-      ctx.font = `${fontSize}px "SF Mono", Monaco, monospace`;
-      
-      const textWidth = ctx.measureText(label).width;
-      ctx.fillStyle = 'hsla(240, 10%, 8%, 0.9)';
-      ctx.fillRect(midX - textWidth / 2 - 2, midY - fontSize / 2 - 1, textWidth + 4, fontSize + 2);
-      
-      ctx.textAlign = 'center';
+  // Labels, drawn after every node and edge so nothing covers them: the hovered paper's relation
+  // types at the middle of its edges, then paper labels. A paper's label shows from the zoom at
+  // which it can't overlap a better-connected one's; when a paper is hovered, its neighbourhood's
+  // labels show whatever the zoom.
+  const graphDataRef = useRef<{ nodes: GraphNode[]; links: GraphLink[] } | null>(null);
+  graphDataRef.current = graphData;
+  const drawLabels = useCallback((ctx: CanvasRenderingContext2D, globalScale: number) => {
+    const data = graphDataRef.current;
+    if (!data) return;
+    const highlighted = highlightedRef.current;
+    const fontSize = LABEL_FONT_PX / globalScale;
+    const pad = 2 / globalScale;
+    ctx.save();
+    ctx.font = `${fontSize}px "SF Mono", Monaco, monospace`;
+    ctx.textAlign = 'center';
+    if (highlighted) {
       ctx.textBaseline = 'middle';
-      ctx.fillStyle = link.color;
-      ctx.fillText(label, midX, midY);
-    },
-    []
-  );
+      for (const link of data.links) {
+        if (!touchesHovered(link) || hiddenTypesRef.current.has(link.type)) continue;
+        if (typeof link.source === 'string' || typeof link.target === 'string') continue;
+        const midX = (link.source.x + link.target.x) / 2;
+        const midY = (link.source.y + link.target.y) / 2;
+        const label = RELATION_TYPES.find((t) => t.value === link.type)?.label || link.type;
+        const width = ctx.measureText(label).width;
+        ctx.fillStyle = 'hsla(240, 10%, 8%, 0.9)';
+        ctx.fillRect(midX - width / 2 - pad, midY - fontSize / 2 - pad / 2, width + 2 * pad, fontSize + pad);
+        ctx.fillStyle = relationColor(link.type);
+        ctx.fillText(label, midX, midY);
+      }
+    }
+    ctx.textBaseline = 'top';
+    for (const node of data.nodes) {
+      if (highlighted ? !highlighted.has(node.id) : globalScale < node.labelZoom) continue;
+      const top = node.y + screenRadius(node.radius, globalScale) / globalScale + pad;
+      const width = ctx.measureText(node.name).width;
+      ctx.fillStyle = 'hsla(240, 10%, 10%, 0.85)';
+      ctx.fillRect(node.x - width / 2 - pad, top, width + 2 * pad, fontSize + pad);
+      ctx.fillStyle = 'hsl(0, 0%, 95%)';
+      ctx.fillText(node.name, node.x, top + pad / 2);
+    }
+    ctx.restore();
+  }, [touchesHovered]);
+
+  const toggleType = (type: string) => {
+    setHiddenTypes((prev) => {
+      const next = new Set(prev);
+      if (next.has(type)) next.delete(type);
+      else next.add(type);
+      return next;
+    });
+  };
 
   return (
     <div className="flex flex-col h-full min-h-0">
       <div className="flex items-center justify-between gap-2 pb-2">
         <span className="text-sm font-mono text-muted-foreground whitespace-nowrap">// graph</span>
         <div className="flex flex-wrap gap-2">
-          {RELATION_TYPES.map((type) => (
-            <div key={type.value} className="flex items-center gap-1">
-              <div
-                className="w-2.5 h-0.5 rounded-full"
-                style={{ backgroundColor: RELATION_COLORS[type.value] }}
-              />
-              <span className="text-[10px] text-muted-foreground font-mono">{type.label.toLowerCase().replace(/ /g, '_')}</span>
-            </div>
-          ))}
+          {RELATION_TYPES.map((type) => {
+            const count = graph.typeCounts.get(type.value) ?? 0;
+            const hidden = hiddenTypes.has(type.value);
+            return (
+              <button
+                key={type.value}
+                type="button"
+                onClick={() => toggleType(type.value)}
+                disabled={count === 0}
+                aria-pressed={!hidden}
+                title={hidden ? 'show these relations' : 'hide these relations'}
+                className={`flex items-center gap-1 rounded px-0.5 hover:bg-muted/40 disabled:cursor-default disabled:hover:bg-transparent ${hidden || count === 0 ? 'opacity-40' : ''}`}
+              >
+                <div
+                  className="w-2.5 h-0.5 rounded-full"
+                  style={{ backgroundColor: RELATION_COLORS[type.value] }}
+                />
+                <span className={`text-[10px] text-muted-foreground font-mono ${hidden ? 'line-through' : ''}`}>
+                  {`${type.label.toLowerCase().replace(/ /g, '_')}${count > 0 ? ` (${count})` : ''}`}
+                </span>
+              </button>
+            );
+          })}
         </div>
       </div>
 
       <div ref={containerRef} className="flex-1 min-h-0 w-full rounded-lg overflow-hidden bg-background/50 border">
-        {graphData.nodes.length === 0 ? (
+        {graph.ids.length === 0 ? (
           <div className="w-full h-full flex items-center justify-center text-muted-foreground font-mono text-sm">
             // no paper relationships to visualize yet
+          </div>
+        ) : !graphData ? (
+          <div className="w-full h-full flex flex-col items-center justify-center gap-3 px-8 text-muted-foreground font-mono text-xs">
+            <div className="flex items-center gap-2">
+              <SpinnerLoader className="w-3.5 h-3.5" />
+              <span>{`laying_out_${graph.ids.length}_papers... ${Math.round(progress * 100)}%`}</span>
+            </div>
+            <Progress value={progress * 100} className="h-1.5 w-full max-w-xs" />
           </div>
         ) : !isReady || dimensions.width === 0 || dimensions.height === 0 ? (
           <div className="w-full h-full flex items-center justify-center text-muted-foreground font-mono text-sm">
@@ -285,22 +335,19 @@ export function RelationshipGraphPanel({
             width={dimensions.width}
             height={dimensions.height}
             nodeCanvasObject={nodeCanvasObject}
-            linkCanvasObject={linkCanvasObject}
             onNodeClick={handleNodeClick}
-            nodePointerAreaPaint={(node, color, ctx) => {
-              ctx.beginPath();
-              ctx.arc(node.x!, node.y!, 12, 0, 2 * Math.PI);
-              ctx.fillStyle = color;
-              ctx.fill();
-            }}
-            onEngineStop={handleEngineStop}
-            warmupTicks={300}
-            cooldownTicks={0}
-            d3AlphaDecay={0.01}
-            d3VelocityDecay={0.2}
-            linkDirectionalArrowLength={4}
+            onNodeHover={handleNodeHover}
+            nodePointerAreaPaint={nodePointerAreaPaint}
+            linkColor={linkColor}
+            linkWidth={linkWidth}
+            linkVisibility={linkVisibility}
+            onRenderFramePost={drawLabels}
+            linkDirectionalArrowLength={linkArrowLength}
             linkDirectionalArrowRelPos={1}
-            linkDirectionalArrowColor={(link: GraphLink) => link.color}
+            linkDirectionalArrowColor={linkArrowColor}
+            onEngineStop={handleEngineStop}
+            warmupTicks={0}
+            cooldownTicks={0}
             enableNodeDrag={true}
             enableZoomInteraction={true}
             enablePanInteraction={true}
