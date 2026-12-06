@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.7.4] - 2026-12-06
+
+### Fixed
+- **Vault analytics on public vault pages showed no tag treemap** ("// no tags assigned yet") when the vault's papers carry only nested tags. The public page keeps only the tags its papers use, leaving out their parents, so there were no top-level tags for the treemap to start from. It now keeps each used tag's parents, up to the top level.
+
 ## [2.7.3] - 2026-12-06
 
 ### Fixed
