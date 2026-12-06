@@ -1,6 +1,7 @@
 import type { Publication, PublicationRelation } from '@/types/database';
 import { getReferences, getCitations, lookupPaperByDOI, type SSPaper } from '@/lib/semanticScholar';
 import { findMatchingPublication } from '@/lib/publicationMatching';
+import { findDuplicate } from '@/lib/dupeDetection';
 
 export interface RelationshipSuggestion {
   /** the "citing" paper */
@@ -40,12 +41,44 @@ export async function fetchCitationGraph(doi: string): Promise<CitationGraph | n
   return { references, citations };
 }
 
-function hasExistingRelation(aId: string, bId: string, existingRelations: PublicationRelation[]): boolean {
-  return existingRelations.some(
-    (rel) =>
-      (rel.publication_id === aId && rel.related_publication_id === bId) ||
-      (rel.publication_id === bId && rel.related_publication_id === aId),
-  );
+/**
+ * Whether `paperId` is already related to `otherId`, in either direction, or to another copy of
+ * that same paper in the vault (same DOI, or a strict title/author/year match): a vault can hold
+ * two copies of a paper, and a suggestion may match one while the relation points at the other.
+ */
+export function isAlreadyRelated(
+  paperId: string,
+  otherId: string,
+  existingRelations: PublicationRelation[],
+  vaultPublications: Publication[],
+): boolean {
+  const partnerIds = new Set<string>();
+  for (const rel of existingRelations) {
+    if (rel.publication_id === paperId) partnerIds.add(rel.related_publication_id);
+    else if (rel.related_publication_id === paperId) partnerIds.add(rel.publication_id);
+  }
+  if (partnerIds.has(otherId)) return true;
+  const other = vaultPublications.find((pub) => pub.id === otherId);
+  if (!other || partnerIds.size === 0) return false;
+  const partners = vaultPublications.filter((pub) => partnerIds.has(pub.id));
+  return findDuplicate(other, partners) !== null;
+}
+
+/**
+ * The suggestions for `paperId` that don't duplicate a relation it already has. Suggestions are
+ * kept while the dialog is open, so this is applied again whenever its relations change: relations
+ * that load late, or that are added meanwhile, drop the suggestions they cover.
+ */
+export function withoutExistingRelations(
+  suggestions: RelationshipSuggestion[],
+  paperId: string,
+  existingRelations: PublicationRelation[],
+  vaultPublications: Publication[],
+): RelationshipSuggestion[] {
+  return suggestions.filter((suggestion) => {
+    const otherId = suggestion.sourcePublicationId === paperId ? suggestion.targetPublicationId : suggestion.sourcePublicationId;
+    return !isAlreadyRelated(paperId, otherId, existingRelations, vaultPublications);
+  });
 }
 
 /**
@@ -71,7 +104,8 @@ export function buildSuggestionsFromCitationGraph(
     discoveredVia: 'references' | 'citations',
   ) => {
     if (sourceId === targetId) return;
-    if (hasExistingRelation(sourceId, targetId, existingRelations)) return;
+    const otherId = sourceId === paper.id ? targetId : sourceId;
+    if (isAlreadyRelated(paper.id, otherId, existingRelations, vaultPublications)) return;
 
     const pairKey = [sourceId, targetId].sort().join(':');
     if (seenPairs.has(pairKey)) return;

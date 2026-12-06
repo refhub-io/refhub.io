@@ -34,7 +34,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { uploadPublicationDrivePdf, uploadVaultPublicationDrivePdf } from '@/lib/pdfUpload';
 import { fetchGoogleDriveStatus, GoogleDriveStatus } from '@/lib/googleDrive';
 import { fetchCitationGraph, buildSuggestionsFromCitationGraph, findRelationshipSuggestions, RelationshipSuggestion, CitationGraph } from '@/lib/relationshipSuggestions';
-import { suggestionKey } from '@/lib/relationshipSuggestions';
+import { suggestionKey, withoutExistingRelations } from '@/lib/relationshipSuggestions';
 import { formatSemanticScholarErrorMessage } from '@/lib/semanticScholar';
 import { getValidHttpUrl } from '@/lib/safeUrl';
 import { showToast } from '@/lib/toast';
@@ -116,6 +116,15 @@ export function PublicationDialog({
       created_by: rel.user_id,
     }));
   }, [relations, publication?.id]);
+
+  // The suggestions to show: any that duplicate a relation the paper now has are dropped, whenever
+  // its relations change (they can load after the suggestions were built, or be added meanwhile).
+  const pendingSuggestions = useMemo(
+    () => (publication?.id && vaultPublications
+      ? withoutExistingRelations(relationshipSuggestions, publication.id, existingRelationsForSuggestions, vaultPublications)
+      : relationshipSuggestions),
+    [relationshipSuggestions, publication?.id, existingRelationsForSuggestions, vaultPublications],
+  );
 
   const handleCheckRelationships = useCallback(async () => {
     // publication_relations FKs reference vault_publications.id, not
@@ -770,7 +779,7 @@ export function PublicationDialog({
       setModifiedFields(new Set()); // Clear dirty state
       setLastSavedAt(new Date());
       if (closeOnSave) {
-        if (relationshipSuggestions.length > 0) {
+        if (pendingSuggestions.length > 0) {
           setShowPendingSuggestionsDialog(true);
         } else {
           onOpenChange(false);
@@ -801,12 +810,12 @@ export function PublicationDialog({
     // Dialog wants to close
     if (modifiedFields.size > 0) {
       setShowUnsavedDialog(true);
-    } else if (relationshipSuggestions.length > 0) {
+    } else if (pendingSuggestions.length > 0) {
       setShowPendingSuggestionsDialog(true);
     } else {
       onOpenChange(false);
     }
-  }, [modifiedFields.size, relationshipSuggestions.length, onOpenChange, notesFullscreen]);
+  }, [modifiedFields.size, pendingSuggestions.length, onOpenChange, notesFullscreen]);
 
   // Handle discard changes
   const handleDiscardChanges = useCallback(() => {
@@ -825,13 +834,13 @@ export function PublicationDialog({
       setNotesFullscreen(false);
     } else {
       setModifiedFields(new Set());
-      if (relationshipSuggestions.length > 0) {
+      if (pendingSuggestions.length > 0) {
         setShowPendingSuggestionsDialog(true);
       } else {
         onOpenChange(false);
       }
     }
-  }, [onOpenChange, pendingExitFullscreen, relationshipSuggestions.length]);
+  }, [onOpenChange, pendingExitFullscreen, pendingSuggestions.length]);
 
   // Handle save and close
   const handleSaveAndClose = useCallback(async () => {
@@ -863,7 +872,7 @@ export function PublicationDialog({
         notesFullscreenRef.current = false;
         setNotesFullscreen(false);
       } else {
-        if (relationshipSuggestions.length > 0) {
+        if (pendingSuggestions.length > 0) {
           setShowPendingSuggestionsDialog(true);
         } else {
           onOpenChange(false);
@@ -874,7 +883,7 @@ export function PublicationDialog({
     } finally {
       setSaving(false);
     }
-  }, [authorsInput, editorInput, keywordsInput, formData, selectedTags, onSave, onOpenChange, pendingExitFullscreen, drivePdfInput, notesFullscreen, relationshipSuggestions.length]);
+  }, [authorsInput, editorInput, keywordsInput, formData, selectedTags, onSave, onOpenChange, pendingExitFullscreen, drivePdfInput, notesFullscreen, pendingSuggestions.length]);
 
   const toggleTag = (tagId: string) => {
     setSelectedTags(
@@ -902,7 +911,7 @@ export function PublicationDialog({
       <UnsavedChangesDialog
         open={showPendingSuggestionsDialog}
         title="Pending Relationship Suggestions"
-        description={`You have ${relationshipSuggestions.length} unreviewed relationship suggestion${relationshipSuggestions.length === 1 ? '' : 's'} for this paper. Review them now, or discard?`}
+        description={`You have ${pendingSuggestions.length} unreviewed relationship suggestion${pendingSuggestions.length === 1 ? '' : 's'} for this paper. Review them now, or discard?`}
         onDiscard={() => {
           setRelationshipSuggestions([]);
           setShowPendingSuggestionsDialog(false);
@@ -1784,7 +1793,7 @@ export function PublicationDialog({
                 loading={relationsLoading}
                 onAddRelation={addRelation}
                 onRemoveRelation={removeRelation}
-                suggestions={relationshipSuggestions}
+                suggestions={pendingSuggestions}
                 checkingRelationships={checkingRelationships}
                 approvingSuggestionKey={approvingSuggestionKey}
                 onCheckRelationships={handleCheckRelationships}

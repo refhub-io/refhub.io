@@ -6,6 +6,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.7.1] - 2026-12-06
+
+### Fixed
+- **Relationship suggestions listed relations the paper already had.** Two causes:
+  - **Duplicate copies.** A vault can hold two copies of a paper, for example after a large import. A suggestion could match one copy while the existing relation pointed at the other, so the id check missed it. A suggestion now counts as existing if the paper is related to the same paper by id, DOI, or a strict title/author/year match (the app's duplicate rule).
+  - **Stale list.** Suggestions were checked against the paper's relations only when built, and kept while the dialog stayed open. Relations that loaded later, or were added meanwhile, didn't remove them. The list is now checked against the current relations whenever they change. This also applies to the "unreviewed suggestions" prompt on close, and to `approve_all`.
+  - The vault-wide relationship scan uses the same check.
+
 ## [2.5.8] - 2026-12-05
 
 ### Fixed
