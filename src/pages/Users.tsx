@@ -41,6 +41,13 @@ interface UsersCache {
 // Three columns from lg, as the grid had.
 const RESEARCHER_COLUMNS = { base: 1, md: 2, lg: 3 };
 
+const SORT_LABELS: Record<ResearcherSort, string> = {
+  joined: 'recently_joined',
+  name: 'name_asc',
+  publications: 'most_publications',
+  vaults: 'most_vaults',
+};
+
 export default function Users() {
   const { user, loading: authLoading } = useAuth();
   const { profile } = useProfile();
@@ -192,64 +199,73 @@ export default function Users() {
 
       <div className={`flex-1 ${user ? 'lg:pl-72' : ''}`}>
         <div className="min-h-screen flex flex-col">
-          {/* Header */}
-          <header className="bg-card/50 backdrop-blur-xl border-b-2 border-border px-4 lg:px-8 py-4 shrink-0 sticky top-0 z-10">
-            <div className="flex items-center gap-3">
-              <MobileMenuButton 
-                onClick={() => setIsMobileSidebarOpen(true)}
-                className="shrink-0"
-              />
+          {/* Mobile menu button - fixed position, as on the codex */}
+          {user && !isMobileSidebarOpen && (
+            <MobileMenuButton onClick={() => setIsMobileSidebarOpen(true)} className="fixed top-4 left-4 z-50" />
+          )}
 
-              <div className="flex-1 min-w-0">
-                <h1 className="text-lg sm:text-xl lg:text-2xl font-bold truncate font-mono leading-none">
-                  researchers_<span className="text-gradient">directory</span>
-                </h1>
-                <p className="text-xs text-muted-foreground mt-1 font-mono truncate leading-none">
-                  {total} researcher{total !== 1 ? 's' : ''} found
-                </p>
+          {/* Hero: the codex/inbox treatment (#235), in the sidebar's rose→pink for researchers. */}
+          <div className="w-full border-b-2 border-border bg-gradient-to-b from-rose-500/5 via-pink-500/5 to-background">
+            <div className="px-4 lg:px-8 py-10 sm:py-14 text-center">
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-gradient-to-r from-rose-500/10 to-pink-500/10 border border-rose-500/20 mb-4">
+                <UsersIcon className="w-3.5 h-3.5 text-rose-500" />
+                <span className="text-xs font-medium text-rose-500 font-mono">research_community</span>
+              </div>
+              <h1 className="text-3xl sm:text-4xl font-bold mb-3 font-mono">
+                <span className="bg-gradient-to-r from-rose-400 to-pink-400 bg-clip-text text-transparent">researchers</span>
+              </h1>
+              <p className="text-muted-foreground font-mono text-sm sm:text-base max-w-2xl mx-auto mb-6">
+                // find people • browse their public vaults
+              </p>
+              <div className="flex flex-wrap justify-center gap-4 text-sm font-mono">
+                <span className="inline-flex items-center gap-1.5">
+                  <UsersIcon className="w-3.5 h-3.5 text-rose-500" />
+                  <strong>{total}</strong> researcher{total !== 1 ? 's' : ''}
+                </span>
+                <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+                  <SortAsc className="w-3.5 h-3.5" />
+                  {SORT_LABELS[sortBy]}
+                </span>
               </div>
             </div>
+          </div>
 
-            {/* Search and filters */}
-            <div className="flex items-center gap-3 mt-5 flex-wrap">
-              <div className="relative flex-1 min-w-[200px]">
-                <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                <Input
-                  ref={searchInputRef}
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="search_researchers..."
-                  className="pl-11 font-mono"
-                />
-                <div className="absolute right-3 top-1/2 -translate-y-1/2 hidden lg:flex items-center gap-1 text-xs text-muted-foreground border border-border rounded-md px-1.5 py-0.5">
-                  <Command className="w-3 h-3" />
-                  <span>K</span>
+          {/* Search and sort */}
+          <div className="w-full border-b border-border bg-card/30 sticky top-0 z-10 backdrop-blur-xl">
+            <div className="px-4 lg:px-8 py-4">
+              <div className="flex items-center gap-3 max-w-3xl mx-auto">
+                <div className="relative flex-1 min-w-[200px]">
+                  <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <Input
+                    ref={searchInputRef}
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="search_researchers..."
+                    className="pl-11 font-mono"
+                  />
+                  <div className="absolute right-3 top-1/2 -translate-y-1/2 hidden lg:flex items-center gap-1 text-xs text-muted-foreground border border-border rounded-md px-1.5 py-0.5">
+                    <Command className="w-3 h-3" />
+                    <span>K</span>
+                  </div>
                 </div>
-              </div>
 
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="outline" size="icon" className="h-9 w-9">
-                    <SortAsc className="w-4 h-4" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="font-mono">
-                  <DropdownMenuItem onClick={() => setSortBy('joined')}>
-                    recently_joined
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => setSortBy('name')}>
-                    name_asc
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => setSortBy('publications')}>
-                    most_publications
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => setSortBy('vaults')}>
-                    most_vaults
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="outline" size="icon" className="h-9 w-9 shrink-0" aria-label="sort_researchers">
+                      <SortAsc className="w-4 h-4" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="font-mono">
+                    {(Object.keys(SORT_LABELS) as ResearcherSort[]).map((sort) => (
+                      <DropdownMenuItem key={sort} onClick={() => setSortBy(sort)}>
+                        {SORT_LABELS[sort]}
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
             </div>
-          </header>
+          </div>
 
           {/* Content */}
           <main className="flex-1 px-4 lg:px-8 py-8">

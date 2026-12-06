@@ -103,6 +103,47 @@ export function useSharedVaultOperations({
   }, [vaultId, userId, canEdit, publications, edits]);
 
   /**
+   * Updates many papers at once (the vault health check's apply): the same write as
+   * updateVaultPublication, several at a time, with progress, and the page's state updated once at
+   * the end instead of once per paper. Optimistic per-paper updates re-rendered the whole vault for
+   * every paper, which froze the page on a large batch. A failed paper is reported, and the rest still
+   * go through.
+   */
+  const updateVaultPublications = useCallback(async (
+    patches: { publicationId: string; patch: Partial<Publication> }[],
+    options: { onProgress?: (done: number, total: number) => void; concurrency?: number } = {},
+  ): Promise<{ succeeded: string[]; failed: { publicationId: string; error: Error }[] }> => {
+    if (!vaultId || !userId || !canEdit) {
+      return { succeeded: [], failed: patches.map(({ publicationId }) => ({ publicationId, error: new Error('Not authorized to edit') })) };
+    }
+    const succeeded: { id: string; patch: Partial<Publication> }[] = [];
+    const failed: { publicationId: string; error: Error }[] = [];
+    let next = 0;
+    let done = 0;
+    const worker = async () => {
+      while (next < patches.length) {
+        const { publicationId, patch } = patches[next++];
+        const updatedAt = new Date().toISOString();
+        // Fields that aren't the paper's to change, as in updateVaultPublication.
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+        const { id, user_id, created_at, original_publication_id, ...fields } = patch as Partial<Publication> & { original_publication_id?: string | null };
+        try {
+          await paperWrites.updateVaultPublication(supabase, publicationId, { ...fields, updated_at: updatedAt, updated_by: userId });
+          succeeded.push({ id: publicationId, patch: { ...patch, updated_at: updatedAt } });
+        } catch (error) {
+          failed.push({ publicationId, error: error as Error });
+        }
+        done += 1;
+        options.onProgress?.(done, patches.length);
+      }
+    };
+    const workers = Math.max(1, Math.min(options.concurrency ?? 4, patches.length));
+    await Promise.all(Array.from({ length: workers }, worker));
+    if (succeeded.length > 0) edits.updatePublications(succeeded);
+    return { succeeded: succeeded.map((s) => s.id), failed };
+  }, [vaultId, userId, canEdit, edits]);
+
+  /**
    * Update an existing tag with optimistic update
    */
   const updateTag = useCallback(async (
@@ -387,6 +428,7 @@ export function useSharedVaultOperations({
   return {
     // Publication operations
     updateVaultPublication,
+    updateVaultPublications,
     createVaultPublication,
     
     // Tag operations
