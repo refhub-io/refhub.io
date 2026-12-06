@@ -1,0 +1,87 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { Publication, PublicationRelation } from '@/types/database';
+import { RelationshipGraphPanel } from './RelationshipGraph';
+
+// The graph library draws on a canvas, which jsdom lacks: keep the props it was given instead.
+const rendered = vi.hoisted(() => [] as Record<string, unknown>[]);
+vi.mock('react-force-graph-2d', () => ({
+  default: (props: Record<string, unknown>) => {
+    if (props) rendered.push(props); // it's also called once with no props, outside a render
+    return <div data-testid="force-graph" />;
+  },
+}));
+
+const pub = (id: string): Publication => ({ id, title: `Paper ${id}`, bibtex_key: `key_${id}` }) as Publication;
+const rel = (id: string, from: string, to: string, type: string): PublicationRelation => ({
+  id, publication_id: from, related_publication_id: to, relation_type: type, created_at: '', created_by: 'u1',
+});
+
+const publications = ['a', 'b', 'c', 'd'].map(pub);
+const relations = [
+  rel('r1', 'a', 'b', 'cites'),
+  rel('r2', 'a', 'c', 'cites'),
+  rel('r3', 'b', 'c', 'extends'),
+  rel('r4', 'a', 'gone', 'cites'), // a paper that isn't loaded: nothing to draw
+];
+
+const latest = () => rendered[rendered.length - 1];
+
+type Link = { source: string; target: string; type: string };
+type Node = { id: string; x: number; y: number };
+
+beforeEach(() => {
+  rendered.length = 0;
+  vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ width: 600, height: 400 } as DOMRect);
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+async function renderGraph() {
+  render(<RelationshipGraphPanel publications={publications} relations={relations} />);
+  await waitFor(() => expect(screen.getByTestId('force-graph')).toBeInTheDocument());
+  return latest() as Record<string, unknown> & { graphData: { nodes: Node[]; links: Link[] } };
+}
+
+describe('RelationshipGraphPanel', () => {
+  it('lays out the papers that have relations, then draws them with their positions pinned', async () => {
+    render(<RelationshipGraphPanel publications={publications} relations={relations} />);
+    expect(screen.getByText(/laying_out_3_papers/)).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByTestId('force-graph')).toBeInTheDocument());
+    const { graphData } = latest() as { graphData: { nodes: (Node & { fx: number })[]; links: Link[] } };
+    expect(graphData.nodes.map((n) => n.id).sort()).toEqual(['a', 'b', 'c']);
+    expect(graphData.nodes.every((n) => Number.isFinite(n.x) && n.fx === n.x)).toBe(true);
+    expect(graphData.links).toHaveLength(3);
+  });
+
+  it('counts each relation type in the legend, and hides a type when it is clicked', async () => {
+    const props = await renderGraph();
+    const cites = screen.getByRole('button', { name: /cites \(2\)/ });
+    expect(screen.getByRole('button', { name: /extends \(1\)/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^reviews$/ })).toBeDisabled();
+    const visible = () => (props.linkVisibility as (link: Link) => boolean);
+    const citesLink = props.graphData.links.find((l) => l.type === 'cites')!;
+    expect(visible()(citesLink)).toBe(true);
+    fireEvent.click(cites);
+    expect(cites).toHaveAttribute('aria-pressed', 'false');
+    expect((latest().linkVisibility as (link: Link) => boolean)(citesLink)).toBe(false);
+    fireEvent.click(cites);
+    expect((latest().linkVisibility as (link: Link) => boolean)(citesLink)).toBe(true);
+  });
+
+  it('fades the edges away from a hovered paper', async () => {
+    const props = await renderGraph();
+    const links = props.graphData.links;
+    const ofB = links.find((l) => l.source === 'b')!; // b -> c
+    const ofA = links.find((l) => l.source === 'a' && l.target === 'b')!;
+    const colorBefore = (props.linkColor as (link: Link) => string)(ofB);
+    act(() => (props.onNodeHover as (node: Node | null) => void)({ id: 'a', x: 0, y: 0 }));
+    const linkColor = latest().linkColor as (link: Link) => string;
+    expect(linkColor(ofA)).toBe('#22c55e'); // the hovered paper's own edge, in full
+    expect(linkColor(ofB)).not.toBe(colorBefore);
+    expect(linkColor(ofB).length).toBe(9); // faded: an alpha byte appended
+  });
+});

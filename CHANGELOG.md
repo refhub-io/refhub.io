@@ -11,6 +11,80 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
 ### Fixed
 - **Curated sections on a public vault page listed every tag in the vault under each paper.** The curated view passed the vault's whole tag list to every card as that paper's tags, so a paper with 3 tags in a vault with 280 showed all 280. Each card now shows only its own tags, as the `all_papers` view already did.
 
+## [2.7.1] - 2026-12-06
+
+### Fixed
+- **Relationship suggestions listed relations the paper already had.** Two causes:
+  - **Duplicate copies.** A vault can hold two copies of a paper, for example after a large import. A suggestion could match one copy while the existing relation pointed at the other, so the id check missed it. A suggestion now counts as existing if the paper is related to the same paper by id, DOI, or a strict title/author/year match (the app's duplicate rule).
+  - **Stale list.** Suggestions were checked against the paper's relations only when built, and kept while the dialog stayed open. Relations that loaded later, or were added meanwhile, didn't remove them. The list is now checked against the current relations whenever they change. This also applies to the "unreviewed suggestions" prompt on close, and to `approve_all`.
+  - The vault-wide relationship scan uses the same check.
+
+## [2.7.0] - 2026-12-06
+
+### Changed
+- **Vault analytics graph on a dense vault** (800 papers, 4,000 relations), part of #213:
+  - **A real layout.** The graph ran none: each connected group of papers was pinned to a small circle, so a large group stacked its papers on top of each other. Papers are now placed by a force-directed layout (many-body repulsion, link springs, collision avoidance). It's computed once, in a background worker with a `laying_out_n_papers` progress bar, then pinned, so panning and zooming do no layout work. The same graph reuses its layout for the rest of the session.
+  - **Labels by zoom.** Paper labels appear as you zoom in, each from the zoom at which it can't overlap the label of a better-connected paper, and are drawn above nodes and edges. Relation-type labels show only for the hovered paper's edges, instead of all 4,000 at once.
+  - **Hover** highlights a paper's neighbourhood, with its labels and arrowheads, and fades the rest.
+  - **Node size** shows how many papers a paper is related to, and nodes no longer grow past that size as you zoom in.
+  - **Relation-type filter:** click a type in the legend to hide or show its edges. The legend shows each type's count. Hiding a type keeps every paper where it is.
+  - **Cost:** about half the main-thread work while zooming, and a quarter while panning. Edges are drawn in one stroke per colour instead of one draw call (and one label) each.
+- **Timeline:** every bar is the same colour. The shading by count repeated what the bar's height already shows.
+
+## [2.6.2] - 2026-12-06
+
+### Fixed
+- **Vault health check on a large vault** was slow to open, laggy to scroll, and froze while applying, with no sign of progress.
+  - **Opening:** the scan blocked the page before the dialog appeared: 5.5 s for 900 real papers, and 37 s when they all share a year. The dialog now opens at once with `scanning_n_papers...`, and the report is ready in 0.5 s (1.1 s for one year). Duplicate detection skips pairs that can't reach the threshold, using exact bounds from the author and year scores and from the titles' character counts, before the costly edit distance. It finds exactly the same pairs as before. This also speeds up the duplicates dialog.
+  - **Report:** it rendered every issue (7,223 rows for 900 papers). It now lists the first 50 papers per issue type, with `show_all`, and renders only the rows on screen.
+  - **Applying:** 150 papers (900 fields) had saved only 100 after 15 minutes, with the page taking about 4 s to respond. The same 150 now save in 2 s, and 450 papers (2,700 fields) in 4 s, with the page responsive throughout. The scan no longer re-runs every time a saved paper changes the vault: it runs only for the report. Papers are saved four at a time, with one update to the vault page at the end. Realtime updates from a bulk edit are applied together, at most every 100 ms.
+  - **Progress:** while applying, the dialog shows a progress bar and `applying_n_of_m_papers`. Close is disabled until it finishes.
+  - **Review:** renders only the rows on screen (above 200 rows), and has `select_all` / `select_none`.
+
+## [2.6.1] - 2026-12-06
+
+### Changed
+- **`researchers` and `smart_collections` now match the design of `the_codex` and `inbox`** (#235): a hero with a pill badge, a gradient title, a `//` subtitle and a stat row, in each page's sidebar colours (researchers rose→pink, smart collections purple→pink). Search and sort sit in a band under it.
+  - **researchers:** cards have an accent strip, and the papers, vaults and public counts are colour-coded tiles.
+  - **smart_collections:** each collection's card takes its own colour (strip, icon tile, match count), and its rules show as chips. The hero counts collections, rules and distinct papers matched. With no collections yet, the page explains them and offers `new_collection` instead of staying blank.
+  - Matches are worked out once per change rather than on every render.
+
+## [2.6.0] - 2026-12-06
+
+### Added
+- **Copy papers out of vaults you can only view** (#339). On a vault shared with you as viewer, or a public one:
+  - the paper's view dialog has a `copy_to_vault` picker that lists only vaults you can add to (yours, and shared ones you edit);
+  - paper cards can be dragged onto those vaults in the sidebar.
+  
+  The copy is a new paper of your own, made through `create_vault_publication()`: its bibliographic fields, no notes, tags or reading state, and nothing tied to the source owner's record, so their later edits or deletes never reach it. "Already in that vault" means the same DOI, or the same title without one. Copying from vaults you can edit is unchanged. New `test/sql/viewer-copy.sql`.
+
+## [2.5.11] - 2026-12-05
+
+### Fixed
+- **The loading screen no longer cuts its phase list off halfway** (#347). The dashboard and vault page loaders now mark every phase green, fill the bar, and hold that for 400 ms before showing the page. On a fast load, the vault page's loader used to vanish with 2 of its 5 phases done, and the dashboard's flipped its last phase green in the same frame it disappeared. Cold loads take about 0.4 s longer; cached loads never show the loader.
+
+## [2.5.10] - 2026-12-05
+
+### Changed
+- **Tag links' row-level security is much cheaper; the rules are unchanged.** Migration `20261208000000_publication_tags_rls_helpers.sql`.
+  - **Before:** `publication_tags`' two policies checked each row with subqueries over `vault_publications`, `vaults`, `vault_shares`, `publications` and `vault_papers`. Those tables have row-level security of their own, so every row's check set off theirs too: over 2,300 subplans in one plan. A 900-paper vault with 11,000 tag links pushed parallel tag writes through the API past the 8 s statement timeout.
+  - **After:** each branch of each policy calls a `SECURITY DEFINER` helper with the same condition (`publication_tag_canonical_readable`, `publication_tag_vault_paper_readable`, `publication_tag_canonical_writable`, `publication_tag_vault_paper_writable`, `publication_tag_tag_allowed`).
+  - **Measured as the user, on a 900-paper vault:**
+    - reading one paper's links: 26 ms → 1.5 ms;
+    - deleting one paper's links: 61 ms → 8.6 ms;
+    - the API's tag updates, 5 at a time: median 492 ms → about 200 ms, worst 1.65 s → about 0.3 s.
+    
+    Bulk reads of many papers' links are about the same: a policy still checks each row.
+  - **Who may read or write a tag link is exactly as before.** New `test/sql/publication-tags-access.sql` pins the rules, and a row-by-row comparison of the old and new policies found no difference.
+
+## [2.5.9] - 2026-12-05
+
+### Fixed
+- **BibTeX import kept only braced or quoted values.** `year = 2026`, `volume = 12`, `number = 3`, and macros such as `month = apr`, were dropped by the add dialog's `parse_bibtex` and inbox capture. `src/lib/bibtex.ts` now reads values braced, quoted or bare, joined with `#`, with nested braces and braces inside quotes, and still turns LaTeX accents into Unicode. Kept in step with the API's parser (refhub-io/.netlify 2.17.0), with the same test cases.
+- **BibLaTeX names:** `date` gives the year when there's no `year`, `journaltitle` the journal, and an arXiv `eprint` the URL when there's no `url`.
+
+### Added
+- After parsing, the toast lists the fields refhub has no place for (`address`, `month`, `note`, ...) instead of dropping them silently (`parseBibtexWithSkipped`, `describeSkippedFields`).
 ## [2.5.8] - 2026-12-05
 
 ### Fixed

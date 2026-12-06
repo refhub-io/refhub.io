@@ -2,17 +2,19 @@ import { describe, expect, it, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { Publication } from '@/types/database';
 import { VaultHealthCheckDialog } from '../VaultHealthCheckDialog';
-import { runVaultHealthEnrichment, VaultHealthEnrichmentResult } from '@/lib/vaultHealthCheck';
+import { runVaultHealthEnrichment, scanVaultHealth, VaultHealthEnrichmentResult } from '@/lib/vaultHealthCheck';
 
 vi.mock('@/lib/vaultHealthCheck', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/vaultHealthCheck')>();
   return {
     ...actual,
     runVaultHealthEnrichment: vi.fn(),
+    scanVaultHealth: vi.fn(actual.scanVaultHealth),
   };
 });
 
 const mockedRunVaultHealthEnrichment = vi.mocked(runVaultHealthEnrichment);
+const mockedScanVaultHealth = vi.mocked(scanVaultHealth);
 
 function makePublication(overrides: Partial<Publication>): Publication {
   return {
@@ -80,7 +82,7 @@ const healthyPub = makePublication({
 });
 
 describe('VaultHealthCheckDialog', () => {
-  it('renders the report phase with grouped issue counts matching scanVaultHealth output', () => {
+  it('renders the report phase with grouped issue counts matching scanVaultHealth output', async () => {
     render(
       <VaultHealthCheckDialog
         open
@@ -91,7 +93,7 @@ describe('VaultHealthCheckDialog', () => {
     );
 
     // brokenPub triggers exactly one issue of each of these types.
-    expect(screen.getByText('// missing_doi (1)')).toBeInTheDocument();
+    expect(await screen.findByText('// missing_doi (1)')).toBeInTheDocument();
     expect(screen.getByText('// missing_title (1)')).toBeInTheDocument();
     expect(screen.getByText('// missing_authors (1)')).toBeInTheDocument();
     expect(screen.getByText('// missing_venue (1)')).toBeInTheDocument();
@@ -105,7 +107,7 @@ describe('VaultHealthCheckDialog', () => {
     expect(screen.queryByText('// malformed_bibtex_key (1)')).not.toBeInTheDocument();
   });
 
-  it('shows the healthy empty state when scanVaultHealth finds no issues', () => {
+  it('shows the healthy empty state when scanVaultHealth finds no issues', async () => {
     render(
       <VaultHealthCheckDialog
         open
@@ -115,7 +117,7 @@ describe('VaultHealthCheckDialog', () => {
       />,
     );
 
-    expect(screen.getByText('// vault_looks_healthy')).toBeInTheDocument();
+    expect(await screen.findByText('// vault_looks_healthy')).toBeInTheDocument();
   });
 
   it('disables run_enrichment when no publication has a DOI', () => {
@@ -166,7 +168,7 @@ describe('VaultHealthCheckDialog', () => {
 
     expect(onApplyDiffs).toHaveBeenCalledWith([
       { publicationId: 'healthy-1', patch: { title: 'An Updated Title' } },
-    ]);
+    ], expect.any(Function));
   });
 
   it('scopes checkbox selection per publication via composite keys (no cross-publication bleed)', async () => {
@@ -210,7 +212,7 @@ describe('VaultHealthCheckDialog', () => {
     // Only pubTwo's diff should remain selected -- unchecking pub one's row must not affect pub two's.
     expect(onApplyDiffs).toHaveBeenCalledWith([
       { publicationId: 'healthy-2', patch: { title: 'Title B Updated' } },
-    ]);
+    ], expect.any(Function));
   });
 
   it('returns to the review phase (not stuck) if onApplyDiffs rejects', async () => {
@@ -353,5 +355,110 @@ describe('VaultHealthCheckDialog', () => {
     });
 
     expect(screen.getByRole('button', { name: /apply_selected/i })).toBeDisabled();
+  });
+
+  describe('at scale (a 900-paper vault)', () => {
+    // jsdom has no layout: give every element a size (what the virtualizer reads), so the
+    // virtualized lists render the rows that fit in view.
+    const withLayout = () => {
+      const spies = (['clientHeight', 'clientWidth', 'offsetHeight', 'offsetWidth'] as const).map((prop) =>
+        vi.spyOn(HTMLElement.prototype, prop, 'get').mockReturnValue(prop === 'clientHeight' ? 600 : prop.endsWith('Height') ? 40 : 600));
+      return { mockRestore: () => spies.forEach((spy) => spy.mockRestore()) };
+    };
+
+    const diffFor = (pub: Publication, field = 'title') => ({ field: field as 'title', label: field, current: pub.title, incoming: `${pub.title} (fixed)` });
+
+    it('shows how far the apply has got', async () => {
+      const pubs = [healthyPub, makePublication({ id: 'healthy-2', title: 'Second', doi: '10.1000/two' })];
+      mockedRunVaultHealthEnrichment.mockResolvedValue({ results: pubs.map((p) => ({ publication: p, diffs: [diffFor(p)] })), skippedCount: 0 });
+      let finish: () => void = () => {};
+      const onApplyDiffs = vi.fn((_patches: unknown, onProgress?: (done: number, total: number) => void) => {
+        onProgress?.(1, 2);
+        return new Promise<void>((resolve) => { finish = resolve; });
+      });
+      render(<VaultHealthCheckDialog open onOpenChange={() => {}} publications={pubs} onApplyDiffs={onApplyDiffs} />);
+      fireEvent.click(screen.getByRole('button', { name: /run_enrichment/i }));
+      await waitFor(() => expect(screen.getByRole('button', { name: /apply_selected \(2\)/i })).toBeInTheDocument());
+      fireEvent.click(screen.getByRole('button', { name: /apply_selected/i }));
+      await waitFor(() => expect(screen.getByText('applying_1_of_2_papers...')).toBeInTheDocument());
+      expect(screen.getByRole('button', { name: 'close' })).toBeDisabled();
+      finish();
+      await waitFor(() => expect(screen.getByText('// changes_applied')).toBeInTheDocument());
+    });
+
+    it('doesn\'t rescan the vault for every batch of papers an apply saves', async () => {
+      const pubs = [healthyPub, makePublication({ id: 'healthy-2', title: 'Second', doi: '10.1000/two' })];
+      mockedRunVaultHealthEnrichment.mockResolvedValue({ results: pubs.map((p) => ({ publication: p, diffs: [diffFor(p)] })), skippedCount: 0 });
+      let finish: () => void = () => {};
+      const onApplyDiffs = vi.fn(() => new Promise<void>((resolve) => { finish = resolve; }));
+      const { rerender } = render(<VaultHealthCheckDialog open onOpenChange={() => {}} publications={pubs} onApplyDiffs={onApplyDiffs} />);
+      fireEvent.click(screen.getByRole('button', { name: /run_enrichment/i }));
+      await waitFor(() => expect(screen.getByRole('button', { name: /apply_selected \(2\)/i })).toBeInTheDocument());
+      fireEvent.click(screen.getByRole('button', { name: /apply_selected/i }));
+      mockedScanVaultHealth.mockClear();
+      for (let i = 0; i < 5; i++) {
+        rerender(<VaultHealthCheckDialog open onOpenChange={() => {}} publications={pubs.map((p) => ({ ...p, journal: `saved ${i}` }))} onApplyDiffs={onApplyDiffs} />);
+      }
+      expect(mockedScanVaultHealth).not.toHaveBeenCalled();
+      finish();
+      await waitFor(() => expect(screen.getByText('// changes_applied')).toBeInTheDocument());
+    });
+
+    it('selects all or none in one click', async () => {
+      const pubs = [healthyPub, makePublication({ id: 'healthy-2', title: 'Second', doi: '10.1000/two' })];
+      mockedRunVaultHealthEnrichment.mockResolvedValue({ results: pubs.map((p) => ({ publication: p, diffs: [diffFor(p)] })), skippedCount: 0 });
+      render(<VaultHealthCheckDialog open onOpenChange={() => {}} publications={pubs} onApplyDiffs={vi.fn()} />);
+      fireEvent.click(screen.getByRole('button', { name: /run_enrichment/i }));
+      await waitFor(() => expect(screen.getByText('2_of_2_selected')).toBeInTheDocument());
+      fireEvent.click(screen.getByRole('button', { name: 'select_none' }));
+      expect(screen.getByText('0_of_2_selected')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /apply_selected/i })).toBeDisabled();
+      fireEvent.click(screen.getByRole('button', { name: 'select_all' }));
+      expect(screen.getByText('2_of_2_selected')).toBeInTheDocument();
+    });
+
+    it('doesn\'t render every row of a long review', async () => {
+      const pubs = Array.from({ length: 300 }, (_, i) => makePublication({ id: `p-${i}`, title: `Paper ${i}`, doi: `10.1000/${i}` }));
+      mockedRunVaultHealthEnrichment.mockResolvedValue({ results: pubs.map((p) => ({ publication: p, diffs: [diffFor(p)] })), skippedCount: 0 });
+      const layout = withLayout();
+      render(<VaultHealthCheckDialog open onOpenChange={() => {}} publications={pubs} onApplyDiffs={vi.fn()} />);
+      fireEvent.click(screen.getByRole('button', { name: /run_enrichment/i }));
+      await waitFor(() => expect(screen.getByText('300_of_300_selected')).toBeInTheDocument());
+      const rendered = screen.queryAllByRole('checkbox').length;
+      layout.mockRestore();
+      expect(rendered).toBeGreaterThan(0);
+      expect(rendered).toBeLessThan(300);
+    });
+
+    it('lists the first 50 papers of an issue, then all on request', async () => {
+      const pubs = Array.from({ length: 60 }, (_, i) => makePublication({ id: `p-${i}`, title: `Paper ${i}`, abstract: null }));
+      render(<VaultHealthCheckDialog open onOpenChange={() => {}} publications={pubs} onApplyDiffs={vi.fn()} />);
+      const listed = () => document.querySelectorAll('p[data-issue-type="missing_abstract"]').length - 1; // minus the heading
+      fireEvent.click(await screen.findByRole('button', { name: 'show_all (60)' }));
+      expect(listed()).toBe(60);
+      fireEvent.click(screen.getByRole('button', { name: 'show_less' }));
+      expect(listed()).toBe(50);
+    });
+
+    it('opens at once, with a scanning indicator, and scans after it has painted', async () => {
+      mockedScanVaultHealth.mockClear();
+      render(<VaultHealthCheckDialog open onOpenChange={() => {}} publications={[brokenPub, healthyPub]} onApplyDiffs={vi.fn()} />);
+      expect(screen.getByText('scanning_2_papers...')).toBeInTheDocument();
+      expect(mockedScanVaultHealth).not.toHaveBeenCalled();
+      expect(await screen.findByText('// missing_doi (1)')).toBeInTheDocument();
+      expect(mockedScanVaultHealth).toHaveBeenCalledTimes(1);
+    });
+
+    it('doesn\'t render every row of a long report', async () => {
+      // 300 papers missing four fields each: four types of 50 previewed papers, over 200 rows.
+      const pubs = Array.from({ length: 300 }, (_, i) => makePublication({ id: `p-${i}`, title: `Paper ${i}`, abstract: null, url: null, doi: null, pdf_url: null }));
+      const layout = withLayout();
+      render(<VaultHealthCheckDialog open onOpenChange={() => {}} publications={pubs} onApplyDiffs={vi.fn()} />);
+      await screen.findByText(/issues found/);
+      const rendered = document.querySelectorAll('p[data-issue-type]').length;
+      layout.mockRestore();
+      expect(rendered).toBeGreaterThan(0);
+      expect(rendered).toBeLessThan(200);
+    });
   });
 });

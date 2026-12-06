@@ -309,15 +309,65 @@ interface ParsedEntry {
   fields: Record<string, string>;
 }
 
-function parseField(content: string): string {
-  // Remove surrounding braces or quotes
-  let value = content.trim();
-  if ((value.startsWith('{') && value.endsWith('}')) || 
-      (value.startsWith('"') && value.endsWith('"'))) {
-    value = value.slice(1, -1);
+const MONTHS: Record<string, string> = {
+  jan: 'January', feb: 'February', mar: 'March', apr: 'April', may: 'May', jun: 'June',
+  jul: 'July', aug: 'August', sep: 'September', oct: 'October', nov: 'November', dec: 'December',
+};
+
+/** Strips grouping braces ({LaTeX} -> LaTeX), however deeply nested, then turns LaTeX accents into Unicode. */
+function cleanValue(value: string): string {
+  let out = value;
+  for (let previous: string | null = null; previous !== out;) {
+    previous = out;
+    out = out.replace(/\{([^{}]*)\}/g, '$1');
   }
-  // Handle nested braces
-  return normalizeBibtexImportText(value.replace(/\{([^}]*)\}/g, '$1').trim());
+  return normalizeBibtexImportText(out.replace(/\s+/g, ' ').trim());
+}
+
+const isSpace = (ch: string | undefined) => ch === ' ' || ch === '\t' || ch === '\n' || ch === '\r';
+
+/**
+ * Reads one field value starting at `start`: parts joined by `#`, each braced ({...}, nested braces
+ * allowed), quoted ("...", braces inside allowed) or bare (a number such as year = 2026, or a macro
+ * such as a month abbreviation). Kept in step with the API's src/bibtex.js.
+ */
+function readValue(text: string, start: number): { value: string; end: number } {
+  const parts: string[] = [];
+  let i = start;
+  for (;;) {
+    while (i < text.length && isSpace(text[i])) i++;
+    const ch = text[i];
+    if (ch === '{') {
+      let depth = 1;
+      let j = i + 1;
+      while (j < text.length && depth > 0) {
+        if (text[j] === '{' && text[j - 1] !== '\\') depth++;
+        else if (text[j] === '}' && text[j - 1] !== '\\') depth--;
+        j++;
+      }
+      parts.push(text.slice(i + 1, j - 1));
+      i = j;
+    } else if (ch === '"') {
+      let depth = 0;
+      let j = i + 1;
+      while (j < text.length && !(text[j] === '"' && depth === 0 && text[j - 1] !== '\\')) {
+        if (text[j] === '{') depth++;
+        else if (text[j] === '}') depth--;
+        j++;
+      }
+      parts.push(text.slice(i + 1, j));
+      i = j + 1;
+    } else {
+      const bare = /^[^\s,#{}"]+/.exec(text.slice(i));
+      if (!bare) break;
+      parts.push(MONTHS[bare[0].toLowerCase()] ?? bare[0]);
+      i += bare[0].length;
+    }
+    while (i < text.length && isSpace(text[i])) i++;
+    if (text[i] !== '#') break;
+    i++;
+  }
+  return { value: parts.join(''), end: i };
 }
 
 function parseBibtexEntry(entry: string): ParsedEntry | null {
@@ -327,72 +377,74 @@ function parseBibtexEntry(entry: string): ParsedEntry | null {
 
   const type = headerMatch[1].toLowerCase();
   const key = headerMatch[2];
-  
-  // Extract the content after the key
+
   const contentStart = entry.indexOf(',') + 1;
   const contentEnd = entry.lastIndexOf('}');
   if (contentStart <= 0 || contentEnd <= contentStart) return null;
-  
+
   const content = entry.slice(contentStart, contentEnd);
-  
   const fields: Record<string, string> = {};
-  
-  // Use a more robust field extraction with regex
-  // Match: fieldname = {value} or fieldname = "value"
-  const fieldPattern = /(\w+)\s*=\s*(["{])/g;
-  let match;
-  const fieldStarts: Array<{ field: string; pos: number; delimiter: string }> = [];
-  
-  while ((match = fieldPattern.exec(content)) !== null) {
-    fieldStarts.push({
-      field: match[1].toLowerCase(),
-      pos: match.index + match[0].length - 1, // Position of opening delimiter
-      delimiter: match[2]
-    });
-  }
-  
-  // Extract value for each field
-  for (let i = 0; i < fieldStarts.length; i++) {
-    const { field, pos, delimiter } = fieldStarts[i];
-    const nextFieldPos = i + 1 < fieldStarts.length ? fieldStarts[i + 1].pos : content.length;
-    
-    let value = '';
-    let depth = 0;
-    let j = pos + 1; // Start after opening delimiter
-    
-    if (delimiter === '{') {
-      // Handle brace-delimited value
-      depth = 1;
-      while (j < nextFieldPos && depth > 0) {
-        if (content[j] === '{') depth++;
-        else if (content[j] === '}') depth--;
-        
-        if (depth > 0) {
-          value += content[j];
-        }
-        j++;
-      }
-    } else {
-      // Handle quote-delimited value
-      while (j < nextFieldPos) {
-        if (content[j] === '"' && (j === pos + 1 || content[j - 1] !== '\\')) {
-          break; // Found closing quote (not escaped)
-        }
-        value += content[j];
-        j++;
-      }
+
+  let i = 0;
+  while (i < content.length) {
+    while (i < content.length && (isSpace(content[i]) || content[i] === ',')) i++;
+    const name = /^[A-Za-z][\w:.+-]*/.exec(content.slice(i));
+    if (!name) break;
+    i += name[0].length;
+    while (i < content.length && isSpace(content[i])) i++;
+    if (content[i] !== '=') {
+      // Not a field: skip to the next comma.
+      const next = content.indexOf(',', i);
+      if (next === -1) break;
+      i = next;
+      continue;
     }
-    
-    if (value.trim()) {
-      fields[field] = parseField(value);
-    }
+    const { value, end } = readValue(content, i + 1);
+    i = end;
+    const cleaned = cleanValue(value);
+    if (cleaned) fields[name[0].toLowerCase()] = cleaned;
   }
-  
+
   return { type, key, fields };
 }
 
+// The BibTeX/BibLaTeX fields a paper can store; anything else is reported as skipped.
+const STORED_FIELDS = new Set([
+  'title', 'author', 'year', 'date', 'journal', 'journaltitle', 'volume', 'number', 'pages', 'doi', 'url',
+  'abstract', 'booktitle', 'chapter', 'edition', 'editor', 'howpublished', 'institution', 'organization',
+  'publisher', 'school', 'series', 'type', 'eid', 'isbn', 'issn', 'keywords', 'eprint', 'eprinttype', 'archiveprefix',
+]);
+
+/** An arXiv eprint's abstract page, when the entry says it's one. */
+function arxivUrl(fields: Record<string, string>): string | undefined {
+  const kind = (fields.eprinttype || fields.archiveprefix || '').toLowerCase();
+  return fields.eprint && kind === 'arxiv' ? `https://arxiv.org/abs/${fields.eprint}` : undefined;
+}
+
+/** "not stored (no matching field): address, month", or '' when every field was kept. */
+export function describeSkippedFields(entries: ParsedBibtexEntry[]): string {
+  const names = [...new Set(entries.flatMap((entry) => entry.skippedFields))].sort();
+  return names.length > 0 ? `not stored (no matching field): ${names.join(', ')}` : '';
+}
+
+export interface ParsedBibtexEntry {
+  publication: Partial<Publication>;
+  /** Fields refhub has no place for (address, month, note, ...). */
+  skippedFields: string[];
+}
+
+/** Parses BibTeX into papers, keeping the ones you see. See parseBibtexWithSkipped for what was left out. */
 export function parseBibtex(bibtexContent: string): Partial<Publication>[] {
-  const publications: Partial<Publication>[] = [];
+  return parseBibtexWithSkipped(bibtexContent).map((entry) => entry.publication);
+}
+
+/**
+ * Parses BibTeX into papers, each with the fields refhub has no place for. Values may be braced,
+ * quoted or bare (year = 2026, {2026}, "2026"); BibLaTeX's date, journaltitle and arXiv eprints map
+ * to year, journal and url.
+ */
+export function parseBibtexWithSkipped(bibtexContent: string): ParsedBibtexEntry[] {
+  const publications: ParsedBibtexEntry[] = [];
   
   // Split into entries by finding balanced braces after @type{
   const entries: string[] = [];
@@ -459,22 +511,23 @@ export function parseBibtex(bibtexContent: string): Partial<Publication>[] {
       ? fields.keywords.split(',').map(k => k.trim())
       : [];
     
-    // Parse year
-    const year = fields.year ? parseInt(fields.year, 10) : undefined;
+    // year = 2026, {2026} and "2026" read the same; BibLaTeX's date (2026-05-01) gives the year too.
+    const yearSource = fields.year ?? fields.date;
+    const year = yearSource ? parseInt(yearSource, 10) : undefined;
     
     // Keep publication type as-is from the BibTeX entry
     const publicationType = type;
     
-    publications.push({
+    const publication: Partial<Publication> = {
       title: fields.title?.trim() || 'Untitled',
       authors,
       year: isNaN(year!) ? undefined : year,
-      journal: fields.journal || undefined,
+      journal: fields.journal || fields.journaltitle || undefined,
       volume: fields.volume || undefined,
       issue: fields.number || undefined,
       pages: fields.pages || undefined,
       doi: fields.doi || undefined,
-      url: fields.url || undefined,
+      url: fields.url || arxivUrl(fields),
       abstract: fields.abstract || undefined,
       bibtex_key: key,
       publication_type: publicationType,
@@ -495,9 +548,10 @@ export function parseBibtex(bibtexContent: string): Partial<Publication>[] {
       isbn: fields.isbn || undefined,
       issn: fields.issn || undefined,
       keywords: keywords.length > 0 ? keywords : undefined,
-    });
+    };
+    publications.push({ publication, skippedFields: Object.keys(fields).filter((name) => !STORED_FIELDS.has(name)) });
   }
-  
+
   return publications;
 }
 
