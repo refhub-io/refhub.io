@@ -1,6 +1,8 @@
 import { useMemo, useRef, useState } from 'react';
 import { BarChart3, MoreVertical, Search } from 'lucide-react';
 import { useFocusSearchShortcut } from '@/hooks/useFocusSearchShortcut';
+import type { PublicColumns } from '@/hooks/usePublicColumns';
+import { ViewSettings } from '@/components/publications/ViewSettings';
 import { SearchKbdHint } from '@/components/ui/KbdHint';
 import { cn } from '@/lib/utils';
 import { CuratedSectionsBody } from '@/components/vaults/CuratedSectionsBody';
@@ -24,6 +26,8 @@ interface PublicVaultSectionsViewProps {
   tags: Tag[];
   /** Paper id → its tag ids, so each card shows its own tags. */
   publicationTagsMap: Record<string, string[]>;
+  /** The properties the cards show, shared with the all_papers view (usePublicColumns). */
+  columns?: PublicColumns;
   vaultOwnerName?: string;
   onOpenPublication: (pub: Publication) => void;
   onExportBibtex?: (pub: Publication) => void;
@@ -36,7 +40,7 @@ interface PublicVaultSectionsViewProps {
 // to decide whether to show the curated/all_papers tabs at all) and passed
 // down here — fetching them again on every mount was causing a loading flash
 // each time a visitor switched from all_papers back to curated.
-export function PublicVaultSectionsView({ vault, sections, publications, tags, publicationTagsMap, vaultOwnerName, onOpenPublication, onExportBibtex, onOpenGraph, onMobileMenuOpen, onVaultUpdate }: PublicVaultSectionsViewProps) {
+export function PublicVaultSectionsView({ vault, sections, publications, tags, publicationTagsMap, columns, vaultOwnerName, onOpenPublication, onExportBibtex, onOpenGraph, onMobileMenuOpen, onVaultUpdate }: PublicVaultSectionsViewProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const searchInputRef = useRef<HTMLInputElement>(null);
   useFocusSearchShortcut(searchInputRef);
@@ -124,6 +128,14 @@ export function PublicVaultSectionsView({ vault, sections, publications, tags, p
             />
             <SearchKbdHint hidden={!!searchQuery} />
           </div>
+          {columns && (
+            <ViewSettings
+              showViewMode={false}
+              visibleColumns={columns.visibleColumns}
+              onVisibleColumnsChange={columns.setVisibleColumns}
+              isVisibleColumnsChanged={JSON.stringify(columns.visibleColumns) !== JSON.stringify(columns.defaults)}
+            />
+          )}
         </div>
       </header>
 
@@ -131,6 +143,7 @@ export function PublicVaultSectionsView({ vault, sections, publications, tags, p
         vault={vault}
         tags={tags}
         publicationTagsMap={publicationTagsMap}
+        visibleColumns={columns?.visibleColumns}
         grouped={grouped}
         onOpenPublication={onOpenPublication}
         onExportBibtex={onExportBibtex}

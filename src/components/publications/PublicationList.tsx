@@ -7,6 +7,7 @@ import { PublicationTable } from './PublicationTable';
 import { applyFilters } from './FilterBuilder';
 import type { FilterField, PublicationFilter } from '@/types/filters';
 import { ViewSettings, ViewMode, VisibleColumns, DEFAULT_VISIBLE_COLUMNS } from './ViewSettings';
+import type { PublicColumns } from '@/hooks/usePublicColumns';
 import { useViewSettingsPersistence } from '@/hooks/useViewSettingsPersistence';
 import type { SortField, SortDirection } from '@/types/sorting';
 import { comparePublications, SORT_FIELD_OPTIONS } from '@/lib/publicationSort';
@@ -110,6 +111,8 @@ interface PublicationListProps {
   /** Restricts the filter panel's field picker to this subset — e.g. hiding
    * the owner's private/personal fields (notes, reading state, important)
    * on a public, read-only view. Omit for the full field list. */
+  /** The properties to show and their defaults, when a page keeps its own (public pages: usePublicColumns). */
+  columns?: PublicColumns;
   filterableFields?: FilterField[];
 }
 
@@ -153,6 +156,7 @@ export function PublicationList({
   isLoadingPublications = false,
   loadingMessage = 'hang_on_getting_your_papers',
   dragDisabled = false,
+  columns,
   filterableFields,
 }: PublicationListProps) {
   const openPublication = onOpenPublication || onEditPublication;
@@ -215,7 +219,10 @@ export function PublicationList({
   } = useViewSettingsPersistence();
 
   const [viewMode, setViewMode] = useState<ViewMode>(persistedViewMode);
-  const [visibleColumns, setVisibleColumns] = useState<VisibleColumns>(persistedVisibleColumns);
+  const [ownColumns, setOwnColumns] = useState<VisibleColumns>(persistedVisibleColumns);
+  // Public pages keep their own properties (columns); the user's own views share the persisted ones.
+  const visibleColumns = columns?.visibleColumns ?? ownColumns;
+  const setVisibleColumns = columns?.setVisibleColumns ?? setOwnColumns;
   // Use the persisted value as initial state for sortBy
   const [sortBy, setSortBy] = useState<SortField>(persistedSortBy);
   const [sortDirection, setSortDirection] = useState<SortDirection>(persistedSortDirection);
@@ -232,8 +239,8 @@ export function PublicationList({
   }, [viewMode, updateViewMode]);
 
   useEffect(() => {
-    updateVisibleColumns(visibleColumns);
-  }, [visibleColumns, updateVisibleColumns]);
+    updateVisibleColumns(ownColumns);
+  }, [ownColumns, updateVisibleColumns]);
 
   useEffect(() => {
     updateSortBy(sortBy, sortDirection);
@@ -779,7 +786,7 @@ export function PublicationList({
             visibleColumns={visibleColumns}
             onVisibleColumnsChange={setVisibleColumns}
             isViewModeChanged={viewMode !== 'cards'}
-            isVisibleColumnsChanged={JSON.stringify(visibleColumns) !== JSON.stringify(DEFAULT_VISIBLE_COLUMNS)}
+            isVisibleColumnsChanged={JSON.stringify(visibleColumns) !== JSON.stringify(columns?.defaults ?? DEFAULT_VISIBLE_COLUMNS)}
             viewHint={<KbdHint shortcut="v" size="xs" className="hidden md:inline-flex" />}
             propertiesHint={<KbdHint shortcut="p" size="xs" className="hidden md:inline-flex" />}
             propertiesOpen={propertiesOpen}
