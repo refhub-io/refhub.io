@@ -15,6 +15,10 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
   - **Bulk delete** uses the same list, with the number of selected papers in each vault.
   - **Order:** copies are deleted first, and the library record only once every copy you can delete is gone. A failure part-way leaves the paper in fewer vaults, never as copies without a record.
   - Removing a paper from a vault page is unchanged: it removes only that vault's copy.
+## [2.7.5] - 2026-12-06
+
+### Fixed
+- **The notification bell showed to visitors who aren't signed in**, on a public vault's curated and `all_papers` views. It opened an empty list, since notifications belong to a signed-in user. The bell now renders only for a signed-in user.
 
 ## [2.7.4] - 2026-12-06
 
