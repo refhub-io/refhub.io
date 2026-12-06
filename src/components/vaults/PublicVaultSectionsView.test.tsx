@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { PublicVaultSectionsView } from './PublicVaultSectionsView';
 import { KeyboardProvider } from '@/contexts/KeyboardContext';
+import { PUBLIC_DEFAULT_COLUMNS, type PublicColumns } from '@/hooks/usePublicColumns';
 import type { Publication, Tag, Vault, VaultSection } from '@/types/database';
 
 vi.mock('@/components/notifications/NotificationDropdown', () => ({
@@ -114,5 +115,28 @@ describe('PublicVaultSectionsView', () => {
     expect(screen.getAllByText(/layout_tag/)).toHaveLength(1);
     expect(screen.getAllByText(/evaluation_tag/)).toHaveLength(1);
     expect(screen.queryByText(/unused_tag/)).not.toBeInTheDocument();
+  });
+
+  it('shows no favorite mark by default, and shows it once a visitor turns it on', () => {
+    const sections: VaultSection[] = [{ id: 's1', vault_id: 'v1', name: 'starter_papers', description: null, position: 0, created_at: '', updated_at: '' }];
+    const view = (columns: PublicColumns) => (
+      <KeyboardProvider>
+        <PublicVaultSectionsView
+          vault={makeVault()}
+          sections={sections}
+          publications={[makePub({ id: 'p1', title: 'A Paper', section_id: 's1' })]}
+          tags={[]}
+          publicationTagsMap={{}}
+          columns={columns}
+          onOpenPublication={() => {}}
+        />
+      </KeyboardProvider>
+    );
+    const columns = { visibleColumns: PUBLIC_DEFAULT_COLUMNS.vault, setVisibleColumns: () => {}, defaults: PUBLIC_DEFAULT_COLUMNS.vault };
+    const { rerender } = render(view(columns));
+    expect(screen.queryByLabelText('mark_important')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /properties/i })).toBeInTheDocument();
+    rerender(view({ ...columns, visibleColumns: { ...PUBLIC_DEFAULT_COLUMNS.vault, important: true } }));
+    expect(screen.getByLabelText('mark_important')).toBeInTheDocument();
   });
 });

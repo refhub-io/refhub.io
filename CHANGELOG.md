@@ -6,6 +6,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.8.1] - 2026-12-06
+
+### Changed
+- **Public pages have their own property defaults.** Public vault pages (curated and `all_papers`) no longer show reading state, favorite marks or the vault badge by default, since a visitor has none of their own on someone else's papers and every paper is in that vault. Codex topic pages also hide reading state and favorites, but keep the vault, since their papers come from many vaults. Visitors can still turn any property on in the properties menu.
+
+### Fixed
+- **The curated view ignored the properties menu.** Its cards showed every property whatever was chosen in `all_papers`. It now has the same properties menu, and both views share one choice.
+- Public pages keep that choice apart from the one for your own library, so neither changes the other.
 ## [2.8.0] - 2026-12-06
 
 ### Changed

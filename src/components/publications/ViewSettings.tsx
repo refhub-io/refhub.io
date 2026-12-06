@@ -42,6 +42,8 @@ interface ViewSettingsProps {
   propertiesOpen?: boolean;
   onPropertiesOpenChange?: (open: boolean) => void;
   onPropertiesCloseAutoFocus?: (event: Event) => void;
+  /** Show the cards/table toggle (default). Off where only cards exist, e.g. curated sections. */
+  showViewMode?: boolean;
 }
 
 const COLUMN_OPTIONS: { key: keyof VisibleColumns; label: string }[] = [
@@ -91,6 +93,7 @@ export function ViewSettings({
   propertiesOpen,
   onPropertiesOpenChange,
   onPropertiesCloseAutoFocus,
+  showViewMode = true,
 }: ViewSettingsProps) {
   const {
     viewMode: persistedViewMode,
@@ -132,8 +135,8 @@ export function ViewSettings({
   return (
     <div className="flex items-center gap-2">
       {/* View Mode Toggle */}
-      {viewHint}
-      <div className={cn(
+      {showViewMode && viewHint}
+      {showViewMode && <div className={cn(
         "flex items-center border border-border rounded-lg overflow-visible relative",
         (isViewModeChanged || isVisibleColumnsChanged) && 'bg-primary/10 border-primary/30'
       )}>
@@ -165,7 +168,7 @@ export function ViewSettings({
         {currentViewMode === 'table' && ( // Show indicator when current mode is table (not default)
           <span className="absolute -top-1 -right-1 w-2 h-2 bg-primary rounded-full z-10"></span>
         )}
-      </div>
+      </div>}
 
       {/* Column Settings */}
       {propertiesHint}
