@@ -6,6 +6,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.6.2] - 2026-12-06
+
+### Fixed
+- **Vault health check on a large vault** was slow to open, laggy to scroll, and froze while applying, with no sign of progress.
+  - **Opening:** the scan blocked the page before the dialog appeared: 5.5 s for 900 real papers, and 37 s when they all share a year. The dialog now opens at once with `scanning_n_papers...`, and the report is ready in 0.5 s (1.1 s for one year). Duplicate detection skips pairs that can't reach the threshold, using exact bounds from the author and year scores and from the titles' character counts, before the costly edit distance. It finds exactly the same pairs as before. This also speeds up the duplicates dialog.
+  - **Report:** it rendered every issue (7,223 rows for 900 papers). It now lists the first 50 papers per issue type, with `show_all`, and renders only the rows on screen.
+  - **Applying:** 150 papers (900 fields) had saved only 100 after 15 minutes, with the page taking about 4 s to respond. The same 150 now save in 2 s, and 450 papers (2,700 fields) in 4 s, with the page responsive throughout. The scan no longer re-runs every time a saved paper changes the vault: it runs only for the report. Papers are saved four at a time, with one update to the vault page at the end. Realtime updates from a bulk edit are applied together, at most every 100 ms.
+  - **Progress:** while applying, the dialog shows a progress bar and `applying_n_of_m_papers`. Close is disabled until it finishes.
+  - **Review:** renders only the rows on screen (above 200 rows), and has `select_all` / `select_none`.
+
 ## [2.6.1] - 2026-12-06
 
 ### Changed

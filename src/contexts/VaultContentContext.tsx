@@ -558,6 +558,34 @@ export function VaultContentProvider({ children }: VaultContentProviderProps) {
       }
     };
 
+    // A bulk edit (the vault health check's apply, a script through the API) sends one UPDATE per
+    // paper. Applying each on its own re-rendered the whole vault hundreds of times in a row and froze
+    // the page; they're gathered and applied together instead, about every 100 ms.
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const pendingUpdates = new Map<string, any>();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    let latestUpdate: any = null;
+    let flushTimer: ReturnType<typeof setTimeout> | null = null;
+    const flushUpdates = () => {
+      flushTimer = null;
+      if (pendingUpdates.size === 0) return;
+      const batch = new Map(pendingUpdates);
+      pendingUpdates.clear();
+      // Merge onto the existing record before formatting: Postgres's logical replication can omit
+      // unchanged TOASTed columns (e.g. large `notes`) from the payload when a different column is
+      // updated, and formatting the raw payload alone would wipe those fields locally.
+      setPublications(prev => prev.map(pub => {
+        const record = batch.get(pub.id);
+        return record ? formatVaultPublication({ ...pub, ...record }) : pub;
+      }));
+      if (latestUpdate) {
+        // Track activity - use updated_by if available (new field), fallback to created_by
+        const updaterId = latestUpdate.updated_by || latestUpdate.created_by;
+        updateLastActivity('publication_updated', updaterId, latestUpdate.updated_at, true);
+        latestUpdate = null;
+      }
+    };
+
     const channel = supabase
       .channel(`vault-content-sync-${currentVaultId}`)
       .on(
@@ -588,22 +616,10 @@ export function VaultContentProvider({ children }: VaultContentProviderProps) {
             // Track activity (from realtime)
             updateLastActivity('publication_added', newRecord.created_by, newRecord.created_at, true);
           } else if (eventType === 'UPDATE') {
-            // Update existing publication. Merge onto the existing record before
-            // formatting: Postgres's logical replication can omit unchanged
-            // TOASTed columns (e.g. large `notes`) from the payload when a
-            // different column is updated, and formatting the raw payload alone
-            // would wipe those fields locally until the next full fetch.
-            setPublications(prev =>
-              prev.map(pub =>
-                pub.id === newRecord.id
-                  ? formatVaultPublication({ ...pub, ...newRecord })
-                  : pub
-              )
-            );
-            // Track activity - use updated_by if available (new field), fallback to created_by
-            const updaterId = newRecord.updated_by || newRecord.created_by;
-            debug('VaultContentContext', 'UPDATE event - updated_by:', newRecord.updated_by, 'created_by:', newRecord.created_by, 'using:', updaterId);
-            updateLastActivity('publication_updated', updaterId, newRecord.updated_at, true);
+            // Gathered and applied with the others in this window (flushUpdates).
+            pendingUpdates.set(newRecord.id, { ...(pendingUpdates.get(newRecord.id) ?? {}), ...newRecord });
+            latestUpdate = newRecord;
+            if (!flushTimer) flushTimer = setTimeout(flushUpdates, 100);
           } else if (eventType === 'DELETE') {
             // Remove publication
             const deletedId = oldRecord?.id;
@@ -756,6 +772,8 @@ export function VaultContentProvider({ children }: VaultContentProviderProps) {
     });
 
     return () => {
+      // Updates still waiting belong to the vault being left; the next one loads fresh.
+      if (flushTimer) clearTimeout(flushTimer);
       setIsRealtimeConnected(false);
       supabase.removeChannel(channel);
       supabase.removeChannel(vaultChannel);
