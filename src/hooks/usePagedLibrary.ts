@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import type { Publication } from '@/types/database';
+import type { PublicationFilter } from '@/types/filters';
 import { handleError } from '@/lib/toast';
 import { fetchLibraryPage, fetchLibraryTagCounts, type LibraryPage } from '@/lib/libraryPaging';
 import { DEFAULT_VAULT_QUERY, sameVaultQuery, type PagedListSource, type VaultCursor, type VaultQuery } from '@/lib/vaultPaging';
@@ -23,13 +24,22 @@ function mergeMaps(a: EntryMaps, b: EntryMaps): EntryMaps {
   };
 }
 
+const NO_RULES: PublicationFilter[] = [];
+
 /**
  * The signed-in user's "all papers" a page at a time (#295, step 4): the first page on load, more as
  * the list nears its end, and a fresh first page when the search, filters or sort change. Totals
- * and tag counts cover the whole library. The updaters keep the loaded entries in step with edits
- * made on the page, without reloading.
+ * and tag counts cover the whole library, or with `baseRules` (a smart collection's) only the
+ * entries those match; the list's own filters apply on top. The updaters keep the loaded entries
+ * in step with edits made on the page, without reloading.
  */
-export function usePagedLibrary(userId: string | null, initialQuery: VaultQuery = DEFAULT_VAULT_QUERY) {
+export function usePagedLibrary(
+  userId: string | null,
+  initialQuery: VaultQuery = DEFAULT_VAULT_QUERY,
+  baseRules: PublicationFilter[] = NO_RULES,
+) {
+  // The rules by value: a caller's new array with the same rules isn't a change.
+  const rulesKey = JSON.stringify(baseRules);
   const [query, setQueryState] = useState<VaultQuery>(initialQuery);
   const [papers, setPapers] = useState<Publication[]>([]);
   const [maps, setMaps] = useState<EntryMaps>(NO_MAPS);
@@ -41,15 +51,17 @@ export function usePagedLibrary(userId: string | null, initialQuery: VaultQuery 
   const [loadingMore, setLoadingMore] = useState(false);
 
   // Read by the callbacks when they run, so they keep one identity.
-  const latest = useRef({ userId, query, cursor, papers });
-  latest.current = { userId, query, cursor, papers };
+  const latest = useRef({ userId, query, cursor, papers, rules: baseRules });
+  latest.current = { userId, query, cursor, papers, rules: latest.current?.rules ?? baseRules };
+  /** What the server is asked: the list's query, with the base rules before its own filters. */
+  const serverQuery = (q: VaultQuery): VaultQuery => ({ ...q, filters: [...latest.current.rules, ...q.filters] });
   const requestRef = useRef(0);
 
   const loadFirst = useCallback(async (q: VaultQuery) => {
     const request = ++requestRef.current;
     setLoading(true);
     try {
-      const page = await fetchLibraryPage(supabase, q);
+      const page = await fetchLibraryPage(supabase, serverQuery(q));
       if (request !== requestRef.current) return;
       setPapers(page.papers);
       setMaps(pageMaps(page));
@@ -65,7 +77,7 @@ export function usePagedLibrary(userId: string | null, initialQuery: VaultQuery 
   }, []);
 
   const refreshTagCounts = useCallback(() => {
-    void fetchLibraryTagCounts(supabase).then(setTagCounts, () => {});
+    void fetchLibraryTagCounts(supabase, latest.current.rules).then(setTagCounts, () => {});
   }, []);
 
   /** The first page again, for the current query, and the tag counts: after changes made elsewhere. */
@@ -75,12 +87,14 @@ export function usePagedLibrary(userId: string | null, initialQuery: VaultQuery 
     await loadFirst(latest.current.query);
   }, [loadFirst, refreshTagCounts]);
 
+  // A new user, or new base rules: start over.
   useEffect(() => {
-    setPapers([]); setMaps(NO_MAPS); setTotal(0); setCursor(null); setLoaded(false);
+    latest.current = { ...latest.current, rules: JSON.parse(rulesKey) as PublicationFilter[] };
+    setPapers([]); setMaps(NO_MAPS); setTotal(0); setCursor(null); setLoaded(false); setTagCounts({});
     if (!userId) return;
     void loadFirst(latest.current.query);
     refreshTagCounts();
-  }, [userId, loadFirst, refreshTagCounts]);
+  }, [userId, rulesKey, loadFirst, refreshTagCounts]);
 
   const setQuery = useCallback((q: VaultQuery) => {
     if (sameVaultQuery(q, latest.current.query)) return;
@@ -96,7 +110,7 @@ export function usePagedLibrary(userId: string | null, initialQuery: VaultQuery 
     if (!id || !after) return Promise.resolve();
     const request = requestRef.current;
     setLoadingMore(true);
-    const run = fetchLibraryPage(supabase, q, after, limit).then((page) => {
+    const run = fetchLibraryPage(supabase, serverQuery(q), after, limit).then((page) => {
       if (request !== requestRef.current) return;
       const known = new Set(latest.current.papers.map((p) => p.id));
       const fresh = page.papers.filter((p) => !known.has(p.id));

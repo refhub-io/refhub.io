@@ -1,38 +1,62 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { SmartCollectionDialog } from './SmartCollectionDialog';
-import type { Publication, SmartCollection } from '@/types/database';
+import type { PublicationFilter } from '@/types/filters';
 
-function makePub(overrides: Partial<Publication> = {}): Publication {
-  return {
-    id: 'p1', user_id: 'u1', title: 'Untitled', authors: [], year: 2020,
-    journal: null, volume: null, issue: null, pages: null, doi: null, url: null,
-    abstract: null, pdf_url: null, bibtex_key: null, publication_type: 'article',
-    notes: null, booktitle: null, chapter: null, edition: null, editor: null,
-    howpublished: null, institution: null, number: null, organization: null,
-    publisher: null, school: null, series: null, type: null, eid: null,
-    isbn: null, issn: null, keywords: null, reading_state: 'unread', important: false,
-    created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z',
-    ...overrides,
-  };
-}
+// The counts come from the server (library_filter_counts); here, from this stand-in.
+let counts: number[] | null = null;
+// The hook's shape: each set's count, and how many any set matches.
+const askedFor: (PublicationFilter[][] | null)[] = [];
+vi.mock('@/hooks/useLibraryFilterCounts', () => ({
+  useLibraryFilterCounts: (sets: PublicationFilter[][] | null) => { askedFor.push(sets); return counts ? { counts, any: 0 } : null; },
+}));
+
+import { SmartCollectionDialog } from './SmartCollectionDialog';
+import type { SmartCollection } from '@/types/database';
 
 describe('SmartCollectionDialog', () => {
-  it('shows a live match count reflecting all publications when no rules are set', () => {
-    render(
+  it('shows the match count the server gives, and "counting" until it does', () => {
+    counts = null;
+    const { rerender } = render(
       <SmartCollectionDialog
         open
         onOpenChange={() => {}}
         editingCollection={null}
-        allPublications={[makePub({ id: 'a' }), makePub({ id: 'b' })]}
         tags={[]}
         vaults={[]}
-        publicationTagsMap={{}}
-        publicationVaultsMap={{}}
+        onSave={vi.fn()}
+      />,
+    );
+    expect(screen.getByText(/counting_matching_papers/i)).toBeInTheDocument();
+    counts = [2];
+    rerender(
+      <SmartCollectionDialog
+        open
+        onOpenChange={() => {}}
+        editingCollection={null}
+        tags={[]}
+        vaults={[]}
         onSave={vi.fn()}
       />,
     );
     expect(screen.getByText(/2_matching_papers/i)).toBeInTheDocument();
+  });
+
+  it("asks for the whole set of rules, then each rule's running narrowing, only while open", () => {
+    counts = [3, 10, 3];
+    askedFor.length = 0;
+    const rules: PublicationFilter[] = [
+      { id: 'r1', field: 'year', operator: 'greater_than', value: '2018' } as PublicationFilter,
+      { id: 'r2', field: 'title', operator: 'contains', value: 'graph' } as PublicationFilter,
+    ];
+    const collection = { id: 'c1', user_id: 'u1', name: 'Recent graphs', description: null, color: null, filters: rules, created_at: '', updated_at: '' } as SmartCollection;
+    const { rerender } = render(
+      <SmartCollectionDialog open onOpenChange={() => {}} editingCollection={collection} tags={[]} vaults={[]} onSave={vi.fn()} />,
+    );
+    expect(askedFor.at(-1)).toEqual([rules, [rules[0]], rules]);
+    expect(screen.getByText(/narrows to 10_papers/)).toBeInTheDocument();
+    expect(screen.getByText(/3_matching_papers_total/)).toBeInTheDocument();
+    rerender(<SmartCollectionDialog open={false} onOpenChange={() => {}} editingCollection={collection} tags={[]} vaults={[]} onSave={vi.fn()} />);
+    expect(askedFor.at(-1)).toBeNull();
   });
 
   it('requires a name before the submit button is enabled', () => {
@@ -41,11 +65,8 @@ describe('SmartCollectionDialog', () => {
         open
         onOpenChange={() => {}}
         editingCollection={null}
-        allPublications={[]}
         tags={[]}
         vaults={[]}
-        publicationTagsMap={{}}
-        publicationVaultsMap={{}}
         onSave={vi.fn()}
       />,
     );
@@ -67,11 +88,8 @@ describe('SmartCollectionDialog', () => {
         open
         onOpenChange={() => {}}
         editingCollection={editingCollection}
-        allPublications={[]}
         tags={[]}
         vaults={[]}
-        publicationTagsMap={{}}
-        publicationVaultsMap={{}}
         onSave={onSave}
       />,
     );

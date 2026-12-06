@@ -20,12 +20,15 @@ import {
 import { ArrowLeft, Pencil, Sparkles } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { useProfile } from '@/hooks/useProfile';
-import { useVaults } from '@/hooks/useVaults';
-import { useAllPublications } from '@/hooks/useAllPublications';
+import { useLibraryScope } from '@/hooks/useLibraryScope';
+import { usePagedLibrary } from '@/hooks/usePagedLibrary';
+import { useLibraryFilterCounts } from '@/hooks/useLibraryFilterCounts';
+import { fetchAllVaultPapers, persistedVaultQuery } from '@/lib/vaultPaging';
+import { findSharedPublications } from '@/lib/sharedPublications';
+import { handleError } from '@/lib/toast';
 import { useSmartCollections } from '@/hooks/useSmartCollections';
 import { useVaultLifecycle } from '@/hooks/useVaultLifecycle';
 import { supabase } from '@/integrations/supabase/client';
-import { applyFilters } from '@/components/publications/FilterBuilder';
 import { PublicationList } from '@/components/publications/PublicationList';
 import { SmartCollectionDialog } from '@/components/collections/SmartCollectionDialog';
 import { ProfileDialog } from '@/components/profile/ProfileDialog';
@@ -48,10 +51,20 @@ export default function SmartCollectionDetail() {
   const navigate = useNavigate();
   const { user, loading: authLoading } = useAuth();
   const { profile, refetch: refetchProfile } = useProfile();
-  const { ownedVaults, sharedVaults } = useVaults();
-  const { publications, tags, vaults, publicationTagsMap, publicationVaultsMap, sharedPublications, loading: publicationsLoading, refetch } =
-    useAllPublications();
+  const { ownedVaults, sharedVaults, vaults, tags, sharedVaultRoles } = useLibraryScope();
   const { collections, loading: collectionsLoading, updateCollection } = useSmartCollections();
+  const collection = collections.find((c) => c.id === id) ?? null;
+  // The collection's papers a page at a time (#295): its rules run on the server, with the list's
+  // own search and filters on top.
+  const [initialQuery] = useState(persistedVaultQuery);
+  const paged = usePagedLibrary(collection && user ? user.id : null, initialQuery, collection?.filters);
+  // Whether the rules match anything at all, whatever the list's own search: the empty state.
+  const ruleSets = useMemo(() => (collection ? [collection.filters] : null), [collection]);
+  const collectionCount = useLibraryFilterCounts(ruleSets)?.counts[0] ?? null;
+  const sharedPublications = useMemo(
+    () => findSharedPublications(paged.papers, paged.vaultsMap, { userId: user?.id, vaults, sharedVaultRoles }),
+    [paged.papers, paged.vaultsMap, user?.id, vaults, sharedVaultRoles],
+  );
   const [dialogOpen, setDialogOpen] = useState(false);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [isProfileDialogOpen, setIsProfileDialogOpen] = useState(false);
@@ -73,8 +86,6 @@ export default function SmartCollectionDetail() {
     }
   }, [user, authLoading, navigate]);
 
-  const collection = collections.find((c) => c.id === id) ?? null;
-
   const handleExportBibtex = (pubs: Publication[]) => {
     if (pubs.length === 0) return;
     downloadBibtex(exportMultipleToBibtex(pubs), `${collection?.name ?? 'smart-collection'}.bib`);
@@ -87,18 +98,20 @@ export default function SmartCollectionDetail() {
     return updateVault(editingVault.id, data);
   };
 
-  const filtered = useMemo(() => {
-    if (!collection) return [];
-    return applyFilters(publications, collection.filters, publicationTagsMap, publicationVaultsMap);
-  }, [collection, publications, publicationTagsMap, publicationVaultsMap]);
-
   // The paper picker for "add this Semantic Scholar result" only needs to
   // dedupe against whatever's already in the chosen target vault, not the
-  // whole cross-vault publication set.
-  const targetVaultPublications = useMemo(() => {
-    if (!targetVaultId) return [];
-    return publications.filter((p) => (publicationVaultsMap[p.id] || []).includes(targetVaultId));
-  }, [publications, publicationVaultsMap, targetVaultId]);
+  // whole cross-vault publication set: loaded when a vault is picked.
+  const [targetVaultPublications, setTargetVaultPublications] = useState<Publication[]>([]);
+  useEffect(() => {
+    setTargetVaultPublications([]);
+    if (!targetVaultId) return;
+    let cancelled = false;
+    fetchAllVaultPapers(supabase, targetVaultId).then(
+      (papers) => { if (!cancelled) setTargetVaultPublications(papers); },
+      (err) => { if (!cancelled) handleError(err, "loading the vault's papers", true); },
+    );
+    return () => { cancelled = true; };
+  }, [targetVaultId]);
 
   const handleAddSSPaper = async (paper: SSPaper, _tab: AugmentTab, _sourcePublicationIds: string[]) => {
     if (!user || !targetVaultId) return;
@@ -117,7 +130,7 @@ export default function SmartCollectionDetail() {
     });
     if (error) throw error;
     showToast({ title: 'paper_added ✨' });
-    refetch();
+    void paged.refresh();
   };
 
   if (authLoading) {
@@ -132,7 +145,7 @@ export default function SmartCollectionDetail() {
     return null;
   }
 
-  const loading = publicationsLoading || collectionsLoading;
+  const loading = collectionsLoading || (collection != null && collectionCount === null);
 
   if (!loading && !collection) {
     return (
@@ -194,20 +207,22 @@ export default function SmartCollectionDetail() {
           </div>
         )}
 
-        {!loading && collection && filtered.length === 0 && (
+        {!loading && collection && collectionCount === 0 && (
           <div className="text-center py-16 text-muted-foreground font-mono">
             <p>// no_papers_match_this_collections_rules</p>
             {emptyRuleHint && <p className="text-sm mt-1">{emptyRuleHint}</p>}
           </div>
         )}
 
-        {!loading && collection && filtered.length > 0 && (
+        {!loading && collection && collectionCount !== 0 && (
           <PublicationList
-            publications={filtered}
+            publications={paged.papers}
+            paged={paged.source}
+            isLoadingPublications={!paged.loaded}
             tags={tags}
             vaults={vaults}
-            publicationTagsMap={publicationTagsMap}
-            publicationVaultsMap={publicationVaultsMap}
+            publicationTagsMap={paged.tagsMap}
+            publicationVaultsMap={paged.vaultsMap}
             relationsCountMap={{}}
             selectedVault={null}
             listTitle={collection?.name}
@@ -279,11 +294,8 @@ export default function SmartCollectionDetail() {
             open={dialogOpen}
             onOpenChange={setDialogOpen}
             editingCollection={collection}
-            allPublications={publications}
             tags={tags}
             vaults={vaults}
-            publicationTagsMap={publicationTagsMap}
-            publicationVaultsMap={publicationVaultsMap}
             onSave={async (input) => {
               const result = await updateCollection(collection.id, input);
               if (!result) throw new Error('Failed to save smart collection');

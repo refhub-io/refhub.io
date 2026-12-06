@@ -12,14 +12,13 @@ import { SearchKbdHint } from '@/components/ui/KbdHint';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/hooks/useAuth';
 import { useProfile } from '@/hooks/useProfile';
-import { useVaults } from '@/hooks/useVaults';
-import { useAllPublications } from '@/hooks/useAllPublications';
+import { useLibraryScope } from '@/hooks/useLibraryScope';
+import { useLibraryFilterCounts } from '@/hooks/useLibraryFilterCounts';
 import { useSmartCollections } from '@/hooks/useSmartCollections';
 import { useVaultLifecycle } from '@/hooks/useVaultLifecycle';
 import { SmartCollectionDialog } from '@/components/collections/SmartCollectionDialog';
 import { ProfileDialog } from '@/components/profile/ProfileDialog';
 import { VaultDialog } from '@/components/vaults/VaultDialog';
-import { applyFilters } from '@/components/publications/FilterBuilder';
 import type { SmartCollection, Tag, Vault } from '@/types/database';
 import {
   AlertDialog,
@@ -52,8 +51,7 @@ export default function SmartCollections() {
   const navigate = useNavigate();
   const { user, loading: authLoading } = useAuth();
   const { profile, refetch: refetchProfile } = useProfile();
-  const { ownedVaults, sharedVaults } = useVaults();
-  const { publications, tags, vaults, publicationTagsMap, publicationVaultsMap } = useAllPublications();
+  const { ownedVaults, sharedVaults, vaults, tags } = useLibraryScope();
   const { collections, loading, createCollection, updateCollection, deleteCollection } = useSmartCollections();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingCollection, setEditingCollection] = useState<SmartCollection | null>(null);
@@ -78,17 +76,17 @@ export default function SmartCollections() {
     return collections.filter((c) => c.name.toLowerCase().includes(query));
   }, [collections, searchQuery]);
 
-  // Each collection's matching papers, worked out once per change rather than on every render.
-  const matchesById = useMemo(() => new Map(collections.map((collection) => [
-    collection.id,
-    applyFilters(publications, collection.filters, publicationTagsMap, publicationVaultsMap),
-  ])), [collections, publications, publicationTagsMap, publicationVaultsMap]);
+  // Each collection's count, and the distinct papers any of them matches, counted on the server
+  // over the whole library (#295).
+  const filterSets = useMemo(() => (loading ? null : collections.map((c) => c.filters)), [loading, collections]);
+  const filterCounts = useLibraryFilterCounts(filterSets);
+  const countById = useMemo(
+    () => new Map(collections.map((collection, index) => [collection.id, filterCounts?.counts[index]])),
+    [collections, filterCounts],
+  );
   // Stats for the hero: rules, and distinct papers any collection matches.
   const ruleCount = collections.reduce((n, c) => n + c.filters.length, 0);
-  const matchedPaperCount = useMemo(
-    () => new Set([...matchesById.values()].flatMap((matches) => matches.map((p) => p.id))).size,
-    [matchesById],
-  );
+  const matchedPaperCount = filterCounts?.any;
 
 
   const openCreateDialog = () => {
@@ -180,7 +178,7 @@ export default function SmartCollections() {
               </span>
               <span className="inline-flex items-center gap-1.5 text-neon-green">
                 <FileText className="w-3.5 h-3.5" />
-                <strong>{matchedPaperCount}</strong> paper{matchedPaperCount !== 1 ? 's' : ''} matched
+                <strong>{matchedPaperCount ?? '…'}</strong> paper{matchedPaperCount !== 1 ? 's' : ''} matched
               </span>
             </div>
             <Button onClick={openCreateDialog} variant="glow" className="font-mono">
@@ -240,7 +238,7 @@ export default function SmartCollections() {
 
           <div className="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {filteredCollections.map((collection) => {
-              const matchCount = matchesById.get(collection.id)?.length ?? 0;
+              const matchCount = countById.get(collection.id);
               const rules = describeRules(collection, tags, vaults);
               // #rrggbb only: the tints below append an alpha byte to it.
               const color = /^#[0-9a-f]{6}$/i.test(collection.color ?? '') ? collection.color! : DEFAULT_COLLECTION_COLOR;
@@ -267,7 +265,7 @@ export default function SmartCollections() {
                       </p>
                     </div>
                     <div className="text-right shrink-0">
-                      <div className="text-2xl font-bold leading-none" style={{ color }}>{matchCount}</div>
+                      <div className="text-2xl font-bold leading-none" style={{ color }}>{matchCount ?? '…'}</div>
                       <div className="text-xs text-muted-foreground font-mono mt-1">paper{matchCount !== 1 ? 's' : ''}</div>
                     </div>
                   </div>
@@ -309,11 +307,8 @@ export default function SmartCollections() {
           open={dialogOpen}
           onOpenChange={setDialogOpen}
           editingCollection={editingCollection}
-          allPublications={publications}
           tags={tags}
           vaults={vaults}
-          publicationTagsMap={publicationTagsMap}
-          publicationVaultsMap={publicationVaultsMap}
           onSave={handleSave}
         />
 

@@ -10,9 +10,10 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Save, Plus, X } from 'lucide-react';
-import { FilterRuleEditor, applyFilters } from '@/components/publications/FilterBuilder';
+import { FilterRuleEditor } from '@/components/publications/FilterBuilder';
+import { useLibraryFilterCounts } from '@/hooks/useLibraryFilterCounts';
 import type { PublicationFilter } from '@/types/filters';
-import type { Publication, Tag, Vault, SmartCollection } from '@/types/database';
+import type { Tag, Vault, SmartCollection } from '@/types/database';
 import type { SmartCollectionInput } from '@/lib/smartCollections';
 
 // Matches VaultDialog's VAULT_COLORS palette so any "assign a color to this"
@@ -34,11 +35,8 @@ interface SmartCollectionDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   editingCollection: SmartCollection | null;
-  allPublications: Publication[];
   tags: Tag[];
   vaults: Vault[];
-  publicationTagsMap: Record<string, string[]>;
-  publicationVaultsMap: Record<string, string[]>;
   onSave: (input: SmartCollectionInput) => Promise<unknown>;
 }
 
@@ -46,11 +44,8 @@ export function SmartCollectionDialog({
   open,
   onOpenChange,
   editingCollection,
-  allPublications,
   tags,
   vaults,
-  publicationTagsMap,
-  publicationVaultsMap,
   onSave,
 }: SmartCollectionDialogProps) {
   const [name, setName] = useState('');
@@ -68,20 +63,16 @@ export function SmartCollectionDialog({
     }
   }, [open, editingCollection]);
 
-  const matchCount = useMemo(
-    () => applyFilters(allPublications, filters, publicationTagsMap, publicationVaultsMap).length,
-    [allPublications, filters, publicationTagsMap, publicationVaultsMap],
-  );
-
-  // Cumulative narrowing: matchCounts[i] is the result of applying
-  // filters[0..i] together, so each row shows how much *that* filter
+  // Counted on the server, over the whole library (#295): the whole set first, then the running
+  // narrowing, so counts[i + 1] is filters[0..i] together and each row shows how much *that* rule
   // narrowed things down from the row above it.
-  const cumulativeMatchCounts = useMemo(
-    () => filters.map((_, index) =>
-      applyFilters(allPublications, filters.slice(0, index + 1), publicationTagsMap, publicationVaultsMap).length,
-    ),
-    [allPublications, filters, publicationTagsMap, publicationVaultsMap],
+  const filterSets = useMemo(
+    () => (open ? [filters, ...filters.map((_, index) => filters.slice(0, index + 1))] : null),
+    [open, filters],
   );
+  const counts = useLibraryFilterCounts(filterSets)?.counts ?? null;
+  const matchCount = counts?.[0] ?? null;
+  const cumulativeMatchCounts = counts?.slice(1);
 
   const handleSave = async () => {
     if (!name.trim()) return;
@@ -157,7 +148,9 @@ export function SmartCollectionDialog({
           </div>
 
           <p className="text-sm text-muted-foreground font-mono">
-            // {matchCount}_matching_paper{matchCount !== 1 ? 's' : ''}_total
+            {matchCount === null
+              ? '// counting_matching_papers...'
+              : `// ${matchCount}_matching_paper${matchCount !== 1 ? 's' : ''}_total`}
           </p>
         </div>
 

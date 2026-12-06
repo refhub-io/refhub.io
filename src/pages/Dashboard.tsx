@@ -34,9 +34,8 @@ import { getPageCache, setPageCache, hasPageCache, clearPageCache } from '@/lib/
 import { fetchLibrary } from '@/lib/library';
 import * as paperWrites from '@/lib/paperWrites';
 import { updatePublicationReadingState } from '@/lib/publicationReadingState';
-import { filterDashboardTags } from '@/lib/dashboardTagScope';
 import { usePagedLibrary } from '@/hooks/usePagedLibrary';
-import { fetchCopyLinks } from '@/lib/libraryPaging';
+import { fetchCopyLinks, fetchLibraryTags } from '@/lib/libraryPaging';
 import { persistedVaultQuery } from '@/lib/vaultPaging';
 import { handleError } from '@/lib/toast';
 import {
@@ -311,18 +310,7 @@ export default function Dashboard() {
 
       updatePhase('tags', 'loading');
       // The user's personal tags and their vaults' tags, as get_library() scoped them.
-      const vaultIds = [...ownedVaults.map((v) => v.id), ...sharedVaultIds];
-      const { data: tagRows, error: tagsError } = await supabase
-        .from('tags')
-        .select('*')
-        .or(vaultIds.length > 0
-          ? `and(user_id.eq.${user.id},vault_id.is.null),vault_id.in.(${vaultIds.join(',')})`
-          : `and(user_id.eq.${user.id},vault_id.is.null)`);
-      if (tagsError) throw tagsError;
-      const scopedTags = filterDashboardTags((tagRows ?? []) as Tag[], { userId: user.id, ownedVaults, sharedVaultIds });
-      const dedupedTags = Array.from(
-        new Map(scopedTags.map((tag) => [tag.id, tag])).values(),
-      ).sort((a, b) => a.name.localeCompare(b.name));
+      const dedupedTags = await fetchLibraryTags(supabase, { userId: user.id, ownedVaults, sharedVaultIds });
       setTags(dedupedTags);
       updatePhase('tags', 'complete');
 
