@@ -2,16 +2,18 @@ import { lazy, Suspense } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import { Publication, PublicationRelation, Tag, PublicationTag } from '@/types/database';
+import { ErrorBoundary } from '@/components/errors/ErrorBoundary';
+import { importWithReload } from '@/lib/chunkReload';
 
-const RelationshipGraphPanel = lazy(() =>
+const RelationshipGraphPanel = lazy(importWithReload(() =>
   import('./RelationshipGraph').then((m) => ({ default: m.RelationshipGraphPanel }))
-);
-const PublicationTimeline = lazy(() =>
+));
+const PublicationTimeline = lazy(importWithReload(() =>
   import('./PublicationTimeline').then((m) => ({ default: m.PublicationTimeline }))
-);
-const TagTreemap = lazy(() =>
+));
+const TagTreemap = lazy(importWithReload(() =>
   import('./TagTreemap').then((m) => ({ default: m.TagTreemap }))
-);
+));
 
 interface CollectionAnalyticsProps {
   open: boolean;
@@ -59,27 +61,33 @@ export function CollectionAnalytics({
         <div className="flex-1 min-h-0 grid grid-cols-1 sm:grid-cols-[3fr_2fr] grid-rows-[1fr_auto] sm:grid-rows-[1fr_200px] gap-3">
           {/* Top-left: relationship graph */}
           <div className="min-h-0 min-w-0 order-1">
-            <Suspense fallback={<PanelFallback />}>
-              <RelationshipGraphPanel
-                publications={publications}
-                relations={relations}
-                onSelectPublication={onSelectPublication}
-              />
-            </Suspense>
+            <ErrorBoundary variant="panel">
+              <Suspense fallback={<PanelFallback />}>
+                <RelationshipGraphPanel
+                  publications={publications}
+                  relations={relations}
+                  onSelectPublication={onSelectPublication}
+                />
+              </Suspense>
+            </ErrorBoundary>
           </div>
 
           {/* Top-right: tag treemap */}
           <div className="min-h-0 min-w-0 order-2 sm:order-2 h-[200px] sm:h-auto">
-            <Suspense fallback={<PanelFallback />}>
-              <TagTreemap tags={tags} publicationTags={publicationTags} />
-            </Suspense>
+            <ErrorBoundary variant="panel">
+              <Suspense fallback={<PanelFallback />}>
+                <TagTreemap tags={tags} publicationTags={publicationTags} />
+              </Suspense>
+            </ErrorBoundary>
           </div>
 
           {/* Bottom: timeline (full width) */}
           <div className="min-h-0 min-w-0 order-3 sm:col-span-2 h-[180px] sm:h-auto">
-            <Suspense fallback={<PanelFallback />}>
-              <PublicationTimeline publications={publications} />
-            </Suspense>
+            <ErrorBoundary variant="panel">
+              <Suspense fallback={<PanelFallback />}>
+                <PublicationTimeline publications={publications} />
+              </Suspense>
+            </ErrorBoundary>
           </div>
         </div>
       </DialogContent>
