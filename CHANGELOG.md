@@ -6,6 +6,26 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.11.3] - 2026-12-06
+
+### Added
+- **Database functions to page "all papers"** (#295, step 2b). Not used by the app yet: the dashboard moves onto them in the next step.
+  - **What they do:** `list_library_papers()` builds the same list the browser builds today from `get_library()` (`buildAllPublications`), then searches, filters, sorts and pages it on the server. `library_paper_ids()` and `library_tag_counts()` are the library's counterparts of the vault paging functions.
+  - **The list:**
+    - one entry per library paper, its empty fields filled from its vault copies;
+    - for a paper in a shared vault whose library paper you can't read, its newest copy stands in;
+    - with each entry's tags, vaults, copies and relation counts.
+  - **Parity:** compared with the browser's list for two seeded users, over 8 sorts and 11 searches and filters. Order, fields, tags, vaults and relation counts were identical (916 and 13 entries).
+  - **Speed:** about 300 ms for a page of a 900-paper library, locally. `get_library()` takes about 380 ms for the same library, before the browser builds the list.
+  - **Tests:** `test/sql/library-paging.sql`, 12 checks.
+- **Shared vaults in the local seed** (`test/seed-shares.mjs`, run by `test/seed.sh`):
+  - alex's private vault is shared with priya;
+  - marcus's private vault is shared with alex;
+  - priya has her own copy of one of alex's shared papers.
+
+### Fixed
+- **`test/seed.sh` failed on current local stacks.** Its scripts used a fixed service key that newer Supabase CLI stacks refuse ("No suitable key or wrong key type"). `seed.sh` now passes the running stack's own key; the scripts fall back to the old one.
+
 ## [2.11.2] - 2026-12-06
 
 ### Fixed
