@@ -113,6 +113,8 @@ interface PublicationListProps {
    * on a public, read-only view. Omit for the full field list. */
   /** The properties to show and their defaults, when a page keeps its own (public pages: usePublicColumns). */
   columns?: PublicColumns;
+  /** Called when the list needs publicationVaultsMap (vault chips shown, or a vault filter), for pages that load it on demand. */
+  onNeedsVaultMap?: () => void;
   filterableFields?: FilterField[];
 }
 
@@ -157,6 +159,7 @@ export function PublicationList({
   loadingMessage = 'hang_on_getting_your_papers',
   dragDisabled = false,
   columns,
+  onNeedsVaultMap,
   filterableFields,
 }: PublicationListProps) {
   const openPublication = onOpenPublication || onEditPublication;
@@ -232,6 +235,11 @@ export function PublicationList({
   useEffect(() => {
     setFilters(persistedFilters);
   }, [persistedFilters]);
+
+  const needsVaultMap = visibleColumns.vault || filters.some((filter) => filter.field === 'vault');
+  useEffect(() => {
+    if (needsVaultMap) onNeedsVaultMap?.();
+  }, [needsVaultMap, onNeedsVaultMap]);
 
   // Update persisted settings when local state changes
   useEffect(() => {

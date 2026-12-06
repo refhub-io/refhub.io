@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.10.1] - 2026-12-06
+
+### Changed
+- **Opening a vault no longer downloads your whole library** (#295, step 1). A vault page loaded the vault, then your entire library, only for the add, import and edit dialogs and the cards' vault chips: about as much again as the vault. The library now loads when one of those dialogs opens, or when the list shows the vault property or filters by vault. Locally, opening a 900-paper vault went from 9.0 MB to 4.2 MB (uncompressed).
+
 ## [2.10.0] - 2026-12-06
 
 ### Added
