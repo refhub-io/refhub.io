@@ -2,6 +2,8 @@ import { useMemo } from 'react';
 import { cn } from '@/lib/utils';
 import { PublicationCard } from '@/components/publications/PublicationCard';
 import type { Publication, Tag, Vault, VaultSection } from '@/types/database';
+import type { VisibleColumns } from '@/components/publications/ViewSettings';
+import { PUBLIC_DEFAULT_COLUMNS } from '@/hooks/usePublicColumns';
 
 export interface CuratedSectionGroup {
   section: VaultSection;
@@ -15,6 +17,8 @@ interface CuratedSectionsBodyProps {
   /** Paper id → the ids of its own tags. Each card shows only these; omit it and cards show none. */
   publicationTagsMap?: Record<string, string[]>;
   grouped: CuratedSectionGroup[];
+  /** The properties the cards show; the public defaults if not given (e.g. the owner's preview). */
+  visibleColumns?: VisibleColumns;
   onOpenPublication: (pub: Publication) => void;
   /** Bibtex export for a single card's menu — omit to leave it a no-op
    * (e.g. the owner-facing settings preview, which isn't interactive). */
@@ -26,7 +30,7 @@ interface CuratedSectionsBodyProps {
 /** Renders a vault's curated sections exactly as visitors see them on
  * /public/:slug — shared by the public curated view and the owner-facing
  * sections editor's preview, so the preview can never drift from reality. */
-export function CuratedSectionsBody({ vault, tags = [], publicationTagsMap, grouped, onOpenPublication, onExportBibtex, emptyMessage = '// nothing_curated_yet', className }: CuratedSectionsBodyProps) {
+export function CuratedSectionsBody({ vault, tags = [], publicationTagsMap, grouped, visibleColumns = PUBLIC_DEFAULT_COLUMNS.vault, onOpenPublication, onExportBibtex, emptyMessage = '// nothing_curated_yet', className }: CuratedSectionsBodyProps) {
   const tagById = useMemo(() => new Map(tags.map((tag) => [tag.id, tag])), [tags]);
   const tagsOf = (pub: Publication) =>
     (publicationTagsMap?.[pub.id] ?? []).flatMap((id) => tagById.get(id) ?? []);
@@ -62,6 +66,7 @@ export function CuratedSectionsBody({ vault, tags = [], publicationTagsMap, grou
                   allTags={tags}
                   vaults={[vault]}
                   publicationVaults={[vault.id]}
+                  visibleColumns={visibleColumns}
                   relationsCount={0}
                   isSelected={false}
                   onToggleSelect={() => {}}

@@ -59,6 +59,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { showToast } from '@/lib/toast';
+import type { RelationshipSuggestion } from '@/lib/relationshipSuggestions';
 
 export default function VaultDetail() {
   const { id: vaultId } = useParams<{ id: string }>();
@@ -609,6 +610,23 @@ export default function VaultDetail() {
       }));
       await supabase.from('publication_relations').insert(relations);
     }
+    return { id: result.publication.id, title: result.publication.title };
+  };
+
+  // A relationship suggested in the augment dialog (#309): the `cites` relation it describes.
+  const handleApproveAugmentSuggestion = async (suggestion: RelationshipSuggestion): Promise<boolean> => {
+    if (!canEdit || !user) return false;
+    const { error } = await supabase.from('publication_relations').insert({
+      publication_id: suggestion.sourcePublicationId,
+      related_publication_id: suggestion.targetPublicationId,
+      relation_type: 'cites',
+      created_by: user.id,
+    });
+    if (error) {
+      showToast({ title: 'Could not add the relationship', description: error.message, severity: 'error', source: null });
+      return false;
+    }
+    return true;
   };
 
   const handleBulkImport = async (publicationsToImport: Partial<Publication>[], targetVaultId?: string | null): Promise<string[]> => {
@@ -1492,6 +1510,8 @@ export default function VaultDetail() {
         publications={augmentPublications}
         vaultPublications={publications}
         onAddPaper={handleAddSSPaper}
+        relations={publicationRelations}
+        onApproveSuggestion={canEdit ? handleApproveAugmentSuggestion : undefined}
       />
 
       <AddImportDialog
