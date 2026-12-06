@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useVirtualizer } from '@tanstack/react-virtual';
 import { ArrowRight, Check, Play, RotateCcw, X } from 'lucide-react';
 import {
   Dialog,
@@ -65,7 +66,11 @@ interface VaultHealthCheckDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   publications: Publication[];
-  onApplyDiffs: (patches: { publicationId: string; patch: Partial<Publication> }[]) => Promise<void>;
+  /** Applies the patches; reports progress as it goes (done of total), so the dialog can show it. */
+  onApplyDiffs: (
+    patches: { publicationId: string; patch: Partial<Publication> }[],
+    onProgress?: (done: number, total: number) => void,
+  ) => Promise<void>;
   disabled?: boolean;
   /** Used only to compute the tier-4 "missing tags" info stat — omit and that stat is hidden. */
   publicationTags?: PublicationTag[];
@@ -92,13 +97,14 @@ function IssueSection({
   issues: HealthIssue[];
   pubById: Map<string, Publication>;
 }) {
+  const [showAll, setShowAll] = useState(false);
   return (
     <div className="rounded-lg border-2 p-3 space-y-2">
       <p className="font-mono text-sm font-bold text-foreground">
         {`// ${type} (${issues.length})`}
       </p>
       <ul className="space-y-1">
-        {issues.map((issue, index) => (
+        {(showAll ? issues : issues.slice(0, ISSUE_PREVIEW_COUNT)).map((issue, index) => (
           <li key={`${issue.publicationId}-${index}`} className="font-mono text-xs text-muted-foreground truncate">
             {publicationLabel(pubById.get(issue.publicationId))}
             {issue.type === 'possible_duplicate' && issue.duplicateOfPublicationId && (
@@ -107,11 +113,25 @@ function IssueSection({
           </li>
         ))}
       </ul>
+      {issues.length > ISSUE_PREVIEW_COUNT && (
+        <button
+          type="button"
+          onClick={() => setShowAll((v) => !v)}
+          className="font-mono text-xs text-primary hover:underline"
+        >
+          {showAll ? 'show_less' : `show_all (${issues.length})`}
+        </button>
+      )}
     </div>
   );
 }
 
-function DiffRow({
+// A large vault can have thousands of issues and changed fields: the report lists a preview per
+// section, and the review list only renders the rows on screen past VIRTUALIZE_FROM_ROWS.
+const ISSUE_PREVIEW_COUNT = 50;
+const VIRTUALIZE_FROM_ROWS = 200;
+
+const DiffRow = memo(function DiffRow({
   compositeKey,
   diff,
   checked,
@@ -120,11 +140,12 @@ function DiffRow({
   compositeKey: string;
   diff: PublicationSyncDiff;
   checked: boolean;
-  onToggle: () => void;
+  /** Stable across renders, so toggling one row re-renders only that row. */
+  onToggle: (compositeKey: string) => void;
 }) {
   return (
     <div
-      onClick={onToggle}
+      onClick={() => onToggle(compositeKey)}
       className={`rounded-lg border p-3 cursor-pointer transition-all ${
         checked ? 'bg-muted/30 border-border' : 'bg-muted/5 border-border/30 opacity-40'
       }`}
@@ -133,7 +154,7 @@ function DiffRow({
         <Checkbox
           id={compositeKey}
           checked={checked}
-          onCheckedChange={onToggle}
+          onCheckedChange={() => onToggle(compositeKey)}
           onClick={(e) => e.stopPropagation()}
           className="mt-0.5 shrink-0"
         />
@@ -162,7 +183,7 @@ function DiffRow({
       </div>
     </div>
   );
-}
+});
 
 export function VaultHealthCheckDialog({
   open,
@@ -190,7 +211,11 @@ export function VaultHealthCheckDialog({
     }
   }, [open]);
 
-  const issues = useMemo(() => (open ? scanVaultHealth(publications) : []), [open, publications]);
+  // The scan (duplicate detection compares every pair of papers) takes seconds on a large vault, and
+  // only the report shows its result: run it only then, not again for every batch of papers an apply
+  // saves.
+  const showsReport = open && phase === 'report';
+  const issues = useMemo(() => (showsReport ? scanVaultHealth(publications) : []), [showsReport, publications]);
   const groupedIssues = useMemo(() => groupHealthIssuesByType(issues), [issues]);
   const healthScore = useMemo(() => computeVaultHealthScore(publications, issues), [publications, issues]);
   const pubById = useMemo(() => new Map(publications.map((p) => [p.id, p])), [publications]);
@@ -247,14 +272,35 @@ export function VaultHealthCheckDialog({
     setPhase('review');
   };
 
-  const toggleDiff = (compositeKey: string) => {
+  const toggleDiff = useCallback((compositeKey: string) => {
     setCheckedKeys((prev) => {
       const next = new Set(prev);
       if (next.has(compositeKey)) next.delete(compositeKey);
       else next.add(compositeKey);
       return next;
     });
-  };
+  }, []);
+  const allDiffKeys = useMemo(
+    () => resultsWithDiffs.flatMap((r) => r.diffs.map((d) => `${r.publication.id}:${d.field}`)),
+    [resultsWithDiffs],
+  );
+  const [applyProgress, setApplyProgress] = useState<{ done: number; total: number } | null>(null);
+
+  // The review list as flat rows (a paper's heading, then its changed fields), for virtualizing.
+  const reviewRows = useMemo(() => resultsWithDiffs.flatMap((result) => [
+    { kind: 'heading' as const, key: `h:${result.publication.id}`, publication: result.publication },
+    ...result.diffs.map((diff) => ({ kind: 'diff' as const, key: `${result.publication.id}:${diff.field}`, diff })),
+  ]), [resultsWithDiffs]);
+  const virtualize = reviewRows.length > VIRTUALIZE_FROM_ROWS;
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const virtualizer = useVirtualizer({
+    count: virtualize ? reviewRows.length : 0,
+    getScrollElement: () => scrollRef.current,
+    estimateSize: (index) => (reviewRows[index]?.kind === 'heading' ? 32 : 112),
+    overscan: 8,
+    scrollMargin: listRef.current?.offsetTop ?? 0,
+  });
 
   const checkedCount = checkedKeys.size;
   const canApply = !disabled && checkedCount > 0 && phase === 'review';
@@ -270,8 +316,9 @@ export function VaultHealthCheckDialog({
       if (selectedDiffs.length === 0) continue;
       patches.push({ publicationId: result.publication.id, patch: createPublicationSyncPatch(selectedDiffs) });
     }
+    setApplyProgress({ done: 0, total: patches.length });
     try {
-      await onApplyDiffs(patches);
+      await onApplyDiffs(patches, (done, total) => setApplyProgress({ done, total }));
       setPhase('done');
     } catch {
       // Let the caller surface the error (e.g. via toast); just return the
@@ -296,7 +343,7 @@ export function VaultHealthCheckDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex-1 min-h-0 overflow-y-auto scrollbar-thin px-6 py-4 space-y-3">
+        <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto scrollbar-thin px-6 py-4 space-y-3">
           {phase === 'report' && (
             <>
               {publications.length > 0 && (
@@ -381,9 +428,53 @@ export function VaultHealthCheckDialog({
             </div>
           )}
 
-          {(phase === 'review' || phase === 'applying') && (
+          {phase === 'applying' && applyProgress && (
+            <div className="space-y-3 py-4">
+              <div className="flex items-center gap-2 font-mono text-xs text-muted-foreground">
+                <SpinnerLoader className="w-3.5 h-3.5" />
+                <span>{`applying_${applyProgress.done}_of_${applyProgress.total}_papers...`}</span>
+              </div>
+              <Progress value={applyProgress.total ? (applyProgress.done / applyProgress.total) * 100 : 0} className="h-2" />
+            </div>
+          )}
+
+          {phase === 'review' && resultsWithDiffs.length > 0 && (
+            <div className="flex items-center gap-3 font-mono text-xs">
+              <button type="button" className="text-primary hover:underline" onClick={() => setCheckedKeys(new Set(allDiffKeys))}>
+                select_all
+              </button>
+              <span className="text-muted-foreground">•</span>
+              <button type="button" className="text-primary hover:underline" onClick={() => setCheckedKeys(new Set())}>
+                select_none
+              </button>
+              <span className="text-muted-foreground">{`${checkedCount}_of_${allDiffKeys.length}_selected`}</span>
+            </div>
+          )}
+
+          {phase === 'review' && (
             resultsWithDiffs.length === 0 ? (
               <p className="font-mono text-xs text-muted-foreground py-8 text-center">// no_metadata_changes_found</p>
+            ) : virtualize ? (
+              <div ref={listRef} style={{ height: virtualizer.getTotalSize(), position: 'relative' }}>
+                {virtualizer.getVirtualItems().map((item) => {
+                  const row = reviewRows[item.index];
+                  return (
+                    <div
+                      key={row.key}
+                      data-index={item.index}
+                      ref={virtualizer.measureElement}
+                      className="absolute left-0 right-0 pb-2"
+                      style={{ transform: `translateY(${item.start - virtualizer.options.scrollMargin}px)` }}
+                    >
+                      {row.kind === 'heading' ? (
+                        <h3 className="font-mono text-sm font-bold text-foreground truncate pt-2">{publicationLabel(row.publication)}</h3>
+                      ) : (
+                        <DiffRow compositeKey={row.key} diff={row.diff} checked={checkedKeys.has(row.key)} onToggle={toggleDiff} />
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
             ) : (
               resultsWithDiffs.map((result) => (
                 <div key={result.publication.id} className="space-y-2">
@@ -399,7 +490,7 @@ export function VaultHealthCheckDialog({
                           compositeKey={compositeKey}
                           diff={diff}
                           checked={checkedKeys.has(compositeKey)}
-                          onToggle={() => toggleDiff(compositeKey)}
+                          onToggle={toggleDiff}
                         />
                       );
                     })}
@@ -415,7 +506,7 @@ export function VaultHealthCheckDialog({
         </div>
 
         <DialogFooter className="shrink-0 px-6 py-4 border-t border-border/50 gap-2">
-          <Button variant="outline" onClick={() => onOpenChange(false)} className="font-mono">
+          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={phase === 'applying'} className="font-mono">
             <X className="w-4 h-4 mr-1.5" />
             close
           </Button>
@@ -452,7 +543,7 @@ export function VaultHealthCheckDialog({
               className="font-mono"
             >
               {phase === 'applying' ? (
-                'applying...'
+                applyProgress ? `applying ${applyProgress.done}/${applyProgress.total}` : 'applying...'
               ) : (
                 <><Check className="w-4 h-4 mr-1.5" />apply_selected ({checkedCount})</>
               )}

@@ -375,8 +375,28 @@ describe('VaultContentContext re-renders', () => {
     await act(async () => {
       await realtime.handlers.vault_publications({ eventType: 'UPDATE', new: { id: 'vp-1', title: 'Renamed live' }, old: {} });
     });
-    expect(screen.getByTestId('probe').textContent).toBe('Renamed live');
+    // Realtime UPDATEs are applied together, after a short window.
+    await waitFor(() => expect(screen.getByTestId('probe').textContent).toBe('Renamed live'));
     expect(commits.page).toBeGreaterThan(loaded.page);
     expect(commits.actionsOnly).toBe(loaded.actionsOnly);
+  });
+
+  // A bulk edit (the health check's apply) sends one UPDATE per paper; each used to re-render the
+  // vault page on its own, which froze it on a large vault.
+  it('applies a burst of realtime UPDATEs to the vault page in one re-render', async () => {
+    commits.page = 0;
+    render(<VaultContentProvider>{profiled('page', <PageProbe vaultId="vault-1" />)}</VaultContentProvider>);
+    await waitFor(() => expect(screen.getByTestId('probe').textContent).toBe('A paper'));
+    await act(async () => {});
+    const before = commits.page;
+
+    await act(async () => {
+      for (let i = 1; i <= 5; i++) {
+        await realtime.handlers.vault_publications({ eventType: 'UPDATE', new: { id: 'vp-1', title: `Edit ${i}` }, old: {} });
+      }
+    });
+    expect(commits.page).toBe(before);
+    await waitFor(() => expect(screen.getByTestId('probe').textContent).toBe('Edit 5'));
+    expect(commits.page - before).toBe(1);
   });
 });

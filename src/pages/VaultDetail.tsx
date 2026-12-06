@@ -636,7 +636,8 @@ export default function VaultDetail() {
   } = usePublicationSync({ writePatch: writeSyncPatch, onApplied: afterSyncApplied, canEdit });
 
   const handleApplyHealthCheckDiffs = useCallback(async (
-    patches: { publicationId: string; patch: Partial<Publication> }[]
+    patches: { publicationId: string; patch: Partial<Publication> }[],
+    onProgress?: (done: number, total: number) => void,
   ) => {
     // Two distinct early exits, deliberately handled differently:
     // - no edit rights should never reach here (the dialog is gated on `canEdit`),
@@ -648,25 +649,18 @@ export default function VaultDetail() {
     //   failure, so resolve normally and let the dialog finish.
     if (patches.length === 0) return;
 
-    // Applied sequentially rather than with Promise.all: updateVaultPublication
-    // rolls back its optimistic local state on failure, and serializing the calls
-    // keeps a mid-batch failure from racing with its siblings' optimistic updates.
-    // `silent: true` suppresses the per-paper toast — the batch summary below is
-    // the single piece of feedback for the whole operation.
-    const results: { success: boolean; error?: Error }[] = [];
-    for (const { publicationId, patch } of patches) {
-      results.push(await sharedVaultOps.updateVaultPublication(publicationId, patch, { silent: true }));
-    }
+    // Several at a time, with progress, and the page updated once at the end: one paper at a time,
+    // each re-rendering the vault, froze the page on a large vault's 2,000 changes.
+    const { succeeded, failed } = await sharedVaultOps.updateVaultPublications(patches, { onProgress });
 
-    const failures = results.filter(result => !result.success);
-
-    if (failures.length > 0) {
+    if (failed.length > 0) {
       showToast({
-        title: `${failures.length} of ${patches.length} update${patches.length === 1 ? '' : 's'} failed`,
-        description: failures[0].error?.message || 'refhub could not save some of the selected fields. Review the report and try again.',
+        title: `${failed.length} of ${patches.length} update${patches.length === 1 ? '' : 's'} failed`,
+        description: failed[0].error?.message || 'refhub could not save some of the selected fields. Review the report and try again.',
         severity: 'error',
         source: null,
       });
+      if (succeeded.length > 0) updateLastActivity('publication_updated', user?.id || null);
       // Reject so the dialog reverts from 'applying' to 'review' and preserves the user's selections.
       throw new Error('Some vault health check updates failed to apply');
     }

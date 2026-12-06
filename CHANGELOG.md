@@ -6,6 +6,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.6.2] - 2026-12-06
+
+### Fixed
+- **Vault health check on a large vault:** applying thousands of changed fields froze the page with no sign of progress. On a 900-paper vault, 150 papers (900 fields) had saved only 100 after 15 minutes, with the page taking about 4 s to respond to anything. The same 150 now save in 2 s, and 450 papers (2,700 fields) in 4 s, with the page responding throughout.
+  - The dialog re-ran its full scan, including duplicate detection across every pair of papers, each time a saved paper changed the vault. The scan now runs only for the report, the one place that shows it.
+  - Papers are saved four at a time, with one update to the vault page at the end, instead of one at a time with a re-render after each.
+  - Realtime updates from a bulk edit are applied together, at most every 100 ms, instead of one re-render per paper.
+  - While applying, the dialog shows a progress bar and `applying_n_of_m_papers`. Close is disabled until it finishes.
+  - The review renders only the rows on screen (above 200 rows), and has `select_all` / `select_none`.
+  - The report lists the first 50 papers per issue, with `show_all`.
+
 ## [2.5.8] - 2026-12-05
 
 ### Fixed
