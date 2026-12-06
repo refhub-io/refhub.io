@@ -64,6 +64,8 @@ POST_DUMP_MIGRATIONS=(
   "20261207000000_relations_editor_writes.sql"
   # publication_tags' policies check through SECURITY DEFINER helpers: same rules, far cheaper.
   "20261208000000_publication_tags_rls_helpers.sql"
+  # Paging a vault's papers on the server: list_vault_papers() and friends (#295).
+  "20261210000000_vault_paging.sql"
 )
 
 cleanup() {
