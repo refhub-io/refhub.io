@@ -6,6 +6,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.11.2] - 2026-12-06
+
+### Fixed
+- **Vault settings → sections: papers past the first 1,000 couldn't be put in a section.** The editor loaded the vault's papers with a plain query, which PostgREST stops at 1,000 rows, silently. It now loads every paper, 500 at a time (`fetchAllVaultPapers`).
+
+### Added
+- **Search in the sections editor.** A `search_papers...` box finds papers to assign by title, author or venue, among sectioned and unsectioned papers. Without a search, it lists the first 50 unsectioned papers and says how many there are, instead of rendering hundreds of rows.
+
 ## [2.11.1] - 2026-12-06
 
 ### Changed

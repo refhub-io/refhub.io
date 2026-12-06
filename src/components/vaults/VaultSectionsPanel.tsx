@@ -1,15 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { fetchAllVaultPapers } from '@/lib/vaultPaging';
 import { useVaultSections } from '@/hooks/useVaultSections';
 import { updateVaultPublicationSection } from '@/lib/vaultSections';
-import { formatVaultPublication } from '@/lib/formatVaultPublication';
 import { showError } from '@/lib/toast';
 import { CuratedSectionsBody } from '@/components/vaults/CuratedSectionsBody';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
-import { Plus, Trash2, ChevronUp, ChevronDown, Star, Eye, Layers } from 'lucide-react';
+import { Plus, Trash2, ChevronUp, ChevronDown, Star, Eye, Layers, Search } from 'lucide-react';
 import type { Publication, Vault } from '@/types/database';
 
 interface VaultSectionsPanelProps {
@@ -23,6 +23,8 @@ interface VaultSectionsPanelProps {
   onPublicationsChange?: (next: Publication[]) => void;
 }
 
+const UNSECTIONED_PREVIEW = 50;
+
 export function VaultSectionsPanel({ vault, onPublicationsChange }: VaultSectionsPanelProps) {
   const isArchived = !!vault.archived_at;
   const vaultId = vault.id;
@@ -32,23 +34,22 @@ export function VaultSectionsPanel({ vault, onPublicationsChange }: VaultSection
   const [newName, setNewName] = useState('');
   const [newDescription, setNewDescription] = useState('');
   const [previewOpen, setPreviewOpen] = useState(false);
+  // Finding a paper to assign in a large vault: search instead of scrolling every paper.
+  const [paperQuery, setPaperQuery] = useState('');
 
   useEffect(() => {
     let cancelled = false;
     setPubsLoading(true);
-    supabase
-      .from('vault_publications')
-      .select('*')
-      .eq('vault_id', vaultId)
-      .order('created_at', { ascending: false })
-      .then(({ data, error }) => {
-        if (cancelled) return;
-        if (error) {
-          showError('Failed to load papers', error.message);
-        } else {
-          setPublications((data || []).map(formatVaultPublication));
-        }
-        setPubsLoading(false);
+    // Every paper, in pages (#295): a plain select stopped at 1000, so papers past that couldn't
+    // be put in a section.
+    fetchAllVaultPapers(supabase, vaultId)
+      .then((papers) => {
+        if (!cancelled) setPublications(papers);
+      }, (error: { message?: string }) => {
+        if (!cancelled) showError('Failed to load papers', error?.message ?? 'refhub could not load the vault\'s papers.');
+      })
+      .finally(() => {
+        if (!cancelled) setPubsLoading(false);
       });
     return () => {
       cancelled = true;
@@ -76,6 +77,23 @@ export function VaultSectionsPanel({ vault, onPublicationsChange }: VaultSection
     const unsectioned = publications.filter((p) => !p.section_id || !sections.some((s) => s.id === p.section_id));
     return { bySection, unsectioned };
   }, [sections, publications]);
+
+  // The rows to list: a search narrows both, and without one only the first unsectioned papers show
+  // (a large vault has hundreds; rendering them all was slow, and scrolling them useless).
+  const shownGroups = useMemo(() => {
+    const q = paperQuery.trim().toLowerCase();
+    const matches = (pub: Publication) => !q
+      || pub.title.toLowerCase().includes(q)
+      || pub.authors.some((a) => a.toLowerCase().includes(q))
+      || (pub.journal ?? '').toLowerCase().includes(q);
+    const unsectioned = groups.unsectioned.filter(matches);
+    return {
+      bySection: groups.bySection.map(({ section, papers }) => ({ section, papers: papers.filter(matches) })),
+      unsectioned: q ? unsectioned : unsectioned.slice(0, UNSECTIONED_PREVIEW),
+      unsectionedCount: unsectioned.length,
+      hidden: q ? 0 : Math.max(0, unsectioned.length - UNSECTIONED_PREVIEW),
+    };
+  }, [groups, paperQuery]);
 
   const curatedCount = useMemo(
     () => groups.bySection.reduce((sum, g) => sum + g.papers.length, 0),
@@ -253,7 +271,24 @@ export function VaultSectionsPanel({ vault, onPublicationsChange }: VaultSection
           <p className="text-xs text-muted-foreground font-mono py-2">// this vault has no papers yet</p>
         )}
 
-        {groups.bySection.map(({ section, papers }) => (
+        {publications.length > 0 && (
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input
+              value={paperQuery}
+              onChange={(e) => setPaperQuery(e.target.value)}
+              placeholder="search_papers..."
+              aria-label="search papers to assign"
+              className="pl-9 h-9 font-mono text-sm"
+            />
+          </div>
+        )}
+
+        {paperQuery.trim() && shownGroups.bySection.every(({ papers }) => papers.length === 0) && shownGroups.unsectioned.length === 0 && (
+          <p className="text-xs text-muted-foreground font-mono py-2">// no papers match</p>
+        )}
+
+        {shownGroups.bySection.map(({ section, papers }) => (
           papers.length > 0 && (
             <div key={section.id} className="space-y-1.5">
               <p className="text-[10px] text-muted-foreground/70 font-mono uppercase tracking-wide">{section.name} ({papers.length})</p>
@@ -272,12 +307,12 @@ export function VaultSectionsPanel({ vault, onPublicationsChange }: VaultSection
           )
         ))}
 
-        {groups.unsectioned.length > 0 && (
+        {shownGroups.unsectioned.length > 0 && (
           <div className="space-y-1.5">
             {sections.length > 0 && (
-              <p className="text-[10px] text-muted-foreground/70 font-mono uppercase tracking-wide">unsectioned ({groups.unsectioned.length})</p>
+              <p className="text-[10px] text-muted-foreground/70 font-mono uppercase tracking-wide">unsectioned ({shownGroups.unsectionedCount})</p>
             )}
-            {groups.unsectioned.map((pub) => (
+            {shownGroups.unsectioned.map((pub) => (
               <AssignRow
                 key={pub.id}
                 pub={pub}
@@ -288,6 +323,11 @@ export function VaultSectionsPanel({ vault, onPublicationsChange }: VaultSection
                 onPatch={patchPublication}
               />
             ))}
+            {shownGroups.hidden > 0 && (
+              <p className="text-xs text-muted-foreground font-mono pt-1">
+                {`// showing ${UNSECTIONED_PREVIEW} of ${shownGroups.unsectionedCount} unsectioned papers: search to find the others`}
+              </p>
+            )}
           </div>
         )}
       </div>
