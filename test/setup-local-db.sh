@@ -70,6 +70,8 @@ POST_DUMP_MIGRATIONS=(
   "20261211000000_vault_meta_counts.sql"
   # Paging "all papers" on the server: list_library_papers() and friends (#295, step 2b).
   "20261212000000_library_paging.sql"
+  # library_filter_counts(): smart collection counts on the server (#295, step 5).
+  "20261213000000_library_filter_counts.sql"
 )
 
 cleanup() {

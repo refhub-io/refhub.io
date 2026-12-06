@@ -6,6 +6,21 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.13.0] - 2026-12-06
+
+### Changed
+- **Smart collections no longer load your whole library** (#295, step 5).
+  - **Collections page:** every collection's count, and the "papers matched" total, come from one server call. A paper in two collections counts once.
+  - **A collection's page:**
+    - its papers load 100 at a time, its rules applied on the server with the list's own search and filters on top;
+    - its tag counts cover the collection's papers;
+    - "discover related" loads the chosen vault's papers when you pick it.
+  - **Rules dialog:** the match count, and each rule's "narrows to", are counted on the server as you edit, once you stop typing.
+  - **Measured** on a local 917-paper library: the collections page loads 28 KB, a 408-paper collection 187 KB. Both used to load the whole library (about 4.9 MB).
+
+### Added
+- **`library_filter_counts(filter_sets)`** (migration `20261213000000_library_filter_counts.sql`) counts how many papers match each set of rules, and how many match any of them. In the same migration, **`library_tag_counts()`** takes optional rules.
+
 ## [2.12.0] - 2026-12-06
 
 ### Changed

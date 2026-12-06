@@ -1,5 +1,6 @@
 -- Paging "all papers" on the server (#295): list_library_papers() and friends
--- (supabase/migrations/20261212000000_library_paging.sql), against the local stack with test/seed.sh's
+-- (supabase/migrations/20261212000000_library_paging.sql), and library_filter_counts()
+-- (20261213000000_library_filter_counts.sql), against the local stack with test/seed.sh's
 -- users. Run with test/sql/run.sh. Everything rolls back.
 --
 -- alex's library already holds the demo papers, so each check narrows the list to the vaults made
@@ -127,6 +128,28 @@ SELECT pg_temp.expect('the stand-in has both copies, in both vaults',
      AND (pg->>'total')::int = 3
    FROM pg_temp.page('sara_kessler', 'V') AS pg));
 
+-- Counts per set of rules (smart collections): the same rules, over the same entries.
+SELECT pg_temp.expect('library_filter_counts counts each set of rules, in order, as list_library_papers totals them, and those any set matches',
+  (SELECT counts->'counts' = jsonb_build_array(
+      (pg_temp.page('alex_chen', 'V')->>'total')::int,
+      (pg_temp.page('alex_chen', 'W')->>'total')::int,
+      1,
+      0)
+     AND (counts->>'any')::int = (pg_temp.page('alex_chen', 'V')->>'total')::int
+   FROM (SELECT pg_temp.as_json('alex_chen', format('SELECT public.library_filter_counts(%L::jsonb)', jsonb_build_array(
+       pg_temp.in_vaults('V')::jsonb,
+       pg_temp.in_vaults('W')::jsonb,
+       pg_temp.in_vaults('V')::jsonb || jsonb_build_array(jsonb_build_object('field', 'tags', 'operator', 'contains', 'value', pg_temp.fx('layout'))),
+       pg_temp.in_vaults('V')::jsonb || jsonb_build_array(jsonb_build_object('field', 'year', 'operator', 'greater_than', 'value', '2030')))::text)) AS counts) AS c));
+SELECT pg_temp.expect('a reader of a shared vault counts its stand-ins; a stranger counts nothing',
+  pg_temp.as_json('sara_kessler', format('SELECT public.library_filter_counts(%L::jsonb)', jsonb_build_array(pg_temp.in_vaults('V')::jsonb)::text)) = '{"counts": [3], "any": 3}'::jsonb
+  AND pg_temp.as_json('tom_becker', format('SELECT public.library_filter_counts(%L::jsonb)', jsonb_build_array(pg_temp.in_vaults('V')::jsonb)::text)) = '{"counts": [0], "any": 0}'::jsonb);
+SELECT pg_temp.expect('tag counts over the rules given, or the whole library without',
+  (pg_temp.as_json('alex_chen', format('SELECT public.library_tag_counts(%L::jsonb)', pg_temp.in_vaults('W')))->>(pg_temp.fx('layout')::text)) IS NULL
+  AND (pg_temp.as_json('alex_chen', format('SELECT public.library_tag_counts(%L::jsonb)', pg_temp.in_vaults('V')))->>(pg_temp.fx('layout')::text))::int = 1
+  AND (pg_temp.as_json('alex_chen', 'SELECT public.library_tag_counts()')->>(pg_temp.fx('layout')::text))::int = 1);
+SELECT pg_temp.expect('no sets, no counts', pg_temp.as_json('alex_chen', 'SELECT public.library_filter_counts(''[]''::jsonb)') = '{"counts": [], "any": 0}'::jsonb);
+
 -- Access.
 SELECT pg_temp.expect('a stranger sees none of these papers',
   (pg_temp.page('tom_becker', 'V')->>'total')::int = 0 AND (pg_temp.page('tom_becker', 'S')->>'total')::int = 0);
@@ -141,6 +164,15 @@ BEGIN
   EXCEPTION WHEN insufficient_privilege THEN
     EXECUTE 'RESET ROLE';
     PERFORM pg_temp.expect('a signed-out visitor can''t list a library', true);
+  END;
+  EXECUTE 'SET LOCAL ROLE anon';
+  BEGIN
+    PERFORM public.library_filter_counts('[]'::jsonb);
+    EXECUTE 'RESET ROLE';
+    PERFORM pg_temp.expect('a signed-out visitor can''t count a library', false);
+  EXCEPTION WHEN insufficient_privilege THEN
+    EXECUTE 'RESET ROLE';
+    PERFORM pg_temp.expect('a signed-out visitor can''t count a library', true);
   END;
 END $$;
 

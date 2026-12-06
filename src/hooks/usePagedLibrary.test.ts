@@ -53,6 +53,7 @@ vi.mock('@/integrations/supabase/client', () => {
 });
 
 import { usePagedLibrary } from './usePagedLibrary';
+import type { PublicationFilter } from '@/types/filters';
 
 describe('usePagedLibrary (#295)', () => {
   beforeEach(() => { calls.length = 0; pdfQueries.length = 0; });
@@ -121,6 +122,25 @@ describe('usePagedLibrary (#295)', () => {
     await act(async () => { await result.current.refreshRelationCount('vp-0'); });
     expect(calls.filter((c) => c.fn === 'relations_for_papers').at(-1)?.args).toEqual({ p_publication_ids: ['vp-0', 'vp-other-vp-0'] });
     expect(result.current.relationCounts['vp-0']).toBe(2);
+  });
+
+  it("puts a smart collection's rules before the list's own filters, everywhere, and starts over when they change", async () => {
+    const rule = (value: string) => ({ id: value, field: 'title', operator: 'contains', value }) as PublicationFilter;
+    const { result, rerender } = renderHook(({ rules }) => usePagedLibrary('me', undefined, rules), { initialProps: { rules: [rule('paper')] } });
+    await waitFor(() => expect(result.current.papers).toHaveLength(100));
+    const lists = () => calls.filter((c) => c.fn === 'list_library_papers');
+    expect(lists().at(-1)?.args.p_filters).toEqual([rule('paper')]);
+    expect(calls.find((c) => c.fn === 'library_tag_counts')?.args).toEqual({ p_filters: [rule('paper')] });
+    act(() => result.current.source.onQueryChange({ search: '', filters: [rule('graph')], sortBy: 'created', sortDirection: 'desc' }));
+    await waitFor(() => expect(lists().at(-1)?.args.p_filters).toEqual([rule('paper'), rule('graph')]));
+    await act(async () => { await result.current.source.loadAll(); });
+    expect(lists().at(-1)?.args.p_filters).toEqual([rule('paper'), rule('graph')]);
+    // The same rules in a new array: nothing reloads. New rules: the first page again.
+    const before = lists().length;
+    rerender({ rules: [rule('paper')] });
+    expect(lists().length).toBe(before);
+    rerender({ rules: [rule('survey')] });
+    await waitFor(() => expect(lists().at(-1)?.args).toMatchObject({ p_filters: [rule('survey'), rule('graph')], p_after: null }));
   });
 
   it('loads nothing without a user', () => {

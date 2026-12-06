@@ -3,7 +3,9 @@
 // built in the browser (library papers, and vault copies standing in for those the user can't
 // read), then search, filter, sort and page it, with the vault list's rules.
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { Publication } from '@/types/database';
+import type { Publication, Tag, Vault } from '@/types/database';
+import { filterDashboardTags } from '@/lib/dashboardTagScope';
+import type { PublicationFilter } from '@/types/filters';
 import type { Json } from '@/integrations/supabase/types';
 import { formatLibraryCopy, type RawVaultPublicationRow, type VaultPublicationLink } from '@/lib/publicationAggregate';
 import { fetchAllRowsForIds } from '@/lib/fetchAllRows';
@@ -110,9 +112,9 @@ export async function fetchLibraryPaperIds(supabase: SupabaseClient, query: Vaul
   return (data as string[] | null) ?? [];
 }
 
-/** Tag id to how many entries carry it, over the whole library. */
-export async function fetchLibraryTagCounts(supabase: SupabaseClient): Promise<Record<string, number>> {
-  const { data, error } = await supabase.rpc('library_tag_counts');
+/** Tag id to how many entries carry it: over the whole library, or over the entries these rules match. */
+export async function fetchLibraryTagCounts(supabase: SupabaseClient, filters: PublicationFilter[] = []): Promise<Record<string, number>> {
+  const { data, error } = await supabase.rpc('library_tag_counts', { p_filters: completeFilters(filters) as unknown as Json });
   if (error) throw error;
   return (data as Record<string, number> | null) ?? {};
 }
@@ -124,4 +126,41 @@ export async function fetchCopyLinks(supabase: SupabaseClient, copyIds: string[]
   ));
   if (error) throw error;
   return data;
+}
+
+export interface LibraryFilterCounts {
+  /** Each set's count, in order. */
+  counts: number[];
+  /** Entries at least one set matches, each once. */
+  any: number;
+}
+
+/** How many entries match each set of rules (smart collections). Half-written rules are left out, as for the list. */
+export async function fetchLibraryFilterCounts(supabase: SupabaseClient, filterSets: PublicationFilter[][]): Promise<LibraryFilterCounts> {
+  if (filterSets.length === 0) return { counts: [], any: 0 };
+  const { data, error } = await supabase.rpc('library_filter_counts', {
+    p_filter_sets: filterSets.map(completeFilters) as unknown as Json,
+  });
+  if (error) throw error;
+  const raw = data as Partial<LibraryFilterCounts> | null;
+  return { counts: raw?.counts ?? [], any: raw?.any ?? 0 };
+}
+
+/**
+ * The tags "all papers" and smart collections offer: the user's personal tags and those of their
+ * own and shared vaults (get_library()'s scope), filtered as the dashboard filters them, by name.
+ */
+export async function fetchLibraryTags(
+  supabase: SupabaseClient,
+  scope: { userId: string; ownedVaults: Vault[]; sharedVaultIds: string[] },
+): Promise<Tag[]> {
+  const vaultIds = [...scope.ownedVaults.map((v) => v.id), ...scope.sharedVaultIds];
+  const personal = `and(user_id.eq.${scope.userId},vault_id.is.null)`;
+  const { data, error } = await supabase
+    .from('tags')
+    .select('*')
+    .or(vaultIds.length > 0 ? `${personal},vault_id.in.(${vaultIds.join(',')})` : personal);
+  if (error) throw error;
+  const scoped = filterDashboardTags((data ?? []) as Tag[], scope);
+  return Array.from(new Map(scoped.map((tag) => [tag.id, tag])).values()).sort((a, b) => a.name.localeCompare(b.name));
 }

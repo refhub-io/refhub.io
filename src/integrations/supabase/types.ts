@@ -638,11 +638,14 @@ isOneToOne: true
               "copy_ids": (string)[],"entry_id": string,"is_library_record": boolean,"paper": Json,"tag_ids": (string)[],"vault_ids": (string)[]
             }[]
                            },
+"library_filter_counts":
+{ Args: { "p_filter_sets": Json }; Returns: Json
+                           },
 "library_paper_ids":
 { Args: { "p_filters"?: Json,"p_query"?: string }; Returns: (string)[]
                            },
 "library_tag_counts":
-{ Args: Record<PropertyKey, never>; Returns: Json
+{ Args: { "p_filters"?: Json }; Returns: Json
                            },
 "list_library_papers":
 { Args: { "p_after"?: Json,"p_direction"?: string,"p_filters"?: Json,"p_limit"?: number,"p_query"?: string,"p_sort"?: string }; Returns: Json
