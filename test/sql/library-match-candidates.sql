@@ -1,5 +1,6 @@
 -- Candidates for matching incoming papers against the library (#295): library_match_candidates()
--- and its text helpers (supabase/migrations/20261214000000_library_match_candidates.sql), against
+-- and its text helpers (supabase/migrations/20261214000000_library_match_candidates.sql, ranking
+-- from 20261215000000_library_match_ranking.sql), against
 -- the local stack with test/seed.sh's users. Run with test/sql/run.sh. Everything rolls back.
 --
 -- alex owns vault M with four papers; tom is a stranger. The helpers must normalize as the
@@ -22,10 +23,14 @@ BEGIN
   PERFORM public.create_vault_publication_as(m, '{"title": "Café Xenograph Layouts", "authors": ["Bérénice Xavras"], "year": 2015}'::jsonb, '{}', alex);
   PERFORM public.create_vault_publication_as(m, '{"title": "An Unrelated Treatise", "authors": ["Wilhelmina Wexford-Jones"], "year": 2001}'::jsonb, '{}', alex);
   PERFORM public.create_vault_publication_as(m, '{"title": "Something Else Entirely", "authors": ["Quentin Quorrel"], "year": 2019}'::jsonb, '{}', alex);
+  -- Papers sharing all their distinctive words: only the identical title or its short words tell them apart.
+  PERFORM public.create_vault_publication_as(m, format('{"title": "Quixotic Ledger Paper %s"}', n)::jsonb, '{}', alex) FROM generate_series(1, 12) AS n;
   INSERT INTO fx SELECT 'M', m;
   INSERT INTO fx SELECT 'zylo', original_publication_id FROM public.vault_publications WHERE vault_id = m AND title LIKE 'Zylophonic%';
   INSERT INTO fx SELECT 'cafe', original_publication_id FROM public.vault_publications WHERE vault_id = m AND title LIKE 'Café%';
   INSERT INTO fx SELECT 'else', original_publication_id FROM public.vault_publications WHERE vault_id = m AND title LIKE 'Something%';
+  INSERT INTO fx SELECT 'ledger2', original_publication_id FROM public.vault_publications WHERE vault_id = m AND title = 'Quixotic Ledger Paper 2';
+  INSERT INTO fx SELECT 'ledger12', original_publication_id FROM public.vault_publications WHERE vault_id = m AND title = 'Quixotic Ledger Paper 12';
 END $$;
 GRANT SELECT ON fx, who TO authenticated, anon;
 
@@ -71,6 +76,10 @@ SELECT pg_temp.expect('an author''s last name finds every paper of theirs',
   (SELECT pg_temp.has(c, 'zylo') AND pg_temp.has(c, 'else') FROM (SELECT pg_temp.candidates('{"title": "Q", "authors": ["Quorrel, Q."]}') AS c) AS t));
 SELECT pg_temp.expect('the paper sharing more ranks above the one sharing less',
   (SELECT c->>0 = pg_temp.fx('zylo')::text FROM (SELECT pg_temp.candidates('{"title": "Zylophonic Majorization", "authors": ["Quentin Quorrel"]}') AS c) AS t));
+SELECT pg_temp.expect('among papers sharing every distinctive word, the identical title ranks first, within any limit',
+  (SELECT c->>0 = pg_temp.fx('ledger2')::text FROM (SELECT pg_temp.candidates('{"title": "Quixotic ledger paper 2"}', 'alex_chen', 1) AS c) AS t));
+SELECT pg_temp.expect('a typo''d title ranks the paper sharing its number and length first',
+  (SELECT c->>0 = pg_temp.fx('ledger12')::text FROM (SELECT pg_temp.candidates('{"title": "Quixotic Ledgr Paper 12"}', 'alex_chen', 1) AS c) AS t));
 SELECT pg_temp.expect('short and filler words alone find nothing of these',
   NOT pg_temp.has(pg_temp.candidates('{"title": "An of with using"}'), 'zylo')
   AND NOT pg_temp.has(pg_temp.candidates('{"title": "An of with using"}'), 'cafe'));

@@ -66,8 +66,8 @@ interface DashboardCache {
 }
 
 /**
- * The whole library, for what needs every paper: analytics, finding duplicates, and the add dialog's
- * duplicate check. Loaded when one of those opens, not with the page (#295).
+ * The whole library, for what needs every paper: analytics and finding duplicates. Loaded when one
+ * of those opens, not with the page (#295).
  */
 interface WholeLibrary {
   publications: Publication[];
@@ -558,10 +558,11 @@ export default function Dashboard() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [paged.patchPaper]);
 
-  // Analytics, finding duplicates and the add dialog's duplicate check need every paper.
+  // Analytics and finding duplicates need every paper. (The add dialog's duplicate check asks
+  // the server for candidates instead.)
   useEffect(() => {
-    if (isGraphOpen || isDupeCheckOpen || isImportDialogOpen) void ensureLibrary();
-  }, [isGraphOpen, isDupeCheckOpen, isImportDialogOpen, ensureLibrary]);
+    if (isGraphOpen || isDupeCheckOpen) void ensureLibrary();
+  }, [isGraphOpen, isDupeCheckOpen, ensureLibrary]);
 
   // The export's tag links, from the loaded entries' tags.
   const exportTagLinks = useMemo<PublicationTag[]>(
@@ -798,7 +799,6 @@ export default function Dashboard() {
         open={isImportDialogOpen}
         onOpenChange={setIsImportDialogOpen}
         vaults={vaults}
-        allPublications={library?.publications ?? publications}
         currentVaultId={null}
         onImport={handleBulkImport}
         onAddToVaults={handleAddToVaults}

@@ -6,6 +6,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.15.0] - 2026-12-06
+
+### Changed
+- **Adding papers no longer loads your whole library** (#295, step 5), on the vault page or on "all papers".
+  - **Duplicate checks** (a DOI lookup, a BibTeX paste or file, filling a manual entry from its DOI) ask the server for candidates (`library_match_candidates()`, from 2.14.0) and score those with the same code. A BibTeX file is checked 100 entries at a time. If the check fails, the papers can still be added, unchecked, with a warning.
+  - **The "library" tab** lists your papers 100 at a time, with "load more", and searches on the server. Which vaults a paper is already in comes with its page; that query used to put every paper's id in one URL.
+  - **The vault page no longer loads your library at all.** The vault chips and the edit dialog's vaults were the last things it was for. Those only ever listed the vault itself, which the page already knows.
+  - **Measured** on a local 917-paper library: opening the add dialog loads 171 KB instead of the whole library (about 4.9 MB).
+
+### Fixed
+- **A duplicate could go unflagged in a library of papers with similar titles.** `library_match_candidates()` ranked candidates sharing the same words in no particular order: an identical "scale paper 1" could fall past the 100 candidates among hundreds of "scale paper N". Ties now break on an identical title, then every shared word (numbers too), then the closer title length (migration `20261215000000_library_match_ranking.sql`).
+
 ## [2.14.0] - 2026-12-06
 
 ### Changed

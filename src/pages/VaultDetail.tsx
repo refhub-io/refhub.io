@@ -14,9 +14,7 @@ import { generateBibtexKey } from '@/lib/bibtex';
 import { formatTimeAgo } from '@/lib/utils';
 import { logger } from '@/lib/logger';
 import { hasPageCache, clearPageCache } from '@/lib/pageCache';
-import { fetchLibrary } from '@/lib/library';
 import { formatVaultPublication } from '@/lib/formatVaultPublication';
-import { buildAllPublications } from '@/lib/publicationAggregate';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { PublicationList } from '@/components/publications/PublicationList';
 import { PublicationDialog } from '@/components/publications/PublicationDialog';
@@ -138,8 +136,6 @@ export default function VaultDetail() {
   // Local state for UI elements
   const { ownedVaults: vaults, sharedVaults, sharedVaultRoles } = useVaults();
   const invalidateVaults = useInvalidateVaults();
-  const [allPublications, setAllPublications] = useState<Publication[]>([]);
-  const [publicationVaultsMap, setPublicationVaultsMap] = useState<Record<string, string[]>>({});
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [favoritesCount, setFavoritesCount] = useState(0);
   const [forkCount, setForkCount] = useState(0);
@@ -309,90 +305,20 @@ export default function VaultDetail() {
     return () => { cancelled = true; };
   }, [location.state, canEdit, publications, navigate, vaultId, contentLoading]);
 
-  // Fetch all user publications
-  // The user's library, for the add, import and edit dialogs (duplicate checks, adding existing
-  // papers) and the vault chips on the cards. Scoped on the server (#275): this selected
-  // publications and vault_publications unfiltered, which row-level security answers with every
-  // public vault's papers. With 10,000 public papers in the database, that was 26 requests and
-  // 13 MB on every vault open.
-  const fetchAllPublications = useCallback(async () => {
-    if (!user) return;
-    try {
-      const library = await fetchLibrary(supabase);
-      const publications = library.publications;
-      const vaultPublications = library.vault_publications;
-      // The add dialog's library tab lists what the dashboard lists: library papers, plus vault
-      // copies standing in for papers without a readable library record (a vault shared with the
-      // user, a collaborator's addition, a copy whose library paper was deleted).
-      setAllPublications(buildAllPublications(publications, vaultPublications).allPublications);
+  // Each paper's vaults, for the vault chips and the edit dialog. A paper here is this vault's copy,
+  // and the user's library mapped a copy to its own vault only, so this is this vault. Loading the
+  // library for it is gone (#295): it was the last thing a vault page loaded the library for.
+  const publicationVaultsMap = useMemo<Record<string, string[]>>(
+    () => (vaultId ? Object.fromEntries(publications.map((pub) => [pub.id, [vaultId]])) : {}),
+    [publications, vaultId],
+  );
 
-      // Create publicationVaultsMap to track which vaults each publication belongs to
-      const newPublicationVaultsMap: Record<string, string[]> = {};
-
-      // Initialize all publications with empty arrays. Read the freshly-fetched
-      // local, not the allPublications *state* — that's still last render's
-      // value here (setAllPublications above hasn't committed yet).
-      publications.forEach(pub => {
-        newPublicationVaultsMap[pub.id] = [];
-      });
-
-      // Map vault-specific copies to their vaults and also track original publications
-      vaultPublications.forEach(vp => {
-        // For vault-specific copies, map the vault_publications.id to the vault
-        if (!newPublicationVaultsMap[vp.id]) {
-          newPublicationVaultsMap[vp.id] = [];
-        }
-        newPublicationVaultsMap[vp.id].push(vp.vault_id);
-
-        // Also map the original publication to the vault
-        if (vp.original_publication_id) {
-          if (!newPublicationVaultsMap[vp.original_publication_id]) {
-            newPublicationVaultsMap[vp.original_publication_id] = [];
-          }
-          if (!newPublicationVaultsMap[vp.original_publication_id].includes(vp.vault_id)) {
-            newPublicationVaultsMap[vp.original_publication_id].push(vp.vault_id);
-          }
-        }
-      });
-
-      setPublicationVaultsMap(newPublicationVaultsMap);
-    } catch (error) {
-      logger.error('VaultDetail', 'Error fetching all publications:', error);
-      // Unlike Dashboard's equivalent fetch, this failure was previously silent —
-      // indistinguishable from "no papers exist," which is exactly what a direct/
-      // hard load into a vault (session still restoring) was hitting.
-      showToast({
-        title: 'Could not load your library',
-        description: 'refhub could not load your papers for adding to this vault. Please refresh the page.',
-        severity: 'error',
-        source: null,
-      });
-    }
-  // Depend on user?.id, not the user object itself — Supabase's
-  // onAuthStateChange fires with a new `user` object of the same id on every
-  // token refresh, and depending on the object reference meant a transient
-  // failure during session restoration (most likely right after a direct/
-  // hard load) never got a real retry once the session settled, since the
-  // object reference had no reason to change again. Same fix already applied
-  // in useAllPublications.ts.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.id]);
-
-  // silentRefresh() only re-checks the vault's access and details; publicationVaultsMap comes from
-  // fetchAllPublications, so without it the paper dialog kept showing "not_in_any_vault" for a vault
-  // the paper was just added to.
-  // Which user's library is loaded (see ensureLibrary below).
-  const libraryLoadedForUserRef = useRef<string | null>(null);
   const paperActions = usePaperActions({
     userId: user?.id,
     vaultId,
     canEdit,
     publications,
-    onAddedToVaults: () => {
-      silentRefresh();
-      // Refresh the library only if it's loaded; otherwise it loads fresh when needed.
-      if (libraryLoadedForUserRef.current) void fetchAllPublications();
-    },
+    onAddedToVaults: () => { silentRefresh(); },
   });
   const handleAddToVaults = paperActions.addToVaults;
 
@@ -402,18 +328,6 @@ export default function VaultDetail() {
       setCurrentVaultId(vaultId);
     }
   }, [vaultId, setCurrentVaultId]);
-
-  // The user's library is loaded only when something needs it (#295): the add/import and edit
-  // dialogs, and the list when it shows vault chips or filters by vault. Opening a vault used to
-  // load it up front, about as much again as the vault itself. Once per user.
-  const ensureLibrary = useCallback(() => {
-    if (!user || libraryLoadedForUserRef.current === user.id) return;
-    libraryLoadedForUserRef.current = user.id;
-    void fetchAllPublications();
-  }, [user, fetchAllPublications]);
-  useEffect(() => {
-    if (isImportDialogOpen || isPublicationDialogOpen) ensureLibrary();
-  }, [isImportDialogOpen, isPublicationDialogOpen, ensureLibrary]);
 
   // Fetch favorites and forks count for the current vault
   useEffect(() => {
@@ -1438,7 +1352,6 @@ export default function VaultDetail() {
           vaultOwnerName={!isOwner && vaultOwner ? (vaultOwner.display_name || vaultOwner.username || undefined) : undefined}
           publicationTagsMap={publicationTagsMap}
           publicationVaultsMap={publicationVaultsMap}
-          onNeedsVaultMap={ensureLibrary}
           relationsCountMap={relationsCountMap}
           selectedVault={currentVault}
           isVaultContext={true}
@@ -1547,7 +1460,6 @@ export default function VaultDetail() {
         open={isImportDialogOpen}
         onOpenChange={setIsImportDialogOpen}
         vaults={[vault]}
-        allPublications={allPublications}
         currentVaultId={vaultId || null}
         onImport={canEdit ? handleBulkImport : undefined}
         onAddToVaults={canEdit ? handleAddToVaults : undefined}
