@@ -11,6 +11,28 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
 ### Fixed
 - **The loading screen no longer cuts its phase list off halfway** (#347). The dashboard and vault page loaders now mark every phase green, fill the bar, and hold that for 400 ms before showing the page. On a fast load, the vault page's loader used to vanish with 2 of its 5 phases done, and the dashboard's flipped its last phase green in the same frame it disappeared. Cold loads take about 0.4 s longer; cached loads never show the loader.
 
+## [2.5.10] - 2026-12-05
+
+### Changed
+- **Tag links' row-level security is much cheaper; the rules are unchanged.** Migration `20261208000000_publication_tags_rls_helpers.sql`.
+  - **Before:** `publication_tags`' two policies checked each row with subqueries over `vault_publications`, `vaults`, `vault_shares`, `publications` and `vault_papers`. Those tables have row-level security of their own, so every row's check set off theirs too: over 2,300 subplans in one plan. A 900-paper vault with 11,000 tag links pushed parallel tag writes through the API past the 8 s statement timeout.
+  - **After:** each branch of each policy calls a `SECURITY DEFINER` helper with the same condition (`publication_tag_canonical_readable`, `publication_tag_vault_paper_readable`, `publication_tag_canonical_writable`, `publication_tag_vault_paper_writable`, `publication_tag_tag_allowed`).
+  - **Measured as the user, on a 900-paper vault:**
+    - reading one paper's links: 26 ms → 1.5 ms;
+    - deleting one paper's links: 61 ms → 8.6 ms;
+    - the API's tag updates, 5 at a time: median 492 ms → about 200 ms, worst 1.65 s → about 0.3 s.
+    
+    Bulk reads of many papers' links are about the same: a policy still checks each row.
+  - **Who may read or write a tag link is exactly as before.** New `test/sql/publication-tags-access.sql` pins the rules, and a row-by-row comparison of the old and new policies found no difference.
+
+## [2.5.9] - 2026-12-05
+
+### Fixed
+- **BibTeX import kept only braced or quoted values.** `year = 2026`, `volume = 12`, `number = 3`, and macros such as `month = apr`, were dropped by the add dialog's `parse_bibtex` and inbox capture. `src/lib/bibtex.ts` now reads values braced, quoted or bare, joined with `#`, with nested braces and braces inside quotes, and still turns LaTeX accents into Unicode. Kept in step with the API's parser (refhub-io/.netlify 2.17.0), with the same test cases.
+- **BibLaTeX names:** `date` gives the year when there's no `year`, `journaltitle` the journal, and an arXiv `eprint` the URL when there's no `url`.
+
+### Added
+- After parsing, the toast lists the fields refhub has no place for (`address`, `month`, `note`, ...) instead of dropping them silently (`parseBibtexWithSkipped`, `describeSkippedFields`).
 ## [2.5.8] - 2026-12-05
 
 ### Fixed
