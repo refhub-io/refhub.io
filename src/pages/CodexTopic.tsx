@@ -20,6 +20,7 @@ import { useVaults } from '@/hooks/useVaults';
 import { useVaultLifecycle } from '@/hooks/useVaultLifecycle';
 import { SidebarDndBoundary } from '@/components/layout/SidebarDndBoundary';
 import { MobileMenuButton } from '@/components/layout/MobileMenuButton';
+import { usePublicColumns } from '@/hooks/usePublicColumns';
 import { PublicationList } from '@/components/publications/PublicationList';
 import { PublicationViewDialog } from '@/components/publications/PublicationViewDialog';
 import { ExportDialog } from '@/components/publications/ExportDialog';
@@ -45,6 +46,8 @@ export default function CodexTopic() {
   const navigate = useNavigate();
   const topic = topicSlug ? slugToTopic(topicSlug) : '';
   useDocumentTitle(topic ? `${topic} · the codex` : null);
+  // The properties visitors see on topic pages (public defaults), shared by both lists.
+  const topicColumns = usePublicColumns('topic');
 
   const { user } = useAuth();
   const { profile, refetch: refetchProfile } = useProfile();
@@ -310,6 +313,7 @@ export default function CodexTopic() {
               publicationTagsMap={{}}
               relationsCountMap={{}}
               selectedVault={null}
+              columns={topicColumns}
               listTitle={topic}
               onOpenPublication={(pub) => setViewingPublication(pub)}
               publicationActionLabel="view"
@@ -342,6 +346,7 @@ export default function CodexTopic() {
               publicationTagsMap={{}}
               relationsCountMap={{}}
               selectedVault={null}
+              columns={topicColumns}
               listTitle={`related to ${topic}`}
               onOpenPublication={(pub) => setViewingPublication(pub)}
               publicationActionLabel="view"

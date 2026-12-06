@@ -14,6 +14,23 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
   - **No black screens:** an error boundary around the app, and around each analytics panel, shows a message with a reload button instead of an empty page.
   - **Graph layout worker:** if its file fails to load, the layout runs in the page instead of spinning forever.
 
+## [2.8.1] - 2026-12-06
+
+### Changed
+- **Public pages have their own property defaults.** Public vault pages (curated and `all_papers`) no longer show reading state, favorite marks or the vault badge by default, since a visitor has none of their own on someone else's papers and every paper is in that vault. Codex topic pages also hide reading state and favorites, but keep the vault, since their papers come from many vaults. Visitors can still turn any property on in the properties menu.
+
+### Fixed
+- **The curated view ignored the properties menu.** Its cards showed every property whatever was chosen in `all_papers`. It now has the same properties menu, and both views share one choice.
+- Public pages keep that choice apart from the one for your own library, so neither changes the other.
+## [2.8.0] - 2026-12-06
+
+### Changed
+- **Deleting a paper from all papers removes it from your vaults too** (#338). It used to delete only the library record. The paper's copies in your vaults stayed, and came back in all papers after a reload as papers of their own, once per vault.
+  - **The confirmation lists the vaults** the paper is in, all checked: `// this_will_delete "…" from all_papers and from 2 vaults`, then `delete_everywhere`. Uncheck a vault to keep the paper there: `remove_from_1_vault` removes only the checked copies and keeps the paper in all papers.
+  - **Shared vaults:** a vault someone shared with you as editor is listed, marked as removing the paper for everyone in it. One shared as viewer keeps its copy, and is listed as `stays_in … (view_only)`.
+  - **Bulk delete** uses the same list, with the number of selected papers in each vault.
+  - **Order:** copies are deleted first, and the library record only once every copy you can delete is gone. A failure part-way leaves the paper in fewer vaults, never as copies without a record.
+  - Removing a paper from a vault page is unchanged: it removes only that vault's copy.
 ## [2.7.5] - 2026-12-06
 
 ### Fixed

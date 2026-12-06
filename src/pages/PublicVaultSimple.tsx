@@ -15,6 +15,7 @@ import { useVaultAccess, requestVaultAccess } from '@/hooks/useVaultAccess';
 import { getForkSourceHref, getForkSourceLabel, getVaultForkInfo, VaultForkInfo } from '@/lib/vaultFork';
 import { SidebarDndBoundary } from '@/components/layout/SidebarDndBoundary';
 import { PublicationList } from '@/components/publications/PublicationList';
+import { usePublicColumns } from '@/hooks/usePublicColumns';
 import { PublicVaultSectionsView } from '@/components/vaults/PublicVaultSectionsView';
 import { useVaultSections } from '@/hooks/useVaultSections';
 import { useVaultLifecycle } from '@/hooks/useVaultLifecycle';
@@ -82,6 +83,8 @@ export default function PublicVault() {
   const [hasPendingRequest, setHasPendingRequest] = useState(false);
   const [pendingRequestRole, setPendingRequestRole] = useState<'viewer' | 'editor' | null>(null);
   const [viewMode, setViewMode] = useState<'curated' | 'all_papers'>('curated');
+  // The properties visitors see, shared by the curated and all_papers views (public defaults).
+  const publicColumns = usePublicColumns('vault');
   const { sections } = useVaultSections(vault?.id ?? null);
   const hasSections = sections.length > 0;
 
@@ -691,6 +694,7 @@ export default function PublicVault() {
             publications={publications}
             tags={tags}
             publicationTagsMap={publicationTagsMap}
+            columns={publicColumns}
             vaultOwnerName={vaultOwner?.display_name || vaultOwner?.username || undefined}
             onOpenPublication={(pub) => setViewingPublication(pub)}
             onExportBibtex={(pub) => setExportPublications([pub])}
@@ -721,6 +725,7 @@ export default function PublicVault() {
             onMobileMenuOpen={() => setIsMobileSidebarOpen(true)}
             onVaultUpdate={() => {}}
             filterableFields={PUBLIC_FILTERABLE_FIELDS}
+            columns={publicColumns}
           />
         )}
 
