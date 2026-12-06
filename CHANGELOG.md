@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.7.2] - 2026-12-06
+
+### Fixed
+- **Curated sections on a public vault page listed every tag in the vault under each paper.** The curated view passed the vault's whole tag list to every card as that paper's tags, so a paper with 3 tags in a vault with 280 showed all 280. Each card now shows only its own tags, as the `all_papers` view already did.
+
 ## [2.5.8] - 2026-12-05
 
 ### Fixed
