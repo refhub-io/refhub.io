@@ -17,7 +17,8 @@ import { Input } from '@/components/ui/input';
 import { NotificationDropdown } from '@/components/notifications/NotificationDropdown';
 import { PersistentFilterBuilder } from './PersistentFilterBuilder';
 import { useKeyboardNavigation, useHotkeys } from '@/hooks/useKeyboardNavigation';
-import { KbdFooterHint, KbdHint } from '@/components/ui/KbdHint';
+import { KbdFooterHint, KbdHint, SearchKbdHint } from '@/components/ui/KbdHint';
+import { getShortcut } from '@/config/kbd.config';
 import { useKeyboardContext } from '@/contexts/KeyboardContext';
 import {
   Sheet,
@@ -414,8 +415,8 @@ export function PublicationList({
     'global',
     [
       {
-        combo: 'Meta+k',
-        description: 'Focus search',
+        combo: getShortcut('global', 'quickSearch').combo,
+        description: getShortcut('global', 'quickSearch').description,
         handler: (e) => {
           e.preventDefault();
           searchInputRef.current?.focus();
@@ -589,6 +590,7 @@ export function PublicationList({
               >
                 <Settings className="w-4 h-4 mr-2" />
                 vault_settings
+                <KbdHint shortcut={getShortcut('global', 'vaultSettings').combo} size="xs" className="ml-2" />
               </Button>
             )}
 
@@ -691,13 +693,7 @@ export function PublicationList({
               onChange={(e) => setSearchQuery(e.target.value)}
               className={cn("pl-10 h-9 font-mono", !searchQuery && "md:pr-16")}
             />
-            {!searchQuery && (
-              <KbdHint
-                shortcut="Ctrl+K"
-                size="sm"
-                className="absolute right-3 top-1/2 -translate-y-1/2 hidden md:inline-flex pointer-events-none"
-              />
-            )}
+            <SearchKbdHint hidden={!!searchQuery} />
           </div>
 
           {/* Below sm, the search input takes the full row width and pushes every

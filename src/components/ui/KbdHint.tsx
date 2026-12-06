@@ -1,5 +1,6 @@
 import { ReactNode } from 'react';
 import { formatCombo } from '@/lib/keyboard';
+import { getShortcut } from '@/config/kbd.config';
 import { cn } from '@/lib/utils';
 
 interface KbdHintProps {
@@ -39,7 +40,7 @@ export function KbdHint({ shortcut, children, className, size = 'sm' }: KbdHintP
               size === 'sm' && 'min-w-[1.25rem] h-5 px-1 text-[10px] leading-none',
               size === 'md' && 'min-w-[1.5rem] h-6 px-1.5 text-xs leading-none',
             )}
-            title={combo}
+            title={formatCombo(combo)}
           >
             {formatCombo(combo)}
           </kbd>
@@ -82,5 +83,21 @@ export function KbdFooterHint({ className }: { className?: string }) {
         Help: <KbdHint shortcut="?" size="sm" />
       </span>
     </div>
+  );
+}
+
+/**
+ * The search shortcut's hint, for the right end of a search box (the box needs `relative` on its
+ * wrapper and room on the right). Hidden while the box has text, and on small screens. Pairs with
+ * useFocusSearchShortcut.
+ */
+export function SearchKbdHint({ hidden, className }: { hidden?: boolean; className?: string }) {
+  if (hidden) return null;
+  return (
+    <KbdHint
+      shortcut={getShortcut('global', 'quickSearch').combo}
+      size="sm"
+      className={cn('absolute right-3 top-1/2 -translate-y-1/2 hidden md:inline-flex pointer-events-none', className)}
+    />
   );
 }

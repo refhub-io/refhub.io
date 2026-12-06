@@ -28,6 +28,9 @@ import {
   Filter,
   Library
 } from 'lucide-react';
+import { useFocusSearchShortcut } from '@/hooks/useFocusSearchShortcut';
+import { SearchKbdHint } from '@/components/ui/KbdHint';
+import { cn } from '@/lib/utils';
 import {
   Select,
   SelectContent,
@@ -86,6 +89,8 @@ export default function TheCodex() {
   const category = categoryFilter === 'all' ? null : categoryFilter;
   // The newest first-page request. An older one's answer, or a page loaded for it, is dropped.
   const requestRef = useRef(0);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  useFocusSearchShortcut(searchInputRef);
   const loadingMoreRef = useRef(false);
   const vaultCountRef = useRef(0);
   vaultCountRef.current = vaults.length;
@@ -317,11 +322,13 @@ export default function TheCodex() {
                 <div className="relative flex-1 max-w-2xl w-full">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                   <Input
+                    ref={searchInputRef}
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="search_collections..."
-                    className="pl-10 font-mono"
+                    className={cn("pl-10 font-mono", !searchQuery && "md:pr-16")}
                   />
+                  <SearchKbdHint hidden={!!searchQuery} />
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                   <Filter className="w-4 h-4 text-muted-foreground" />

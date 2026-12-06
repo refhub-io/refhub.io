@@ -41,6 +41,7 @@ import { resolveVaultDragEndAction } from '@/lib/vaultSidebarDnd';
 import { ThemeToggle } from './ThemeToggle';
 import { useKeyboardNavigation, useHotkeys } from '@/hooks/useKeyboardNavigation';
 import { KbdHint } from '@/components/ui/KbdHint';
+import { getShortcut } from '@/config/kbd.config';
 import { KeyboardShortcutsButton } from '@/components/ui/KeyboardHelpOverlay';
 import { WhatsNewDialog } from '@/components/ui/WhatsNewDialog';
 import { useWhatsNew } from '@/hooks/useWhatsNew';
@@ -261,8 +262,8 @@ export function Sidebar({
     'global',
     [
       {
-        combo: 'o',
-        description: 'Open vault settings',
+        combo: getShortcut('global', 'vaultSettings').combo,
+        description: getShortcut('global', 'vaultSettings').description,
         handler: () => {
           if (!activeVaultId || !onEditVault) return false;
           // Search the same owned+shared+favorited union archivedVaults itself
