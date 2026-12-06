@@ -23,6 +23,17 @@ export interface VaultQuery {
 
 export const DEFAULT_VAULT_QUERY: VaultQuery = { search: '', filters: [], sortBy: 'created', sortDirection: 'desc' };
 
+/** The list's sort and filters as last chosen (useViewSettingsPersistence), so the first page loads in that order. */
+export function persistedVaultQuery(): VaultQuery {
+  try {
+    const stored = JSON.parse(localStorage.getItem('refhub-view-settings') ?? '{}') as { sortBy?: SortField; sortDirection?: SortDirection; filters?: VaultQuery['filters'] };
+    return { search: '', filters: stored.filters ?? [], sortBy: stored.sortBy ?? 'created', sortDirection: stored.sortDirection ?? 'desc' };
+  } catch {
+    return DEFAULT_VAULT_QUERY;
+  }
+}
+
+
 /** Where the next page starts: the last row's sort key and id. */
 export type VaultCursor = { k: string | null; id: string };
 
