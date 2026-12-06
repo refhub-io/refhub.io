@@ -2,7 +2,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { PublicVaultSectionsView } from './PublicVaultSectionsView';
-import type { Publication, Vault, VaultSection } from '@/types/database';
+import type { Publication, Tag, Vault, VaultSection } from '@/types/database';
 
 vi.mock('@/components/notifications/NotificationDropdown', () => ({
   NotificationDropdown: () => null,
@@ -50,6 +50,7 @@ describe('PublicVaultSectionsView', () => {
         sections={sections}
         publications={publications}
         tags={[]}
+        publicationTagsMap={{}}
         onOpenPublication={() => {}}
       />,
     );
@@ -74,6 +75,7 @@ describe('PublicVaultSectionsView', () => {
         sections={sections}
         publications={[makePub({ id: 'p1', title: 'Featured Paper', section_id: 's1', featured: true, featured_note: 'why it matters' })]}
         tags={[]}
+        publicationTagsMap={{}}
         onOpenPublication={() => {}}
       />,
     );
@@ -81,5 +83,29 @@ describe('PublicVaultSectionsView', () => {
     // The note renders inline as part of one combined text node
     // ("★ featured — why it matters"), so match by substring, not exact string.
     expect(screen.getByText(/why it matters/)).toBeInTheDocument();
+  });
+
+  it("shows each paper's own tags, not every tag in the vault", () => {
+    const sections: VaultSection[] = [{ id: 's1', vault_id: 'v1', name: 'starter_papers', description: null, position: 0, created_at: '', updated_at: '' }];
+    const tag = (id: string, name: string): Tag => ({ id, name, color: '#6366f1', user_id: 'u1', vault_id: 'v1', parent_id: null, depth: 0, created_at: '' }) as Tag;
+    const tags = [tag('t1', 'layout_tag'), tag('t2', 'evaluation_tag'), tag('t3', 'unused_tag')];
+
+    render(
+      <PublicVaultSectionsView
+        vault={makeVault()}
+        sections={sections}
+        publications={[
+          makePub({ id: 'p1', title: 'Layout Paper', section_id: 's1', section_position: 0 }),
+          makePub({ id: 'p2', title: 'Evaluation Paper', section_id: 's1', section_position: 1 }),
+        ]}
+        tags={tags}
+        publicationTagsMap={{ p1: ['t1'], p2: ['t2'] }}
+        onOpenPublication={() => {}}
+      />,
+    );
+
+    expect(screen.getAllByText(/layout_tag/)).toHaveLength(1);
+    expect(screen.getAllByText(/evaluation_tag/)).toHaveLength(1);
+    expect(screen.queryByText(/unused_tag/)).not.toBeInTheDocument();
   });
 });
