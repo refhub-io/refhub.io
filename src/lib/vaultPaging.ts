@@ -141,6 +141,21 @@ export async function fetchVaultMeta(supabase: SupabaseClient, vaultId: string):
   };
 }
 
+/**
+ * Every paper in the vault, newest first, a page of 500 at a time: for editors that list them all
+ * (the sections editor). A plain select stops at PostgREST's 1000 rows, silently.
+ */
+export async function fetchAllVaultPapers(supabase: SupabaseClient, vaultId: string): Promise<Publication[]> {
+  const papers: Publication[] = [];
+  let after: VaultCursor | null = null;
+  do {
+    const page: VaultPage = await fetchVaultPage(supabase, vaultId, DEFAULT_VAULT_QUERY, after, 500);
+    papers.push(...page.papers);
+    after = page.nextCursor;
+  } while (after);
+  return papers;
+}
+
 export interface WholeVault {
   publications: Publication[];
   publicationTags: PublicationTag[];

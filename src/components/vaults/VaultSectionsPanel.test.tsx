@@ -17,17 +17,15 @@ vi.mock('@/lib/vaultSections', () => ({
   reorderVaultSections: vi.fn(),
   updateVaultPublicationSection: (...args: unknown[]) => mockUpdatePublicationSection(...args),
 }));
+// The panel pages through list_vault_papers (#295); mockPublicationsQuery answers as the table did,
+// { data: rows, error }, and the mock wraps the rows as one page.
 vi.mock('@/integrations/supabase/client', () => ({
   supabase: {
-    from: (table: string) => {
-      if (table !== 'vault_publications') throw new Error(`unexpected table ${table}`);
-      return {
-        select: () => ({
-          eq: () => ({
-            order: () => mockPublicationsQuery(),
-          }),
-        }),
-      };
+    rpc: async (fn: string) => {
+      if (fn !== 'list_vault_papers') throw new Error(`unexpected rpc ${fn}`);
+      const { data, error } = await mockPublicationsQuery();
+      if (error) return { data: null, error };
+      return { data: { papers: data ?? [], tag_links: [], relation_counts: {}, pdf_assets: [], total: (data ?? []).length, next_cursor: null }, error: null };
     },
   },
 }));
@@ -146,5 +144,31 @@ describe('VaultSectionsPanel', () => {
     render(<VaultSectionsPanel vault={makeVault()} />);
 
     await waitFor(() => expect(screen.getByText('Standalone Paper')).toBeInTheDocument());
+  });
+
+  describe('finding papers in a large vault', () => {
+    const many = Array.from({ length: 120 }, (_, i) => makePub({ id: `p${i}`, title: i === 77 ? 'Edge Bundling Revisited' : `Paper ${i}`, authors: [i === 5 ? 'Holten' : 'Someone'] }));
+
+    it('lists the first 50 unsectioned papers and says how to find the rest', async () => {
+      mockFetchSections.mockResolvedValue([]);
+      mockPublicationsQuery.mockResolvedValue({ data: many, error: null });
+      render(<VaultSectionsPanel vault={makeVault()} />);
+      await screen.findByText(/showing 50 of 120 unsectioned papers/);
+      expect(screen.queryByText('Edge Bundling Revisited')).not.toBeInTheDocument();
+    });
+
+    it('finds a paper by title or author', async () => {
+      mockFetchSections.mockResolvedValue([]);
+      mockPublicationsQuery.mockResolvedValue({ data: many, error: null });
+      render(<VaultSectionsPanel vault={makeVault()} />);
+      const search = await screen.findByLabelText('search papers to assign');
+      fireEvent.change(search, { target: { value: 'bundling' } });
+      expect(screen.getByText('Edge Bundling Revisited')).toBeInTheDocument();
+      expect(screen.queryByText(/showing 50 of/)).not.toBeInTheDocument();
+      fireEvent.change(search, { target: { value: 'holten' } });
+      expect(screen.getByText('Paper 5')).toBeInTheDocument();
+      fireEvent.change(search, { target: { value: 'nothing like this' } });
+      expect(screen.getByText('// no papers match')).toBeInTheDocument();
+    });
   });
 });
