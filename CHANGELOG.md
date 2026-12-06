@@ -18,6 +18,9 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
   - All run with the caller's own access, as `get_vault_content()` does, and signed-out visitors can page public vaults.
   - Checked against the browser's filtering and sorting on a 900-paper vault: 19 filter and search cases and 16 sorts give the same papers in the same order.
 
+### Changed
+- **`src/integrations/supabase/types.ts` is generated from the database schema,** with the new `npm run types:gen`, instead of being edited by hand. Hand edits had let it drift: it lacked the `user_provider_keys` table, and `vault_forks.original_vault_id` wasn't marked nullable.
+
 ## [2.10.0] - 2026-12-06
 
 ### Added

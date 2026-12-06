@@ -19,7 +19,8 @@
     "test:watch": "vitest",
     "seed:scale": "bash test/seed-scale.sh",
     "perf:check": "node test/perf/check.mjs",
-    "test:sql": "bash test/sql/run.sh"
+    "test:sql": "bash test/sql/run.sh",
+    "types:gen": "npx supabase gen types typescript --local --schema public,graphql_public > src/integrations/supabase/types.ts.tmp && mv src/integrations/supabase/types.ts.tmp src/integrations/supabase/types.ts"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
