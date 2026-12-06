@@ -28,7 +28,7 @@ import { useTagActions } from '@/hooks/useTagActions';
 import { useVaultLifecycle } from '@/hooks/useVaultLifecycle';
 import { useSavePublication, type PaperWriter } from '@/hooks/useSavePublication';
 import { findPaperRow, replacePaperTags, type PaperRow } from '@/lib/paperRows';
-import { usePaperActions, type DeletePapersResult } from '@/hooks/usePaperActions';
+import { usePaperActions } from '@/hooks/usePaperActions';
 import { usePublicationSync } from '@/hooks/usePublicationSync';
 import { getPageCache, setPageCache, hasPageCache, clearPageCache } from '@/lib/pageCache';
 import { fetchLibrary } from '@/lib/library';
@@ -50,11 +50,12 @@ import {
   AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
-  AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { DeletePapersDialog } from '@/components/publications/DeletePapersDialog';
+import { deletionVaults, placePapers, planDeletion } from '@/lib/paperDeletion';
 import { showToast } from '@/lib/toast';
 
 // Cache structure for Dashboard data
@@ -623,25 +624,34 @@ export default function Dashboard() {
     }
   }, [publications, setPublications]);
 
-  const afterPapersDeleted = ({ deleted, failed }: DeletePapersResult) => {
-    if (deleted.length > 0) {
-      setPublications(prev => prev.filter(p => !deleted.includes(p.id)));
-      setPublicationTags(prev => prev.filter(pt => !deleted.includes(pt.publication_id)));
+  // Deleting from "all papers" (#338): from every vault the papers are in, unless some are unchecked.
+  const pendingDelete = useMemo(
+    () => (deleteConfirmation ? [deleteConfirmation] : bulkDeleteConfirmation),
+    [deleteConfirmation, bulkDeleteConfirmation],
+  );
+  const pendingPlacements = useMemo(
+    () => placePapers(pendingDelete, publications, vaultPublicationLinks),
+    [pendingDelete, publications, vaultPublicationLinks],
+  );
+  const pendingDeleteVaults = useMemo(
+    () => (user ? deletionVaults(pendingPlacements, { userId: user.id, vaults: vaults.concat(sharedVaults), sharedVaultRoles }) : []),
+    [pendingPlacements, user, vaults, sharedVaults, sharedVaultRoles],
+  );
+
+  const handleConfirmDelete = async (chosenVaultIds: Set<string>) => {
+    const deletable = new Set(pendingDeleteVaults.filter((v) => v.canDelete).map((v) => v.vault.id));
+    const plan = planDeletion(pendingPlacements, chosenVaultIds, deletable);
+    const placements = pendingPlacements;
+    setDeleteConfirmation(null);
+    setBulkDeleteConfirmation([]);
+    const { removedEntryIds, deletedCopyIds, failed } = await paperActions.deletePlanned(plan, placements);
+    if (removedEntryIds.length > 0 || deletedCopyIds.length > 0) {
+      setPublications(prev => prev.filter(p => !removedEntryIds.includes(p.id)));
+      setPublicationTags(prev => prev.filter(pt => !removedEntryIds.includes(pt.publication_id) && !deletedCopyIds.includes(pt.vault_publication_id ?? '')));
+      setVaultPublicationLinks(prev => prev.filter(link => !deletedCopyIds.includes(link.id)));
       clearPageCache('dashboard');
     }
     if (failed) fetchData();
-  };
-
-  const handleDeletePublication = async () => {
-    if (!deleteConfirmation) return;
-    afterPapersDeleted(await paperActions.deletePapers([deleteConfirmation]));
-    setDeleteConfirmation(null);
-  };
-
-  const handleBulkDeletePublications = async () => {
-    if (!bulkDeleteConfirmation.length) return;
-    afterPapersDeleted(await paperActions.deletePapers(bulkDeleteConfirmation));
-    setBulkDeleteConfirmation([]);
   };
 
   const { createVault, updateVault, archiveVault, deleteVault } = useVaultLifecycle();
@@ -888,39 +898,13 @@ export default function Dashboard() {
         publicationTags={publicationTags}
       />
 
-      <AlertDialog open={!!deleteConfirmation} onOpenChange={() => setDeleteConfirmation(null)}>
-        <AlertDialogContent className="border-2 bg-card/95 backdrop-blur-xl">
-          <AlertDialogHeader>
-            <AlertDialogTitle className="text-xl font-bold font-mono">delete_paper?</AlertDialogTitle>
-            <AlertDialogDescription className="font-mono text-sm">
-              // this_will_permanently_delete "{deleteConfirmation?.title}"
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel className="font-mono">cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDeletePublication} className="bg-destructive text-destructive-foreground hover:bg-destructive/90 font-mono">
-              delete
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
-      <AlertDialog open={bulkDeleteConfirmation.length > 0} onOpenChange={() => setBulkDeleteConfirmation([])}>
-        <AlertDialogContent className="border-2 bg-card/95 backdrop-blur-xl">
-          <AlertDialogHeader>
-            <AlertDialogTitle className="text-xl font-bold font-mono">delete_papers?</AlertDialogTitle>
-            <AlertDialogDescription className="font-mono text-sm">
-              // this_will_permanently_delete {bulkDeleteConfirmation.length} paper{bulkDeleteConfirmation.length !== 1 ? 's' : ''}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel className="font-mono">cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleBulkDeletePublications} className="bg-destructive text-destructive-foreground hover:bg-destructive/90 font-mono">
-              delete({bulkDeleteConfirmation.length})
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <DeletePapersDialog
+        open={pendingDelete.length > 0}
+        onOpenChange={(open) => { if (!open) { setDeleteConfirmation(null); setBulkDeleteConfirmation([]); } }}
+        papers={pendingDelete}
+        vaults={pendingDeleteVaults}
+        onConfirm={handleConfirmDelete}
+      />
 
       <AlertDialog open={!!deleteVaultConfirmation} onOpenChange={(open) => { if (!open) { setDeleteVaultConfirmation(null); setDeleteVaultNameInput(''); } }}>
         <AlertDialogContent className="border-2 bg-card/95 backdrop-blur-xl">

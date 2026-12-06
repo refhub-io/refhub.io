@@ -1,3 +1,4 @@
+import type { DeletionPlan, PaperPlacement } from '@/lib/paperDeletion';
 import { useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import type { Database } from '@/integrations/supabase/types';
@@ -312,5 +313,66 @@ export function usePaperActions({
     }
   }, [userId, canEdit, vaultId]);
 
-  return { importPapers, addToVaults, addPapersToVault, deletePapers };
+  /**
+   * Carries out a deletion planned in "all papers" (planDeletion, #338): the vault copies first,
+   * then the library records, but only those whose copies all went. A failure part-way leaves a
+   * paper in fewer vaults, never as copies without their record. Returns the "all papers" entries
+   * removed and the copies deleted, for the page to update its lists.
+   */
+  const deletePlanned = useCallback(async (
+    plan: DeletionPlan,
+    placements: PaperPlacement[],
+  ): Promise<{ removedEntryIds: string[]; deletedCopyIds: string[]; failed: boolean }> => {
+    if (!userId || !canEdit) return { removedEntryIds: [], deletedCopyIds: [], failed: false };
+    const paperCount = placements.length;
+    const noun = paperCount === 1 ? 'paper' : 'papers';
+    try {
+      let deletedCopyIds: string[] = [];
+      if (plan.copyIds.length > 0) {
+        const { data, error } = await supabase.from('vault_publications').delete().in('id', plan.copyIds).select('id');
+        if (error) throw error;
+        deletedCopyIds = (data ?? []).map((row: { id: string }) => row.id);
+      }
+      const gone = new Set(deletedCopyIds);
+      const planned = new Set(plan.copyIds);
+      // A library record goes only if every copy planned for it went.
+      const libraryIds = plan.libraryIds.filter((id) => {
+        const placement = placements.find((p) => p.entryId === id);
+        return (placement?.copies ?? []).every((copy) => !planned.has(copy.copyId) || gone.has(copy.copyId));
+      });
+      let deletedLibraryIds: string[] = [];
+      if (libraryIds.length > 0) {
+        const { data, error } = await supabase.from('publications').delete().in('id', libraryIds).select('id');
+        if (error) throw error;
+        deletedLibraryIds = (data ?? []).map((row: { id: string }) => row.id);
+      }
+      const removedEntryIds = plan.removedEntryIds.filter((id) => deletedLibraryIds.includes(id) || placements.find((p) => p.entryId === id)?.copies.every((copy) => !planned.has(copy.copyId) || gone.has(copy.copyId)));
+      const incomplete = deletedCopyIds.length < plan.copyIds.length || deletedLibraryIds.length < plan.libraryIds.length;
+      if (incomplete) {
+        showToast({
+          title: `Could not delete every copy`,
+          description: `Some copies could not be deleted. You may not have permission in one of the vaults. The rest were deleted.`,
+          severity: 'error',
+          source: null,
+        });
+      } else if (plan.libraryIds.length > 0 || removedEntryIds.length === paperCount) {
+        showToast({ title: paperCount === 1 ? 'Paper deleted everywhere' : `${plural(paperCount, 'paper')} deleted everywhere`, source: null });
+      } else {
+        showToast({ title: `${deletedCopyIds.length} ${deletedCopyIds.length === 1 ? 'copy' : 'copies'} removed`, description: `The ${noun} stay${paperCount === 1 ? 's' : ''} in your other vaults.`, source: null });
+      }
+      return { removedEntryIds, deletedCopyIds, failed: incomplete };
+    } catch (error) {
+      showToast({
+        title: `Could not delete ${noun}`,
+        description: (error as { code?: string }).code === '42501'
+          ? 'You do not have permission to delete one of these copies.'
+          : (error as Error).message || `refhub could not delete the selected ${noun}. Refresh and try again.`,
+        severity: 'error',
+        source: null,
+      });
+      return { removedEntryIds: [], deletedCopyIds: [], failed: true };
+    }
+  }, [userId, canEdit]);
+
+  return { importPapers, addToVaults, addPapersToVault, deletePapers, deletePlanned };
 }
