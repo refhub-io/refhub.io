@@ -121,6 +121,8 @@ interface PublicationListProps {
    * shows the source's totals.
    */
   paged?: PagedListSource;
+  /** Called when the list needs publicationVaultsMap (vault chips shown, or a vault filter), for pages that load it on demand. */
+  onNeedsVaultMap?: () => void;
   filterableFields?: FilterField[];
 }
 
@@ -166,6 +168,7 @@ export function PublicationList({
   dragDisabled = false,
   columns,
   paged,
+  onNeedsVaultMap,
   filterableFields,
 }: PublicationListProps) {
   const openPublication = onOpenPublication || onEditPublication;
@@ -243,6 +246,11 @@ export function PublicationList({
   useEffect(() => {
     setFilters(persistedFilters);
   }, [persistedFilters]);
+
+  const needsVaultMap = visibleColumns.vault || filters.some((filter) => filter.field === 'vault');
+  useEffect(() => {
+    if (needsVaultMap) onNeedsVaultMap?.();
+  }, [needsVaultMap, onNeedsVaultMap]);
 
   // Update persisted settings when local state changes
   useEffect(() => {

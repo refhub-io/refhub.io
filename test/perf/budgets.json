@@ -2,8 +2,8 @@
   "about": "Budgets for npm run perf:check on the scale data (test/seed-scale.sh), measured locally on 2026-11-29: the median of 3 cold loads, plus headroom. requests counts Supabase requests without CORS preflights; wireKB is their responses gzipped; firstContentMs is when the page shows its first rows. #275's target is about 10 requests, 500 KB and 1.5 s per page. Pages that load your whole library (the dashboard, vaults, collections, inbox) go over it by design until it pages; see the notes.",
   "notes": {
     "dashboard": "Your 2,010-paper library in one call: 473 KB over the wire. Its first rows take about 1.5 s.",
-    "own vault": "The vault, then your library for the add, import and edit dialogs.",
-    "public vault": "A 2,500-paper vault you're not a member of (455 KB), then your library (473 KB).",
+    "own vault": "The vault. Your library loads only when the add, import or edit dialog opens, or the list shows vault chips (#295).",
+    "public vault": "A 2,500-paper vault you're not a member of (455 KB). Your library no longer loads with it (#295); the budget is tightened once re-measured.",
     "public vault page, signed out": "The vault's 2,500 papers in one call.",
     "collections": "Smart collections filter your whole library in the browser.",
     "inbox": "Duplicate hints check new papers against your whole library."
