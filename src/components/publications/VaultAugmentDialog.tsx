@@ -1,5 +1,7 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
-import { Publication } from '@/types/database';
+import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { Publication, PublicationRelation } from '@/types/database';
+import { buildSuggestionsFromCitationGraph, suggestionKey, withoutExistingRelations, type RelationshipSuggestion } from '@/lib/relationshipSuggestions';
+import { RelationshipSuggestionsList } from './RelationshipSuggestionsList';
 import {
   SSPaper,
   SemanticScholarQueueProgress,
@@ -70,7 +72,12 @@ interface VaultAugmentDialogProps {
   vaultPublications: Publication[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onAddPaper: (paper: SSPaper, tab: AugmentTab, sourcePublicationIds: string[]) => Promise<void>;
+  /** Adds the paper to the vault; returns the new paper, for relationship suggestions. */
+  onAddPaper: (paper: SSPaper, tab: AugmentTab, sourcePublicationIds: string[]) => Promise<{ id: string; title: string } | void>;
+  /** The vault's relations, so suggestions skip pairs already related. */
+  relations?: PublicationRelation[];
+  /** Creates a suggested `cites` relation; resolves true on success. Omit to show no suggestions. */
+  onApproveSuggestion?: (suggestion: RelationshipSuggestion) => Promise<boolean>;
 }
 
 function formatAuthors(authors: { name: string }[]): string {
@@ -365,6 +372,8 @@ export function VaultAugmentDialog({
   open,
   onOpenChange,
   onAddPaper,
+  relations,
+  onApproveSuggestion,
 }: VaultAugmentDialogProps) {
   const isTopicDiscovery = publications.length === 0;
   const [activeTab, setActiveTab] = useState<AugmentTab>(isTopicDiscovery ? 'topic' : 'related');
@@ -374,6 +383,10 @@ export function VaultAugmentDialog({
   const [topicResults, setTopicResults] = useState<DiscoveredPaper[]>([]);
   const [topicQuery, setTopicQuery] = useState('');
   const [addedIds, setAddedIds] = useState<Set<string>>(new Set());
+  // Relationship suggestions for papers added here (#309), as the manual add form makes for a DOI:
+  // the added paper's references and citations that are already in the vault.
+  const [suggestions, setSuggestions] = useState<RelationshipSuggestion[]>([]);
+  const [approvingKey, setApprovingKey] = useState<string | null>(null);
   const [loadingIds, setLoadingIds] = useState<Set<string>>(new Set());
   const [tabStatus, setTabStatus] = useState<Record<AugmentTab, TabStatus>>(() => createIdleTabStatus());
   const [acknowledgedTabs, setAcknowledgedTabs] = useState<Set<AugmentTab>>(new Set());
@@ -667,6 +680,7 @@ export function VaultAugmentDialog({
       setTopicResults([]);
       setTopicQuery('');
       setAddedIds(new Set());
+      setSuggestions([]);
       setLoadingIds(new Set());
       setTabStatus(createIdleTabStatus());
       setAcknowledgedTabs(new Set());
@@ -681,12 +695,56 @@ export function VaultAugmentDialog({
     }
   };
 
+  // Best effort, in the background: a failed lookup just means no suggestions.
+  const suggestFor = async (added: { id: string; title: string }, paper: SSPaper, tab: AugmentTab, sourceIds: string[]) => {
+    try {
+      const [references, citations] = await Promise.all([getReferences(paper.paperId), getCitations(paper.paperId)]);
+      // The add itself just linked the paper to its source papers (references/citations tabs).
+      const justLinked: PublicationRelation[] = tab === 'references' || tab === 'citations'
+        ? sourceIds.map((sourceId) => ({
+          id: `added-${sourceId}`,
+          publication_id: tab === 'references' ? sourceId : added.id,
+          related_publication_id: tab === 'references' ? added.id : sourceId,
+          relation_type: 'cites',
+          created_at: '',
+          created_by: '',
+        }))
+        : [];
+      const found = buildSuggestionsFromCitationGraph(added, { references, citations }, vaultPublications, [...(relations ?? []), ...justLinked]);
+      setSuggestions((prev) => {
+        const keys = new Set(prev.map(suggestionKey));
+        return [...prev, ...found.filter((s) => !keys.has(suggestionKey(s)))];
+      });
+    } catch {
+      // No suggestions for this paper.
+    }
+  };
+
+  const approveSuggestion = async (suggestion: RelationshipSuggestion) => {
+    if (!onApproveSuggestion) return;
+    setApprovingKey(suggestionKey(suggestion));
+    try {
+      if (await onApproveSuggestion(suggestion)) {
+        setSuggestions((prev) => prev.filter((s) => suggestionKey(s) !== suggestionKey(suggestion)));
+      }
+    } finally {
+      setApprovingKey(null);
+    }
+  };
+
+  // Suggestions a relation now covers (approved here or elsewhere) drop out.
+  const pendingSuggestions = useMemo(
+    () => suggestions.filter((s) => withoutExistingRelations([s], s.sourcePublicationId, relations ?? [], vaultPublications).length > 0),
+    [suggestions, relations, vaultPublications],
+  );
+
   const handleAdd = async (discovered: DiscoveredPaper) => {
     const { paper, tab, sourcePublicationIds } = discovered;
     setLoadingIds((prev) => new Set(prev).add(paper.paperId));
     try {
-      await onAddPaper(paper, tab, sourcePublicationIds);
+      const added = await onAddPaper(paper, tab, sourcePublicationIds);
       setAddedIds((prev) => new Set(prev).add(paper.paperId));
+      if (added && onApproveSuggestion) void suggestFor(added, paper, tab, sourcePublicationIds);
     } finally {
       setLoadingIds((prev) => {
         const next = new Set(prev);
@@ -801,6 +859,22 @@ export function VaultAugmentDialog({
             />
 
             <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden scrollbar-thin px-6 pb-4 pt-2">
+              {pendingSuggestions.length > 0 && (
+                <div className="mb-4 space-y-2 rounded-lg border-2 border-primary/30 bg-primary/5 p-3">
+                  <p className="font-mono text-xs font-bold text-foreground">
+                    {`// relationship_suggestions (${pendingSuggestions.length})`}
+                  </p>
+                  <p className="font-mono text-[11px] text-muted-foreground">
+                    papers you added cite, or are cited by, papers already in this vault
+                  </p>
+                  <RelationshipSuggestionsList
+                    suggestions={pendingSuggestions}
+                    approvingKey={approvingKey}
+                    onApprove={approveSuggestion}
+                    onDismiss={(s) => setSuggestions((prev) => prev.filter((x) => suggestionKey(x) !== suggestionKey(s)))}
+                  />
+                </div>
+              )}
               {activeStatus.state === 'loading' && activePapers.length === 0 ? (
                 <div className="flex items-center justify-center gap-3 text-muted-foreground py-8">
                   <SpinnerLoader className="w-4 h-4" />
