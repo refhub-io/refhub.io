@@ -362,6 +362,8 @@ export default function VaultDetail() {
   // silentRefresh() only re-checks the vault's access and details; publicationVaultsMap comes from
   // fetchAllPublications, so without it the paper dialog kept showing "not_in_any_vault" for a vault
   // the paper was just added to.
+  // Which user's library is loaded (see ensureLibrary below).
+  const libraryLoadedForUserRef = useRef<string | null>(null);
   const paperActions = usePaperActions({
     userId: user?.id,
     vaultId,
@@ -369,7 +371,8 @@ export default function VaultDetail() {
     publications,
     onAddedToVaults: () => {
       silentRefresh();
-      fetchAllPublications();
+      // Refresh the library only if it's loaded; otherwise it loads fresh when needed.
+      if (libraryLoadedForUserRef.current) void fetchAllPublications();
     },
   });
   const handleAddToVaults = paperActions.addToVaults;
@@ -381,16 +384,17 @@ export default function VaultDetail() {
     }
   }, [vaultId, setCurrentVaultId]);
 
-  // Fetch the library once per user, as before, but only after the first vault has loaded, so it
-  // doesn't hold back what the page shows first. Only the dialogs and the cards' vault chips use
-  // it. dataReady resets on every switch to an uncached vault, hence the ref.
-  const libraryLoadedForUserRef = useRef<string | null>(null);
+  // The user's library is loaded only when something needs it (#295): the add/import and edit
+  // dialogs, and the list when it shows vault chips or filters by vault. Opening a vault used to
+  // load it up front, about as much again as the vault itself. Once per user.
+  const ensureLibrary = useCallback(() => {
+    if (!user || libraryLoadedForUserRef.current === user.id) return;
+    libraryLoadedForUserRef.current = user.id;
+    void fetchAllPublications();
+  }, [user, fetchAllPublications]);
   useEffect(() => {
-    if (user && dataReady && libraryLoadedForUserRef.current !== user.id) {
-      libraryLoadedForUserRef.current = user.id;
-      fetchAllPublications();
-    }
-  }, [user, dataReady, fetchAllPublications]);
+    if (isImportDialogOpen || isPublicationDialogOpen) ensureLibrary();
+  }, [isImportDialogOpen, isPublicationDialogOpen, ensureLibrary]);
 
   // Fetch favorites and forks count for the current vault
   useEffect(() => {
@@ -1410,6 +1414,7 @@ export default function VaultDetail() {
           vaultOwnerName={!isOwner && vaultOwner ? (vaultOwner.display_name || vaultOwner.username || undefined) : undefined}
           publicationTagsMap={publicationTagsMap}
           publicationVaultsMap={publicationVaultsMap}
+          onNeedsVaultMap={ensureLibrary}
           relationsCountMap={relationsCountMap}
           selectedVault={currentVault}
           isVaultContext={true}
