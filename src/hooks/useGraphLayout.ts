@@ -1,0 +1,60 @@
+import { useEffect, useState } from 'react';
+import { computeGraphLayout, GraphLayoutInput, GraphLayoutResult } from '@/lib/graphLayout';
+
+// Layouts already computed this session, by graph: reopening analytics on an unchanged graph is
+// instant. Small, since a graph can be large.
+const cache = new Map<string, GraphLayoutResult>();
+const CACHE_SIZE = 4;
+
+let nextId = 0;
+
+/**
+ * The layout for a graph, computed in a worker (inline where workers aren't available, as in
+ * tests). `key` identifies the graph: the same key gives the same layout. Null until it's ready;
+ * `progress` says how far it has got.
+ */
+export function useGraphLayout(key: string, input: GraphLayoutInput | null) {
+  const [state, setState] = useState<{ key: string; layout: GraphLayoutResult | null; progress: number }>(() => ({
+    key,
+    layout: cache.get(key) ?? null,
+    progress: 0,
+  }));
+
+  useEffect(() => {
+    if (!input) return;
+    const cached = cache.get(key);
+    if (cached) {
+      setState({ key, layout: cached, progress: 1 });
+      return;
+    }
+    setState({ key, layout: null, progress: 0 });
+    const finish = (layout: GraphLayoutResult) => {
+      cache.set(key, layout);
+      if (cache.size > CACHE_SIZE) cache.delete(cache.keys().next().value!);
+      setState({ key, layout, progress: 1 });
+    };
+
+    if (typeof Worker === 'undefined') {
+      const timer = setTimeout(() => finish(computeGraphLayout(input)), 0);
+      return () => clearTimeout(timer);
+    }
+    const id = ++nextId;
+    const worker = new Worker(new URL('../workers/graphLayout.worker.ts', import.meta.url), { type: 'module' });
+    worker.onmessage = (event: MessageEvent) => {
+      const message = event.data;
+      if (message.id !== id) return;
+      if (message.type === 'progress') setState((prev) => ({ ...prev, progress: message.done / message.total }));
+      else {
+        finish(message.result);
+        worker.terminate();
+      }
+    };
+    worker.postMessage({ id, input });
+    return () => worker.terminate();
+    // `input` follows from `key`: a new graph means a new key.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+
+  const current = state.key === key;
+  return { layout: current ? state.layout : null, progress: current ? state.progress : 0 };
+}
