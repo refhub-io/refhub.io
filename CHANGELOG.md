@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.9.0] - 2026-12-06
+
+### Added
+- **Relationship suggestions when adding a discovered paper** (#309). Adding a paper from the vault's discover dialog (related, references, citations or topic) now looks up its references and citations, and suggests `cites` relations to papers already in the vault, as the manual add form does for a DOI. The suggestions appear at the top of the dialog with `approve`, `dismiss` and `approve_all`. Pairs that are already related are skipped, including the link to the source paper that adding from the references or citations tab creates. A failed lookup just means no suggestions. Viewers see none.
+
 ## [2.7.5] - 2026-12-06
 
 ### Fixed
