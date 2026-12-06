@@ -48,6 +48,10 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
 
 ### Changed
 - **`src/integrations/supabase/types.ts` is generated from the database schema,** with the new `npm run types:gen`, instead of being edited by hand. Hand edits had let it drift: it lacked the `user_provider_keys` table, and `vault_forks.original_vault_id` wasn't marked nullable.
+## [2.10.1] - 2026-12-06
+
+### Changed
+- **Opening a vault no longer downloads your whole library** (#295, step 1). A vault page loaded the vault, then your entire library, only for the add, import and edit dialogs and the cards' vault chips: about as much again as the vault. The library now loads when one of those dialogs opens, or when the list shows the vault property or filters by vault. Locally, opening a 900-paper vault went from 9.0 MB to 4.2 MB (uncompressed).
 
 ## [2.10.0] - 2026-12-06
 
