@@ -22,6 +22,8 @@ interface PublicVaultSectionsViewProps {
   sections: VaultSection[];
   publications: Publication[];
   tags: Tag[];
+  /** Paper id → its tag ids, so each card shows its own tags. */
+  publicationTagsMap: Record<string, string[]>;
   vaultOwnerName?: string;
   onOpenPublication: (pub: Publication) => void;
   onExportBibtex?: (pub: Publication) => void;
@@ -34,7 +36,7 @@ interface PublicVaultSectionsViewProps {
 // to decide whether to show the curated/all_papers tabs at all) and passed
 // down here — fetching them again on every mount was causing a loading flash
 // each time a visitor switched from all_papers back to curated.
-export function PublicVaultSectionsView({ vault, sections, publications, tags, vaultOwnerName, onOpenPublication, onExportBibtex, onOpenGraph, onMobileMenuOpen, onVaultUpdate }: PublicVaultSectionsViewProps) {
+export function PublicVaultSectionsView({ vault, sections, publications, tags, publicationTagsMap, vaultOwnerName, onOpenPublication, onExportBibtex, onOpenGraph, onMobileMenuOpen, onVaultUpdate }: PublicVaultSectionsViewProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const searchInputRef = useRef<HTMLInputElement>(null);
   useFocusSearchShortcut(searchInputRef);
@@ -128,6 +130,7 @@ export function PublicVaultSectionsView({ vault, sections, publications, tags, v
       <CuratedSectionsBody
         vault={vault}
         tags={tags}
+        publicationTagsMap={publicationTagsMap}
         grouped={grouped}
         onOpenPublication={onOpenPublication}
         onExportBibtex={onExportBibtex}

@@ -16,6 +16,7 @@ import {
   fetchCitationGraph,
   buildSuggestionsFromCitationGraph,
   findRelationshipSuggestions,
+  withoutExistingRelations,
 } from './relationshipSuggestions';
 
 afterEach(() => {
@@ -120,6 +121,46 @@ describe('buildSuggestionsFromCitationGraph', () => {
     const graph = { references: [matched], citations: [matched] };
 
     expect(buildSuggestionsFromCitationGraph(self, graph, vault, [])).toHaveLength(1);
+  });
+});
+
+describe('existing relations to another copy of the same paper', () => {
+  const self = { id: 'self', title: 'Self Paper' };
+  // The vault holds the cited paper twice: 'copy-a' (what the citation graph matches first) and
+  // 'copy-b' (what the existing relation points at).
+  const copyA = makePub({ id: 'copy-a', doi: '10.1/target', title: 'Target Paper' });
+  const copyB = makePub({ id: 'copy-b', doi: 'https://doi.org/10.1/TARGET', title: 'Target Paper' });
+  const graph = { references: [makeSSPaper({ title: 'Target Paper', externalIds: { DOI: '10.1/target' } })], citations: [] };
+
+  it('are not suggested again', () => {
+    const existing = [makeRelation({ publication_id: 'self', related_publication_id: 'copy-b' })];
+    expect(buildSuggestionsFromCitationGraph(self, graph, [copyA, copyB], existing)).toEqual([]);
+  });
+
+  it('match a copy by title, author and year when it has no DOI', () => {
+    const noDoi = makePub({ id: 'copy-b', doi: null, title: 'Target Paper' });
+    const existing = [makeRelation({ publication_id: 'copy-b', related_publication_id: 'self' })];
+    expect(buildSuggestionsFromCitationGraph(self, graph, [copyA, noDoi], existing)).toEqual([]);
+  });
+
+  it('leave a relation to a different paper alone', () => {
+    const other = makePub({ id: 'other', doi: '10.1/other', title: 'A Different Paper' });
+    const existing = [makeRelation({ publication_id: 'self', related_publication_id: 'other' })];
+    expect(buildSuggestionsFromCitationGraph(self, graph, [copyA, other], existing)).toHaveLength(1);
+  });
+});
+
+describe('withoutExistingRelations', () => {
+  const vault = [makePub({ id: 'a', doi: '10.1/a', title: 'Paper A' }), makePub({ id: 'b', doi: '10.1/b', title: 'Paper B' })];
+  const suggestions = [
+    { sourcePublicationId: 'self', sourceTitle: 'Self Paper', targetPublicationId: 'a', targetTitle: 'Paper A', discoveredVia: 'references' as const },
+    { sourcePublicationId: 'b', sourceTitle: 'Paper B', targetPublicationId: 'self', targetTitle: 'Self Paper', discoveredVia: 'citations' as const },
+  ];
+
+  it('drops suggestions a relation added since now covers, in either direction', () => {
+    expect(withoutExistingRelations(suggestions, 'self', [], vault)).toHaveLength(2);
+    const later = [makeRelation({ publication_id: 'a', related_publication_id: 'self' })];
+    expect(withoutExistingRelations(suggestions, 'self', later, vault).map((s) => s.sourcePublicationId)).toEqual(['b']);
   });
 });
 

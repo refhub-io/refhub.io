@@ -690,6 +690,7 @@ export default function PublicVault() {
             sections={sections}
             publications={publications}
             tags={tags}
+            publicationTagsMap={publicationTagsMap}
             vaultOwnerName={vaultOwner?.display_name || vaultOwner?.username || undefined}
             onOpenPublication={(pub) => setViewingPublication(pub)}
             onExportBibtex={(pub) => setExportPublications([pub])}

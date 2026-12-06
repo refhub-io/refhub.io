@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { cn } from '@/lib/utils';
 import { PublicationCard } from '@/components/publications/PublicationCard';
 import type { Publication, Tag, Vault, VaultSection } from '@/types/database';
@@ -9,7 +10,10 @@ export interface CuratedSectionGroup {
 
 interface CuratedSectionsBodyProps {
   vault: Vault;
+  /** Every tag in the vault (for the card's tag menu and nesting). */
   tags?: Tag[];
+  /** Paper id → the ids of its own tags. Each card shows only these; omit it and cards show none. */
+  publicationTagsMap?: Record<string, string[]>;
   grouped: CuratedSectionGroup[];
   onOpenPublication: (pub: Publication) => void;
   /** Bibtex export for a single card's menu — omit to leave it a no-op
@@ -22,7 +26,11 @@ interface CuratedSectionsBodyProps {
 /** Renders a vault's curated sections exactly as visitors see them on
  * /public/:slug — shared by the public curated view and the owner-facing
  * sections editor's preview, so the preview can never drift from reality. */
-export function CuratedSectionsBody({ vault, tags = [], grouped, onOpenPublication, onExportBibtex, emptyMessage = '// nothing_curated_yet', className }: CuratedSectionsBodyProps) {
+export function CuratedSectionsBody({ vault, tags = [], publicationTagsMap, grouped, onOpenPublication, onExportBibtex, emptyMessage = '// nothing_curated_yet', className }: CuratedSectionsBodyProps) {
+  const tagById = useMemo(() => new Map(tags.map((tag) => [tag.id, tag])), [tags]);
+  const tagsOf = (pub: Publication) =>
+    (publicationTagsMap?.[pub.id] ?? []).flatMap((id) => tagById.get(id) ?? []);
+
   if (grouped.length === 0) {
     return <p className="text-sm text-muted-foreground font-mono py-8 text-center">{emptyMessage}</p>;
   }
@@ -50,7 +58,7 @@ export function CuratedSectionsBody({ vault, tags = [], grouped, onOpenPublicati
                 )}
                 <PublicationCard
                   publication={pub}
-                  tags={tags}
+                  tags={tagsOf(pub)}
                   allTags={tags}
                   vaults={[vault]}
                   publicationVaults={[vault.id]}

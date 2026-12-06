@@ -14,6 +14,18 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
   - **No more ⌘ on Linux and Windows.** The researchers page drew its own ⌘K badge on every platform; it now uses the standard hint (Ctrl+K, or ⌘K on a Mac). Hint tooltips showed the raw combo ("Meta+K"); they now match the hint.
   - **Bound keys without a hint now have one:** `o` (vault settings) on the `vault_settings` button, and `j`/`k` (navigate) in the inbox. The help button's `?` hover hint is now a standard key hint.
   - **Help center:** "copy shortcuts" copies keys as displayed (Ctrl+K), not raw combos (Meta+K). The papers footer shows `Del`, not `del`.
+## [2.7.2] - 2026-12-06
+
+### Fixed
+- **Curated sections on a public vault page listed every tag in the vault under each paper.** The curated view passed the vault's whole tag list to every card as that paper's tags, so a paper with 3 tags in a vault with 280 showed all 280. Each card now shows only its own tags, as the `all_papers` view already did.
+
+## [2.7.1] - 2026-12-06
+
+### Fixed
+- **Relationship suggestions listed relations the paper already had.** Two causes:
+  - **Duplicate copies.** A vault can hold two copies of a paper, for example after a large import. A suggestion could match one copy while the existing relation pointed at the other, so the id check missed it. A suggestion now counts as existing if the paper is related to the same paper by id, DOI, or a strict title/author/year match (the app's duplicate rule).
+  - **Stale list.** Suggestions were checked against the paper's relations only when built, and kept while the dialog stayed open. Relations that loaded later, or were added meanwhile, didn't remove them. The list is now checked against the current relations whenever they change. This also applies to the "unreviewed suggestions" prompt on close, and to `approve_all`.
+  - The vault-wide relationship scan uses the same check.
 
 ## [2.7.0] - 2026-12-06
 
