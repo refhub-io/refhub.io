@@ -49,8 +49,18 @@ export function useGraphLayout(key: string, input: GraphLayoutInput | null) {
         worker.terminate();
       }
     };
+    // The worker's script can fail to load (an older build's file, after a deploy): lay out here instead.
+    let fallback: ReturnType<typeof setTimeout> | undefined;
+    worker.onerror = (event) => {
+      event.preventDefault();
+      worker.terminate();
+      fallback = setTimeout(() => finish(computeGraphLayout(input)), 0);
+    };
     worker.postMessage({ id, input });
-    return () => worker.terminate();
+    return () => {
+      worker.terminate();
+      clearTimeout(fallback);
+    };
     // `input` follows from `key`: a new graph means a new key.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);

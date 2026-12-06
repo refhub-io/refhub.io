@@ -6,6 +6,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.8.2] - 2026-12-06
+
+### Fixed
+- **A page opened before a deploy went black when it loaded more code** (reported in Firefox, opening vault analytics on a public vault). Each deploy replaces the app's code files. A tab opened earlier asks for the old ones, which are gone, and GitHub Pages answers with its 404 page, so the import fails ("error loading dynamically imported module", or a MIME type error in Firefox). Nothing caught the error, so the whole app unmounted.
+  - **Reload once:** a code chunk from an older build reloads the page, which picks up the current build. If the chunk still fails within a minute, the page doesn't reload again, so it can't loop.
+  - **No black screens:** an error boundary around the app, and around each analytics panel, shows a message with a reload button instead of an empty page.
+  - **Graph layout worker:** if its file fails to load, the layout runs in the page instead of spinning forever.
+
 ## [2.8.1] - 2026-12-06
 
 ### Changed
