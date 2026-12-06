@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.7.5] - 2026-12-06
+
+### Fixed
+- **The notification bell showed to visitors who aren't signed in**, on a public vault's curated and `all_papers` views. It opened an empty list, since notifications belong to a signed-in user. The bell now renders only for a signed-in user.
+
 ## [2.7.4] - 2026-12-06
 
 ### Fixed

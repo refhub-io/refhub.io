@@ -25,6 +25,7 @@ import {
 } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
 import { useNotifications, Notification } from '@/hooks/useNotifications';
+import { useAuth } from '@/hooks/useAuth';
 import { useIsMobile } from '@/hooks/use-mobile';
 
 const notificationIcons: Record<string, React.ComponentType<{ className?: string }>> = {
@@ -47,6 +48,7 @@ export function NotificationDropdown() {
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
   const isMobile = useIsMobile();
+  const { user } = useAuth();
   const {
     notifications,
     unreadCount,
@@ -213,6 +215,9 @@ export function NotificationDropdown() {
       )}
     </>
   );
+
+  // Notifications belong to a signed-in user: public pages show no bell to visitors.
+  if (!user) return null;
 
   if (isMobile) {
     return (
