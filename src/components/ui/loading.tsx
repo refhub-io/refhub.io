@@ -266,6 +266,10 @@ export function SpinnerLoader({ className }: { className?: string }) {
   );
 }
 
+// How long a phase loader stays up once everything has loaded: every phase green and the bar full,
+// so a fast load still reads as finished instead of cutting off mid-list (#347).
+export const PHASE_LOADER_FINISH_MS = 400;
+
 // Phase-based loader with progress visualization
 export function PhaseLoader({ phases, title = 'initializing_refhub', subtitle, className, progress: externalProgress }: PhaseLoaderProps) {
   const [dots, setDots] = useState('');

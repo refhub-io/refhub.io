@@ -16,6 +16,50 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
   - **Progress:** while applying, the dialog shows a progress bar and `applying_n_of_m_papers`. Close is disabled until it finishes.
   - **Review:** renders only the rows on screen (above 200 rows), and has `select_all` / `select_none`.
 
+## [2.6.1] - 2026-12-06
+
+### Changed
+- **`researchers` and `smart_collections` now match the design of `the_codex` and `inbox`** (#235): a hero with a pill badge, a gradient title, a `//` subtitle and a stat row, in each page's sidebar colours (researchers rose→pink, smart collections purple→pink). Search and sort sit in a band under it.
+  - **researchers:** cards have an accent strip, and the papers, vaults and public counts are colour-coded tiles.
+  - **smart_collections:** each collection's card takes its own colour (strip, icon tile, match count), and its rules show as chips. The hero counts collections, rules and distinct papers matched. With no collections yet, the page explains them and offers `new_collection` instead of staying blank.
+  - Matches are worked out once per change rather than on every render.
+
+## [2.6.0] - 2026-12-06
+
+### Added
+- **Copy papers out of vaults you can only view** (#339). On a vault shared with you as viewer, or a public one:
+  - the paper's view dialog has a `copy_to_vault` picker that lists only vaults you can add to (yours, and shared ones you edit);
+  - paper cards can be dragged onto those vaults in the sidebar.
+  
+  The copy is a new paper of your own, made through `create_vault_publication()`: its bibliographic fields, no notes, tags or reading state, and nothing tied to the source owner's record, so their later edits or deletes never reach it. "Already in that vault" means the same DOI, or the same title without one. Copying from vaults you can edit is unchanged. New `test/sql/viewer-copy.sql`.
+
+## [2.5.11] - 2026-12-05
+
+### Fixed
+- **The loading screen no longer cuts its phase list off halfway** (#347). The dashboard and vault page loaders now mark every phase green, fill the bar, and hold that for 400 ms before showing the page. On a fast load, the vault page's loader used to vanish with 2 of its 5 phases done, and the dashboard's flipped its last phase green in the same frame it disappeared. Cold loads take about 0.4 s longer; cached loads never show the loader.
+
+## [2.5.10] - 2026-12-05
+
+### Changed
+- **Tag links' row-level security is much cheaper; the rules are unchanged.** Migration `20261208000000_publication_tags_rls_helpers.sql`.
+  - **Before:** `publication_tags`' two policies checked each row with subqueries over `vault_publications`, `vaults`, `vault_shares`, `publications` and `vault_papers`. Those tables have row-level security of their own, so every row's check set off theirs too: over 2,300 subplans in one plan. A 900-paper vault with 11,000 tag links pushed parallel tag writes through the API past the 8 s statement timeout.
+  - **After:** each branch of each policy calls a `SECURITY DEFINER` helper with the same condition (`publication_tag_canonical_readable`, `publication_tag_vault_paper_readable`, `publication_tag_canonical_writable`, `publication_tag_vault_paper_writable`, `publication_tag_tag_allowed`).
+  - **Measured as the user, on a 900-paper vault:**
+    - reading one paper's links: 26 ms → 1.5 ms;
+    - deleting one paper's links: 61 ms → 8.6 ms;
+    - the API's tag updates, 5 at a time: median 492 ms → about 200 ms, worst 1.65 s → about 0.3 s.
+    
+    Bulk reads of many papers' links are about the same: a policy still checks each row.
+  - **Who may read or write a tag link is exactly as before.** New `test/sql/publication-tags-access.sql` pins the rules, and a row-by-row comparison of the old and new policies found no difference.
+
+## [2.5.9] - 2026-12-05
+
+### Fixed
+- **BibTeX import kept only braced or quoted values.** `year = 2026`, `volume = 12`, `number = 3`, and macros such as `month = apr`, were dropped by the add dialog's `parse_bibtex` and inbox capture. `src/lib/bibtex.ts` now reads values braced, quoted or bare, joined with `#`, with nested braces and braces inside quotes, and still turns LaTeX accents into Unicode. Kept in step with the API's parser (refhub-io/.netlify 2.17.0), with the same test cases.
+- **BibLaTeX names:** `date` gives the year when there's no `year`, `journaltitle` the journal, and an arXiv `eprint` the URL when there's no `url`.
+
+### Added
+- After parsing, the toast lists the fields refhub has no place for (`address`, `month`, `note`, ...) instead of dropping them silently (`parseBibtexWithSkipped`, `describeSkippedFields`).
 ## [2.5.8] - 2026-12-05
 
 ### Fixed

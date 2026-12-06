@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { LoadingSpinner } from '@/components/ui/loading';
-import { Plus, Pencil, Trash2, Search } from 'lucide-react';
+import { Plus, Pencil, Trash2, Search, Sparkles, Filter, FileText } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { useProfile } from '@/hooks/useProfile';
 import { useVaults } from '@/hooks/useVaults';
@@ -29,8 +29,8 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 
-function summarizeFilters(collection: SmartCollection, tags: Tag[], vaults: Vault[]): string {
-  if (collection.filters.length === 0) return 'no rules yet';
+/** Each rule of a collection as a short phrase, e.g. "tags contains survey". */
+function describeRules(collection: SmartCollection, tags: Tag[], vaults: Vault[]): string[] {
   return collection.filters
     .map((f) => {
       // Never fall back to the raw id: while tags/vaults are still loading
@@ -40,9 +40,10 @@ function summarizeFilters(collection: SmartCollection, tags: Tag[], vaults: Vaul
       if (f.field === 'tags') displayValue = tags.find((t) => t.id === f.value)?.name ?? 'unknown_tag';
       if (f.field === 'vault') displayValue = vaults.find((v) => v.id === f.value)?.name ?? 'unknown_vault';
       return `${f.field} ${f.operator.replace('_', ' ')}${displayValue ? ` ${displayValue}` : ''}`;
-    })
-    .join(' · ');
+    });
 }
+
+const DEFAULT_COLLECTION_COLOR = '#A855F7';
 
 export default function SmartCollections() {
   const navigate = useNavigate();
@@ -71,6 +72,18 @@ export default function SmartCollections() {
     const query = searchQuery.toLowerCase();
     return collections.filter((c) => c.name.toLowerCase().includes(query));
   }, [collections, searchQuery]);
+
+  // Each collection's matching papers, worked out once per change rather than on every render.
+  const matchesById = useMemo(() => new Map(collections.map((collection) => [
+    collection.id,
+    applyFilters(publications, collection.filters, publicationTagsMap, publicationVaultsMap),
+  ])), [collections, publications, publicationTagsMap, publicationVaultsMap]);
+  // Stats for the hero: rules, and distinct papers any collection matches.
+  const ruleCount = collections.reduce((n, c) => n + c.filters.length, 0);
+  const matchedPaperCount = useMemo(
+    () => new Set([...matchesById.values()].flatMap((matches) => matches.map((p) => p.id))).size,
+    [matchesById],
+  );
 
 
   const openCreateDialog = () => {
@@ -134,37 +147,62 @@ export default function SmartCollections() {
         }}
       />
       <main className="flex-1 lg:pl-72 min-w-0 flex flex-col min-h-screen">
-        <header className="bg-card/50 backdrop-blur-xl border-b-2 border-border px-4 lg:px-8 py-4 shrink-0 sticky top-0 z-10">
-          <div className="flex items-center gap-3">
-            <MobileMenuButton onClick={() => setIsMobileSidebarOpen(true)} className="shrink-0" />
-            <div className="flex-1 min-w-0">
-              <h1 className="text-lg sm:text-xl lg:text-2xl font-bold truncate font-mono leading-none">
-                // smart_<span className="text-gradient">collections</span>
-              </h1>
-              <p className="text-xs text-muted-foreground mt-1 font-mono truncate leading-none">
-                saved_filter_rules_that_stay_current_automatically • {collections.length}_collection{collections.length !== 1 ? 's' : ''}
-              </p>
+        {!isMobileSidebarOpen && (
+          <MobileMenuButton onClick={() => setIsMobileSidebarOpen(true)} className="fixed top-4 left-4 z-50" />
+        )}
+
+        {/* Hero: the codex/inbox treatment (#235), in the sidebar's purple→pink for smart collections. */}
+        <div className="w-full border-b-2 border-border bg-gradient-to-b from-purple-500/5 via-pink-500/5 to-background">
+          <div className="px-4 lg:px-8 py-10 sm:py-14 text-center">
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-gradient-to-r from-purple-500/10 to-pink-500/10 border border-purple-500/20 mb-4">
+              <Sparkles className="w-3.5 h-3.5 text-purple-500" />
+              <span className="text-xs font-medium text-purple-500 font-mono">saved_filters</span>
             </div>
-            <Button onClick={openCreateDialog} variant="glow" size="sm" className="shrink-0 font-mono">
-              <Plus className="w-4 h-4" />
-              <span className="ml-2 hidden sm:inline">new_collection</span>
+            <h1 className="text-3xl sm:text-4xl font-bold mb-3 font-mono">
+              <span className="bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent">smart_collections</span>
+            </h1>
+            <p className="text-muted-foreground font-mono text-sm sm:text-base max-w-2xl mx-auto mb-6">
+              // filter rules that stay current automatically
+            </p>
+            <div className="flex flex-wrap justify-center gap-4 text-sm font-mono mb-6">
+              <span className="inline-flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5 text-purple-500" />
+                <strong>{collections.length}</strong> collection{collections.length !== 1 ? 's' : ''}
+              </span>
+              <span className="inline-flex items-center gap-1.5 text-pink-500">
+                <Filter className="w-3.5 h-3.5" />
+                <strong>{ruleCount}</strong> rule{ruleCount !== 1 ? 's' : ''}
+              </span>
+              <span className="inline-flex items-center gap-1.5 text-neon-green">
+                <FileText className="w-3.5 h-3.5" />
+                <strong>{matchedPaperCount}</strong> paper{matchedPaperCount !== 1 ? 's' : ''} matched
+              </span>
+            </div>
+            <Button onClick={openCreateDialog} variant="glow" className="font-mono">
+              <Plus className="w-4 h-4 mr-2" />
+              new_collection
             </Button>
           </div>
+        </div>
 
-          <div className="flex items-center gap-3 mt-5 flex-wrap">
-            <div className="relative flex-1 min-w-[200px]">
-              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-              <Input
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="search_collections..."
-                className="pl-11 font-mono"
-              />
+        {/* Search */}
+        {collections.length > 0 && (
+          <div className="w-full border-b border-border bg-card/30 sticky top-0 z-10 backdrop-blur-xl">
+            <div className="px-4 lg:px-8 py-4">
+              <div className="relative max-w-3xl mx-auto">
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Input
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="search_collections..."
+                  className="pl-11 font-mono"
+                />
+              </div>
             </div>
           </div>
-        </header>
+        )}
 
-        <div className="flex-1 p-6 md:p-10">
+        <div className="flex-1 px-4 lg:px-8 py-8">
           {loading && (
             <div className="flex items-center justify-center py-16">
               <LoadingSpinner />
@@ -172,9 +210,18 @@ export default function SmartCollections() {
           )}
 
           {!loading && collections.length === 0 && (
-            <div className="text-center py-16 text-muted-foreground font-mono">
-              <p>// no_smart_collections_yet</p>
-              <p className="text-sm mt-1">create one to save a filter rule set that stays current automatically</p>
+            <div className="max-w-md mx-auto text-center py-16">
+              <div className="w-16 h-16 mx-auto mb-5 rounded-2xl bg-gradient-to-br from-purple-500/20 to-pink-500/20 border border-purple-500/20 flex items-center justify-center">
+                <Sparkles className="w-8 h-8 text-purple-500" />
+              </div>
+              <p className="font-mono text-muted-foreground">// no_smart_collections_yet</p>
+              <p className="text-sm text-muted-foreground mt-2 mb-6">
+                Save a set of filter rules, like a tag, a year range or a vault, and the collection keeps itself up to date as papers come and go.
+              </p>
+              <Button onClick={openCreateDialog} variant="glow" className="font-mono">
+                <Plus className="w-4 h-4 mr-2" />
+                new_collection
+              </Button>
             </div>
           )}
 
@@ -184,40 +231,55 @@ export default function SmartCollections() {
             </div>
           )}
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {filteredCollections.map((collection) => {
-              const matchCount = applyFilters(
-                publications,
-                collection.filters,
-                publicationTagsMap,
-                publicationVaultsMap,
-              ).length;
+              const matchCount = matchesById.get(collection.id)?.length ?? 0;
+              const rules = describeRules(collection, tags, vaults);
+              // #rrggbb only: the tints below append an alpha byte to it.
+              const color = /^#[0-9a-f]{6}$/i.test(collection.color ?? '') ? collection.color! : DEFAULT_COLLECTION_COLOR;
 
               return (
                 <article
                   key={collection.id}
-                  className="p-5 rounded-2xl border-2 border-border bg-card/50 hover:border-primary/30 transition-all cursor-pointer"
+                  className="group relative overflow-hidden p-5 rounded-2xl border-2 border-border bg-card/50 hover:border-purple-500/30 hover:scale-[1.01] transition-all duration-200 cursor-pointer flex flex-col"
                   onClick={() => navigate(`/collections/${collection.id}`)}
                 >
-                  <div className="flex items-start justify-between mb-3">
-                    <div className="flex items-center gap-2">
-                      <div
-                        className="w-3 h-3 rounded-full shrink-0"
-                        style={{ backgroundColor: collection.color ?? '#A855F7' }}
-                      />
-                      <h2 className="font-bold font-mono">{collection.name}</h2>
+                  {/* The collection's own colour, as a strip and a tinted icon tile. */}
+                  <div className="absolute inset-x-0 top-0 h-1 opacity-70 group-hover:opacity-100 transition-opacity" style={{ backgroundColor: color }} />
+                  <div className="flex items-start gap-3 mb-3">
+                    <div
+                      className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border"
+                      style={{ backgroundColor: `${color}1f`, borderColor: `${color}40` }}
+                    >
+                      <Sparkles className="w-5 h-5" style={{ color }} />
                     </div>
-                    <Badge variant="secondary" className="text-xs font-mono">
-                      {matchCount}_paper{matchCount !== 1 ? 's' : ''}
-                    </Badge>
+                    <div className="flex-1 min-w-0">
+                      <h2 className="font-bold font-mono truncate">{collection.name}</h2>
+                      <p className="text-xs text-muted-foreground font-mono">
+                        {rules.length}_rule{rules.length !== 1 ? 's' : ''}
+                      </p>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <div className="text-2xl font-bold leading-none" style={{ color }}>{matchCount}</div>
+                      <div className="text-xs text-muted-foreground font-mono mt-1">paper{matchCount !== 1 ? 's' : ''}</div>
+                    </div>
                   </div>
                   {collection.description && (
-                    <p className="text-sm text-foreground/80 line-clamp-2 mb-2">{collection.description}</p>
+                    <p className="text-sm text-foreground/80 line-clamp-2 mb-3">{collection.description}</p>
                   )}
-                  <p className="text-xs text-muted-foreground font-mono line-clamp-2 mb-4">
-                    {summarizeFilters(collection, tags, vaults)}
-                  </p>
-                  <div className="flex justify-end gap-2" onClick={(e) => e.stopPropagation()}>
+                  <div className="flex flex-wrap gap-1.5 mb-4">
+                    {rules.length === 0 ? (
+                      <span className="text-xs text-muted-foreground font-mono">// no_rules_yet</span>
+                    ) : (
+                      rules.slice(0, 4).map((rule, i) => (
+                        <Badge key={i} variant="outline" className="text-xs font-mono font-normal max-w-full truncate">{rule}</Badge>
+                      ))
+                    )}
+                    {rules.length > 4 && (
+                      <Badge variant="outline" className="text-xs font-mono font-normal">+{rules.length - 4}</Badge>
+                    )}
+                  </div>
+                  <div className="mt-auto flex justify-end gap-2" onClick={(e) => e.stopPropagation()}>
                     <Button variant="ghost" size="icon" onClick={() => openEditDialog(collection)} aria-label="Edit">
                       <Pencil className="w-4 h-4" />
                     </Button>

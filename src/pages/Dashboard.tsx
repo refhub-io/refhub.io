@@ -21,7 +21,7 @@ import { VaultDialog } from '@/components/vaults/VaultDialog';
 import { CollectionAnalytics } from '@/components/publications/CollectionAnalytics';
 import { ProfileDialog } from '@/components/profile/ProfileDialog';
 import { ExportDialog } from '@/components/publications/ExportDialog';
-import { PhaseLoader } from '@/components/ui/loading';
+import { PHASE_LOADER_FINISH_MS, PhaseLoader } from '@/components/ui/loading';
 import { useLoadingPhases } from '@/hooks/useLoadingPhases';
 import { useBibtexExport } from '@/hooks/useBibtexExport';
 import { useTagActions } from '@/hooks/useTagActions';
@@ -247,11 +247,15 @@ export default function Dashboard() {
     return () => cancelAnimationFrame(animationId);
   }, [showLoader, loadingPhases]);
 
-  // Hide the loader as soon as the data is in. It used to wait for its progress animation to reach
-  // 100%, then 600 ms more: over a second on every cold load. #278 did the same for the vault page.
+  // Once the data is in, show every phase green and the bar full for a moment, then the page (#347).
+  // It used to wait for the progress animation to reach 100%, then 600 ms more: over a second on
+  // every cold load (#278); hiding it instantly instead cut the phase list off mid-way.
   const allPhasesComplete = loadingPhases.every((phase) => phase.status === 'complete');
   useEffect(() => {
-    if (allPhasesComplete) setShowLoader(false);
+    if (!allPhasesComplete) return;
+    setLoaderProgress(100);
+    const timer = setTimeout(() => setShowLoader(false), PHASE_LOADER_FINISH_MS);
+    return () => clearTimeout(timer);
   }, [allPhasesComplete]);
 
   // A failed load is retried once, quietly: on a live site the first call can fail on a cold
