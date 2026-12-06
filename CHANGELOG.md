@@ -6,6 +6,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.11.1] - 2026-12-06
+
+### Changed
+- **The public vault page (`/public/…`) loads its papers a page at a time too** (#295, step 3b), with the same database functions and rules as the vault page.
+  - **`all_papers`:** 100 papers at a time, more as you scroll. Search, filters and sorting run on the server, with totals and tag counts for the whole vault.
+  - **Curated view:** loads only the papers in a section, with their tags.
+  - **Whole vault when needed:** analytics, "cite collection" and a paper's related papers load the whole vault when you open them.
+  - **Measured** on a local 900-paper public vault, signed out: opening it went from about 4.2 MB to 370 KB, uncompressed. `get_vault_content()` is no longer called from the app; it's dropped in the last step.
+
 ## [2.11.0] - 2026-12-06
 
 ### Changed

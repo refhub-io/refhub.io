@@ -2,9 +2,12 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { logger } from '@/lib/logger';
 import { supabase } from '@/integrations/supabase/client';
-import { Publication, Vault, Tag, PublicationTag, PublicationRelation } from '@/types/database';
+import { Publication, Vault, Tag, PublicationTag } from '@/types/database';
 import { formatTimeAgo } from '@/lib/utils';
-import { fetchVaultContentRows, publicVaultTagging } from '@/lib/vaultContent';
+import { publicVaultTagging } from '@/lib/vaultContent';
+import { fetchVaultMeta, persistedVaultQuery } from '@/lib/vaultPaging';
+import { usePagedVault } from '@/hooks/usePagedVault';
+import { formatVaultPublication } from '@/lib/formatVaultPublication';
 import { resolveLastUpdatedActivity } from '@/lib/vaultPublicationAttribution';
 import { useAuth } from '@/hooks/useAuth';
 import { useProfile } from '@/hooks/useProfile';
@@ -65,10 +68,16 @@ export default function PublicVault() {
   } | null>(null);
   const [favoritesCount, setFavoritesCount] = useState(0);
   const [forkCount, setForkCount] = useState(0);
-  const [publications, setPublications] = useState<Publication[]>([]);
+  // The vault's papers a page at a time (#295), and what needs them all (analytics, citing the
+  // collection, a paper's related papers) loads the whole vault when opened.
+  // The list starts in the sort and filters last chosen, as on the vault page.
+  const [initialVaultQuery] = useState(persistedVaultQuery);
+  const paged = usePagedVault(vault?.id ?? null, initialVaultQuery);
+  const publications = paged.papers;
+  const publicationTags = paged.tagLinks;
   const [tags, setTags] = useState<Tag[]>([]);
-  const [publicationTags, setPublicationTags] = useState<PublicationTag[]>([]);
-  const [publicationRelations, setPublicationRelations] = useState<PublicationRelation[]>([]);
+  // The curated view's papers: only those in a section, with their tag links.
+  const [curated, setCurated] = useState<{ papers: Publication[]; tagLinks: PublicationTag[] }>({ papers: [], tagLinks: [] });
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [forking, setForking] = useState(false);
@@ -88,53 +97,51 @@ export default function PublicVault() {
   const { sections } = useVaultSections(vault?.id ?? null);
   const hasSections = sections.length > 0;
 
-  const publicationTagsMap = useMemo(() => {
-    const vaultPubTagsMap: Record<string, string[]> = {};
-    publicationTags.forEach((pt) => {
-      const vaultPubId = pt.vault_publication_id || pt.publication_id;
-      if (!vaultPubTagsMap[vaultPubId]) vaultPubTagsMap[vaultPubId] = [];
-      vaultPubTagsMap[vaultPubId].push(pt.tag_id);
-    });
+  const tagMapFor = (links: PublicationTag[], papers: Publication[]) => {
+    const byPaper: Record<string, string[]> = {};
+    for (const link of links) {
+      const id = link.vault_publication_id || link.publication_id;
+      if (id) (byPaper[id] ??= []).push(link.tag_id);
+    }
+    return Object.fromEntries(papers.map((pub) => [pub.id, byPaper[pub.id] ?? []]));
+  };
+  const publicationTagsMap = useMemo(() => tagMapFor(publicationTags, publications), [publicationTags, publications]);
+  const curatedTagsMap = useMemo(() => tagMapFor(curated.tagLinks, curated.papers), [curated]);
+  // Each loaded paper's relation count, from the server with its page.
+  const relationsCountMap = paged.relationCounts;
 
-    const pubTagsMap: Record<string, string[]> = {};
-    publications.forEach((pub) => {
-      pubTagsMap[pub.id] = vaultPubTagsMap[pub.id] || [];
-    });
+  // The whole vault, for analytics, citing the collection, and a viewed paper's related papers.
+  const whole = paged.whole;
+  const { ensureWholeVault } = paged;
+  useEffect(() => {
+    if (isGraphOpen || viewingPublication) void ensureWholeVault();
+  }, [isGraphOpen, viewingPublication, ensureWholeVault]);
+  const wholeRelations = useMemo(() => {
+    if (!whole) return [];
+    const ids = new Set(whole.publications.map((pub) => pub.id));
+    return whole.publicationRelations.filter((rel) => ids.has(rel.publication_id) && ids.has(rel.related_publication_id));
+  }, [whole]);
+  // The analytics treemap's tags: the ones the vault's papers use, with their parents.
+  const wholeTagging = useMemo(
+    () => (whole ? publicVaultTagging({ publication_tags: whole.publicationTags, tags }, whole.publications.map((pub) => pub.id)) : null),
+    [whole, tags],
+  );
 
-    return pubTagsMap;
-  }, [publicationTags, publications]);
-
-  const originalToVaultPublicationMap = useMemo(() => {
-    const map = new Map<string, string>();
-    publications.forEach((pub) => {
-      if (pub.original_publication_id) {
-        map.set(pub.original_publication_id, pub.id);
-      }
-    });
-    return map;
-  }, [publications]);
-
-  const normalizedPublicationRelations = useMemo(() => {
-    const publicationIds = new Set(publications.map((pub) => pub.id));
-
-    return publicationRelations
-      .map((rel) => ({
-        ...rel,
-        publication_id: originalToVaultPublicationMap.get(rel.publication_id) || rel.publication_id,
-        related_publication_id: originalToVaultPublicationMap.get(rel.related_publication_id) || rel.related_publication_id,
-      }))
-      .filter((rel) => publicationIds.has(rel.publication_id) && publicationIds.has(rel.related_publication_id));
-  }, [originalToVaultPublicationMap, publicationRelations, publications]);
-
-  const relationsCountMap = useMemo(() => {
-    const map: Record<string, number> = {};
-    normalizedPublicationRelations.forEach((rel) => {
-      map[rel.publication_id] = (map[rel.publication_id] || 0) + 1;
-      map[rel.related_publication_id] = (map[rel.related_publication_id] || 0) + 1;
-    });
-
-    return map;
-  }, [normalizedPublicationRelations]);
+  // The curated view's papers: those in a section, with their tag links. Curated sections are
+  // small by nature, so they come apart from all_papers' pages.
+  const loadCurated = useCallback(async (vaultId: string) => {
+    const { data, error } = await supabase.from('vault_publications').select('*').eq('vault_id', vaultId).not('section_id', 'is', null);
+    if (error) {
+      logger.error('PublicVaultSimple', 'Failed to load curated papers:', error);
+      return;
+    }
+    const papers = (data ?? []).map((row) => formatVaultPublication(row as Parameters<typeof formatVaultPublication>[0]));
+    const ids = papers.map((pub) => pub.id);
+    const { data: links } = ids.length > 0
+      ? await supabase.rpc('tag_links_for_papers', { p_vault_publication_ids: ids, p_publication_ids: [] })
+      : { data: [] };
+    setCurated({ papers, tagLinks: (links as PublicationTag[] | null) ?? [] });
+  }, []);
 
   // Fetch public vault
   const fetchPublicVault = useCallback(async () => {
@@ -186,7 +193,7 @@ export default function PublicVault() {
       // counts, the last update, the view count, and the vault's content in one call (#275).
       // The content used to come last, after six requests in a row, and then relations and tag
       // links 50 ids at a time: about 300 requests for a 2,500-paper vault.
-      const [ownerRes, favsRes, forksRes, lastUpdatedRes, contentRes] = await Promise.all([
+      const [ownerRes, favsRes, forksRes, lastUpdatedRes, metaRes] = await Promise.all([
         supabase.from('profiles').select('display_name, username').eq('user_id', vaultData.user_id).maybeSingle(),
         supabase.from('vault_favorites').select('*', { count: 'exact', head: true }).eq('vault_id', vaultData.id),
         supabase.from('vault_forks').select('*', { count: 'exact', head: true }).eq('original_vault_id', vaultData.id),
@@ -197,9 +204,10 @@ export default function PublicVault() {
           .order('updated_at', { ascending: false })
           .limit(1)
           .maybeSingle(),
-        fetchVaultContentRows(supabase, vaultData.id).then(
-          (content) => ({ content, error: null }),
-          (error: unknown) => ({ content: null, error }),
+        // The vault's tags; its papers load a page at a time (usePagedVault, #295).
+        fetchVaultMeta(supabase, vaultData.id).then(
+          (meta) => ({ meta, error: null }),
+          (error: unknown) => ({ meta: null, error }),
         ),
         supabase.rpc('increment_vault_views', { vault_uuid: vaultData.id }),
       ]);
@@ -220,75 +228,17 @@ export default function PublicVault() {
         setLastUpdatedActivity({ profile: null, timestamp: lastUpdated.timestamp });
       }
 
-      // This read-only page still shows the vault if its content fails to load, but logs why.
-      if (contentRes.error) logger.error('PublicVaultSimple', 'Failed to load vault content:', contentRes.error);
-      const content = contentRes.content;
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const vaultPublicationsData = (content?.vault_publications ?? []) as any[];
-
-      let pubsData: Publication[] = [];
-      if (vaultPublicationsData && vaultPublicationsData.length > 0) {
-        // Convert vault publications to Publication format
-        pubsData = vaultPublicationsData.map(vp => ({
-          id: vp.id,
-          user_id: vp.created_by || vaultData.user_id,
-          title: vp.title,
-          authors: vp.authors || [],
-          year: vp.year,
-          journal: vp.journal,
-          volume: vp.volume,
-          issue: vp.issue,
-          pages: vp.pages,
-          doi: vp.doi,
-          url: vp.url,
-          abstract: vp.abstract,
-          pdf_url: vp.pdf_url,
-          bibtex_key: vp.bibtex_key,
-          publication_type: vp.publication_type || 'article',
-          notes: vp.notes,
-          booktitle: vp.booktitle,
-          chapter: vp.chapter,
-          edition: vp.edition,
-          editor: vp.editor,
-          howpublished: vp.howpublished,
-          institution: vp.institution,
-          number: vp.number,
-          organization: vp.organization,
-          publisher: vp.publisher,
-          school: vp.school,
-          series: vp.series,
-          type: vp.type,
-          eid: vp.eid,
-          isbn: vp.isbn,
-          issn: vp.issn,
-          keywords: vp.keywords,
-          reading_state: vp.reading_state || 'unread',
-          important: vp.important ?? false,
-          created_at: vp.created_at,
-          updated_at: vp.updated_at,
-          original_publication_id: vp.original_publication_id,
-          section_id: vp.section_id ?? null,
-          section_position: vp.section_position ?? 0,
-          featured: vp.featured ?? false,
-          featured_note: vp.featured_note ?? null,
-        }));
-        setPublications(pubsData);
-
-        const tagging = publicVaultTagging(content ?? { publication_tags: [], tags: [] }, pubsData.map((p) => p.id));
-        setPublicationRelations(content?.publication_relations ?? []);
-        setPublicationTags(tagging.publicationTags);
-        setTags(tagging.tags);
-      } else {
-        setPublicationRelations([]);
-        setPublicationTags([]);
-        setTags([]);
-      }
+      // This read-only page still shows the vault if its tags fail to load, but logs why.
+      if (metaRes.error) logger.error('PublicVaultSimple', 'Failed to load vault tags:', metaRes.error);
+      // The vault's own tags; a signed-in visitor's personal tags don't belong here.
+      setTags((metaRes.meta?.tags ?? []).filter((tag) => tag.vault_id === vaultData.id));
+      void loadCurated(vaultData.id);
     } catch {
       setNotFound(true);
     } finally {
       setLoading(false);
     }
-  }, [slug, navigate]);
+  }, [slug, navigate, loadCurated]);
 
   useEffect(() => {
     fetchPublicVault();
@@ -546,11 +496,12 @@ export default function PublicVault() {
                       signed in or not, unlike favorite/fork/collaborate below.
                       Opens the same ExportDialog used for per-paper/selection
                       export, just pre-loaded with every paper in the vault. */}
-                  {publications.length > 0 && (
+                  {paged.total > 0 && (
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={() => setExportPublications(publications)}
+                      // Every paper, not only the loaded ones: the whole vault loads first.
+                      onClick={() => { void ensureWholeVault().then((loaded) => { if (loaded) setExportPublications(loaded.publications); }); }}
                       className="font-mono h-8"
                     >
                       <Quote className="w-4 h-4" />
@@ -691,9 +642,9 @@ export default function PublicVault() {
           <PublicVaultSectionsView
             vault={vault}
             sections={sections}
-            publications={publications}
+            publications={curated.papers}
             tags={tags}
-            publicationTagsMap={publicationTagsMap}
+            publicationTagsMap={curatedTagsMap}
             columns={publicColumns}
             vaultOwnerName={vaultOwner?.display_name || vaultOwner?.username || undefined}
             onOpenPublication={(pub) => setViewingPublication(pub)}
@@ -708,6 +659,7 @@ export default function PublicVault() {
         {vault && (!hasSections || viewMode === 'all_papers') && (
           <PublicationList
             publications={publications}
+            paged={paged.source}
             tags={tags}
             vaults={[vault]}
             vaultOwnerName={vaultOwner?.display_name || vaultOwner?.username || undefined}
@@ -738,14 +690,14 @@ export default function PublicVault() {
           }}
           publication={viewingPublication}
           tags={viewingPublication ? tags.filter((tag) => {
-            const publicationTagIds = publicationTags
+            const publicationTagIds = [...publicationTags, ...curated.tagLinks, ...(whole?.publicationTags ?? [])]
               .filter((pt) => (pt.vault_publication_id || pt.publication_id) === viewingPublication.id)
               .map((pt) => pt.tag_id);
             return publicationTagIds.includes(tag.id);
           }) : []}
           allTags={tags}
-          publications={publications}
-          relations={normalizedPublicationRelations}
+          publications={whole?.publications ?? publications}
+          relations={wholeRelations}
           onEdit={canEdit && vault ? (publication) => {
             setViewingPublication(null);
             navigate(`/vault/${vault.id}`, {
@@ -765,7 +717,7 @@ export default function PublicVault() {
           publications={exportPublications}
           vaultName={vault?.name}
           tags={tags}
-          publicationTags={publicationTags}
+          publicationTags={whole?.publicationTags ?? [...publicationTags, ...curated.tagLinks]}
         />
 
         <VaultDialog
@@ -774,16 +726,16 @@ export default function PublicVault() {
           vault={editingVault}
           onSave={handleSaveVault}
           onUpdate={() => {}}
-          onPublicationsChange={setPublications}
+          onPublicationsChange={(next) => setCurated((prev) => ({ ...prev, papers: next.filter((pub) => pub.section_id != null) }))}
         />
 
         <CollectionAnalytics
-          open={isGraphOpen}
+          open={isGraphOpen && whole != null}
           onOpenChange={setIsGraphOpen}
-          publications={publications}
-          relations={normalizedPublicationRelations}
-          tags={tags}
-          publicationTags={publicationTags}
+          publications={whole?.publications ?? []}
+          relations={wholeRelations}
+          tags={wholeTagging?.tags ?? tags}
+          publicationTags={wholeTagging?.publicationTags ?? []}
           onSelectPublication={(publication) => setViewingPublication(publication)}
         />
       </div>
