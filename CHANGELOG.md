@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.10.0] - 2026-12-06
+
+### Added
+- **Fill a manual entry from its DOI** (part of #308). The add dialog's `manual` tab has a `fill_from_doi` button (or press Enter in the DOI field). It looks the DOI up as the `doi` tab does (CrossRef, then OpenAlex, then Semantic Scholar) and fills only the empty fields (title, authors, year, venue, volume, issue, pages, URL, abstract), never what's been typed. It warns if the paper looks like one already in your library.
+
 ## [2.9.0] - 2026-12-06
 
 ### Added

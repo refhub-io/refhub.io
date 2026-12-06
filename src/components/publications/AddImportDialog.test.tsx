@@ -229,3 +229,19 @@ describe('AddImportDialog — pre-import relationship scan (ephemeral, single pa
     expect(screen.getByRole('tab', { name: /library/i })).toBeInTheDocument();
   });
 });
+
+describe('manual tab: fill_from_doi (#308)', () => {
+  it('fills the empty fields from the DOI and keeps what was typed', async () => {
+    renderDialog();
+    fireEvent.mouseDown(screen.getByRole('tab', { name: /manual/i }));
+    fireEvent.click(screen.getByRole('tab', { name: /manual/i }));
+    const title = await screen.findByPlaceholderText('Paper title');
+    fireEvent.change(title, { target: { value: 'My Own Title' } });
+    fireEvent.change(screen.getByLabelText('manual doi'), { target: { value: '10.1/resolved' } });
+    fireEvent.click(screen.getByRole('button', { name: 'fill_from_doi' }));
+    await waitFor(() => expect(screen.getByPlaceholderText('Journal name')).toHaveValue('Journal X'));
+    expect(title).toHaveValue('My Own Title');
+    expect(screen.getByPlaceholderText('Author 1, Author 2, ...')).toHaveValue('Author One');
+    expect(screen.getByPlaceholderText('2024')).toHaveValue(2021);
+  });
+});
