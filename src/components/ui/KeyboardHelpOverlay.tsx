@@ -2,6 +2,7 @@ import { useState, useCallback } from 'react';
 import { useKeyboardContext } from '@/contexts/KeyboardContext';
 import { useHotkeys } from '@/hooks/useKeyboardNavigation';
 import { SHORTCUT_HELP, formatCombo } from '@/lib/keyboard';
+import { KbdHint } from '@/components/ui/KbdHint';
 import { cn } from '@/lib/utils';
 import helpGuide from '@/content/help-guide.md?raw';
 import aiWorkflowsGuide from '@/content/ai-workflows.md?raw';
@@ -27,6 +28,11 @@ import { showToast } from '@/lib/toast';
  * Multi-column grid with grouped card panels, gradient accents, and
  * JetBrains Mono / refhub code aesthetic.
  */
+/** One key or combo of a help entry as shown: modifiers in the platform's form (Ctrl+K, ⌘K). */
+const displayKey = (part: string) => (part.length <= 3 ? part : formatCombo(part));
+/** A help entry's whole combo ("Shift+↓ / Shift+J", "g g / Home") as shown. */
+const displayCombo = (combo: string) => combo.split(' / ').map((alt) => alt.split(' ').map(displayKey).join(' ')).join(' / ');
+
 export function KeyboardHelpOverlay() {
   const {
     helpOverlayOpen,
@@ -60,7 +66,7 @@ export function KeyboardHelpOverlay() {
       (group) =>
         `## ${group.label}\n` +
         group.shortcuts
-          .map((s) => `  ${s.combo.padEnd(20)} ${s.description}`)
+          .map((s) => `  ${displayCombo(s.combo).padEnd(20)} ${s.description}`)
           .join('\n'),
     ).join('\n\n');
 
@@ -213,7 +219,7 @@ export function KeyboardHelpOverlay() {
                                       'min-w-[1.4rem] h-[1.4rem] px-1.5 text-[10px] leading-none',
                                     )}
                                   >
-                                    {part.length <= 3 ? part : formatCombo(part)}
+                                    {displayKey(part)}
                                   </kbd>
                                 ))}
                               </span>
@@ -313,9 +319,7 @@ export function KeyboardShortcutsButton({ className }: { className?: string }) {
       className={cn('h-9 w-9 text-muted-foreground hover:text-primary relative group', className)}
     >
       <Keyboard className="w-4 h-4" />
-      <span className="absolute -bottom-0.5 -right-0.5 text-[8px] font-mono text-muted-foreground/50 opacity-0 group-hover:opacity-100 transition-opacity">
-        ?
-      </span>
+      <KbdHint shortcut="?" size="xs" className="absolute -bottom-1 -right-1 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" />
     </Button>
   );
 }

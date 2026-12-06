@@ -103,6 +103,7 @@ const KEY_DISPLAY: Record<string, string> = {
   arrowright: '→',
   backspace: '⌫',
   delete: 'Del',
+  del: 'Del',
   tab: 'Tab',
   space: 'Space',
   home: 'Home',

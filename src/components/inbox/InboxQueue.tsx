@@ -129,8 +129,13 @@ export function InboxQueue({ items, duplicateTitles, vaults, tags, onAccept, onR
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <p className="text-xs font-mono text-muted-foreground">
+        <p className="flex items-center gap-2 text-xs font-mono text-muted-foreground">
           {items.length} pending
+          {items.length > 1 && (
+            <span className="hidden sm:inline-flex items-center gap-1 text-muted-foreground/70">
+              navigate <KbdHint shortcut={['j', 'k']} size="xs" />
+            </span>
+          )}
         </p>
         <div className="flex items-center gap-1.5">
           <KbdHint shortcut="v" className="hidden sm:inline-flex" />

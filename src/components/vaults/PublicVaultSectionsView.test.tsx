@@ -2,6 +2,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { PublicVaultSectionsView } from './PublicVaultSectionsView';
+import { KeyboardProvider } from '@/contexts/KeyboardContext';
 import type { Publication, Tag, Vault, VaultSection } from '@/types/database';
 
 vi.mock('@/components/notifications/NotificationDropdown', () => ({
@@ -45,6 +46,7 @@ describe('PublicVaultSectionsView', () => {
     ];
 
     render(
+      <KeyboardProvider>
       <PublicVaultSectionsView
         vault={makeVault()}
         sections={sections}
@@ -52,7 +54,8 @@ describe('PublicVaultSectionsView', () => {
         tags={[]}
         publicationTagsMap={{}}
         onOpenPublication={() => {}}
-      />,
+      />
+      </KeyboardProvider>,
     );
 
     expect(screen.getByText('starter_papers')).toBeInTheDocument();
@@ -70,6 +73,7 @@ describe('PublicVaultSectionsView', () => {
     const sections: VaultSection[] = [{ id: 's1', vault_id: 'v1', name: 'starter_papers', description: null, position: 0, created_at: '', updated_at: '' }];
 
     render(
+      <KeyboardProvider>
       <PublicVaultSectionsView
         vault={makeVault()}
         sections={sections}
@@ -77,7 +81,8 @@ describe('PublicVaultSectionsView', () => {
         tags={[]}
         publicationTagsMap={{}}
         onOpenPublication={() => {}}
-      />,
+      />
+      </KeyboardProvider>,
     );
 
     // The note renders inline as part of one combined text node
@@ -91,6 +96,7 @@ describe('PublicVaultSectionsView', () => {
     const tags = [tag('t1', 'layout_tag'), tag('t2', 'evaluation_tag'), tag('t3', 'unused_tag')];
 
     render(
+      <KeyboardProvider>
       <PublicVaultSectionsView
         vault={makeVault()}
         sections={sections}
@@ -101,7 +107,8 @@ describe('PublicVaultSectionsView', () => {
         tags={tags}
         publicationTagsMap={{ p1: ['t1'], p2: ['t2'] }}
         onOpenPublication={() => {}}
-      />,
+      />
+      </KeyboardProvider>,
     );
 
     expect(screen.getAllByText(/layout_tag/)).toHaveLength(1);
