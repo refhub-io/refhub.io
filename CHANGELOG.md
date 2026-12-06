@@ -6,6 +6,21 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.10.2] - 2026-12-06
+
+### Added
+- **Database functions to page a vault's papers** (#295, step 2a), in migration `20261210000000_vault_paging.sql`. Nothing calls them yet; the vault page moves to them in the next step.
+  - `list_vault_papers()`: one page (100 by default) of a vault's papers, with that page's tag links, relation counts and stored PDFs, the total, and a cursor for the next page. Search, filters and sorting run in the database over the whole vault, with the browser's rules.
+  - `vault_paper_ids()`: every matching id, for select all, export and bulk actions.
+  - `vault_tag_counts()`: per-tag paper counts over the whole vault.
+  - `get_vault_meta()`: the vault, its tags and its shares.
+  - A `(vault_id, created_at, id)` index for the default order.
+  - All run with the caller's own access, as `get_vault_content()` does, and signed-out visitors can page public vaults.
+  - Checked against the browser's filtering and sorting on a 900-paper vault: 19 filter and search cases and 16 sorts give the same papers in the same order.
+
+### Changed
+- **`src/integrations/supabase/types.ts` is generated from the database schema,** with the new `npm run types:gen`, instead of being edited by hand. Hand edits had let it drift: it lacked the `user_provider_keys` table, and `vault_forks.original_vault_id` wasn't marked nullable.
+
 ## [2.10.0] - 2026-12-06
 
 ### Added
