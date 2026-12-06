@@ -11,6 +11,8 @@ const mockParseBibtex = vi.fn();
 vi.mock('@/lib/bibtex', () => ({
   fetchDOIMetadata: (doi: string) => mockFetchDOIMetadata(doi),
   parseBibtex: (text: string) => mockParseBibtex(text),
+  parseBibtexWithSkipped: (text: string) => mockParseBibtex(text).map((publication: unknown) => ({ publication, skippedFields: [] })),
+  describeSkippedFields: () => '',
   generateBibtexKey: vi.fn().mockReturnValue('key2020'),
 }));
 

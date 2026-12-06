@@ -173,8 +173,11 @@ interface NormalizedFields {
   doi: string;
   /** title tokens, sorted, as tokenSortRatio compares them */
   sortedTitle: string;
+  /** character counts of sortedTitle, for characterBoundRatio */
+  titleCounts: Uint16Array;
   lastNames: Set<string>;
   venue: string;
+  venueCounts: Uint16Array;
 }
 
 // Normalizing is most of a comparison's cost outside Levenshtein, and each paper is compared with
@@ -185,11 +188,15 @@ const normalizedCache = new WeakMap<object, NormalizedFields>();
 function normalizedFields(p: DupeCheckable): NormalizedFields {
   const cached = normalizedCache.get(p);
   if (cached) return cached;
+  const sortedTitle = normalizeBiblioString(p.title).split(' ').filter(Boolean).sort().join(' ');
+  const venue = normalizeBiblioString(venueOf(p));
   const fields: NormalizedFields = {
     doi: normalizeDoi(p.doi),
-    sortedTitle: normalizeBiblioString(p.title).split(' ').filter(Boolean).sort().join(' '),
+    sortedTitle,
+    titleCounts: characterCounts(sortedTitle),
     lastNames: new Set((p.authors ?? []).map(normalizeLastName).filter(Boolean)),
-    venue: normalizeBiblioString(venueOf(p)),
+    venue,
+    venueCounts: characterCounts(venue),
   };
   normalizedCache.set(p, fields);
   return fields;
@@ -202,11 +209,35 @@ const jaccard = (a: Set<string>, b: Set<string>) => {
   return intersection / (a.size + b.size - intersection);
 };
 
-/** Levenshtein similarity can't exceed shorter/longer length, so this bounds it without computing it. */
-const ratioUpperBound = (a: string, b: string) => {
+// Normalized strings hold only a-z, 0-9 and spaces; anything else shares the last slot.
+const CHAR_SLOTS = 38;
+function characterCounts(value: string): Uint16Array {
+  const counts = new Uint16Array(CHAR_SLOTS);
+  for (let i = 0; i < value.length; i++) {
+    const c = value.charCodeAt(i);
+    counts[c >= 97 && c <= 122 ? c - 97 : c >= 48 && c <= 57 ? c - 22 : c === 32 ? 36 : 37]++;
+  }
+  return counts;
+}
+
+/**
+ * An upper bound on similarityRatio(a, b), from character counts alone. Each edit changes at most
+ * one character's count up and one down, so the edit distance is at least the larger of the total
+ * surplus and the total shortfall of a's counts against b's. Never below the true ratio; usually
+ * far tighter than the length ratio for unrelated titles.
+ */
+function characterBoundRatio(a: string, b: string, countsA: Uint16Array, countsB: Uint16Array): number {
   const max = Math.max(a.length, b.length);
-  return max === 0 ? 0 : Math.min(a.length, b.length) / max;
-};
+  if (max === 0) return 0;
+  let surplus = 0;
+  let shortfall = 0;
+  for (let i = 0; i < CHAR_SLOTS; i++) {
+    const d = countsA[i] - countsB[i];
+    if (d > 0) surplus += d;
+    else shortfall -= d;
+  }
+  return 1 - Math.max(surplus, shortfall) / max;
+}
 
 /**
  * Weighted score over the enabled signals. Signals missing on either side are
@@ -233,18 +264,21 @@ function scorePairAtLeast(a: DupeCheckable, b: DupeCheckable, config: DupeHeuris
   const titleOn = signals.title.enabled && Boolean(a.title && b.title);
   const venueOn = signals.venue.enabled && Boolean(venueOf(a) && venueOf(b));
   if (floor > -Infinity && (titleOn || venueOn)) {
-    // Best case: everything but title and venue scores 1, and those score their length bounds.
+    // Best case: authors and year score what they score (both cheap), and title and venue their
+    // character-count bounds, so a pair that can't reach the floor skips Levenshtein.
     let total = 0;
     let best = 0;
-    const add = (on: boolean, weight: number, score: number) => { if (on) { total += weight; best += weight * score; } };
-    add(titleOn, signals.title.weight, ratioUpperBound(na.sortedTitle, nb.sortedTitle));
-    add(signals.authors.enabled && Boolean(a.authors?.length && b.authors?.length), signals.authors.weight, 1);
-    add(signals.year.enabled && a.year != null && b.year != null, signals.year.weight, 1);
-    add(venueOn, signals.venue.weight, ratioUpperBound(na.venue, nb.venue));
+    const add = (on: boolean, weight: number, score: () => number) => { if (on) { total += weight; best += weight * score(); } };
+    add(titleOn, signals.title.weight, () => characterBoundRatio(na.sortedTitle, nb.sortedTitle, na.titleCounts, nb.titleCounts));
+    add(signals.authors.enabled && Boolean(a.authors?.length && b.authors?.length), signals.authors.weight, () => jaccard(na.lastNames, nb.lastNames));
+    add(signals.year.enabled && a.year != null && b.year != null, signals.year.weight, () => yearScore(a, b));
+    add(venueOn, signals.venue.weight, () => characterBoundRatio(na.venue, nb.venue, na.venueCounts, nb.venueCounts));
     if (total > 0 && best / total < floor) return null;
   }
   return scoreSignals(a, b, na, nb, config, doiMatch);
 }
+
+const yearScore = (a: DupeCheckable, b: DupeCheckable) => (a.year === b.year ? 1 : Math.abs((a.year ?? 0) - (b.year ?? 0)) === 1 ? 0.5 : 0);
 
 function scoreSignals(
   a: DupeCheckable,
@@ -268,7 +302,7 @@ function scoreSignals(
   };
   add('title', Boolean(a.title && b.title), () => similarityRatio(na.sortedTitle, nb.sortedTitle));
   add('authors', Boolean(a.authors?.length && b.authors?.length), () => jaccard(na.lastNames, nb.lastNames));
-  add('year', a.year != null && b.year != null, () => (a.year === b.year ? 1 : Math.abs((a.year ?? 0) - (b.year ?? 0)) === 1 ? 0.5 : 0));
+  add('year', a.year != null && b.year != null, () => yearScore(a, b));
   add('venue', Boolean(venueOf(a) && venueOf(b)), () => similarityRatio(na.venue, nb.venue));
   return { score: totalWeight > 0 ? weighted / totalWeight : 0, doiMatch, breakdown };
 }
@@ -308,7 +342,7 @@ export function findDuplicateCandidates<T extends DupeCheckable>(
     if (doi) add(`d:${doi}`, i);
   });
 
-  const seen = new Set<string>();
+  const seen = new Set<number>(); // i * n + j: a string key per pair costs more than scoring most pairs
   const out: DupeCandidate<T>[] = [];
   for (const indices of blocks.values()) {
     if (indices.length < 2) continue;
@@ -317,7 +351,7 @@ export function findDuplicateCandidates<T extends DupeCheckable>(
         const i = Math.min(indices[x], indices[y]);
         const j = Math.max(indices[x], indices[y]);
         if (i === j) continue;
-        const key = `${i}:${j}`;
+        const key = i * pubs.length + j;
         if (seen.has(key)) continue;
         seen.add(key);
         const result = scorePairAtLeast(pubs[i], pubs[j], config, config.threshold);

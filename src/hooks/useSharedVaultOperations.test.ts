@@ -8,6 +8,7 @@ const updated: Record<string, { value: unknown; filters: unknown[][] }[]> = {};
 // Database calls by name, and what create_vault_publication answers with.
 const rpcCalls: Record<string, Record<string, unknown>[]> = {};
 const createResult: { error: unknown; links: PublicationTag[] } = { error: null, links: [] };
+const batchWrites = { inFlight: 0, maxInFlight: 0, failIds: new Set<string>() };
 const rows: Record<string, Record<string, unknown>> = {
   publications: { id: 'pub-1', title: 'A Paper', user_id: 'user-1' },
   vault_publications: {
@@ -27,7 +28,15 @@ vi.mock('@/integrations/supabase/client', () => ({
           : { data: { publication: rows.vault_publications, publication_tags: createResult.links }, error: null });
       }
       if (fn === 'update_vault_publication') {
-        return Promise.resolve({ data: { ...rows.vault_publications, ...(params.p_patch as object) }, error: null });
+        // A short wait, so the batch test can see how many writes run at once.
+        batchWrites.inFlight += 1;
+        batchWrites.maxInFlight = Math.max(batchWrites.maxInFlight, batchWrites.inFlight);
+        return new Promise((resolve) => setTimeout(resolve, 2)).then(() => {
+          batchWrites.inFlight -= 1;
+          return batchWrites.failIds.has(params.p_vault_publication_id as string)
+            ? { data: null, error: { message: 'refused' } }
+            : { data: { ...rows.vault_publications, ...(params.p_patch as object) }, error: null };
+        });
       }
       return Promise.resolve({ data: null, error: { message: `unexpected call to ${fn}` } });
     },
@@ -208,5 +217,65 @@ describe('useSharedVaultOperations.createVaultPublication', () => {
       title: 'A Paper', authors: ['Ada Lovelace'], user_id: 'user-1', publication_type: 'article',
       reading_state: 'unread', important: false, section_id: null, section_position: 0,
     });
+  });
+});
+
+describe('useSharedVaultOperations.updateVaultPublications', () => {
+  const papers = Array.from({ length: 12 }, (_, i) => ({ id: `vp-${i}`, title: `Paper ${i}` }) as Publication);
+  const setup = () => {
+    let state: Publication[] = papers.map((p) => ({ ...p }));
+    let stateUpdates = 0;
+    const edits = createVaultContentEdits({
+      publications: (update) => { state = update(state); stateUpdates += 1; },
+      tags: () => {},
+      publicationTags: () => {},
+    });
+    const { result } = renderHook(() => useSharedVaultOperations({
+      vaultId: 'vault-1', userId: 'user-1', canEdit: true,
+      publications: state, tags: [], publicationTags: [], edits,
+    }));
+    return { result, getState: () => state, getStateUpdates: () => stateUpdates };
+  };
+
+  beforeEach(() => {
+    for (const key of Object.keys(rpcCalls)) delete rpcCalls[key];
+    batchWrites.inFlight = 0;
+    batchWrites.maxInFlight = 0;
+    batchWrites.failIds.clear();
+    vi.mocked(showToast).mockClear();
+  });
+
+  it('writes every patch, at most 4 at a time, with progress, and updates the page once', async () => {
+    const { result, getState, getStateUpdates } = setup();
+    const progress: number[] = [];
+    let outcome: Awaited<ReturnType<typeof result.current.updateVaultPublications>> | undefined;
+    await act(async () => {
+      outcome = await result.current.updateVaultPublications(
+        papers.map((p) => ({ publicationId: p.id, patch: { title: `${p.title} (fixed)` } })),
+        { onProgress: (done) => progress.push(done) },
+      );
+    });
+    expect(rpcCalls.update_vault_publication).toHaveLength(12);
+    expect(batchWrites.maxInFlight).toBe(4);
+    expect(progress).toEqual(Array.from({ length: 12 }, (_, i) => i + 1));
+    expect(getStateUpdates()).toBe(1);
+    expect(getState().every((p) => p.title.endsWith('(fixed)'))).toBe(true);
+    expect(outcome?.failed).toEqual([]);
+    expect(showToast).not.toHaveBeenCalledWith(expect.objectContaining({ title: 'paper_updated ✨' }));
+  });
+
+  it('reports a refused paper and still applies the others', async () => {
+    batchWrites.failIds.add('vp-3');
+    const { result, getState } = setup();
+    let outcome: Awaited<ReturnType<typeof result.current.updateVaultPublications>> | undefined;
+    await act(async () => {
+      outcome = await result.current.updateVaultPublications(
+        papers.map((p) => ({ publicationId: p.id, patch: { title: `${p.title} (fixed)` } })),
+      );
+    });
+    expect(outcome?.failed.map((f) => f.publicationId)).toEqual(['vp-3']);
+    expect(outcome?.succeeded).toHaveLength(11);
+    expect(getState().find((p) => p.id === 'vp-3')?.title).toBe('Paper 3');
+    expect(getState().filter((p) => p.title.endsWith('(fixed)'))).toHaveLength(11);
   });
 });

@@ -7,6 +7,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Publication, Vault, Tag } from '@/types/database';
 import { DndContext, DragOverlay } from '@dnd-kit/core';
 import { snapCenterToCursor } from '@dnd-kit/modifiers';
+import { isEditableRole } from '@/lib/vaultSidebarDnd';
 import { useVaultDragAndDrop } from '@/hooks/useVaultDragAndDrop';
 import { VaultDragOverlayContent } from '@/components/dnd/VaultDragOverlayContent';
 import { generateBibtexKey } from '@/lib/bibtex';
@@ -28,7 +29,7 @@ import { VaultHealthCheckDialog } from '@/components/vaults/VaultHealthCheckDial
 import { CollectionAnalytics } from '@/components/publications/CollectionAnalytics';
 import { ProfileDialog } from '@/components/profile/ProfileDialog';
 import { ExportDialog } from '@/components/publications/ExportDialog';
-import { PhaseLoader } from '@/components/ui/loading';
+import { PHASE_LOADER_FINISH_MS, PhaseLoader } from '@/components/ui/loading';
 import { useLoadingPhases } from '@/hooks/useLoadingPhases';
 import { useBibtexExport } from '@/hooks/useBibtexExport';
 import { useTagActions } from '@/hooks/useTagActions';
@@ -636,7 +637,8 @@ export default function VaultDetail() {
   } = usePublicationSync({ writePatch: writeSyncPatch, onApplied: afterSyncApplied, canEdit });
 
   const handleApplyHealthCheckDiffs = useCallback(async (
-    patches: { publicationId: string; patch: Partial<Publication> }[]
+    patches: { publicationId: string; patch: Partial<Publication> }[],
+    onProgress?: (done: number, total: number) => void,
   ) => {
     // Two distinct early exits, deliberately handled differently:
     // - no edit rights should never reach here (the dialog is gated on `canEdit`),
@@ -648,25 +650,18 @@ export default function VaultDetail() {
     //   failure, so resolve normally and let the dialog finish.
     if (patches.length === 0) return;
 
-    // Applied sequentially rather than with Promise.all: updateVaultPublication
-    // rolls back its optimistic local state on failure, and serializing the calls
-    // keeps a mid-batch failure from racing with its siblings' optimistic updates.
-    // `silent: true` suppresses the per-paper toast — the batch summary below is
-    // the single piece of feedback for the whole operation.
-    const results: { success: boolean; error?: Error }[] = [];
-    for (const { publicationId, patch } of patches) {
-      results.push(await sharedVaultOps.updateVaultPublication(publicationId, patch, { silent: true }));
-    }
+    // Several at a time, with progress, and the page updated once at the end: one paper at a time,
+    // each re-rendering the vault, froze the page on a large vault's 2,000 changes.
+    const { succeeded, failed } = await sharedVaultOps.updateVaultPublications(patches, { onProgress });
 
-    const failures = results.filter(result => !result.success);
-
-    if (failures.length > 0) {
+    if (failed.length > 0) {
       showToast({
-        title: `${failures.length} of ${patches.length} update${patches.length === 1 ? '' : 's'} failed`,
-        description: failures[0].error?.message || 'refhub could not save some of the selected fields. Review the report and try again.',
+        title: `${failed.length} of ${patches.length} update${patches.length === 1 ? '' : 's'} failed`,
+        description: failed[0].error?.message || 'refhub could not save some of the selected fields. Review the report and try again.',
         severity: 'error',
         source: null,
       });
+      if (succeeded.length > 0) updateLastActivity('publication_updated', user?.id || null);
       // Reject so the dialog reverts from 'applying' to 'review' and preserves the user's selections.
       throw new Error('Some vault health check updates failed to apply');
     }
@@ -678,6 +673,12 @@ export default function VaultDetail() {
     });
     updateLastActivity('publication_updated', user?.id || null);
   }, [canEdit, sharedVaultOps, updateLastActivity, user?.id]);
+
+  // Vaults the user can add papers to, other than this one: theirs, and shared ones they edit.
+  const copyTargetVaults = useMemo(
+    () => vaults.concat(sharedVaults.filter((v) => isEditableRole(sharedVaultRoles[v.id]))).filter((v) => v.id !== vaultId),
+    [vaults, sharedVaults, sharedVaultRoles, vaultId],
+  );
 
   const vaultDnd = useVaultDragAndDrop({
     userId: user?.id ?? null,
@@ -897,13 +898,16 @@ export default function VaultDetail() {
     }
   }, [accessStatus, authLoading, contentLoading, hasStartedInitialLoad, dataReady]);
 
-  // Show the vault as soon as its data is ready. Waiting for the loader's progress animation to
-  // reach 100% used to add up to a second to every vault open.
+  // Once the data is ready, mark every phase green and fill the bar, then show the vault a moment
+  // later (#347). Waiting for the progress animation to reach 100% used to add up to a second to
+  // every vault open; showing it instantly cut the phase list off mid-way.
   useEffect(() => {
-    if (dataReady && !finishedInitialLoad) {
-      setFinishedInitialLoad(true);
-    }
-  }, [dataReady, finishedInitialLoad]);
+    if (!dataReady || finishedInitialLoad) return;
+    setLoadingPhases((phases) => phases.map((phase) => ({ ...phase, status: 'complete' as const })));
+    setLoaderProgress(100);
+    const timer = setTimeout(() => setFinishedInitialLoad(true), PHASE_LOADER_FINISH_MS);
+    return () => clearTimeout(timer);
+  }, [dataReady, finishedInitialLoad, setLoadingPhases]);
 
   // Determine if we should show the loading screen.
   // Cached vaults should render immediately while access/content silently refresh.
@@ -1391,7 +1395,9 @@ export default function VaultDetail() {
           relationsCountMap={relationsCountMap}
           selectedVault={currentVault}
           isVaultContext={true}
-          dragDisabled={!canEdit}
+          // Signed in is enough: the drop checks the target vault, and from a vault you only view
+          // the copy is a paper of your own (#339).
+          dragDisabled={!user}
           onAddPublication={canEdit ? () => setIsImportDialogOpen(true) : undefined}
           onOpenPublication={!canEdit ? (pub) => {
             setViewingPublication(pub);
@@ -1473,6 +1479,9 @@ export default function VaultDetail() {
         allTags={tags}
         driveUrl={viewingPublication ? (pdfAssetsMap[viewingPublication.id] ?? null) : null}
         showWorkflowBadges
+        // A signed-in viewer can copy the paper into a vault of their own (#339).
+        copyTargetVaults={user && !canEdit ? copyTargetVaults : []}
+        onAddToVaults={user && !canEdit ? handleAddToVaults : undefined}
       />
 
       <PublicationSyncDialog {...syncDialogProps} disabled={!canEdit} />

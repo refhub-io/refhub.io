@@ -3,6 +3,8 @@ import { supabase } from '@/integrations/supabase/client';
 import type { Database } from '@/integrations/supabase/types';
 import { showToast } from '@/lib/toast';
 import { buildVaultPublicationCopyPayload } from '@/lib/vaultPublicationAttribution';
+import { BIBLIOGRAPHIC_FIELDS } from '@/lib/publicationSync';
+import { createVaultPublication } from '@/lib/paperWrites';
 import type { Publication } from '@/types/database';
 
 type VaultPublicationRow = Database['public']['Tables']['vault_publications']['Row'];
@@ -17,7 +19,11 @@ export interface UsePaperActionsOptions {
    * from this vault only, and an import with no target vault goes into it.
    */
   vaultId?: string | null;
-  /** Whether the user may edit the current page's papers. False turns every action into a no-op. */
+  /**
+   * Whether the user may edit the current page's papers. False makes importing and deleting no-ops.
+   * Copying into other vaults still works (#339): the target vault's rights are what count, and a
+   * copy made from a page you can only view is a new paper of your own.
+   */
   canEdit?: boolean;
   /** The papers on the page: the richest source for a paper's details when copying it to a vault. */
   publications: Publication[];
@@ -125,6 +131,26 @@ export function usePaperActions({
         || (p as Publication & { original_publication_id?: string | null }).original_publication_id === originalId)));
     const bestSource = vaultCopy || loaded || source;
 
+    // From a page you can only view (a public vault, or one shared with you as viewer), the copy is
+    // a new paper of your own: its bibliographic fields, nothing tied to the source owner's record
+    // (#339). Already there means the same DOI, or the same title without one.
+    if (!canEdit) {
+      const data = Object.fromEntries(BIBLIOGRAPHIC_FIELDS
+        .filter((field) => (bestSource as Record<string, unknown>)[field] !== undefined)
+        .map((field) => [field, (bestSource as Record<string, unknown>)[field]]));
+      let ownAdded = 0;
+      for (const targetVaultId of vaultIds) {
+        let existingQuery = supabase.from('vault_publications').select('id').eq('vault_id', targetVaultId);
+        existingQuery = bestSource.doi ? existingQuery.eq('doi', bestSource.doi) : existingQuery.eq('title', bestSource.title);
+        const { data: existing, error: existingError } = await existingQuery.limit(1);
+        if (existingError) throw existingError;
+        if (existing && existing.length > 0) continue;
+        await createVaultPublication(supabase, targetVaultId, data);
+        ownAdded += 1;
+      }
+      return ownAdded;
+    }
+
     let added = 0;
     for (const targetVaultId of vaultIds) {
       // Already there: a copy of the same library paper. Without one, the same DOI, or title.
@@ -152,11 +178,11 @@ export function usePaperActions({
       added += 1;
     }
     return added;
-  }, [userId, publications]);
+  }, [userId, canEdit, publications]);
 
   /** Adds one paper to some vaults, from its dialog or the library picker. Shows an error and rethrows it. */
   const addToVaults = useCallback(async (publicationId: string, vaultIds: string[]) => {
-    if (!userId || !canEdit) return;
+    if (!userId) return;
     try {
       const added = await copyIntoVaults(publicationId, vaultIds);
       if (added === 0) {
@@ -173,11 +199,11 @@ export function usePaperActions({
       showToast({ title: 'Error adding paper', description: (error as Error).message, severity: 'error' });
       throw error;
     }
-  }, [userId, canEdit, copyIntoVaults, onAddedToVaults]);
+  }, [userId, copyIntoVaults, onAddedToVaults]);
 
   /** Adds papers dropped on a sidebar vault: one toast and one refresh for the whole drop. */
   const addPapersToVault = useCallback(async (publicationIds: string[], targetVaultId: string) => {
-    if (!userId || !canEdit) return;
+    if (!userId) return;
     let added = 0;
     try {
       for (const id of publicationIds) added += await copyIntoVaults(id, [targetVaultId]);
@@ -208,7 +234,7 @@ export function usePaperActions({
       source: null,
     });
     await onAddedToVaults?.();
-  }, [userId, canEdit, copyIntoVaults, onAddedToVaults]);
+  }, [userId, copyIntoVaults, onAddedToVaults]);
 
   /**
    * Deletes papers: on the library, the rows they're listed under; on a vault page, this vault's

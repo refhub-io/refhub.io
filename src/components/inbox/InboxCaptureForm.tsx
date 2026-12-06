@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import type { InboxItem, Publication } from '@/types/database';
 import { useInbox } from '@/hooks/useInbox';
-import { fetchDOIMetadata, parseBibtex, generateBibtexKey, type DOIMetadata } from '@/lib/bibtex';
+import { fetchDOIMetadata, parseBibtexWithSkipped, describeSkippedFields, generateBibtexKey, type DOIMetadata } from '@/lib/bibtex';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -76,7 +76,8 @@ export function InboxCaptureForm({ onCreated }: InboxCaptureFormProps) {
     if (!bibtexInput.trim()) return;
     setBibtexLoading(true);
     try {
-      const parsed = parseBibtex(bibtexInput);
+      const parsedEntries = parseBibtexWithSkipped(bibtexInput);
+      const parsed = parsedEntries.map((entry) => entry.publication);
       if (parsed.length === 0) {
         showToast({ title: 'No BibTeX entries found', description: 'refhub could not find any complete BibTeX records in the pasted text. Check the format and try again.', severity: 'error', source: bibtexActionRef });
         return;
@@ -92,7 +93,7 @@ export function InboxCaptureForm({ onCreated }: InboxCaptureFormProps) {
       }
       if (capturedCount > 0) {
         setBibtexInput('');
-        showToast({ title: `Added ${capturedCount} paper${capturedCount === 1 ? '' : 's'} to your inbox`, source: bibtexActionRef });
+        showToast({ title: `Added ${capturedCount} paper${capturedCount === 1 ? '' : 's'} to your inbox`, description: describeSkippedFields(parsedEntries) || undefined, source: bibtexActionRef });
       } else {
         showToast({ title: 'Could not add papers', description: 'refhub could not save these items to your inbox. Try again.', severity: 'error', source: bibtexActionRef });
       }
