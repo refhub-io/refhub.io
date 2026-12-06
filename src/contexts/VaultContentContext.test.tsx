@@ -45,17 +45,47 @@ vi.mock('@/integrations/supabase/client', () => {
       resultFor(table).then(resolve, reject);
     return builder;
   };
-  // The tables get_vault_content reads, by the key it returns each one under.
+  // The tables the vault's functions read (#295): get_vault_meta, list_vault_papers,
+  // vault_tag_counts and relations_for_papers answer from these, and fail when one does.
   const contentTables = {
     vault: 'vaults', vault_publications: 'vault_publications', tags: 'tags', vault_shares: 'vault_shares',
     publication_tags: 'publication_tags', publication_relations: 'publication_relations',
     pdf_assets: 'publication_pdf_assets',
   };
-  const getVaultContent = async () => {
-    const answers = await Promise.all(Object.values(contentTables).map(resultFor));
+  const read = async (...tables: string[]) => {
+    const answers = await Promise.all(tables.map(resultFor));
     const failed = answers.find((answer) => answer.error);
-    if (failed) return { data: null, error: failed.error };
-    return { data: Object.fromEntries(Object.keys(contentTables).map((key, i) => [key, answers[i].data])), error: null };
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return failed ? { failed } : { rows: answers.map((answer) => answer.data as any) };
+  };
+  const vaultFunction = async (fn: string) => {
+    if (fn === 'get_vault_meta') {
+      const r = await read('vaults', 'tags', 'vault_shares', 'vault_publications');
+      if (r.failed) return { data: null, error: r.failed.error };
+      const [vault, tags, shares, papers] = r.rows!;
+      const latest = [...(papers ?? [])].sort((a, b) => String(b.updated_at).localeCompare(String(a.updated_at)))[0];
+      return { data: { vault, tags, vault_shares: shares, paper_count: (papers ?? []).length, last_update: latest ? { updated_at: latest.updated_at, updated_by: latest.updated_by } : null }, error: null };
+    }
+    if (fn === 'list_vault_papers') {
+      const r = await read('vault_publications', 'publication_tags', 'publication_relations', 'publication_pdf_assets');
+      if (r.failed) return { data: null, error: r.failed.error };
+      const [papers, links, relations, pdfs] = r.rows!;
+      const counts: Record<string, number> = {};
+      for (const rel of relations ?? []) for (const end of [rel.publication_id, rel.related_publication_id]) counts[end] = (counts[end] ?? 0) + 1;
+      return { data: { papers: papers ?? [], tag_links: links ?? [], relation_counts: counts, pdf_assets: pdfs ?? [], total: (papers ?? []).length, next_cursor: null }, error: null };
+    }
+    if (fn === 'vault_tag_counts') {
+      const r = await read('publication_tags');
+      if (r.failed) return { data: null, error: r.failed.error };
+      const counts: Record<string, number> = {};
+      for (const link of r.rows![0] ?? []) counts[link.tag_id] = (counts[link.tag_id] ?? 0) + 1;
+      return { data: counts, error: null };
+    }
+    if (fn === 'relations_for_papers') {
+      const r = await read('publication_relations');
+      return r.failed ? { data: null, error: r.failed.error } : { data: r.rows![0] ?? [], error: null };
+    }
+    throw new Error(`unexpected rpc ${fn}`);
   };
   const channelFor = (name: string) => {
     const channel = {
@@ -80,8 +110,12 @@ vi.mock('@/integrations/supabase/client', () => {
       },
       rpc: (fn: string, args: unknown) => {
         rpcCalls.push({ fn, args });
-        if (fn !== 'get_vault_content') throw new Error(`unexpected rpc ${fn}`);
-        return getVaultContent();
+        // Chainable like the client's (relations are read with .order().range()).
+        const result = vaultFunction(fn);
+        const chain: Record<string, unknown> = { then: (ok: (v: unknown) => unknown, bad: (e: unknown) => unknown) => result.then(ok, bad) };
+        chain.order = () => chain;
+        chain.range = () => chain;
+        return chain;
       },
       channel: (name: string) => { realtime.opened += 1; realtime.channels.push(name); return channelFor(name); },
       removeChannel: () => {},
@@ -123,13 +157,15 @@ function OpenVault({ vaultId }: { vaultId: string }) {
 }
 
 function OpenVaultLinks() {
-  const { publicationTags, publicationRelations } = useVaultContent();
-  return <output data-testid="links">{JSON.stringify({ tags: publicationTags.map((pt) => pt.id), relations: publicationRelations.map((r) => r.id) })}</output>;
+  const { publicationTags, paging } = useVaultContent();
+  return <output data-testid="links">{JSON.stringify({ tags: publicationTags.map((pt) => pt.id), relationCounts: paging.relationCounts })}</output>;
 }
 
 const shown = () => JSON.parse(screen.getByTestId('vault').textContent ?? '{}');
 const links = () => JSON.parse(screen.getByTestId('links').textContent ?? '{}');
 const pdfs = () => JSON.parse(screen.getByTestId('pdfs').textContent ?? '{}');
+// How many times the vault itself loaded (one load: meta, first page and tag counts).
+const loads = () => rpcCalls.filter((call) => call.fn === 'list_vault_papers' && (call.args as { p_after?: unknown }).p_after == null && (call.args as { p_limit?: number }).p_limit === 100).length;
 
 beforeEach(() => {
   clearAllPageCaches();
@@ -209,11 +245,12 @@ describe('VaultContentContext loading a vault', () => {
   // #258: an access check of its own, then two dependent batches of selects, then a third for
   // stored PDFs. The mock throws on a direct select of any of the vault's tables, the access
   // check's included.
-  it('loads the vault in one call, without selecting its tables or checking access itself', async () => {
+  it('loads the vault and its first page together, without selecting its tables or checking access itself', async () => {
     render(<VaultContentProvider><OpenVault vaultId="vault-1" /></VaultContentProvider>);
     await waitFor(() => expect(shown().papers).toBe(1));
 
-    expect(rpcCalls).toEqual([{ fn: 'get_vault_content', args: { p_vault_id: 'vault-1' } }]);
+    expect(rpcCalls.map((call) => call.fn).sort()).toEqual(['get_vault_meta', 'list_vault_papers', 'vault_tag_counts']);
+    expect(rpcCalls.find((call) => call.fn === 'list_vault_papers')?.args).toMatchObject({ p_vault_id: 'vault-1', p_limit: 100, p_sort: 'created', p_direction: 'desc' });
     expect(requestedTables).toEqual([]);
     expect(handleError).not.toHaveBeenCalled();
   });
@@ -233,7 +270,7 @@ describe('VaultContentContext loading a vault', () => {
     auth.user = { id: 'user-1' };
     view.rerender(tree());
 
-    expect(rpcCalls).toHaveLength(1);
+    expect(loads()).toBe(1);
   });
 
   // The channel depended on the user object, which the auth state replaces on every token
@@ -257,10 +294,10 @@ describe('VaultContentContext loading a vault', () => {
     const report = realtime.statusCallbacks.at(-1)!;
 
     act(() => report('SUBSCRIBED'));
-    expect(rpcCalls).toHaveLength(1);
+    expect(loads()).toBe(1);
 
     act(() => { report('CHANNEL_ERROR'); report('SUBSCRIBED'); });
-    await waitFor(() => expect(rpcCalls).toHaveLength(2));
+    await waitFor(() => expect(loads()).toBe(2));
   });
 
   // #259: tag links and relations have no vault column, so the page subscribed to every change to
@@ -277,7 +314,7 @@ describe('VaultContentContext loading a vault', () => {
       realtime.broadcast.INSERT({ payload: { table: 'publication_tags', record: { id: 'pt-new', vault_publication_id: 'vp-1', publication_id: null, tag_id: 'tag-1' }, old_record: null } });
       realtime.broadcast.INSERT({ payload: { table: 'publication_relations', record: { id: 'rel-new', publication_id: 'vp-1', related_publication_id: 'vp-9', relation_type: 'cites' }, old_record: null } });
     });
-    await waitFor(() => expect(links()).toEqual({ tags: ['pt-new'], relations: ['rel-new'] }));
+    await waitFor(() => expect(links()).toEqual({ tags: ['pt-new'], relationCounts: { 'vp-1': 1 } }));
 
     act(() => {
       realtime.broadcast.DELETE({ payload: { table: 'publication_tags', record: null, old_record: { id: 'pt-new', vault_publication_id: 'vp-1' } } });
@@ -398,5 +435,49 @@ describe('VaultContentContext re-renders', () => {
     expect(commits.page).toBe(before);
     await waitFor(() => expect(screen.getByTestId('probe').textContent).toBe('Edit 5'));
     expect(commits.page - before).toBe(1);
+  });
+
+  describe('paging (#295)', () => {
+    function Query({ search, filtered }: { search?: string; filtered?: boolean }) {
+      const { setQuery } = useVaultContentActions();
+      return (
+        <button onClick={() => setQuery({ search: search ?? '', filters: filtered ? [{ id: 'f', field: 'year', operator: 'greater_than', value: '2000' }] : [], sortBy: 'title', sortDirection: 'asc' })}>
+          query
+        </button>
+      );
+    }
+
+    it('fetches the first page for a new search, filters or sort', async () => {
+      render(<VaultContentProvider><OpenVault vaultId="vault-1" /><Query search="graph" /></VaultContentProvider>);
+      await waitFor(() => expect(shown().papers).toBe(1));
+      fireEvent.click(screen.getByRole('button', { name: 'query' }));
+      await waitFor(() => expect(rpcCalls.some((call) => (call.args as { p_query?: string }).p_query === 'graph')).toBe(true));
+      expect(rpcCalls.find((call) => (call.args as { p_query?: string }).p_query === 'graph')?.args).toMatchObject({ p_sort: 'title', p_direction: 'asc', p_after: null });
+    });
+
+    it("doesn't put a paper added elsewhere into a filtered list", async () => {
+      render(<VaultContentProvider><OpenVault vaultId="vault-1" /><Query filtered /></VaultContentProvider>);
+      await waitFor(() => expect(shown().papers).toBe(1));
+      fireEvent.click(screen.getByRole('button', { name: 'query' }));
+      await waitFor(() => expect(rpcCalls.some((call) => Array.isArray((call.args as { p_filters?: unknown[] }).p_filters) && (call.args as { p_filters: unknown[] }).p_filters.length === 1)).toBe(true));
+      await waitFor(() => expect(shown().papers).toBe(1));
+      await act(async () => { await realtime.handlers.vault_publications({ eventType: 'INSERT', new: { id: 'vp-new', vault_id: 'vault-1', title: 'New', authors: [], created_at: '2026-12-01T00:00:00Z', updated_at: '2026-12-01T00:00:00Z' }, old: {} }); });
+      expect(shown().papers).toBe(1);
+    });
+
+    it('loads the whole vault, its relations a range at a time, only when asked', async () => {
+      function Whole() {
+        const { ensureWholeVault } = useVaultContentActions();
+        const { wholeVault } = useVaultContent();
+        return <><button onClick={() => void ensureWholeVault()}>whole</button><output data-testid="whole">{wholeVault ? wholeVault.publications.length : 'none'}</output></>;
+      }
+      render(<VaultContentProvider><OpenVault vaultId="vault-1" /><Whole /></VaultContentProvider>);
+      await waitFor(() => expect(shown().papers).toBe(1));
+      expect(screen.getByTestId('whole').textContent).toBe('none');
+      expect(rpcCalls.some((call) => call.fn === 'relations_for_papers')).toBe(false);
+      fireEvent.click(screen.getByRole('button', { name: 'whole' }));
+      await waitFor(() => expect(screen.getByTestId('whole').textContent).toBe('1'));
+      expect(rpcCalls.some((call) => call.fn === 'relations_for_papers')).toBe(true);
+    });
   });
 });

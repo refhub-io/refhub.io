@@ -150,6 +150,10 @@ SELECT pg_temp.expect('a stranger sees nothing of a private vault',
   (pg_temp.as_json('sara_kessler', format('SELECT public.list_vault_papers(%L)', pg_temp.fx('V')))->>'total')::int = 0
   AND pg_temp.as_json('sara_kessler', format('SELECT public.vault_tag_counts(%L)', pg_temp.fx('V'))) = '{}'::jsonb);
 SELECT pg_temp.expect('a signed-out visitor can page a public vault', pg_temp.titles('[]', 'created', 'desc', NULL, NULL, 'Q') = 'Public Paper');
+SELECT pg_temp.expect('get_vault_meta counts every paper and has the latest update',
+  (pg_temp.as_json('alex_chen', format('SELECT public.get_vault_meta(%L)', pg_temp.fx('V')))->>'paper_count')::int = 5
+  AND (pg_temp.as_json('alex_chen', format('SELECT public.get_vault_meta(%L)', pg_temp.fx('V')))->'last_update'->>'updated_at') IS NOT NULL
+  AND (pg_temp.as_json('sara_kessler', format('SELECT public.get_vault_meta(%L)', pg_temp.fx('V')))->>'paper_count')::int = 0);
 SELECT pg_temp.expect('get_vault_meta returns the vault, its tags and shares',
   (pg_temp.as_json('alex_chen', format('SELECT public.get_vault_meta(%L)', pg_temp.fx('V')))->'vault'->>'name') = 'paging V'
   AND jsonb_array_length(pg_temp.as_json('alex_chen', format('SELECT public.get_vault_meta(%L)', pg_temp.fx('V')))->'tags') >= 2);

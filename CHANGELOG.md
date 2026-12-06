@@ -6,6 +6,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.11.0] - 2026-12-06
+
+### Changed
+- **A vault page loads its papers a page at a time** (#295, step 3a). Opening a vault loaded every paper, tag link and relation it has. Now it loads 100 papers with their tags and relation counts, and more as you scroll.
+  - **On the server:** search, filters and sorting run over the whole vault. Totals ("899 items") and tag counts cover the whole vault, not the loaded papers. Select all (button or Ctrl+A) loads the remaining matches first.
+  - **Loaded when opened:** analytics, the health check, the discover dialog, and the edit dialog's related-paper picker need every paper, so they load the whole vault when you open them.
+  - **Realtime:** a paper added elsewhere appears at the top when the list shows everything newest-first. Otherwise, and for deletions and tag changes, the totals and tag counts refresh.
+  - **Measured** on a local 900-paper vault: the vault's own data on opening went from about 4.2 MB to 350 KB, uncompressed. Your library still loads with it until #370 is merged.
+  - Migration `20261211000000_vault_meta_counts.sql`: `get_vault_meta()` also returns the vault's paper count and its latest update.
+  - The public vault page (`/public/…`) moves next (step 3b).
+
 ## [2.10.2] - 2026-12-06
 
 ### Added

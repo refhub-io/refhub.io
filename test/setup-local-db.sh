@@ -66,6 +66,8 @@ POST_DUMP_MIGRATIONS=(
   "20261208000000_publication_tags_rls_helpers.sql"
   # Paging a vault's papers on the server: list_vault_papers() and friends (#295).
   "20261210000000_vault_paging.sql"
+  # get_vault_meta() also returns the paper count and latest update (#295, step 3).
+  "20261211000000_vault_meta_counts.sql"
 )
 
 cleanup() {
