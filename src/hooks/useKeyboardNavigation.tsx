@@ -115,6 +115,8 @@ export interface UseKeyboardNavigationOptions {
    * Scrolls an item into view by index. A virtualized list passes its virtualizer's: an item far
    * from the screen isn't in the DOM, so the default lookup by element id can't find it.
    */
+  /** Replaces Ctrl+A's "select every item id", e.g. to load every page of a paged list first. */
+  onSelectAll?: () => void;
   scrollToIndex?: (index: number) => void;
 }
 
@@ -173,6 +175,7 @@ export function useKeyboardNavigation(
     bootstrapOnNav = false,
     appWideShortcuts = false,
     scrollToIndex,
+    onSelectAll,
   } = options;
   const scrollToIndexRef = useRef(scrollToIndex);
   scrollToIndexRef.current = scrollToIndex;
@@ -491,7 +494,7 @@ export function useKeyboardNavigation(
         combo: 'Ctrl+a',
         description: 'Select all',
         appWide: appWideShortcuts,
-        handler: (e) => { e.preventDefault(); selectAll(); return true; },
+        handler: (e) => { e.preventDefault(); (onSelectAll ?? selectAll)(); return true; },
         allowInInput: false,
       },
       // Ctrl+E: export
@@ -576,7 +579,7 @@ export function useKeyboardNavigation(
         allowInInput: false,
       },
     ],
-    [moveFocus, jumpTo, toggleSelection, doRangeSelect, selectAll, clearSelection, onOpen, onDelete, onToggleView, onExport],
+    [moveFocus, jumpTo, toggleSelection, doRangeSelect, selectAll, onSelectAll, clearSelection, onOpen, onDelete, onToggleView, onExport],
   );
 
   // Feed single non-modifier keys into chord machine. App-wide primary lists

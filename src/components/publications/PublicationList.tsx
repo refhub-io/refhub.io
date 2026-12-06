@@ -8,6 +8,8 @@ import { applyFilters } from './FilterBuilder';
 import type { FilterField, PublicationFilter } from '@/types/filters';
 import { ViewSettings, ViewMode, VisibleColumns, DEFAULT_VISIBLE_COLUMNS } from './ViewSettings';
 import type { PublicColumns } from '@/hooks/usePublicColumns';
+import type { PagedListSource } from '@/lib/vaultPaging';
+import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useViewSettingsPersistence } from '@/hooks/useViewSettingsPersistence';
 import type { SortField, SortDirection } from '@/types/sorting';
 import { comparePublications, SORT_FIELD_OPTIONS } from '@/lib/publicationSort';
@@ -113,6 +115,12 @@ interface PublicationListProps {
    * on a public, read-only view. Omit for the full field list. */
   /** The properties to show and their defaults, when a page keeps its own (public pages: usePublicColumns). */
   columns?: PublicColumns;
+  /**
+   * Server mode (#295): the papers come a page at a time, already searched, filtered and sorted
+   * on the server. The list reports its search, filters and sort, asks for more near the end, and
+   * shows the source's totals.
+   */
+  paged?: PagedListSource;
   filterableFields?: FilterField[];
 }
 
@@ -157,6 +165,7 @@ export function PublicationList({
   loadingMessage = 'hang_on_getting_your_papers',
   dragDisabled = false,
   columns,
+  paged,
   filterableFields,
 }: PublicationListProps) {
   const openPublication = onOpenPublication || onEditPublication;
@@ -197,6 +206,8 @@ export function PublicationList({
 
   // Calculate tag usage counts
   const tagUsageCounts = useMemo(() => {
+    // Paged: the server's counts over the whole vault, not the loaded papers'.
+    if (paged?.tagCounts) return new Map(Object.entries(paged.tagCounts));
     const counts = new Map<string, number>();
     Object.values(publicationTagsMap).forEach(tagIds => {
       tagIds.forEach(tagId => {
@@ -204,7 +215,7 @@ export function PublicationList({
       });
     });
     return counts;
-  }, [publicationTagsMap]);
+  }, [publicationTagsMap, paged?.tagCounts]);
 
   const {
     viewMode: persistedViewMode,
@@ -251,8 +262,15 @@ export function PublicationList({
   }, [filters, updateFilters]);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
+  // Paged: the server has searched, filtered and sorted; report the query when it changes.
+  const debouncedSearch = useDebouncedValue(searchQuery, 250);
+  const onPagedQueryChange = paged?.onQueryChange;
+  useEffect(() => {
+    onPagedQueryChange?.({ search: debouncedSearch, filters: persistedFilters, sortBy, sortDirection });
+  }, [onPagedQueryChange, debouncedSearch, persistedFilters, sortBy, sortDirection]);
+
   // Apply search filter
-  const searchFiltered = publications.filter((pub) => {
+  const searchFiltered = paged ? publications : publications.filter((pub) => {
     if (!searchQuery) return true;
     const searchLower = searchQuery.toLowerCase();
     return (
@@ -263,10 +281,12 @@ export function PublicationList({
   });
 
   // Apply custom filters
-  const customFiltered = applyFilters(searchFiltered, persistedFilters, publicationTagsMap, publicationVaultsMap || {});
+  const customFiltered = paged ? searchFiltered : applyFilters(searchFiltered, persistedFilters, publicationTagsMap, publicationVaultsMap || {});
 
   // Apply sorting
-  const filteredPublications = customFiltered.sort((a, b) => comparePublications(a, b, sortBy, sortDirection));
+  const filteredPublications = paged ? customFiltered : customFiltered.sort((a, b) => comparePublications(a, b, sortBy, sortDirection));
+  // Paged: every match, loaded or not.
+  const matchCount = paged ? paged.total : filteredPublications.length;
 
   // Only the cards on screen (and a few either side) are in the DOM: a library of hundreds of
   // papers used to mount every card at once, which held the main thread for seconds. The table
@@ -289,6 +309,12 @@ export function PublicationList({
     getItemKey: (index) => filteredPublications[index]?.id ?? index,
   });
   const hasCards = viewMode === 'cards' && filteredPublications.length > 0;
+  // Paged: the next page loads as the last loaded cards come into view.
+  const lastVisibleCard = cardsVirtualizer.getVirtualItems().at(-1)?.index ?? -1;
+  const pagedLoadMore = paged?.hasMore && !paged.loadingMore ? paged.loadMore : undefined;
+  useEffect(() => {
+    if (pagedLoadMore && viewMode === 'cards' && filteredPublications.length > 0 && lastVisibleCard >= filteredPublications.length - 15) pagedLoadMore();
+  }, [pagedLoadMore, viewMode, lastVisibleCard, filteredPublications.length]);
   useLayoutEffect(() => {
     const cards = cardsRef.current;
     if (!hasCards || !cards) return;
@@ -372,6 +398,7 @@ export function PublicationList({
     [onExportBibtex],
   );
 
+  const selectAllRef = useRef<(() => void) | null>(null);
   const kbNav = useKeyboardNavigation({
     context: kbContext,
     itemIds,
@@ -384,6 +411,8 @@ export function PublicationList({
     appWideShortcuts: true,
     resetKey: selectedVault?.id ?? 'all_papers',
     scrollToIndex: (index) => scrollToIndexRef.current?.(index),
+    // Paged: Ctrl+A loads every page first, like the select-all button (selectAll, below).
+    onSelectAll: paged ? () => selectAllRef.current?.() : undefined,
   });
 
   // kbNav.selectedIds is the single source of truth for selection.
@@ -400,17 +429,31 @@ export function PublicationList({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [kbNav.setSelectedIds]);
 
+  // Paged: selecting all first loads every remaining page, then selects them all.
+  const [selectAllWhenLoaded, setSelectAllWhenLoaded] = useState(false);
+  useEffect(() => {
+    if (!selectAllWhenLoaded || paged?.hasMore) return;
+    setSelectAllWhenLoaded(false);
+    kbNav.setSelectedIds(new Set(filteredPublications.map((p) => p.id)));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectAllWhenLoaded, paged?.hasMore, filteredPublications]);
+
   const selectAll = useCallback(() => {
     const allFilteredSelected =
       filteredPublications.length > 0 &&
+      !paged?.hasMore &&
       filteredPublications.every((p) => kbNav.selectedIds.has(p.id));
     if (allFilteredSelected) {
       kbNav.clearSelection();
+    } else if (paged?.hasMore) {
+      setSelectAllWhenLoaded(true);
+      void paged.loadAll();
     } else {
       kbNav.setSelectedIds(new Set(filteredPublications.map((p) => p.id)));
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filteredPublications, kbNav.selectedIds, kbNav.clearSelection, kbNav.setSelectedIds]);
+  }, [filteredPublications, kbNav.selectedIds, kbNav.clearSelection, kbNav.setSelectedIds, paged]);
+  selectAllRef.current = selectAll;
 
   const selectedPublications = filteredPublications.filter((p) => selectedIds.has(p.id));
 
@@ -563,7 +606,7 @@ export function PublicationList({
               {vaultOwnerName && (
                 <span>by {vaultOwnerName} • </span>
               )}
-              {filteredPublications.length} {selectedVault || listTitle ? 'item' : 'distinct paper'}{filteredPublications.length !== 1 ? 's' : ''}
+              {matchCount} {selectedVault || listTitle ? 'item' : 'distinct paper'}{matchCount !== 1 ? 's' : ''}
               {persistedFilters.length > 0 && (
                 <span className="text-primary"> • {persistedFilters.length} filter{persistedFilters.length !== 1 ? 's' : ''}</span>
               )}
@@ -821,9 +864,9 @@ export function PublicationList({
                 size="icon"
                 className="h-9 w-9"
                 onClick={selectAll}
-                title={selectedIds.size === filteredPublications.length ? 'deselect_all' : 'select_all'}
+                title={selectedIds.size === matchCount ? 'deselect_all' : 'select_all'}
               >
-                {selectedIds.size === filteredPublications.length ? (
+                {selectedIds.size === matchCount ? (
                   <CheckSquare className="w-4 h-4 text-neon-green" />
                 ) : (
                   <Square className="w-4 h-4" />
@@ -909,6 +952,7 @@ export function PublicationList({
         ) : viewMode === 'table' ? (
           <PublicationTable
             publications={filteredPublications}
+            onEndReached={pagedLoadMore}
             tags={tags}
             vaults={vaults}
             publicationTagsMap={publicationTagsMap}

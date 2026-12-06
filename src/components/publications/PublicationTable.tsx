@@ -68,6 +68,8 @@ interface PublicationTableProps {
   syncLoadingIds?: Set<string>;
   syncCooldowns?: Record<string, number>;
   onCheckSync?: (pub: Publication) => void;
+  /** Called when the last rows come into view, to load the next page of a paged list. */
+  onEndReached?: () => void;
   onUpdateReadingState?: (pub: Publication, patch: Partial<Pick<Publication, 'reading_state' | 'important'>>) => void;
   // Sort props
   sortBy: SortField;
@@ -119,6 +121,7 @@ export function PublicationTable({
   syncLoadingIds = new Set(),
   syncCooldowns = {},
   onCheckSync,
+  onEndReached,
   onUpdateReadingState,
   sortBy,
   sortDirection,
@@ -155,6 +158,10 @@ export function PublicationTable({
     if (!scrollToIndexRef) return;
     scrollToIndexRef.current = (index) => rowVirtualizer.scrollToIndex(index, { align: 'auto' });
   }, [scrollToIndexRef, rowVirtualizer]);
+  const lastVisibleRow = rowVirtualizer.getVirtualItems().at(-1)?.index ?? -1;
+  useEffect(() => {
+    if (onEndReached && publications.length > 0 && lastVisibleRow >= publications.length - 15) onEndReached();
+  }, [onEndReached, lastVisibleRow, publications.length]);
   const virtualRows = rowVirtualizer.getVirtualItems();
   const lastRow = virtualRows[virtualRows.length - 1];
   // Spacer rows keep the scroll height of the rows that aren't mounted.

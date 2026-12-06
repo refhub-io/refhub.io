@@ -15,6 +15,7 @@ import { formatTimeAgo } from '@/lib/utils';
 import { logger } from '@/lib/logger';
 import { hasPageCache, clearPageCache } from '@/lib/pageCache';
 import { fetchLibrary } from '@/lib/library';
+import { formatVaultPublication } from '@/lib/formatVaultPublication';
 import { buildAllPublications } from '@/lib/publicationAggregate';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { PublicationList } from '@/components/publications/PublicationList';
@@ -83,7 +84,9 @@ export default function VaultDetail() {
     publications,
     tags,
     publicationTags,
-    publicationRelations,
+    paging,
+    loadingMore,
+    wholeVault,
     loading: contentLoading,
     lastActivity,
     pdfAssetsMap,
@@ -95,6 +98,10 @@ export default function VaultDetail() {
     updateLastActivity,
     updatePdfAsset,
     refreshVaultContent,
+    setQuery,
+    loadMore,
+    loadAll,
+    ensureWholeVault,
     removePublications,
     addTags,
     updatePublications,
@@ -281,14 +288,26 @@ export default function VaultDetail() {
     const publicationIdToEdit = (location.state as { publicationIdToEdit?: string } | null)?.publicationIdToEdit;
     if (!publicationIdToEdit || !canEdit) return;
 
-    const publicationToEdit = publications.find((publication) => publication.id === publicationIdToEdit);
-    if (!publicationToEdit) return;
-
-    setEditingPublication(publicationToEdit);
-    currentlyEditingPublicationId.current = publicationToEdit.id;
-    setIsPublicationDialogOpen(true);
-    navigate(`/vault/${vaultId}`, { replace: true });
-  }, [location.state, canEdit, publications, navigate, vaultId]);
+    const open = (publicationToEdit: Publication) => {
+      setEditingPublication(publicationToEdit);
+      currentlyEditingPublicationId.current = publicationToEdit.id;
+      setIsPublicationDialogOpen(true);
+      navigate(`/vault/${vaultId}`, { replace: true });
+    };
+    const loaded = publications.find((publication) => publication.id === publicationIdToEdit);
+    if (loaded) {
+      open(loaded);
+      return;
+    }
+    // Papers load a page at a time (#295): one further down isn't loaded yet, so fetch it.
+    if (contentLoading) return;
+    let cancelled = false;
+    void supabase.from('vault_publications').select('*').eq('id', publicationIdToEdit).eq('vault_id', vaultId ?? '').maybeSingle()
+      .then(({ data }) => {
+        if (!cancelled && data) open(formatVaultPublication(data as Parameters<typeof formatVaultPublication>[0]));
+      });
+    return () => { cancelled = true; };
+  }, [location.state, canEdit, publications, navigate, vaultId, contentLoading]);
 
   // Fetch all user publications
   // The user's library, for the add, import and edit dialogs (duplicate checks, adding existing
@@ -500,26 +519,30 @@ export default function VaultDetail() {
 
   // Build relations count map (bidirectional)
   // In the copy-based model, we need to map relations to vault publication IDs
-  const relationsCountMap: Record<string, number> = useMemo(() => {
-    // Create a lookup map for faster publication ID resolution
-    const originalToVaultMap = new Map<string, string>();
-    publications.forEach(pub => {
-      if (pub.original_publication_id) {
-        originalToVaultMap.set(pub.original_publication_id, pub.id);
-      }
-    });
+  // What needs every paper (analytics, the health check, discovery, linking papers in the edit
+  // dialog) gets the whole vault, loaded when one of them opens (#295). A change drops that copy and
+  // a fresh one loads; meanwhile the last one stands in, so an open dialog doesn't close mid-task.
+  const needsWholeVault = isGraphOpen || isHealthCheckOpen || isAugmentDialogOpen || isPublicationDialogOpen;
+  useEffect(() => {
+    if (needsWholeVault && !wholeVault) void ensureWholeVault();
+  }, [needsWholeVault, wholeVault, ensureWholeVault]);
+  const lastWholeVaultRef = useRef<{ vaultId: string | undefined; whole: NonNullable<typeof wholeVault> } | null>(null);
+  if (wholeVault) lastWholeVaultRef.current = { vaultId, whole: wholeVault };
+  const wholeVaultReady = wholeVault ?? (lastWholeVaultRef.current?.vaultId === vaultId ? lastWholeVaultRef.current.whole : null);
 
-    const map: Record<string, number> = {};
-    publicationRelations.forEach((rel) => {
-      // Map original publication IDs to vault publication IDs using the lookup map
-      const vaultPubId1 = originalToVaultMap.get(rel.publication_id) || rel.publication_id;
-      const vaultPubId2 = originalToVaultMap.get(rel.related_publication_id) || rel.related_publication_id;
+  // Each loaded paper's relation count, from the server with its page (#295).
+  const relationsCountMap = paging.relationCounts;
 
-      map[vaultPubId1] = (map[vaultPubId1] || 0) + 1;
-      map[vaultPubId2] = (map[vaultPubId2] || 0) + 1;
-    });
-    return map;
-  }, [publicationRelations, publications]);
+  // The list a page at a time (#295): searched, filtered and sorted on the server.
+  const pagedSource = useMemo(() => ({
+    total: paging.total,
+    hasMore: paging.nextCursor != null,
+    loadingMore,
+    loadMore: () => { void loadMore(); },
+    loadAll,
+    onQueryChange: setQuery,
+    tagCounts: paging.tagCounts,
+  }), [paging.total, paging.nextCursor, paging.tagCounts, loadingMore, loadMore, loadAll, setQuery]);
 
   const refetchVault = async () => {
     if (!user || !vaultId) return;
@@ -1405,6 +1428,7 @@ export default function VaultDetail() {
 
         <PublicationList
           publications={publications}
+          paged={pagedSource}
           tags={tags}
           vaults={vaults.concat(sharedVaults)}
           vaultOwnerName={!isOwner && vaultOwner ? (vaultOwner.display_name || vaultOwner.username || undefined) : undefined}
@@ -1473,7 +1497,7 @@ export default function VaultDetail() {
         vaults={vaults.concat(sharedVaults)} // Pass all user's vaults and shared vaults
         tags={tags}
         publicationTags={editingPublication ? publicationTagsMap[editingPublication.id] || [] : []}
-        vaultPublications={publications} // Use current vault's publications for paper linking
+        vaultPublications={wholeVaultReady?.publications ?? publications} // The whole vault for paper linking, once loaded
         publicationVaults={editingPublication ? publicationVaultsMap[editingPublication.id] || [] : []} // Show which vaults this publication is already in
         currentVaultId={vaultId} // Pass current vault ID to pre-select when adding new paper
         driveUrl={editingPublication ? (pdfAssetsMap[editingPublication.id] ?? null) : null}
@@ -1505,12 +1529,12 @@ export default function VaultDetail() {
       <PublicationSyncDialog {...syncDialogProps} disabled={!canEdit} />
 
       <VaultAugmentDialog
-        open={isAugmentDialogOpen}
+        open={isAugmentDialogOpen && wholeVaultReady != null}
         onOpenChange={setIsAugmentDialogOpen}
         publications={augmentPublications}
-        vaultPublications={publications}
+        vaultPublications={wholeVaultReady?.publications ?? publications}
         onAddPaper={handleAddSSPaper}
-        relations={publicationRelations}
+        relations={wholeVaultReady?.publicationRelations ?? []}
         onApproveSuggestion={canEdit ? handleApproveAugmentSuggestion : undefined}
       />
 
@@ -1557,12 +1581,12 @@ export default function VaultDetail() {
       />
 
       <CollectionAnalytics
-        open={isGraphOpen}
+        open={isGraphOpen && wholeVaultReady != null}
         onOpenChange={setIsGraphOpen}
-        publications={publications}
-        relations={publicationRelations}
+        publications={wholeVaultReady?.publications ?? []}
+        relations={wholeVaultReady?.publicationRelations ?? []}
         tags={tags}
-        publicationTags={publicationTags}
+        publicationTags={wholeVaultReady?.publicationTags ?? []}
         onSelectPublication={(pub) => {
           if (canEdit) {
             setEditingPublication(pub);
@@ -1584,13 +1608,13 @@ export default function VaultDetail() {
       />
 
       <VaultHealthCheckDialog
-        open={isHealthCheckOpen}
+        open={isHealthCheckOpen && wholeVaultReady != null}
         onOpenChange={setIsHealthCheckOpen}
-        publications={publications}
+        publications={wholeVaultReady?.publications ?? []}
         onApplyDiffs={handleApplyHealthCheckDiffs}
         disabled={!canEdit}
-        publicationTags={publicationTags}
-        driveUrlsMap={pdfAssetsMap}
+        publicationTags={wholeVaultReady?.publicationTags ?? []}
+        driveUrlsMap={wholeVaultReady?.pdfAssetsMap ?? pdfAssetsMap}
       />
 
       <AlertDialog open={!!deleteConfirmation} onOpenChange={() => setDeleteConfirmation(null)}>
