@@ -1,16 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useInbox } from '@/hooks/useInbox';
-import { useAllPublications } from '@/hooks/useAllPublications';
+import { useLibraryScope } from '@/hooks/useLibraryScope';
 import { useAuth } from '@/hooks/useAuth';
 import { useProfile } from '@/hooks/useProfile';
-import { useVaults } from '@/hooks/useVaults';
+import { supabase } from '@/integrations/supabase/client';
+import { fetchMatchCandidates, fetchPaperTitles } from '@/lib/libraryPaging';
 import { useVaultLifecycle } from '@/hooks/useVaultLifecycle';
 import { findDuplicateForItem } from '@/lib/inboxDedup';
 import { suggestVaultForItem, suggestTagsForItem } from '@/lib/inboxSuggestions';
 import { InboxCaptureForm } from '@/components/inbox/InboxCaptureForm';
 import { InboxQueue } from '@/components/inbox/InboxQueue';
-import { showError } from '@/lib/toast';
+import { handleError, showError } from '@/lib/toast';
 import { SidebarDndBoundary } from '@/components/layout/SidebarDndBoundary';
 import { MobileMenuButton } from '@/components/layout/MobileMenuButton';
 import { ProfileDialog } from '@/components/profile/ProfileDialog';
@@ -23,9 +24,8 @@ export function Inbox() {
   const navigate = useNavigate();
   const { user, loading: authLoading } = useAuth();
   const { profile, refetch: refetchProfile } = useProfile();
-  const { ownedVaults, sharedVaults, sharedVaultRoles } = useVaults();
+  const { ownedVaults, sharedVaults, sharedVaultRoles, tags, loading: scopeLoading } = useLibraryScope();
   const { items, acceptItem, rejectItem, mergeItem, postponeItem, updateItemHints, refresh } = useInbox();
-  const { publications, tags, publicationVaultsMap, publicationTagsMap, refetch } = useAllPublications();
   const [duplicateTitles, setDuplicateTitles] = useState<Record<string, string>>({});
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [isProfileDialogOpen, setIsProfileDialogOpen] = useState(false);
@@ -52,7 +52,7 @@ export function Inbox() {
     return updateVault(editingVault.id, data);
   };
 
-  // Score each not-yet-scored item once the library data is available.
+  // Score each not-yet-scored item, once the vaults it could be filed into are known.
   //
   // "Already scored" can't be read back from suggested_vault_id/
   // duplicate_of_publication_id being non-null -- a legitimate "no match
@@ -62,36 +62,60 @@ export function Inbox() {
   // apparently-unscored item and writes the same null hints again --
   // an infinite loop (and, in the browser, a pegged render loop that made
   // every button/keybind on the page appear completely unresponsive).
+  //
+  // The library isn't loaded for this (#295): the server finds each item's candidates, papers
+  // sharing its DOI, a title word or an author (library_match_candidates), and the same scoring
+  // runs over those. Items arriving together are looked up in one call.
   const scoredItemIdsRef = useRef<Set<string>>(new Set());
   useEffect(() => {
-    items.forEach((item) => {
-      if (scoredItemIdsRef.current.has(item.id)) return;
-      if (item.suggested_vault_id !== null || item.duplicate_of_publication_id !== null) {
-        scoredItemIdsRef.current.add(item.id);
-        // A duplicate found in an earlier session persists on the item
-        // (duplicate_of_publication_id), but duplicateTitles is local-only
-        // state that starts empty on every fresh mount -- without
-        // repopulating it here too, the duplicate banner and "m" merge
-        // action silently become unavailable for this item after a reload.
-        if (item.duplicate_of_publication_id) {
-          const existing = publications.find((p) => p.id === item.duplicate_of_publication_id);
-          if (existing) setDuplicateTitles((prev) => ({ ...prev, [item.id]: existing.title }));
-        }
-        return;
-      }
-      scoredItemIdsRef.current.add(item.id);
-      const duplicate = findDuplicateForItem(item.parsed_fields, publications);
-      const suggestedVaultId = suggestVaultForItem(item.parsed_fields, publications, fileableVaults, publicationVaultsMap);
-      const suggestedTagIds = suggestTagsForItem(item.parsed_fields, suggestedVaultId, publications, publicationVaultsMap, publicationTagsMap);
-      if (duplicate) setDuplicateTitles((prev) => ({ ...prev, [item.id]: duplicate.title }));
-      updateItemHints(item.id, {
-        duplicate_of_publication_id: duplicate?.id ?? null,
-        suggested_vault_id: suggestedVaultId,
-        suggested_tag_ids: suggestedTagIds,
+    if (scopeLoading) return;
+    const fresh = items.filter((item) => !scoredItemIdsRef.current.has(item.id));
+    if (fresh.length === 0) return;
+    fresh.forEach((item) => scoredItemIdsRef.current.add(item.id));
+
+    // A duplicate found in an earlier session persists on the item
+    // (duplicate_of_publication_id), but duplicateTitles is local-only
+    // state that starts empty on every fresh mount -- without
+    // repopulating it here too, the duplicate banner and "m" merge
+    // action silently become unavailable for this item after a reload.
+    const scored = fresh.filter((item) => item.suggested_vault_id !== null || item.duplicate_of_publication_id !== null);
+    const knownDuplicates = scored.filter((item) => item.duplicate_of_publication_id);
+    if (knownDuplicates.length > 0) {
+      fetchPaperTitles(supabase, knownDuplicates.map((item) => item.duplicate_of_publication_id!)).then((titles) => {
+        setDuplicateTitles((prev) => ({
+          ...prev,
+          ...Object.fromEntries(knownDuplicates.flatMap((item) => {
+            const title = titles[item.duplicate_of_publication_id!];
+            return title ? [[item.id, title]] : [];
+          })),
+        }));
+      }, () => { /* the banner is a hint: without the title it stays hidden */ });
+    }
+
+    const toScore = fresh.filter((item) => !scored.includes(item));
+    if (toScore.length === 0) return;
+    fetchMatchCandidates(supabase, toScore.map((item) => ({
+      key: item.id, title: item.parsed_fields.title, authors: item.parsed_fields.authors, doi: item.parsed_fields.doi,
+    }))).then(({ candidatesFor, vaultsMap, tagsMap }) => {
+      toScore.forEach((item) => {
+        const candidates = candidatesFor(item.id);
+        const duplicate = findDuplicateForItem(item.parsed_fields, candidates);
+        const suggestedVaultId = suggestVaultForItem(item.parsed_fields, candidates, fileableVaults, vaultsMap);
+        const suggestedTagIds = suggestTagsForItem(item.parsed_fields, suggestedVaultId, candidates, vaultsMap, tagsMap);
+        if (duplicate) setDuplicateTitles((prev) => ({ ...prev, [item.id]: duplicate.title }));
+        updateItemHints(item.id, {
+          duplicate_of_publication_id: duplicate?.id ?? null,
+          suggested_vault_id: suggestedVaultId,
+          suggested_tag_ids: suggestedTagIds,
+        });
       });
+    }, (err) => {
+      // Not scored: the next change to the queue tries again.
+      toScore.forEach((item) => scoredItemIdsRef.current.delete(item.id));
+      handleError(err, 'checking the inbox for duplicates', true);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [items, publications, fileableVaults, publicationVaultsMap, publicationTagsMap]);
+  }, [items, scopeLoading, fileableVaults]);
 
   // useCallback here matters beyond the usual perf reasoning: InboxQueue
   // registers these as keyboard-shortcut handlers ('a'/'x'/'m'/'s') via
@@ -111,8 +135,7 @@ export function Inbox() {
       showError('Could not file paper into vault', (error as { message?: string } | null)?.message || 'Unknown error');
       return;
     }
-    refetch();
-  }, [acceptItem, refetch]);
+  }, [acceptItem]);
 
   const handleReject = useCallback((id: string) => { rejectItem(id); }, [rejectItem]);
   const handleMerge = useCallback((id: string) => { mergeItem(id); }, [mergeItem]);

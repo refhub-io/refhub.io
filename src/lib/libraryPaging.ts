@@ -164,3 +164,51 @@ export async function fetchLibraryTags(
   const scoped = filterDashboardTags((data ?? []) as Tag[], scope);
   return Array.from(new Map(scoped.map((tag) => [tag.id, tag])).values()).sort((a, b) => a.name.localeCompare(b.name));
 }
+
+export interface MatchCandidates {
+  /** Item key to its candidates, best first. */
+  candidatesFor: (key: string) => Publication[];
+  /** Candidate entry id to its vault ids and tag ids, for the suggestions. */
+  vaultsMap: Record<string, string[]>;
+  tagsMap: Record<string, string[]>;
+}
+
+/**
+ * Library papers that might match incoming ones (library_match_candidates()): the same DOI, a
+ * title word or an author's last name in common. The browser scores only these, with the same
+ * code it ran over the whole library (dupeDetection, inboxSuggestions).
+ */
+export async function fetchMatchCandidates(
+  supabase: SupabaseClient,
+  items: { key: string; title?: string | null; authors?: string[] | null; doi?: string | null }[],
+): Promise<MatchCandidates> {
+  if (items.length === 0) return { candidatesFor: () => [], vaultsMap: {}, tagsMap: {} };
+  const { data, error } = await supabase.rpc('library_match_candidates', {
+    p_items: items.map((item) => ({ key: item.key, title: item.title ?? null, authors: item.authors ?? [], doi: item.doi ?? null })) as unknown as Json,
+  });
+  if (error) throw error;
+  const raw = data as unknown as {
+    candidates: Record<string, string[]>;
+    papers: RawLibraryPage['papers'];
+    tags: Record<string, string[]>;
+    vaults: Record<string, string[]>;
+  };
+  const byId = new Map((raw.papers ?? []).map((row) => { const paper = toEntry(row); return [paper.id, paper] as const; }));
+  return {
+    candidatesFor: (key) => (raw.candidates?.[key] ?? []).map((id) => byId.get(id)).filter((p): p is Publication => p != null),
+    vaultsMap: raw.vaults ?? {},
+    tagsMap: raw.tags ?? {},
+  };
+}
+
+/** The titles of these papers: library papers or vault copies, by id. */
+export async function fetchPaperTitles(supabase: SupabaseClient, ids: string[]): Promise<Record<string, string>> {
+  if (ids.length === 0) return {};
+  const [library, copies] = await Promise.all([
+    fetchAllRowsForIds<{ id: string; title: string }>(ids, (chunk, from, to) => supabase.from('publications').select('id, title').in('id', chunk).order('id').range(from, to)),
+    fetchAllRowsForIds<{ id: string; title: string }>(ids, (chunk, from, to) => supabase.from('vault_publications').select('id, title').in('id', chunk).order('id').range(from, to)),
+  ]);
+  if (library.error) throw library.error;
+  if (copies.error) throw copies.error;
+  return Object.fromEntries([...library.data, ...copies.data].map((row) => [row.id, row.title]));
+}
