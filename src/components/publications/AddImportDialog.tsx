@@ -20,7 +20,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { parseBibtex, fetchDOIMetadata, generateBibtexKey } from '@/lib/bibtex';
+import { parseBibtexWithSkipped, describeSkippedFields, fetchDOIMetadata, generateBibtexKey } from '@/lib/bibtex';
 import { orderImportPreviewIndices } from '@/lib/importOrdering';
 import { findDuplicate } from '@/lib/dupeDetection';
 import { FileText, Link, Upload, Check, X, Library, PenLine } from 'lucide-react';
@@ -264,7 +264,9 @@ export function AddImportDialog({
   const handleBibtexParse = () => {
     if (!bibtexInput.trim()) return;
     try {
-      const parsed = parseBibtex(bibtexInput);
+      const parsedEntries = parseBibtexWithSkipped(bibtexInput);
+      const parsed = parsedEntries.map((entry) => entry.publication);
+      const skippedNote = describeSkippedFields(parsedEntries);
       if (parsed.length === 0) {
         showToast({ title: 'No BibTeX entries found', description: 'refhub could not find any complete BibTeX records in the pasted text. Check the format and try again.', severity: 'error', source: bibtexParseRef });
         return;
@@ -283,9 +285,9 @@ export function AddImportDialog({
       setDuplicateIndices(newDuplicates);
       setBibtexInput('');
       if (duplicateCount > 0) {
-        showToast({ title: `Parsed ${parsed.length} entries`, description: `${duplicateCount} possible duplicate${duplicateCount === 1 ? '' : 's'} marked in the preview. Review them before importing.`, severity: 'warning', source: bibtexParseRef });
+        showToast({ title: `Parsed ${parsed.length} entries`, description: [`${duplicateCount} possible duplicate${duplicateCount === 1 ? '' : 's'} marked in the preview. Review them before importing.`, skippedNote].filter(Boolean).join(' '), severity: 'warning', source: bibtexParseRef });
       } else {
-        showToast({ title: `Parsed ${parsed.length} entries ✨`, source: bibtexParseRef });
+        showToast({ title: `Parsed ${parsed.length} entries ✨`, description: skippedNote || undefined, source: bibtexParseRef });
       }
     } catch (error) {
       showToast({ title: 'BibTeX parse failed', description: (error as Error).message || 'refhub could not parse the BibTeX content. Check for missing braces, commas, or entry types.', severity: 'error', source: bibtexParseRef });

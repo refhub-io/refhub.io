@@ -20,6 +20,14 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
     Bulk reads of many papers' links are about the same: a policy still checks each row.
   - **Who may read or write a tag link is exactly as before.** New `test/sql/publication-tags-access.sql` pins the rules, and a row-by-row comparison of the old and new policies found no difference.
 
+## [2.5.9] - 2026-12-05
+
+### Fixed
+- **BibTeX import kept only braced or quoted values.** `year = 2026`, `volume = 12`, `number = 3`, and macros such as `month = apr`, were dropped by the add dialog's `parse_bibtex` and inbox capture. `src/lib/bibtex.ts` now reads values braced, quoted or bare, joined with `#`, with nested braces and braces inside quotes, and still turns LaTeX accents into Unicode. Kept in step with the API's parser (refhub-io/.netlify 2.17.0), with the same test cases.
+- **BibLaTeX names:** `date` gives the year when there's no `year`, `journaltitle` the journal, and an arXiv `eprint` the URL when there's no `url`.
+
+### Added
+- After parsing, the toast lists the fields refhub has no place for (`address`, `month`, `note`, ...) instead of dropping them silently (`parseBibtexWithSkipped`, `describeSkippedFields`).
 ## [2.5.8] - 2026-12-05
 
 ### Fixed
