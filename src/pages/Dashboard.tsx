@@ -35,11 +35,12 @@ import { fetchLibrary } from '@/lib/library';
 import * as paperWrites from '@/lib/paperWrites';
 import { updatePublicationReadingState } from '@/lib/publicationReadingState';
 import { filterDashboardTags } from '@/lib/dashboardTagScope';
+import { usePagedLibrary } from '@/hooks/usePagedLibrary';
+import { fetchCopyLinks } from '@/lib/libraryPaging';
+import { persistedVaultQuery } from '@/lib/vaultPaging';
+import { handleError } from '@/lib/toast';
 import {
   buildAllPublications,
-  buildEntryIdResolver,
-  buildPublicationVaultsMap,
-  buildPublicationTagsMap,
   type VaultPublicationLink,
   type RawVaultPublicationRow,
 } from '@/lib/publicationAggregate';
@@ -55,18 +56,25 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { DeletePapersDialog } from '@/components/publications/DeletePapersDialog';
-import { deletionVaults, placePapers, planDeletion } from '@/lib/paperDeletion';
+import { deletionVaults, placePapers, planDeletion, type PaperPlacement } from '@/lib/paperDeletion';
 import { showToast } from '@/lib/toast';
 
 // Cache structure for Dashboard data
 interface DashboardCache {
-  publications: Publication[];
   vaults: Vault[];
   sharedVaults: Vault[];
   tags: Tag[];
+}
+
+/**
+ * The whole library, for what needs every paper: analytics, finding duplicates, and the add dialog's
+ * duplicate check. Loaded when one of those opens, not with the page (#295).
+ */
+interface WholeLibrary {
+  publications: Publication[];
   publicationTags: PublicationTag[];
-  publicationRelations: PublicationRelation[];
-  vaultPublicationLinks: VaultPublicationLink[];
+  relations: PublicationRelation[];
+  links: VaultPublicationLink[];
 }
 
 export default function Dashboard() {
@@ -77,12 +85,12 @@ export default function Dashboard() {
   // Check if we have cached data to determine if this is a "return visit"
   const hasCachedData = useRef(user ? hasPageCache('dashboard') : false);
 
-  const [publications, setPublications] = useState<Publication[]>([]);
+  // "All papers" a page at a time (#295): search, filters and sort run on the server.
+  const [initialQuery] = useState(persistedVaultQuery);
+  const paged = usePagedLibrary(user?.id ?? null, initialQuery);
+  const publications = paged.papers;
   const [vaults, setVaults] = useState<Vault[]>([]);
   const [tags, setTags] = useState<Tag[]>([]);
-  const [publicationTags, setPublicationTags] = useState<PublicationTag[]>([]);
-  const [publicationRelations, setPublicationRelations] = useState<PublicationRelation[]>([]);
-  const [vaultPublicationLinks, setVaultPublicationLinks] = useState<VaultPublicationLink[]>([]);
   const [sharedVaults, setSharedVaults] = useState<Vault[]>([]);
   const [sharedVaultRoles, setSharedVaultRoles] = useState<Record<string, VaultRole>>({});
   // Only show loader if we don't have cached data (true first visit)
@@ -123,39 +131,43 @@ export default function Dashboard() {
   const [deleteVaultNameInput, setDeleteVaultNameInput] = useState('');
   const [archiveVaultConfirmation, setArchiveVaultConfirmation] = useState<Vault | null>(null);
   const [archiveVaultNameInput, setArchiveVaultNameInput] = useState('');
-  const [pdfAssetsMap, setPdfAssetsMap] = useState<Record<string, string | null>>({});
-  const [pdfAssetsLoading, setPdfAssetsLoading] = useState(false);
+  const pdfAssetsMap = paged.pdfAssetsMap;
+  const pdfAssetsLoading = !paged.loaded;
 
-  // Derived from the raw arrays (not cached maps) so a save anywhere -- tags,
-  // relations, notes -- is reflected in the list immediately, without needing
-  // a full refetch. Mirrors the pattern already used by VaultDetail.tsx.
-  const publicationVaultsMap = useMemo(
-    () => buildPublicationVaultsMap(publications, vaultPublicationLinks),
-    [publications, vaultPublicationLinks],
-  );
+  // Each loaded entry's vaults, tags and relation count, as its page brought them.
+  const publicationVaultsMap = paged.vaultsMap;
+  const publicationTagsMap = paged.tagsMap;
+  const relationsCountMap = paged.relationCounts;
 
-  const publicationTagsMap = useMemo(
-    () => buildPublicationTagsMap(publications, publicationTags, vaultPublicationLinks),
-    [publications, publicationTags, vaultPublicationLinks],
-  );
-
-  const relationsCountMap = useMemo(() => {
-    // publication_relations rows are written using whichever id the dialog
-    // was opened with: a canonical publications.id when created from All
-    // Papers, or a vault_publications.id when created from within a vault
-    // (see usePublicationRelations). Resolve either to its entry in
-    // `publications` before counting: the canonical paper, or the vault copy
-    // standing in for one the user can't read.
-    const entryId = buildEntryIdResolver(publications, vaultPublicationLinks);
-    const map: Record<string, number> = {};
-    publicationRelations.forEach((rel) => {
-      const id1 = entryId(rel.publication_id);
-      const id2 = entryId(rel.related_publication_id);
-      map[id1] = (map[id1] || 0) + 1;
-      map[id2] = (map[id2] || 0) + 1;
+  const [library, setLibrary] = useState<WholeLibrary | null>(null);
+  const libraryRef = useRef<Promise<WholeLibrary | null> | null>(null);
+  const ensureLibrary = useCallback((): Promise<WholeLibrary | null> => {
+    if (libraryRef.current) return libraryRef.current;
+    const promise = fetchLibrary(supabase).then((rows) => {
+      const { allPublications, vaultPublicationLinks } = buildAllPublications(rows.publications, rows.vault_publications as RawVaultPublicationRow[]);
+      const loaded = { publications: allPublications, publicationTags: rows.publication_tags, relations: rows.publication_relations, links: vaultPublicationLinks };
+      if (libraryRef.current === promise) setLibrary(loaded);
+      return loaded;
+    }, (err) => {
+      libraryRef.current = null;
+      handleError(err, 'loading your library', true);
+      return null;
     });
-    return map;
-  }, [publications, publicationRelations, vaultPublicationLinks]);
+    libraryRef.current = promise;
+    return promise;
+  }, []);
+  // After a change to the papers, the next use loads the library again.
+  const invalidateLibrary = useCallback(() => {
+    libraryRef.current = null;
+    setLibrary(null);
+  }, []);
+  /** After changes made elsewhere: the first page again, and the whole library on its next use. */
+  const refreshPapers = useCallback(() => {
+    invalidateLibrary();
+    clearPageCache('dashboard');
+    void paged.refresh();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [invalidateLibrary, paged.refresh]);
 
   // Papers from vaults shared with the user. They get a cue in the list, open read-only (with an
   // edit button for an editor), and can't be deleted from here: they'd be deleted from the vault
@@ -183,6 +195,13 @@ export default function Dashboard() {
       source: null,
     });
   };
+
+  // The first page of papers, with its relation counts.
+  useEffect(() => {
+    if (!paged.loaded) return;
+    updatePhase('publications', 'complete');
+    updatePhase('relations', 'complete');
+  }, [paged.loaded, updatePhase]);
 
   // Track auth loading phase
   useEffect(() => {
@@ -273,84 +292,39 @@ export default function Dashboard() {
   const fetchData = useCallback(async () => {
     if (!user) return;
     try {
-      // Start vaults phase
       updatePhase('vaults', 'loading');
-
-      // Fetch owned vaults, shared vaults, and other data
-      setPdfAssetsLoading(true);
-      // One round trip for the library (#275): the user's papers with their tag links, relations,
-      // stored PDFs and tags, scoped on the server. The vault queries run alongside it.
-      const [library, ownedVaultsRes, sharedVaultsRes] = await Promise.all([
-        fetchLibrary(supabase),
+      // The vaults, and the tags in scope. The papers come a page at a time (usePagedLibrary).
+      const [ownedVaultsRes, sharedVaultsRes] = await Promise.all([
         supabase.from('vaults').select('*').eq('user_id', user.id).order('name'),
-        // Fetch vaults shared with current user (via email or user_id)
+        // Vaults shared with the user (by email or user id)
         supabase
           .from('vault_shares')
           .select('vault_id, role')
           .or(`shared_with_email.eq.${user.email},shared_with_user_id.eq.${user.id}`),
       ]);
-
-      // Build PDF assets map (keyed by publication_id for canonical, vault_publication_id for vault copies)
-      const assetsMap: Record<string, string | null> = {};
-      for (const row of library.pdf_assets) {
-        if (row.vault_publication_id) {
-          assetsMap[row.vault_publication_id] = row.stored_pdf_url ?? null;
-        } else if (row.publication_id) {
-          assetsMap[row.publication_id] = row.stored_pdf_url ?? null;
-        }
-      }
-      setPdfAssetsMap(assetsMap);
-      setPdfAssetsLoading(false);
-
-      // Complete vaults phase
+      if (ownedVaultsRes.error) throw ownedVaultsRes.error;
+      if (sharedVaultsRes.error) throw sharedVaultsRes.error;
       const ownedVaults = (ownedVaultsRes.data as Vault[]) || [];
       const sharedVaultIds = (sharedVaultsRes.data || []).map((share) => share.vault_id);
-
-      const scopedTags = filterDashboardTags(
-        library.tags,
-        { userId: user.id, ownedVaults, sharedVaultIds },
-      );
-      const dedupedTags = Array.from(
-        new Map(scopedTags.map((tag) => [tag.id, tag])).values(),
-      ).sort((a, b) => a.name.localeCompare(b.name));
-
       setVaults(ownedVaults);
       updatePhase('vaults', 'complete');
 
-      // Combine original publications with vault-specific copies
-      // For the dashboard, we want to show all publications the user has access to
-      const originalPublications = library.publications;
-      const vaultPublications = library.vault_publications;
-
-      // Combine publications - deduplicating by original publication ID and aggregating
-      // vault info. all_papers remains deduplicated by canonical/original publication
-      // ID, but sparse canonical rows can borrow missing bibliography fields from
-      // richer vault instances. Vault-local copies themselves are not mutated.
-      const { allPublications, vaultPublicationLinks: rawVaultPublicationLinks } = buildAllPublications(
-        originalPublications,
-        vaultPublications as RawVaultPublicationRow[],
-      );
-
-      // publicationVaultsMap, publicationTagsMap, and relationsCountMap are
-      // derived reactively (useMemo) from publications/publicationTags/
-      // publicationRelations/vaultPublicationLinks, so they stay fresh after
-      // any save without a full refetch. Just persist the raw links here.
-      setVaultPublicationLinks(rawVaultPublicationLinks);
-
-      // Complete publications phase after all processing
-      updatePhase('publications', 'complete');
-
-      // Complete tags phase
-      updatePhase('tags', 'complete');
-
-      // Set the state with the processed data
-      setPublications(allPublications);
+      updatePhase('tags', 'loading');
+      // The user's personal tags and their vaults' tags, as get_library() scoped them.
+      const vaultIds = [...ownedVaults.map((v) => v.id), ...sharedVaultIds];
+      const { data: tagRows, error: tagsError } = await supabase
+        .from('tags')
+        .select('*')
+        .or(vaultIds.length > 0
+          ? `and(user_id.eq.${user.id},vault_id.is.null),vault_id.in.(${vaultIds.join(',')})`
+          : `and(user_id.eq.${user.id},vault_id.is.null)`);
+      if (tagsError) throw tagsError;
+      const scopedTags = filterDashboardTags((tagRows ?? []) as Tag[], { userId: user.id, ownedVaults, sharedVaultIds });
+      const dedupedTags = Array.from(
+        new Map(scopedTags.map((tag) => [tag.id, tag])).values(),
+      ).sort((a, b) => a.name.localeCompare(b.name));
       setTags(dedupedTags);
-      setPublicationRelations(library.publication_relations);
-      setPublicationTags(library.publication_tags);
-
-      // Complete relations phase
-      updatePhase('relations', 'complete');
+      updatePhase('tags', 'complete');
 
       // Fetch shared vault details
       let processedSharedVaults: Vault[] = [];
@@ -360,13 +334,11 @@ export default function Dashboard() {
       }
       setSharedVaultRoles(rolesByVaultId);
 
-      if (sharedVaultsRes.data && sharedVaultsRes.data.length > 0) {
-        const sharedVaultIds = sharedVaultsRes.data.map(s => s.vault_id);
+      if (sharedVaultIds.length > 0) {
         const { data: sharedVaultDetails } = await supabase
           .from('vaults')
           .select('*')
-          .in('id', sharedVaultIds)
-
+          .in('id', sharedVaultIds);
         if (sharedVaultDetails) {
           processedSharedVaults = sharedVaultDetails as Vault[];
           setSharedVaults(processedSharedVaults);
@@ -374,16 +346,12 @@ export default function Dashboard() {
       } else {
         setSharedVaults([]);
       }
-      
+
       // Save to cache for future visits.
       setPageCache<DashboardCache>('dashboard', {
-        publications: allPublications,
         vaults: ownedVaults,
         sharedVaults: processedSharedVaults,
         tags: dedupedTags,
-        publicationTags: library.publication_tags,
-        publicationRelations: library.publication_relations,
-        vaultPublicationLinks: rawVaultPublicationLinks,
       }, user?.id);
       retriedLoadRef.current = false;
 
@@ -424,13 +392,9 @@ export default function Dashboard() {
       const cached = getPageCache<DashboardCache>('dashboard', userId);
       if (cached) {
         // Restore cached data immediately - no loading screen needed
-        setPublications(cached.publications);
         setVaults(cached.vaults);
         setSharedVaults(cached.sharedVaults);
         setTags(cached.tags);
-        setPublicationTags(cached.publicationTags);
-        setPublicationRelations(cached.publicationRelations);
-        setVaultPublicationLinks(cached.vaultPublicationLinks);
         // Skip loader animation for cached data
         setLoaderProgress(100);
       }
@@ -482,19 +446,6 @@ export default function Dashboard() {
     }
   };
 
-  const refetchRelations = async () => {
-    if (!user) return;
-    try {
-      const { data, error } = await supabase
-        .from('publication_relations')
-        .select('*');
-      
-      if (error) throw error;
-      if (data) setPublicationRelations(data as PublicationRelation[]);
-    } catch (error) {
-      logger.error('Dashboard', 'Error refetching publication relations:', error);
-    }
-  };
 
   // The publicationTagsMap and relationsCountMap are now created inside the fetchData function
   // to ensure proper access to all required data and avoid duplication issues
@@ -518,22 +469,14 @@ export default function Dashboard() {
       const saved = row.vaultCopy
         ? await paperWrites.updateVaultPublication(supabase, pub.id, { ...data, updated_at: new Date().toISOString(), updated_by: user?.id })
         : await paperWrites.updatePublication(supabase, pub.id, data);
-      setPublications(prev => prev.map(p => (p.id === pub.id ? { ...p, ...saved } as Publication : p)));
+      paged.patchPaper(pub.id, saved as Partial<Publication>);
       return saved as Partial<Publication>;
     },
     tags: async (pub, tagIds) => {
       const row = await paperRowOf(pub.id);
       await replacePaperTags(supabase, { id: pub.id, vaultCopy: row.vaultCopy }, tagIds);
-      const column = row.vaultCopy ? 'vault_publication_id' : 'publication_id';
-      setPublicationTags(prev => [
-        ...prev.filter(pt => pt[column] !== pub.id),
-        ...tagIds.map(tagId => ({
-          id: crypto.randomUUID(),
-          publication_id: row.vaultCopy ? null : pub.id,
-          vault_publication_id: row.vaultCopy ? pub.id : null,
-          tag_id: tagId,
-        })),
-      ]);
+      paged.setPaperTags(pub.id, tagIds);
+      invalidateLibrary();
     },
     // Fans out to the library record and every copy of the paper, like bibliographic fields.
     pdf: async (pub, url) => {
@@ -545,9 +488,10 @@ export default function Dashboard() {
         storedPdfUrl: url,
         originVaultPublicationId: row.vaultCopy ? pub.id : null,
       });
-      setPdfAssetsMap(prev => ({ ...prev, [pub.id]: url }));
+      paged.setPaperPdf(pub.id, url);
     },
-  }), [user, paperRowOf, setPublications, setPublicationTags]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }), [user, paperRowOf, paged.patchPaper, paged.setPaperTags, paged.setPaperPdf, invalidateLibrary]);
 
   const handleSavePublication = useSavePublication({
     userId: user?.id,
@@ -557,12 +501,12 @@ export default function Dashboard() {
     write: paperWriter,
   });
 
-  const paperActions = usePaperActions({ userId: user?.id, publications, onAddedToVaults: fetchData });
+  const paperActions = usePaperActions({ userId: user?.id, publications, onAddedToVaults: refreshPapers });
 
   // The new library rows show at once; a failed vault copy still throws to the import dialog.
   const handleBulkImport = (publicationsToImport: Partial<Publication>[], targetVaultId?: string | null) => (
     paperActions.importPapers(publicationsToImport, targetVaultId, {
-      onInserted: (inserted) => setPublications(prev => [...inserted, ...prev]),
+      onInserted: () => refreshPapers(),
     })
   );
   const handleAddToVaults = paperActions.addToVaults;
@@ -594,8 +538,10 @@ export default function Dashboard() {
   const afterSyncApplied = useCallback(async (publicationId: string, patch: Partial<Publication>) => {
     // Keep the edit dialog form in sync with the applied changes
     setEditingPublication(prev => (prev?.id === publicationId ? { ...prev, ...patch } as Publication : prev));
-    await fetchData();
-  }, [fetchData]);
+    paged.patchPaper(publicationId, patch);
+    invalidateLibrary();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [paged.patchPaper, invalidateLibrary]);
   const {
     syncDiffCounts,
     syncLoadingIds,
@@ -608,13 +554,12 @@ export default function Dashboard() {
     pub: Publication,
     patch: Partial<Pick<Publication, 'reading_state' | 'important'>>,
   ) => {
-    const previousPublications = publications;
-    setPublications(prev => prev.map(p => (p.id === pub.id ? { ...p, ...patch } : p)));
+    paged.patchPaper(pub.id, patch);
 
     const { error } = await updatePublicationReadingState(supabase, pub.id, patch);
 
     if (error) {
-      setPublications(previousPublications);
+      paged.patchPaper(pub.id, { reading_state: pub.reading_state, important: pub.important });
       showToast({
         title: 'error_updating_paper',
         description: error.message,
@@ -622,36 +567,68 @@ export default function Dashboard() {
         source: null,
       });
     }
-  }, [publications, setPublications]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [paged.patchPaper]);
+
+  // Analytics, finding duplicates and the add dialog's duplicate check need every paper.
+  useEffect(() => {
+    if (isGraphOpen || isDupeCheckOpen || isImportDialogOpen) void ensureLibrary();
+  }, [isGraphOpen, isDupeCheckOpen, isImportDialogOpen, ensureLibrary]);
+
+  // The export's tag links, from the loaded entries' tags.
+  const exportTagLinks = useMemo<PublicationTag[]>(
+    () => Object.entries(publicationTagsMap).flatMap(([publicationId, tagIds]) => tagIds.map((tagId) => ({
+      id: `${publicationId}:${tagId}`, publication_id: publicationId, vault_publication_id: null, tag_id: tagId,
+    }))),
+    [publicationTagsMap],
+  );
 
   // Deleting from "all papers" (#338): from every vault the papers are in, unless some are unchecked.
   const pendingDelete = useMemo(
     () => (deleteConfirmation ? [deleteConfirmation] : bulkDeleteConfirmation),
     [deleteConfirmation, bulkDeleteConfirmation],
   );
-  const pendingPlacements = useMemo(
-    () => placePapers(pendingDelete, publications, vaultPublicationLinks),
-    [pendingDelete, publications, vaultPublicationLinks],
-  );
+  // Where the papers are: their copies, and the vault each is in, read when the dialog opens.
+  const [pendingPlacements, setPendingPlacements] = useState<PaperPlacement[] | null>(null);
+  const placementSourceRef = useRef({ papers: publications, copiesMap: paged.copiesMap });
+  placementSourceRef.current = { papers: publications, copiesMap: paged.copiesMap };
+  useEffect(() => {
+    setPendingPlacements(null);
+    if (pendingDelete.length === 0) return;
+    let cancelled = false;
+    const { papers, copiesMap } = placementSourceRef.current;
+    const copyIds = [...new Set(pendingDelete.flatMap((pub) => copiesMap[pub.id] ?? []))];
+    fetchCopyLinks(supabase, copyIds).then((links) => {
+      if (!cancelled) setPendingPlacements(placePapers(pendingDelete, papers, links));
+    }, (err) => {
+      if (cancelled) return;
+      handleError(err, 'finding the papers\' vaults', true);
+      setDeleteConfirmation(null);
+      setBulkDeleteConfirmation([]);
+    });
+    return () => { cancelled = true; };
+  }, [pendingDelete]);
   const pendingDeleteVaults = useMemo(
-    () => (user ? deletionVaults(pendingPlacements, { userId: user.id, vaults: vaults.concat(sharedVaults), sharedVaultRoles }) : []),
+    () => (user && pendingPlacements ? deletionVaults(pendingPlacements, { userId: user.id, vaults: vaults.concat(sharedVaults), sharedVaultRoles }) : []),
     [pendingPlacements, user, vaults, sharedVaults, sharedVaultRoles],
   );
 
   const handleConfirmDelete = async (chosenVaultIds: Set<string>) => {
     const deletable = new Set(pendingDeleteVaults.filter((v) => v.canDelete).map((v) => v.vault.id));
-    const plan = planDeletion(pendingPlacements, chosenVaultIds, deletable);
-    const placements = pendingPlacements;
+    const placements = pendingPlacements ?? [];
+    const plan = planDeletion(placements, chosenVaultIds, deletable);
     setDeleteConfirmation(null);
     setBulkDeleteConfirmation([]);
     const { removedEntryIds, deletedCopyIds, failed } = await paperActions.deletePlanned(plan, placements);
     if (removedEntryIds.length > 0 || deletedCopyIds.length > 0) {
-      setPublications(prev => prev.filter(p => !removedEntryIds.includes(p.id)));
-      setPublicationTags(prev => prev.filter(pt => !removedEntryIds.includes(pt.publication_id) && !deletedCopyIds.includes(pt.vault_publication_id ?? '')));
-      setVaultPublicationLinks(prev => prev.filter(link => !deletedCopyIds.includes(link.id)));
+      paged.removeEntries(removedEntryIds);
+      invalidateLibrary();
       clearPageCache('dashboard');
     }
-    if (failed) fetchData();
+    // A paper that lost some of its copies but stays shows different vaults and tags: reload.
+    const keptButChanged = placements.some((place) => !removedEntryIds.includes(place.entryId)
+      && place.copies.some((copy) => deletedCopyIds.includes(copy.copyId)));
+    if (failed || keptButChanged) refreshPapers();
   };
 
   const { createVault, updateVault, archiveVault, deleteVault } = useVaultLifecycle();
@@ -744,6 +721,8 @@ export default function Dashboard() {
       <div className="flex-1 lg:pl-72 min-w-0 flex flex-col min-h-screen">
         <PublicationList
         publications={publications}
+        paged={paged.source}
+        isLoadingPublications={!paged.loaded}
         tags={tags}
         vaults={vaults.concat(sharedVaults)}
         publicationTagsMap={publicationTagsMap}
@@ -805,8 +784,9 @@ export default function Dashboard() {
         onOpenChange={(open) => {
           setIsPublicationDialogOpen(open);
           if (!open) {
+            // Its relations may have changed in the dialog.
+            if (editingPublication) void paged.refreshRelationCount(editingPublication.id);
             setEditingPublication(null);
-            refetchRelations();
           }
         }}
         publication={editingPublication}
@@ -830,22 +810,19 @@ export default function Dashboard() {
         open={isImportDialogOpen}
         onOpenChange={setIsImportDialogOpen}
         vaults={vaults}
-        allPublications={publications}
+        allPublications={library?.publications ?? publications}
         currentVaultId={null}
         onImport={handleBulkImport}
         onAddToVaults={handleAddToVaults}
       />
 
       <DuplicateCheckDialog
-        open={isDupeCheckOpen}
+        open={isDupeCheckOpen && library != null}
         onOpenChange={setIsDupeCheckOpen}
-        publications={publications}
+        publications={library?.publications ?? []}
         vaults={vaults.concat(sharedVaults)}
-        vaultCopies={vaultPublicationLinks}
-        onMergeComplete={() => {
-          clearPageCache('dashboard');
-          fetchData();
-        }}
+        vaultCopies={library?.links ?? []}
+        onMergeComplete={refreshPapers}
       />
 
       <VaultDialog
@@ -857,7 +834,7 @@ export default function Dashboard() {
         vault={editingVault}
         initialRequestId={initialRequestId || undefined}
         onSave={handleSaveVault}
-        onUpdate={fetchData}
+        onUpdate={() => { void fetchData(); refreshPapers(); }}
         onDelete={(vault) => {
           setDeleteVaultConfirmation(vault);
           setIsVaultDialogOpen(false);
@@ -877,12 +854,12 @@ export default function Dashboard() {
       />
 
       <CollectionAnalytics
-        open={isGraphOpen}
+        open={isGraphOpen && library != null}
         onOpenChange={setIsGraphOpen}
-        publications={publications}
-        relations={publicationRelations}
+        publications={library?.publications ?? []}
+        relations={library?.relations ?? []}
         tags={tags}
-        publicationTags={publicationTags}
+        publicationTags={library?.publicationTags ?? []}
         onSelectPublication={(pub) => {
           if (sharedPublications[pub.id]) setViewingPublication(pub);
           else openPublicationForEditing(pub);
@@ -895,11 +872,11 @@ export default function Dashboard() {
         publications={exportPublications}
         vaultName={undefined}
         tags={tags}
-        publicationTags={publicationTags}
+        publicationTags={exportTagLinks}
       />
 
       <DeletePapersDialog
-        open={pendingDelete.length > 0}
+        open={pendingDelete.length > 0 && pendingPlacements != null}
         onOpenChange={(open) => { if (!open) { setDeleteConfirmation(null); setBulkDeleteConfirmation([]); } }}
         papers={pendingDelete}
         vaults={pendingDeleteVaults}

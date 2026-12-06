@@ -66,7 +66,7 @@ export function sameVaultQuery(a: VaultQuery, b: VaultQuery): boolean {
 }
 
 /** Only rules with a value (or one that needs none) go to the server; half-written ones would match nothing. */
-function completeFilters(filters: PublicationFilter[]): PublicationFilter[] {
+export function completeFilters(filters: PublicationFilter[]): PublicationFilter[] {
   return filters.filter((f) => f.operator === 'is_empty' || f.operator === 'is_not_empty' || String(f.value ?? '').trim() !== '');
 }
 
