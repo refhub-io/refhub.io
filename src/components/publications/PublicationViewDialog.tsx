@@ -1,4 +1,5 @@
-import { Publication, PublicationRelation, RELATION_TYPES, Tag } from '@/types/database';
+import { Publication, PublicationRelation, RELATION_TYPES, Tag, Vault } from '@/types/database';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { formatTimeAgo } from '@/lib/utils';
 import { MarkdownRenderer } from '@/components/ui/MarkdownRenderer';
 import { Button } from '@/components/ui/button';
@@ -31,6 +32,12 @@ interface PublicationViewDialogProps {
   driveUrl?: string | null;
   driveLoading?: boolean;
   showWorkflowBadges?: boolean;
+  /**
+   * Vaults the user can add papers to, for copy_to_vault (#339): what a viewer of this paper's vault
+   * gets in place of editing. Shown with onAddToVaults, when there's at least one.
+   */
+  copyTargetVaults?: Vault[];
+  onAddToVaults?: (publicationId: string, vaultIds: string[]) => Promise<void>;
 }
 
 const DETAIL_FIELDS: Array<{ key: keyof Publication; label: string }> = [
@@ -68,6 +75,8 @@ export function PublicationViewDialog({
   driveUrl,
   driveLoading = false,
   showWorkflowBadges = false,
+  copyTargetVaults = [],
+  onAddToVaults,
 }: PublicationViewDialogProps) {
   if (!publication) return null;
 
@@ -107,6 +116,7 @@ export function PublicationViewDialog({
       label: string;
     } => Boolean(item));
 
+  const canCopy = Boolean(onAddToVaults) && copyTargetVaults.length > 0;
   const hasNotes = Boolean(publication.notes);
   const hasTags = tags.length > 0;
   const hasRelations = relatedPublications.length > 0;
@@ -300,8 +310,31 @@ export function PublicationViewDialog({
           )}
         </div>
 
-        {(onEdit || onExport) && (
+        {(onEdit || onExport || canCopy) && (
           <DialogFooter className="shrink-0 border-t border-border/60 px-4 sm:px-6 pt-4 pb-[max(env(safe-area-inset-bottom),1rem)] sm:py-4 flex-col-reverse sm:flex-row gap-2">
+            {canCopy && (
+              <Select
+                value=""
+                onValueChange={(vaultId) => {
+                  // The hook shows the outcome (added / already there / error) as a toast.
+                  void onAddToVaults?.(publication.id, [vaultId])?.catch(() => undefined);
+                }}
+              >
+                <SelectTrigger className="w-full sm:w-56 font-mono" aria-label="copy_to_vault">
+                  <SelectValue placeholder="copy_to_vault" />
+                </SelectTrigger>
+                <SelectContent>
+                  {copyTargetVaults.map((vault) => (
+                    <SelectItem key={vault.id} value={vault.id}>
+                      <div className="flex items-center gap-2 font-mono">
+                        <div className="w-3 h-3 rounded-md" style={{ backgroundColor: vault.color }} />
+                        {vault.name}
+                      </div>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
             {onExport && (
               <Button type="button" variant="outline" className="w-full sm:w-auto font-mono" onClick={() => onExport(publication)}>
                 <Download className="w-4 h-4 mr-2" />

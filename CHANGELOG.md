@@ -6,6 +6,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.6.0] - 2026-12-06
+
+### Added
+- **Copy papers out of vaults you can only view** (#339). On a vault shared with you as viewer, or a public one:
+  - the paper's view dialog has a `copy_to_vault` picker that lists only vaults you can add to (yours, and shared ones you edit);
+  - paper cards can be dragged onto those vaults in the sidebar.
+  
+  The copy is a new paper of your own, made through `create_vault_publication()`: its bibliographic fields, no notes, tags or reading state, and nothing tied to the source owner's record, so their later edits or deletes never reach it. "Already in that vault" means the same DOI, or the same title without one. Copying from vaults you can edit is unchanged. New `test/sql/viewer-copy.sql`.
+
 ## [2.5.11] - 2026-12-05
 
 ### Fixed

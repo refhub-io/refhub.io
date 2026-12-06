@@ -7,6 +7,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Publication, Vault, Tag } from '@/types/database';
 import { DndContext, DragOverlay } from '@dnd-kit/core';
 import { snapCenterToCursor } from '@dnd-kit/modifiers';
+import { isEditableRole } from '@/lib/vaultSidebarDnd';
 import { useVaultDragAndDrop } from '@/hooks/useVaultDragAndDrop';
 import { VaultDragOverlayContent } from '@/components/dnd/VaultDragOverlayContent';
 import { generateBibtexKey } from '@/lib/bibtex';
@@ -678,6 +679,12 @@ export default function VaultDetail() {
     });
     updateLastActivity('publication_updated', user?.id || null);
   }, [canEdit, sharedVaultOps, updateLastActivity, user?.id]);
+
+  // Vaults the user can add papers to, other than this one: theirs, and shared ones they edit.
+  const copyTargetVaults = useMemo(
+    () => vaults.concat(sharedVaults.filter((v) => isEditableRole(sharedVaultRoles[v.id]))).filter((v) => v.id !== vaultId),
+    [vaults, sharedVaults, sharedVaultRoles, vaultId],
+  );
 
   const vaultDnd = useVaultDragAndDrop({
     userId: user?.id ?? null,
@@ -1394,7 +1401,9 @@ export default function VaultDetail() {
           relationsCountMap={relationsCountMap}
           selectedVault={currentVault}
           isVaultContext={true}
-          dragDisabled={!canEdit}
+          // Signed in is enough: the drop checks the target vault, and from a vault you only view
+          // the copy is a paper of your own (#339).
+          dragDisabled={!user}
           onAddPublication={canEdit ? () => setIsImportDialogOpen(true) : undefined}
           onOpenPublication={!canEdit ? (pub) => {
             setViewingPublication(pub);
@@ -1476,6 +1485,9 @@ export default function VaultDetail() {
         allTags={tags}
         driveUrl={viewingPublication ? (pdfAssetsMap[viewingPublication.id] ?? null) : null}
         showWorkflowBadges
+        // A signed-in viewer can copy the paper into a vault of their own (#339).
+        copyTargetVaults={user && !canEdit ? copyTargetVaults : []}
+        onAddToVaults={user && !canEdit ? handleAddToVaults : undefined}
       />
 
       <PublicationSyncDialog {...syncDialogProps} disabled={!canEdit} />
