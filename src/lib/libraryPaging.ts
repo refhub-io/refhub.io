@@ -1,0 +1,127 @@
+// "All papers" a page at a time (#295, step 4), through the database functions in
+// supabase/migrations/20261212000000_library_paging.sql. They build the list buildAllPublications
+// built in the browser (library papers, and vault copies standing in for those the user can't
+// read), then search, filter, sort and page it, with the vault list's rules.
+import type { SupabaseClient } from '@supabase/supabase-js';
+import type { Publication } from '@/types/database';
+import type { Json } from '@/integrations/supabase/types';
+import { formatLibraryCopy, type RawVaultPublicationRow, type VaultPublicationLink } from '@/lib/publicationAggregate';
+import { fetchAllRowsForIds } from '@/lib/fetchAllRows';
+import { completeFilters, VAULT_PAGE_SIZE, type VaultCursor, type VaultQuery } from '@/lib/vaultPaging';
+
+
+export interface LibraryPage {
+  papers: Publication[];
+  /** Entry id to its tag ids, its vault ids, and its vault copies' ids. */
+  tagsMap: Record<string, string[]>;
+  vaultsMap: Record<string, string[]>;
+  copiesMap: Record<string, string[]>;
+  /** Entry id to how many relations it, or any of its copies, has. */
+  relationCounts: Record<string, number>;
+  /** Entry id to its stored Drive PDF. */
+  pdfAssetsMap: Record<string, string | null>;
+  /** Every entry matching the query, not only this page's. */
+  total: number;
+  nextCursor: VaultCursor | null;
+}
+
+interface RawLibraryPage {
+  papers: (Record<string, unknown> & { id: string; is_library_record: boolean })[];
+  tags: Record<string, string[]>;
+  vaults: Record<string, string[]>;
+  copies: Record<string, string[]>;
+  relation_counts: Record<string, number>;
+  total: number;
+  next_cursor: VaultCursor | null;
+}
+
+/** An entry as the list shows it: a library paper's row as it is, a vault copy as buildAllPublications shapes it. */
+function toEntry(row: RawLibraryPage['papers'][number]): Publication {
+  const { is_library_record: isLibraryRecord, ...fields } = row;
+  return isLibraryRecord ? (fields as unknown as Publication) : formatLibraryCopy(fields as unknown as RawVaultPublicationRow);
+}
+
+/**
+ * The entries' stored Drive PDFs, as the dashboard keyed get_library()'s: a library paper's own
+ * asset under its id, a vault copy's under the copy's id.
+ */
+export async function fetchLibraryPdfAssets(supabase: SupabaseClient, entryIds: string[]): Promise<Record<string, string | null>> {
+  // In chunks of ids: the gateway refuses a long URL (HTTP 414), and this one lists each id twice.
+  const { data, error } = await fetchAllRowsForIds<{ publication_id: string | null; vault_publication_id: string | null; stored_pdf_url: string | null }>(
+    entryIds,
+    (ids, from, to) => {
+      const list = ids.join(',');
+      return supabase
+        .from('publication_pdf_assets')
+        .select('publication_id, vault_publication_id, stored_pdf_url')
+        .eq('storage_provider', 'google_drive')
+        .eq('status', 'stored')
+        .or(`vault_publication_id.in.(${list}),and(vault_publication_id.is.null,publication_id.in.(${list}))`)
+        .order('id')
+        .range(from, to);
+    },
+  );
+  if (error) throw error;
+  const map: Record<string, string | null> = {};
+  for (const row of data) {
+    const key = row.vault_publication_id ?? row.publication_id;
+    if (key) map[key] = row.stored_pdf_url ?? null;
+  }
+  return map;
+}
+
+export async function fetchLibraryPage(
+  supabase: SupabaseClient,
+  query: VaultQuery,
+  after: VaultCursor | null = null,
+  limit = VAULT_PAGE_SIZE,
+): Promise<LibraryPage> {
+  const { data, error } = await supabase.rpc('list_library_papers', {
+    p_query: query.search.trim() || null,
+    p_filters: completeFilters(query.filters) as unknown as Json,
+    p_sort: query.sortBy,
+    p_direction: query.sortDirection,
+    p_after: after as unknown as Json,
+    p_limit: limit,
+  });
+  if (error) throw error;
+  const raw = data as unknown as RawLibraryPage;
+  const papers = (raw.papers ?? []).map(toEntry);
+  const pdfAssetsMap = papers.length > 0 ? await fetchLibraryPdfAssets(supabase, papers.map((p) => p.id)) : {};
+  return {
+    papers,
+    tagsMap: raw.tags ?? {},
+    vaultsMap: raw.vaults ?? {},
+    copiesMap: raw.copies ?? {},
+    relationCounts: raw.relation_counts ?? {},
+    pdfAssetsMap,
+    total: raw.total ?? 0,
+    nextCursor: raw.next_cursor ?? null,
+  };
+}
+
+/** Every entry matching the query: "select all", export and bulk actions. */
+export async function fetchLibraryPaperIds(supabase: SupabaseClient, query: VaultQuery): Promise<string[]> {
+  const { data, error } = await supabase.rpc('library_paper_ids', {
+    p_query: query.search.trim() || null,
+    p_filters: completeFilters(query.filters) as unknown as Json,
+  });
+  if (error) throw error;
+  return (data as string[] | null) ?? [];
+}
+
+/** Tag id to how many entries carry it, over the whole library. */
+export async function fetchLibraryTagCounts(supabase: SupabaseClient): Promise<Record<string, number>> {
+  const { data, error } = await supabase.rpc('library_tag_counts');
+  if (error) throw error;
+  return (data as Record<string, number> | null) ?? {};
+}
+
+/** The vault copies with these ids, and which vault each is in: where a paper to delete is. */
+export async function fetchCopyLinks(supabase: SupabaseClient, copyIds: string[]): Promise<VaultPublicationLink[]> {
+  const { data, error } = await fetchAllRowsForIds<VaultPublicationLink>(copyIds, (ids, from, to) => (
+    supabase.from('vault_publications').select('id, vault_id, original_publication_id').in('id', ids).order('id').range(from, to)
+  ));
+  if (error) throw error;
+  return data;
+}

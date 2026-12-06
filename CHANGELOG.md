@@ -6,6 +6,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.12.0] - 2026-12-06
+
+### Changed
+- **"All papers" loads a page at a time** (#295, step 4), like vault pages since 2.11.0. The dashboard loaded your whole library (`get_library()`) before showing anything. Now it loads 100 papers with their tags, vaults, relation counts and Drive PDFs, and more as you scroll.
+  - **On the server:** search, filters and sorting run over the whole library (`list_library_papers()`, from 2.11.3). Totals ("917 distinct papers") and the tag counts cover the whole library, not the loaded papers. Select all (button or Ctrl+A) loads the remaining matches first.
+  - **The whole library when needed:** analytics, find duplicates and the add dialog's duplicate check load it when you open them, once, until a change to your papers.
+  - **Deleting:** the delete dialog reads which vaults the papers are in when it opens, instead of from the whole library.
+  - **Tags** in the sidebar and filters come from a query of their own: your personal tags and your vaults' tags, as before.
+  - **Measured** on a local 917-paper library: opening the dashboard went from about 4.9 MB to 200 KB, uncompressed.
+
 ## [2.11.3] - 2026-12-06
 
 ### Added

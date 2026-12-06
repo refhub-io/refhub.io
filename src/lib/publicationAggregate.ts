@@ -93,11 +93,9 @@ export const mergeMissingDisplayMetadata = (canonical: Publication, instance: Pu
   return merged;
 };
 
-export function buildAllPublications(
-  originalPublications: Publication[],
-  rawVaultPublications: RawVaultPublicationRow[],
-): { allPublications: Publication[]; vaultPublicationLinks: VaultPublicationLink[] } {
-  const formattedVaultPublications = rawVaultPublications.map((vp) => ({
+/** A vault copy as an "all papers" entry: a stand-in, or a copy with no library paper. */
+export function formatLibraryCopy(vp: RawVaultPublicationRow): Publication & { original_publication_id: string | null } {
+  return {
     id: vp.id,
     user_id: vp.created_by,
     title: vp.title,
@@ -140,7 +138,14 @@ export function buildAllPublications(
     section_position: vp.section_position ?? 0,
     featured: vp.featured ?? false,
     featured_note: vp.featured_note ?? null,
-  })) as (Publication & { original_publication_id: string | null })[];
+  } as Publication & { original_publication_id: string | null };
+}
+
+export function buildAllPublications(
+  originalPublications: Publication[],
+  rawVaultPublications: RawVaultPublicationRow[],
+): { allPublications: Publication[]; vaultPublicationLinks: VaultPublicationLink[] } {
+  const formattedVaultPublications = rawVaultPublications.map(formatLibraryCopy);
 
   const allPublicationsMap: Record<string, Publication> = {};
 
