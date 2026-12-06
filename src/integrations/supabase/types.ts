@@ -585,6 +585,9 @@ isOneToOne: true
 "delete_vault":
 { Args: { "p_vault_id": string }; Returns: undefined
                            },
+"fill_display_fields":
+{ Args: { "base": Json,"others": (Json)[] }; Returns: Json
+                           },
 "find_profile_by_email":
 { Args: { "p_email": string }; Returns: {
               "display_name": string,"user_id": string,"username": string
@@ -629,6 +632,20 @@ isOneToOne: true
                            },
 "increment_vault_views":
 { Args: { "vault_uuid": string }; Returns: undefined
+                           },
+"library_entries":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "copy_ids": (string)[],"entry_id": string,"is_library_record": boolean,"paper": Json,"tag_ids": (string)[],"vault_ids": (string)[]
+            }[]
+                           },
+"library_paper_ids":
+{ Args: { "p_filters"?: Json,"p_query"?: string }; Returns: (string)[]
+                           },
+"library_tag_counts":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"list_library_papers":
+{ Args: { "p_after"?: Json,"p_direction"?: string,"p_filters"?: Json,"p_limit"?: number,"p_query"?: string,"p_sort"?: string }; Returns: Json
                            },
 "list_vault_papers":
 { Args: { "p_after"?: Json,"p_direction"?: string,"p_filters"?: Json,"p_limit"?: number,"p_query"?: string,"p_sort"?: string,"p_vault_id": string }; Returns: Json

@@ -68,6 +68,8 @@ POST_DUMP_MIGRATIONS=(
   "20261210000000_vault_paging.sql"
   # get_vault_meta() also returns the paper count and latest update (#295, step 3).
   "20261211000000_vault_meta_counts.sql"
+  # Paging "all papers" on the server: list_library_papers() and friends (#295, step 2b).
+  "20261212000000_library_paging.sql"
 )
 
 cleanup() {
