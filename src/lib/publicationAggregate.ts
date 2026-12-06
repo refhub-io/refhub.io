@@ -1,7 +1,7 @@
-// Extracted from Dashboard.tsx so the "cross-vault publication aggregate"
-// logic exists in exactly one place. Dashboard.tsx uses these for its main
-// list; useAllPublications() (src/hooks/useAllPublications.ts) uses them for
-// smart collections. No behavior change from what Dashboard.tsx did inline.
+// The "all papers" list as the browser used to build it from get_library(): library papers, filled
+// from their vault copies, and copies standing in for papers the user can't read. The server builds
+// it now (library_entries(), #295); formatLibraryCopy shapes a page's stand-ins, and the delete
+// dialog places papers with buildEntryIdResolver.
 import type { Publication, PublicationTag } from '@/types/database';
 
 export interface VaultPublicationLink {

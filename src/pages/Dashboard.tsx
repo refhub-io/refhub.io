@@ -4,7 +4,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { useProfile } from '@/hooks/useProfile';
 import { supabase } from '@/integrations/supabase/client';
-import { Publication, Vault, Tag, PublicationTag, PublicationRelation } from '@/types/database';
+import { Publication, Vault, Tag, PublicationTag } from '@/types/database';
 import { VaultRole } from '@/types/vault-extensions';
 import { DndContext, DragOverlay } from '@dnd-kit/core';
 import { snapCenterToCursor } from '@dnd-kit/modifiers';
@@ -31,18 +31,12 @@ import { findPaperRow, replacePaperTags, type PaperRow } from '@/lib/paperRows';
 import { usePaperActions } from '@/hooks/usePaperActions';
 import { usePublicationSync } from '@/hooks/usePublicationSync';
 import { getPageCache, setPageCache, hasPageCache, clearPageCache } from '@/lib/pageCache';
-import { fetchLibrary } from '@/lib/library';
 import * as paperWrites from '@/lib/paperWrites';
 import { updatePublicationReadingState } from '@/lib/publicationReadingState';
 import { usePagedLibrary } from '@/hooks/usePagedLibrary';
-import { fetchCopyLinks, fetchLibraryTags } from '@/lib/libraryPaging';
+import { fetchCopyLinks, fetchLibraryTags, fetchWholeLibrary, type WholeLibrary } from '@/lib/libraryPaging';
 import { persistedVaultQuery } from '@/lib/vaultPaging';
 import { handleError } from '@/lib/toast';
-import {
-  buildAllPublications,
-  type VaultPublicationLink,
-  type RawVaultPublicationRow,
-} from '@/lib/publicationAggregate';
 import { syncDrivePdfAsset } from '@/lib/pdfAssets';
 import { PublicationSyncDialog } from '@/components/publications/PublicationSyncDialog';
 import {
@@ -63,17 +57,6 @@ interface DashboardCache {
   vaults: Vault[];
   sharedVaults: Vault[];
   tags: Tag[];
-}
-
-/**
- * The whole library, for what needs every paper: analytics and finding duplicates. Loaded when one
- * of those opens, not with the page (#295).
- */
-interface WholeLibrary {
-  publications: Publication[];
-  publicationTags: PublicationTag[];
-  relations: PublicationRelation[];
-  links: VaultPublicationLink[];
 }
 
 export default function Dashboard() {
@@ -142,9 +125,9 @@ export default function Dashboard() {
   const libraryRef = useRef<Promise<WholeLibrary | null> | null>(null);
   const ensureLibrary = useCallback((): Promise<WholeLibrary | null> => {
     if (libraryRef.current) return libraryRef.current;
-    const promise = fetchLibrary(supabase).then((rows) => {
-      const { allPublications, vaultPublicationLinks } = buildAllPublications(rows.publications, rows.vault_publications as RawVaultPublicationRow[]);
-      const loaded = { publications: allPublications, publicationTags: rows.publication_tags, relations: rows.publication_relations, links: vaultPublicationLinks };
+    // The whole library, for what needs every paper (analytics, finding duplicates): read from the
+    // "all papers" pages when one of those opens, not with the page (#295).
+    const promise = fetchWholeLibrary(supabase).then((loaded) => {
       if (libraryRef.current === promise) setLibrary(loaded);
       return loaded;
     }, (err) => {

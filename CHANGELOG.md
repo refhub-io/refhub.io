@@ -6,6 +6,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.15.1] - 2026-12-06
+
+### Changed
+- **The app no longer calls `get_library()` or `get_vault_content()`** (#295, step 6). The dashboard's analytics and find duplicates read the whole library from the "all papers" pages, 500 papers at a time (`fetchWholeLibrary`), when you open them. On a local 917-paper library, opening analytics loads 2.8 MB, down from 4.9 MB.
+- **The dashboard's analytics show every relation and count each paper's tags once.**
+  - **Relations:** most are made inside a vault, between vault copies. The graph skipped those, since the copies aren't the papers "all papers" lists. Each end now counts as its paper.
+  - **Tags:** the treemap counted every tag link, so a paper tagged in two vaults counted twice.
+
+### Removed
+- **Dead code:** `useAllPublications`, `fetchAllPublicationsData`, `fetchLibrary` and `fetchVaultContentRows`, which no page used anymore. The database functions are dropped in a later release, once every open tab runs this version.
+
 ## [2.15.0] - 2026-12-06
 
 ### Changed

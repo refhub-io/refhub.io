@@ -1,7 +1,6 @@
-import { describe, expect, it, vi } from 'vitest';
-import type { SupabaseClient } from '@supabase/supabase-js';
+import { describe, expect, it } from 'vitest';
 import type { Publication, PublicationTag, Tag } from '@/types/database';
-import { buildPdfAssetsMap, fetchVaultContentRows, publicVaultTagging } from './vaultContent';
+import { buildPdfAssetsMap, publicVaultTagging } from './vaultContent';
 
 const paper = (id: string, original: string | null) => ({ id, original_publication_id: original }) as Publication;
 
@@ -19,23 +18,6 @@ describe('buildPdfAssetsMap', () => {
       { publication_id: 'p-1', vault_publication_id: null, stored_pdf_url: 'canonical' },
     ]);
     expect(map).toEqual({ 'vp-1': 'canonical', 'vp-2': null, 'vp-3': null });
-  });
-});
-
-describe('fetchVaultContentRows', () => {
-  it('asks get_vault_content for the vault and returns its rows', async () => {
-    const rows = { vault: { id: 'vault-1' }, vault_publications: [] };
-    const rpc = vi.fn().mockResolvedValue({ data: rows, error: null });
-
-    await expect(fetchVaultContentRows({ rpc } as unknown as SupabaseClient, 'vault-1')).resolves.toBe(rows);
-    expect(rpc).toHaveBeenCalledWith('get_vault_content', { p_vault_id: 'vault-1' });
-  });
-
-  it('throws the error when the call fails', async () => {
-    const error = { code: '57014', message: 'canceling statement due to statement timeout' };
-    const rpc = vi.fn().mockResolvedValue({ data: null, error });
-
-    await expect(fetchVaultContentRows({ rpc } as unknown as SupabaseClient, 'vault-1')).rejects.toBe(error);
   });
 });
 
