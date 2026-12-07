@@ -541,6 +541,20 @@ isOneToOne: true
                   Relationships: [
                     
                   ]
+                },"zz_parity_fixture": {
+                  Row: {
+                    "id": string,"keywords": (string)[] | null,"notes": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id": string,"keywords"?: (string)[] | null,"notes"?: string | null
+                  }
+                  Update: {
+                    "id"?: string,"keywords"?: (string)[] | null,"notes"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
                 }
           }
           Views: {
@@ -577,6 +591,11 @@ isOneToOne: true
 "codex_public_papers_mentioning":
 { Args: { "p_topic": string }; Returns: string[]
                            },
+"codex_topic_matches":
+{ Args: { "p_topic": string }; Returns: {
+              "citations": number,"direct": boolean,"id": string,"paper": Json,"signals": Json,"tag_ids": (string)[],"vault_id": string
+            }[]
+                           },
 "copy_publication_to_vault":
 { Args: { "pub_id": string,"target_vault_id": string,"user_id": string }; Returns: string
                            },
@@ -609,6 +628,9 @@ isOneToOne: true
             }[]
                            },
 "get_codex_topic":
+{ Args: { "p_topic": string }; Returns: Json
+                           },
+"get_codex_topic_summary":
 { Args: { "p_topic": string }; Returns: Json
                            },
 "get_codex_topics":
@@ -665,11 +687,17 @@ isOneToOne: true
 "library_tag_counts":
 { Args: { "p_filters"?: Json }; Returns: Json
                            },
+"list_codex_topic_papers":
+{ Args: { "p_after"?: Json,"p_direct"?: boolean,"p_direction"?: string,"p_filters"?: Json,"p_limit"?: number,"p_query"?: string,"p_sort"?: string,"p_topic": string }; Returns: Json
+                           },
 "list_library_papers":
 { Args: { "p_after"?: Json,"p_direction"?: string,"p_filters"?: Json,"p_limit"?: number,"p_query"?: string,"p_sort"?: string }; Returns: Json
                            },
 "list_vault_papers":
 { Args: { "p_after"?: Json,"p_direction"?: string,"p_filters"?: Json,"p_limit"?: number,"p_query"?: string,"p_sort"?: string,"p_vault_id": string }; Returns: Json
+                           },
+"normalize_topic":
+{ Args: { "value": string }; Returns: string
                            },
 "paper_edit_syncs":
 { Args: { "p_actor_user_id": string,"p_original_id": string,"p_vault_id": string }; Returns: boolean
