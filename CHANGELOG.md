@@ -6,6 +6,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.19.2] - 2026-12-07
+
+### Fixed
+- **The cached vaults, profile, inbox and tags weren't used after a reload** (#236). They're kept in IndexedDB, but the restore started after the first render, and every query had already fetched by the time it finished, so a reload fetched them all again. The app now holds queries until the restore is done (`PersistQueryClientProvider`). Reloading the dashboard went from 15 requests to 7.
+- **The dashboard fetched the vaults twice.** It read the vaults, shares and tags itself as well as through the shared cached queries every other page uses. It now uses only the shared ones (`useLibraryScope`), whose vault actions already refresh them: 4 vault requests and 2 share requests on a first load became 2 and 1.
+
 ## [2.18.0] - 2026-12-07
 
 ### Added

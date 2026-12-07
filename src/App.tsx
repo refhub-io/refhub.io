@@ -1,12 +1,12 @@
-import { useEffect } from "react";
+import { useState } from "react";
 import { InlineFeedbackHost } from "@/components/ui/inline-feedback";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { QueryClientProvider } from "@tanstack/react-query";
+import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "@/hooks/useAuth";
 import { BugReportButton } from "@/components/layout/BugReportButton";
 import { ScrollToTopButton } from "@/components/layout/ScrollToTopButton";
-import { queryClient, initQueryPersistence } from "@/lib/queryClient";
+import { queryClient, queryPersistOptions } from "@/lib/queryClient";
 import { KeyboardProvider } from "@/contexts/KeyboardContext";
 import { KeyboardHelpOverlay } from "@/components/ui/KeyboardHelpOverlay";
 import { OnboardingWelcomeDialog } from "@/components/ui/OnboardingWelcomeDialog";
@@ -71,19 +71,12 @@ function CluckEasterEgg() {
 }
 
 const App = () => {
-  // Defer query persistence initialization to after first render
-  // This improves initial loading performance
-  useEffect(() => {
-    // Initialize persistence after the app shell renders
-    const timeoutId = setTimeout(() => {
-      initQueryPersistence();
-    }, 0);
-    
-    return () => clearTimeout(timeoutId);
-  }, []);
+  // The cached vaults, profile, inbox and tags from IndexedDB (#236). The provider holds queries
+  // until they're restored, so a reload shows them without fetching them again.
+  const [persistOptions] = useState(queryPersistOptions);
 
   return (
-    <QueryClientProvider client={queryClient}>
+    <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
       <AuthProvider>
         <VaultContentProvider>
           <KeyboardProvider>
@@ -130,7 +123,7 @@ const App = () => {
           </KeyboardProvider>
         </VaultContentProvider>
       </AuthProvider>
-    </QueryClientProvider>
+    </PersistQueryClientProvider>
   );
 };
 
