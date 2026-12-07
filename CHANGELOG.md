@@ -6,6 +6,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.18.1] - 2026-12-07
+
+### Fixed
+- **Relationship labels read wrong from the other end.** A paper's relationships tab (a paper opened from a public vault or the Codex, or a shared paper) built the reverse label as "is … by": `is cites by`, `is extends by`, `is builds on by`, `is related by`. Each type now has its own reverse reading: Cited by, Extended by, Built on by, Contradicted by, Reviewed by; "Related" reads the same both ways.
+- **The paper edit dialog's related papers** showed only the type, so a paper that cites this one also read "Cites". Each row now reads from the paper you're editing, with the same labels.
+
 ## [2.18.0] - 2026-12-07
 
 ### Added
