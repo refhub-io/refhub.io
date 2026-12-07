@@ -17,7 +17,7 @@ import { useVaultFork } from '@/hooks/useVaultFork';
 import { useVaultLifecycle } from '@/hooks/useVaultLifecycle';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { LoadingSpinner } from '@/components/ui/loading';
+import { LoadingSpinner, PageLoader } from '@/components/ui/loading';
 import { SidebarDndBoundary } from '@/components/layout/SidebarDndBoundary';
 import { ProfileDialog } from '@/components/profile/ProfileDialog';
 import { VaultDialog } from '@/components/vaults/VaultDialog';
@@ -371,12 +371,7 @@ export default function TheCodex() {
           <main className="w-full">
             <div className="px-4 lg:px-8 py-8">
         {loading ? (
-          <div className="flex items-center justify-center py-16">
-            <div className="flex flex-col items-center gap-4">
-              <LoadingSpinner size="lg" />
-              <p className="text-muted-foreground font-mono text-sm">// loading the codex...</p>
-            </div>
-          </div>
+          <PageLoader message="loading_the_codex" />
         ) : vaults.length === 0 ? (
           <div className="text-center py-16">
             <FolderOpen className="w-16 h-16 text-muted-foreground/50 mx-auto mb-4" />

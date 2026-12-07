@@ -1,3 +1,4 @@
+import { PageLoader } from '@/components/ui/loading';
 import { MobileMenuButton } from '@/components/layout/MobileMenuButton';
 import { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback, memo, forwardRef } from 'react';
 import { useWindowVirtualizer } from '@tanstack/react-virtual';
@@ -47,7 +48,6 @@ import {
   MoreVertical,
   Tags,
   Telescope,
-  Loader2 as LoadingIcon,
   CopyCheck,
   ArrowUp,
   ArrowDown,
@@ -164,7 +164,7 @@ export function PublicationList({
   onCheckPublicationSync,
   onUpdateReadingState,
   isLoadingPublications = false,
-  loadingMessage = 'hang_on_getting_your_papers',
+  loadingMessage = 'loading_papers',
   dragDisabled = false,
   columns,
   paged,
@@ -614,7 +614,7 @@ export function PublicationList({
               {vaultOwnerName && (
                 <span>by {vaultOwnerName} • </span>
               )}
-              {matchCount} {selectedVault || listTitle ? 'item' : 'distinct paper'}{matchCount !== 1 ? 's' : ''}
+              {isLoadingPublications ? '…' : matchCount} {selectedVault || listTitle ? 'item' : 'distinct paper'}{isLoadingPublications || matchCount !== 1 ? 's' : ''}
               {persistedFilters.length > 0 && (
                 <span className="text-primary"> • {persistedFilters.length} filter{persistedFilters.length !== 1 ? 's' : ''}</span>
               )}
@@ -915,17 +915,7 @@ export function PublicationList({
       >
         {filteredPublications.length === 0 ? (
           isLoadingPublications ? (
-            <div className="flex flex-col items-center justify-center py-20 text-center" role="status" aria-live="polite">
-              <div className="w-20 h-20 rounded-3xl bg-gradient-primary flex items-center justify-center mb-6 shadow-lg glow-purple">
-                <LoadingIcon className="w-10 h-10 text-white animate-spin" />
-              </div>
-              <h3 className="text-2xl font-bold mb-2 font-mono">
-                {loadingMessage}
-              </h3>
-              <p className="text-muted-foreground max-w-sm mb-8 font-mono text-sm">
-                // fetching_your_research_collection
-              </p>
-            </div>
+            <PageLoader message={loadingMessage} />
           ) : (
             <div className="flex flex-col items-center justify-center py-20 text-center">
               <div className="w-20 h-20 rounded-3xl bg-gradient-primary flex items-center justify-center mb-6 shadow-lg glow-purple">

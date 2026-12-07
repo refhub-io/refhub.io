@@ -14,6 +14,16 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
   - **What detaching does:** the copy gets a library record of its own, so nothing syncs in either direction afterwards. Its tags, notes, relations and sections stay; a PDF you stored on the shared paper is copied onto it.
   - **Afterwards:** the card shows `detached <date>`.
   - **Offered only** in your own vaults, outside forks and archived vaults (`detach_vault_publication()`, migration `20261217000000_detach_vault_publication.sql`).
+## [2.17.0] - 2026-12-07
+
+### Changed
+- **One loader everywhere.** Pages showed five different loading states: a full-screen phase list with a progress bar (all papers, vault pages), a full-screen spinner (app start), a section loader (researchers, profiles), a pulsing logo (public vaults) and a bare spinner (Codex, Codex topics, inbox, smart collections). Paper lists had a sixth. Now all of them show the same `PageLoader`: the cycling spinner and a `// loading_<what>` line.
+  - **Signed in,** it shows in the page's content area, with the sidebar in place (`PageLoadingShell`). Signed out, or before sign-in is known, it fills the screen.
+  - **All papers** shows its page once your vaults and tags are in; the papers load in the list. Vault pages show theirs once the vault is in.
+  - **While loading,** headers say "…" instead of "0 distinct papers" or "0 collections".
+
+### Removed
+- `PhaseLoader`, `Loader`, `FullScreenLoader` and `useLoadingPhases`, and the dashboard's and vault page's progress animation.
 ## [2.16.1] - 2026-12-07
 
 ### Fixed

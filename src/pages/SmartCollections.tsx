@@ -1,11 +1,12 @@
 import { useState, useMemo, useEffect, useRef } from 'react';
+import { PageLoader } from '@/components/ui/loading';
+import { PageLoadingShell } from '@/components/layout/PageLoadingShell';
 import { useNavigate } from 'react-router-dom';
 import { SidebarDndBoundary } from '@/components/layout/SidebarDndBoundary';
 import { MobileMenuButton } from '@/components/layout/MobileMenuButton';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
-import { LoadingSpinner } from '@/components/ui/loading';
 import { Plus, Pencil, Trash2, Search, Sparkles, Filter, FileText } from 'lucide-react';
 import { useFocusSearchShortcut } from '@/hooks/useFocusSearchShortcut';
 import { SearchKbdHint } from '@/components/ui/KbdHint';
@@ -121,11 +122,7 @@ export default function SmartCollections() {
   };
 
   if (authLoading) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <LoadingSpinner />
-      </div>
-    );
+    return <PageLoadingShell message="loading_collections" />;
   }
 
   if (!user) {
@@ -170,11 +167,11 @@ export default function SmartCollections() {
             <div className="flex flex-wrap justify-center gap-4 text-sm font-mono mb-6">
               <span className="inline-flex items-center gap-1.5">
                 <Sparkles className="w-3.5 h-3.5 text-purple-500" />
-                <strong>{collections.length}</strong> collection{collections.length !== 1 ? 's' : ''}
+                <strong>{loading ? '…' : collections.length}</strong> collection{loading || collections.length !== 1 ? 's' : ''}
               </span>
               <span className="inline-flex items-center gap-1.5 text-pink-500">
                 <Filter className="w-3.5 h-3.5" />
-                <strong>{ruleCount}</strong> rule{ruleCount !== 1 ? 's' : ''}
+                <strong>{loading ? '…' : ruleCount}</strong> rule{loading || ruleCount !== 1 ? 's' : ''}
               </span>
               <span className="inline-flex items-center gap-1.5 text-neon-green">
                 <FileText className="w-3.5 h-3.5" />
@@ -208,11 +205,7 @@ export default function SmartCollections() {
         )}
 
         <div className="flex-1 px-4 lg:px-8 py-8">
-          {loading && (
-            <div className="flex items-center justify-center py-16">
-              <LoadingSpinner />
-            </div>
-          )}
+          {loading && <PageLoader message="loading_collections" />}
 
           {!loading && collections.length === 0 && (
             <div className="max-w-md mx-auto text-center py-16">
