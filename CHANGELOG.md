@@ -11,6 +11,11 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
 ### Fixed
 - **The cached vaults, profile, inbox and tags weren't used after a reload** (#236). They're kept in IndexedDB, but the restore started after the first render, and every query had already fetched by the time it finished, so a reload fetched them all again. The app now holds queries until the restore is done (`PersistQueryClientProvider`). Reloading the dashboard went from 15 requests to 7.
 - **The dashboard fetched the vaults twice.** It read the vaults, shares and tags itself as well as through the shared cached queries every other page uses. It now uses only the shared ones (`useLibraryScope`), whose vault actions already refresh them: 4 vault requests and 2 share requests on a first load became 2 and 1.
+## [2.18.1] - 2026-12-07
+
+### Fixed
+- **Relationship labels read wrong from the other end.** A paper's relationships tab (a paper opened from a public vault or the Codex, or a shared paper) built the reverse label as "is … by": `is cites by`, `is extends by`, `is builds on by`, `is related by`. Each type now has its own reverse reading: Cited by, Extended by, Built on by, Contradicted by, Reviewed by; "Related" reads the same both ways.
+- **The paper edit dialog's related papers** showed only the type, so a paper that cites this one also read "Cites". Each row now reads from the paper you're editing, with the same labels.
 
 ## [2.18.0] - 2026-12-07
 

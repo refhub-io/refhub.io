@@ -213,17 +213,29 @@ export interface InboxItem {
   updated_at: string;
 }
 
+// `label` reads from the paper the relation starts at ("A cites B"); `inverseLabel` from the
+// other end ("B is cited by A").
 export const RELATION_TYPES = [
-  { value: 'cites', label: 'Cites' },
-  { value: 'extends', label: 'Extends' },
-  { value: 'builds_on', label: 'Builds On' },
-  { value: 'contradicts', label: 'Contradicts' },
-  { value: 'reviews', label: 'Reviews' },
+  { value: 'cites', label: 'Cites', inverseLabel: 'Cited by' },
+  { value: 'extends', label: 'Extends', inverseLabel: 'Extended by' },
+  { value: 'builds_on', label: 'Builds On', inverseLabel: 'Built on by' },
+  { value: 'contradicts', label: 'Contradicts', inverseLabel: 'Contradicted by' },
+  { value: 'reviews', label: 'Reviews', inverseLabel: 'Reviewed by' },
   // The column default, and what API/CLI-created relations use when no type is given.
-  { value: 'related', label: 'Related' },
+  { value: 'related', label: 'Related', inverseLabel: 'Related' },
 ] as const;
 
 export type RelationType = typeof RELATION_TYPES[number]['value'];
+
+/**
+ * How a relation reads from the paper being looked at: its own label when the relation starts
+ * there ("Cites"), the inverse when it ends there ("Cited by"). An unknown type shows as is.
+ */
+export function relationLabel(type: string, direction: 'outgoing' | 'incoming'): string {
+  const known = RELATION_TYPES.find((t) => t.value === type);
+  if (!known) return type;
+  return direction === 'outgoing' ? known.label : known.inverseLabel;
+}
 
 export type PublicationType = 
   | 'article'
