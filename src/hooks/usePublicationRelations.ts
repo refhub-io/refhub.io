@@ -7,6 +7,8 @@ import { showToast } from '@/lib/toast';
 interface RelatedPublication extends Publication {
   relation_type: string;
   relation_id: string;
+  /** outgoing: this paper is the relation's subject ("this cites that"); incoming: the other is. */
+  relation_direction: 'outgoing' | 'incoming';
 }
 
 export function usePublicationRelations(publicationId: string | null, userId: string | null) {
@@ -93,6 +95,7 @@ export function usePublicationRelations(publicationId: string | null, userId: st
           updated_at: vp.updated_at,
           relation_type: relation?.relation_type || 'related',
           relation_id: relation?.id || '',
+          relation_direction: relation?.publication_id === publicationId ? 'outgoing' : 'incoming',
         };
       });
 

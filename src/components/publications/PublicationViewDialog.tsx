@@ -1,4 +1,4 @@
-import { Publication, PublicationRelation, RELATION_TYPES, Tag, Vault } from '@/types/database';
+import { Publication, PublicationRelation, Tag, Vault, relationLabel } from '@/types/database';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { formatTimeAgo } from '@/lib/utils';
 import { LazyMarkdownRenderer as MarkdownRenderer } from '@/components/ui/LazyMarkdownRenderer';
@@ -90,7 +90,6 @@ export function PublicationViewDialog({
     return Array.isArray(value) ? value.length > 0 : Boolean(value);
   });
 
-  const relationTypeLabels = new Map(RELATION_TYPES.map((type) => [type.value, type.label]));
   const publicationById = new Map(publications.map((pub) => [pub.id, pub]));
   const relatedPublications = relations
     .map((relation) => {
@@ -106,7 +105,7 @@ export function PublicationViewDialog({
         relation,
         relatedPublication,
         direction: isSource ? 'outgoing' : 'incoming',
-        label: relationTypeLabels.get(relation.relation_type as never) || relation.relation_type,
+        label: relationLabel(relation.relation_type, isSource ? 'outgoing' : 'incoming'),
       };
     })
     .filter((item): item is {
@@ -237,14 +236,14 @@ export function PublicationViewDialog({
               <TabsContent value="relationships" className="space-y-2">
                 <h3 className="text-sm font-semibold font-mono">relationships</h3>
                 <div className="space-y-2">
-                  {relatedPublications.map(({ relation, relatedPublication, direction, label }) => (
+                  {relatedPublications.map(({ relation, relatedPublication, label }) => (
                     <div key={relation.id} className="rounded-lg border bg-muted/10 p-3">
                       <div className="flex items-start gap-3">
                         <Link2 className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
                         <div className="min-w-0 space-y-1">
                           <div className="flex flex-wrap items-center gap-2">
                             <Badge variant="outline" className="font-mono text-xs">
-                              {direction === 'outgoing' ? label : `is ${label.toLowerCase()} by`}
+                              {label}
                             </Badge>
                             {relatedPublication.year && (
                               <Badge variant="secondary" className="font-mono text-xs">

@@ -10,6 +10,11 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
 
 ### Changed
 - **Paper lists load faster: the notes renderer loads when notes are shown** (#236). Markdown, LaTeX and code highlighting (about 240 KB compressed) came with every page that lists papers, though a card renders its notes only when expanded. The renderer now loads the first time notes are shown: an expanded card, a paper's view or edit dialog, or the help overlay. Until then the text shows as written (`LazyMarkdownRenderer`). On `main` before 2.19.0, the first load drops from 559 KB to 320 KB of compressed JavaScript; with 2.19.0's per-page loading, paper pages no longer carry it.
+## [2.18.1] - 2026-12-07
+
+### Fixed
+- **Relationship labels read wrong from the other end.** A paper's relationships tab (a paper opened from a public vault or the Codex, or a shared paper) built the reverse label as "is … by": `is cites by`, `is extends by`, `is builds on by`, `is related by`. Each type now has its own reverse reading: Cited by, Extended by, Built on by, Contradicted by, Reviewed by; "Related" reads the same both ways.
+- **The paper edit dialog's related papers** showed only the type, so a paper that cites this one also read "Cites". Each row now reads from the paper you're editing, with the same labels.
 
 ## [2.18.0] - 2026-12-07
 
