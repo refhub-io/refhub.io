@@ -10,6 +10,18 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
 
 ### Fixed
 - **A paper list that failed to load said nothing.** The paging added in 2.11–2.15 (vault pages, the public vault page, all papers, smart collections, the inbox's duplicate check, the delete dialog) passed `silent` to `handleError`. A failed page only went to the console, and the list stayed empty or stopped growing. These now show the error, like the rest of the app.
+## [2.16.0] - 2026-12-07
+
+### Changed
+- **Codex topic pages load a page at a time** (#295, step 6). A topic's page loaded the topic's whole slice of the public corpus (`get_codex_topic()`: about 4 MB and 850 papers for the largest topics on refhub.io), and worked out the matches in the browser.
+  - **The matching runs on the server now,** with the same rules: a tag or keyword equal to the topic, or notes mentioning it, and the public papers related to those.
+  - **Each list loads 100 at a time:** the direct matches and "related via citation". Their search, filters and sorts run on the server.
+  - **The header** (related topics, new in the last 30 days, curators) comes from one small call (`get_codex_topic_summary()`).
+  - **"Why these matched"** counts every match, lists the ones loaded so far, and says how many are left.
+  - **Compared with the old matching** on 5 topics (local data with tag, keyword and notes matches, up to 734 papers), the results were identical. Opening the largest local topic went from 2.4 MB to 283 KB, at the same speed (about 150–200 ms per call).
+
+### Added
+- **`list_codex_topic_papers()`, `get_codex_topic_summary()` and `codex_topic_matches()`** (migration `20261216000000_codex_topic_paging.sql`), callable signed out.
 
 ## [2.15.1] - 2026-12-06
 

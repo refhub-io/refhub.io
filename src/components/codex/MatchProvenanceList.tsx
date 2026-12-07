@@ -12,6 +12,8 @@ interface Curator {
 
 interface MatchProvenanceListProps {
   matches: TopicMatch[];
+  /** Every match, when `matches` holds only those loaded so far (#295): the badge counts all of them. */
+  total?: number;
   /** Vault owner id -> curator profile, so each row can show who curated
    * the vault its match lives in without a per-row fetch. */
   curatorsByOwnerId: Record<string, Curator>;
@@ -45,7 +47,7 @@ function signalLabel(signal: TopicMatchSignal): string {
  * signal provenance (spec: "fully inspectable — no black-box scoring")
  * actually visible to a visitor, instead of only existing internally.
  */
-export default function MatchProvenanceList({ matches, curatorsByOwnerId, onOpenPublication }: MatchProvenanceListProps) {
+export default function MatchProvenanceList({ matches, total, curatorsByOwnerId, onOpenPublication }: MatchProvenanceListProps) {
   const [open, setOpen] = useState(false);
   if (matches.length === 0) return null;
 
@@ -63,7 +65,7 @@ export default function MatchProvenanceList({ matches, curatorsByOwnerId, onOpen
           <ChevronRight className="w-3.5 h-3.5 text-muted-foreground/60 shrink-0" />
         )}
         <span className="text-xs text-muted-foreground/60 font-mono">// why_these_matched</span>
-        <Badge variant="outline" className="font-mono text-[10px]">{matches.length}</Badge>
+        <Badge variant="outline" className="font-mono text-[10px]">{total ?? matches.length}</Badge>
       </button>
       {open && (
         <ul className="space-y-2.5 px-4 pb-3">
@@ -111,6 +113,11 @@ export default function MatchProvenanceList({ matches, curatorsByOwnerId, onOpen
             );
           })}
         </ul>
+      )}
+      {open && total != null && total > matches.length && (
+        <p className="px-4 pb-3 text-xs text-muted-foreground/60 font-mono">
+          // showing {matches.length} of {total}: scroll the list below to load more
+        </p>
       )}
     </div>
   );

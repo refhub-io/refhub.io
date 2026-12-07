@@ -4,16 +4,14 @@ import { supabase } from '@/integrations/supabase/client';
 import { logger } from '@/lib/logger';
 import { cn } from '@/lib/utils';
 import {
-  fetchCodexTopic,
-  matchPublicationsForTopic,
   slugToTopic,
-  deriveRelatedTopics,
-  countNewInLastDays,
   sortTopicMatches,
   type TopicMatch,
   type TopicSortMode,
-  type VaultPopularity,
 } from '@/lib/codexDiscovery';
+import { fetchCodexTopicSummary, type CodexTopicSummary } from '@/lib/codexTopicPaging';
+import { usePagedCodexTopic } from '@/hooks/usePagedCodexTopic';
+import { persistedVaultQuery } from '@/lib/vaultPaging';
 import { useAuth } from '@/hooks/useAuth';
 import { useProfile } from '@/hooks/useProfile';
 import { useVaults } from '@/hooks/useVaults';
@@ -60,81 +58,55 @@ export default function CodexTopic() {
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
-  const [matches, setMatches] = useState<TopicMatch[]>([]);
-  // Keyed by vault owner id so MatchProvenanceList can show "curated by ..."
-  // next to each individual match, instead of a topic-wide dedup'd list.
-  const [curatorsByOwnerId, setCuratorsByOwnerId] = useState<Record<string, { display_name: string | null; username: string | null }>>({});
+  const [summary, setSummary] = useState<CodexTopicSummary | null>(null);
   const [sortMode, setSortMode] = useState<TopicSortMode>('relevance');
-  const [vaultPopularity, setVaultPopularity] = useState<Record<string, VaultPopularity>>({});
   const [viewingPublication, setViewingPublication] = useState<Publication | null>(null);
   const [exportPublications, setExportPublications] = useState<Publication[]>([]);
 
+  // The topic's counts, related topics, vaults, popularity and curators, in one small call; the two
+  // lists come a page at a time (#295). The page used to load the topic's whole slice of the public
+  // corpus, about 4 MB for the largest topics, and work the matches out here.
   useEffect(() => {
     if (!topic) return;
     let cancelled = false;
-
-    (async () => {
-      setLoading(true);
-      setError(false);
-      // Reset per-topic derived state up front: navigating topic-to-topic
-      // (the primary flow, via related-topic chips / vault links) must not
-      // leave the PREVIOUS topic's curators/popularity rendered under the
-      // new topic's heading while the new topic's fetch is still in flight
-      // or if the new topic simply has none of its own.
-      setCuratorsByOwnerId({});
-      setVaultPopularity({});
-      try {
-        // One call: the papers that mention the topic, their neighbors by relation, and the
-        // vaults' popularity and owners. It used to download the whole public corpus (#275).
-        const { corpus, relations, popularity, ownersById } = await fetchCodexTopic(supabase, topic);
-        if (cancelled) return;
-        const computedMatches = matchPublicationsForTopic(topic, corpus, relations);
-        setMatches(computedMatches);
-
-        // Curators are the owners of vaults with a direct match; popularity covers every matched vault.
-        const ownerIds = new Set(
-          computedMatches
-            .filter((m) => m.signals.some((s) => s.type !== 'citation'))
-            .map((m) => m.vault.user_id),
-        );
-        setCuratorsByOwnerId(
-          Object.fromEntries([...ownerIds].filter((id) => ownersById[id]).map((id) => [id, ownersById[id]])),
-        );
-        const matchedVaultIds = new Set(computedMatches.map((m) => m.vault.id));
-        setVaultPopularity(
-          Object.fromEntries([...matchedVaultIds].map((id) => [id, popularity[id] ?? { favorites: 0, forks: 0 }])),
-        );
-      } catch (err) {
+    setLoading(true);
+    setError(false);
+    // Reset per-topic state up front: navigating topic-to-topic (related-topic chips, vault links)
+    // must not leave the previous topic's summary under the new heading while this one loads.
+    setSummary(null);
+    fetchCodexTopicSummary(supabase, topic).then(
+      (loaded) => { if (!cancelled) setSummary(loaded); },
+      (err) => {
         logger.error('CodexTopic', 'Error fetching discovery data:', err);
         if (!cancelled) setError(true);
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
+      },
+    ).finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
   }, [topic]);
 
-  const directMatches = useMemo(
-    () => matches.filter((m) => m.signals.some((s) => s.type !== 'citation')),
-    [matches],
-  );
+  const [initialQuery] = useState(persistedVaultQuery);
+  const directList = usePagedCodexTopic(summary && summary.directTotal > 0 ? topic : null, true, initialQuery);
+  const relatedList = usePagedCodexTopic(summary && summary.relatedTotal > 0 ? topic : null, false, initialQuery);
 
-  const relationCounts = useMemo(() => {
-    const counts: Record<string, number> = {};
-    matches.forEach((m) => {
-      m.signals.forEach((s) => {
-        if (s.type === 'citation') counts[s.viaPublicationId] = (counts[s.viaPublicationId] || 0) + 1;
-      });
-    });
-    return counts;
-  }, [matches]);
+  const vaultsById = useMemo(() => new Map((summary?.vaults ?? []).map((v) => [v.id, v])), [summary]);
+  const vaultPopularity = useMemo(() => summary?.popularity ?? {}, [summary]);
+  const curatorsByOwnerId = summary?.curatorsByOwnerId ?? {};
+  // The loaded papers as matches, for "why these matched".
+  const toMatches = (list: typeof directList): TopicMatch[] => list.papers.flatMap((publication) => {
+    const vault = vaultsById.get(list.vaultIds[publication.id]);
+    return vault ? [{ publication, vault, signals: list.signals[publication.id] ?? [] }] : [];
+  });
+  const directMatches = useMemo(() => toMatches(directList),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [directList.papers, directList.signals, directList.vaultIds, vaultsById]);
+  const citationOnlyMatches = useMemo(() => toMatches(relatedList),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [relatedList.papers, relatedList.signals, relatedList.vaultIds, vaultsById]);
 
+  // The topic's sort orders "why these matched", over the matches loaded so far.
   const sortedDirectMatches = useMemo(
-    () => sortTopicMatches(directMatches, sortMode, vaultPopularity, relationCounts),
-    [directMatches, sortMode, vaultPopularity, relationCounts],
+    () => sortTopicMatches(directMatches, sortMode, vaultPopularity, directList.citations),
+    [directMatches, sortMode, vaultPopularity, directList.citations],
   );
 
   const matchedVaults = useMemo(() => {
@@ -149,11 +121,6 @@ export default function CodexTopic() {
     return map;
   }, [directMatches]);
 
-  const citationOnlyMatches = useMemo(
-    () => matches.filter((m) => m.signals.length > 0 && m.signals.every((s) => s.type === 'citation')),
-    [matches],
-  );
-
   const citationOnlyVaults = useMemo(() => {
     const byId = new Map<string, Vault>();
     citationOnlyMatches.forEach((m) => byId.set(m.vault.id, m.vault));
@@ -166,8 +133,8 @@ export default function CodexTopic() {
     return map;
   }, [citationOnlyMatches]);
 
-  const relatedTopics = useMemo(() => deriveRelatedTopics(topic, directMatches), [topic, directMatches]);
-  const newInLast30Days = useMemo(() => countNewInLastDays(directMatches, 30), [directMatches]);
+  const relatedTopics = summary?.relatedTopics ?? [];
+  const newInLast30Days = summary?.newInLast30Days ?? 0;
 
   // Tag badges on this page come from each match's `signals`, not FilterBuilder's tag picker.
   const tagsForList: Tag[] = [];
@@ -258,7 +225,7 @@ export default function CodexTopic() {
                 </Badge>
               </button>
 
-              {directMatches.length > 0 && (
+              {(summary?.directTotal ?? 0) > 0 && (
                 <Select value={sortMode} onValueChange={(value) => setSortMode(value as TopicSortMode)}>
                   <SelectTrigger
                     aria-label="Sort topic papers"
@@ -291,7 +258,7 @@ export default function CodexTopic() {
           </div>
         </div>
 
-        {sortedDirectMatches.length === 0 ? (
+        {(summary?.directTotal ?? 0) === 0 ? (
           <div className="p-8 text-center">
             {user && (
               <MobileMenuButton onClick={() => setIsMobileSidebarOpen(true)} className="mb-4" />
@@ -302,11 +269,14 @@ export default function CodexTopic() {
           <>
             <MatchProvenanceList
               matches={sortedDirectMatches}
+              total={summary?.directTotal}
               curatorsByOwnerId={curatorsByOwnerId}
               onOpenPublication={(pub) => setViewingPublication(pub)}
             />
             <PublicationList
-              publications={sortedDirectMatches.map((m) => m.publication)}
+              publications={directList.papers}
+              paged={directList.source}
+              isLoadingPublications={!directList.loaded}
               tags={tagsForList}
               vaults={matchedVaults}
               publicationVaultsMap={publicationVaultsMap}
@@ -325,7 +295,7 @@ export default function CodexTopic() {
           </>
         )}
 
-        {citationOnlyMatches.length > 0 && (
+        {(summary?.relatedTotal ?? 0) > 0 && (
           <div className="border-t border-border">
             <div className="px-4 pt-6 pb-2">
               <h2 className="text-sm font-mono text-muted-foreground">// related_via_citation</h2>
@@ -335,11 +305,14 @@ export default function CodexTopic() {
             </div>
             <MatchProvenanceList
               matches={citationOnlyMatches}
+              total={summary?.relatedTotal}
               curatorsByOwnerId={curatorsByOwnerId}
               onOpenPublication={(pub) => setViewingPublication(pub)}
             />
             <PublicationList
-              publications={citationOnlyMatches.map((m) => m.publication)}
+              publications={relatedList.papers}
+              paged={relatedList.source}
+              isLoadingPublications={!relatedList.loaded}
               tags={tagsForList}
               vaults={citationOnlyVaults}
               publicationVaultsMap={citationOnlyVaultsMap}
