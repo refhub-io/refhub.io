@@ -6,6 +6,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.16.1] - 2026-12-07
+
+### Fixed
+- **A paper list that failed to load said nothing.** The paging added in 2.11–2.15 (vault pages, the public vault page, all papers, smart collections, the inbox's duplicate check, the delete dialog) passed `silent` to `handleError`. A failed page only went to the console, and the list stayed empty or stopped growing. These now show the error, like the rest of the app.
 ## [2.16.0] - 2026-12-07
 
 ### Changed

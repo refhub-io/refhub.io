@@ -9,6 +9,13 @@ const entry = (i: number) => (i % 3 === 0
   ? { id: `vp-${i}`, is_library_record: false, created_by: 'owner', title: `Paper ${i}`, authors: null, original_publication_id: `lib-${i}`, reading_state: null, important: null, created_at: '2026-01-01', updated_at: '2026-01-01' }
   : { id: `p-${i}`, is_library_record: true, user_id: 'me', title: `Paper ${i}`, authors: ['A'], reading_state: 'read', important: false, created_at: '2026-01-01', updated_at: '2026-01-01' });
 
+const mockHandleError = vi.fn();
+vi.mock('@/lib/toast', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/toast')>()),
+  handleError: (...args: unknown[]) => { mockHandleError(...args); return ''; },
+}));
+let failNextList = false;
+
 vi.mock('@/integrations/supabase/client', () => {
   const answer = (data: unknown) => Promise.resolve({ data, error: null });
   return {
@@ -16,6 +23,7 @@ vi.mock('@/integrations/supabase/client', () => {
       rpc: (fn: string, args: Record<string, unknown>) => {
         calls.push({ fn, args });
         if (fn === 'list_library_papers') {
+          if (failNextList) { failNextList = false; return Promise.resolve({ data: null, error: { message: 'boom' } }); }
           const start = (args.p_after as { id: string } | null) ? Number((args.p_after as { id: string }).id) : 0;
           const limit = Number(args.p_limit ?? 100);
           const total = args.p_query ? 10 : 250;
@@ -141,6 +149,16 @@ describe('usePagedLibrary (#295)', () => {
     expect(lists().length).toBe(before);
     rerender({ rules: [rule('survey')] });
     await waitFor(() => expect(lists().at(-1)?.args).toMatchObject({ p_filters: [rule('survey'), rule('graph')], p_after: null }));
+  });
+
+  it('shows an error when a page fails to load, and still counts as loaded', async () => {
+    mockHandleError.mockReset();
+    failNextList = true;
+    const { result } = renderHook(() => usePagedLibrary('me'));
+    await waitFor(() => expect(result.current.loaded).toBe(true));
+    // Not silent (no third argument): the user sees why the list is empty.
+    expect(mockHandleError).toHaveBeenCalledWith({ message: 'boom' }, 'loading your papers');
+    expect(result.current.papers).toHaveLength(0);
   });
 
   it('loads nothing without a user', () => {
