@@ -21,8 +21,7 @@ import { VaultDialog } from '@/components/vaults/VaultDialog';
 import { CollectionAnalytics } from '@/components/publications/CollectionAnalytics';
 import { ProfileDialog } from '@/components/profile/ProfileDialog';
 import { ExportDialog } from '@/components/publications/ExportDialog';
-import { PHASE_LOADER_FINISH_MS, PhaseLoader } from '@/components/ui/loading';
-import { useLoadingPhases } from '@/hooks/useLoadingPhases';
+import { PageLoadingShell } from '@/components/layout/PageLoadingShell';
 import { useBibtexExport } from '@/hooks/useBibtexExport';
 import { useTagActions } from '@/hooks/useTagActions';
 import { useVaultLifecycle } from '@/hooks/useVaultLifecycle';
@@ -61,7 +60,7 @@ interface DashboardCache {
 
 export default function Dashboard() {
   const { user, loading: authLoading } = useAuth();
-  const { profile, loading: profileLoading, refetch: refetchProfile } = useProfile();
+  const { profile, refetch: refetchProfile } = useProfile();
   const navigate = useNavigate();
 
   // Check if we have cached data to determine if this is a "return visit"
@@ -76,18 +75,9 @@ export default function Dashboard() {
   const [sharedVaults, setSharedVaults] = useState<Vault[]>([]);
   const [sharedVaultRoles, setSharedVaultRoles] = useState<Record<string, VaultRole>>({});
   // Only show loader if we don't have cached data (true first visit)
+  // The page loader shows until the vaults and tags are in (or come from the cache); the papers
+  // then load in the list, under its own loader.
   const [showLoader, setShowLoader] = useState(!hasCachedData.current);
-  const [loaderProgress, setLoaderProgress] = useState(0); // Track fake progress
-
-  // Loading phases for the phase loader
-  const { phases: loadingPhases, updatePhase } = useLoadingPhases([
-    { id: 'auth', label: 'authenticating_user', status: 'loading' },
-    { id: 'profile', label: 'loading_profile', status: 'pending' },
-    { id: 'vaults', label: 'fetching_vaults', status: 'pending' },
-    { id: 'publications', label: 'indexing_publications', status: 'pending' },
-    { id: 'tags', label: 'syncing_tags', status: 'pending' },
-    { id: 'relations', label: 'mapping_relations', status: 'pending' },
-  ]);
   const { isOpen: isExportDialogOpen, setIsOpen: setIsExportDialogOpen, publications: exportPublications, openExport: handleExportBibtex } = useBibtexExport();
 
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
@@ -178,88 +168,6 @@ export default function Dashboard() {
     });
   };
 
-  // The first page of papers, with its relation counts.
-  useEffect(() => {
-    if (!paged.loaded) return;
-    updatePhase('publications', 'complete');
-    updatePhase('relations', 'complete');
-  }, [paged.loaded, updatePhase]);
-
-  // Track auth loading phase
-  useEffect(() => {
-    if (!authLoading && user) {
-      updatePhase('auth', 'complete');
-    }
-  }, [authLoading, user, updatePhase]);
-
-  // Track profile loading phase - complete when loading finishes (profile may be null for new users)
-  useEffect(() => {
-    if (!profileLoading) {
-      updatePhase('profile', 'complete');
-    }
-  }, [profileLoading, updatePhase]);
-
-  // Smooth progress animation - fake progress that accelerates based on actual phase completion
-  useEffect(() => {
-    if (!showLoader) return;
-
-    const completedCount = loadingPhases.filter(p => p.status === 'complete').length;
-    const totalPhases = loadingPhases.length;
-    const actualProgress = (completedCount / totalPhases) * 100;
-    
-    // Use requestAnimationFrame for smoother updates
-    let animationId: number;
-    let lastTime = performance.now();
-    
-    const animate = (currentTime: number) => {
-      const deltaTime = currentTime - lastTime;
-      
-      // Only update every ~50ms for smooth but not excessive updates
-      if (deltaTime >= 50) {
-        lastTime = currentTime;
-        
-        setLoaderProgress(prev => {
-          // If all phases complete, rush to 100%
-          if (completedCount === totalPhases) {
-            const newProgress = Math.min(prev + 5, 100);
-            return Math.round(newProgress);
-          }
-          
-          // Otherwise, progress smoothly
-          // Calculate how far we should be based on actual progress + buffer
-          const targetProgress = Math.min(actualProgress + 15, 95);
-          
-          if (prev >= targetProgress) {
-            return prev; // Don't go backwards or exceed target
-          }
-          
-          // Smooth easing - faster when far from target, slower when close
-          const distance = targetProgress - prev;
-          const increment = Math.max(0.5, distance * 0.1);
-          
-          return Math.round(Math.min(prev + increment, targetProgress));
-        });
-      }
-      
-      animationId = requestAnimationFrame(animate);
-    };
-    
-    animationId = requestAnimationFrame(animate);
-
-    return () => cancelAnimationFrame(animationId);
-  }, [showLoader, loadingPhases]);
-
-  // Once the data is in, show every phase green and the bar full for a moment, then the page (#347).
-  // It used to wait for the progress animation to reach 100%, then 600 ms more: over a second on
-  // every cold load (#278); hiding it instantly instead cut the phase list off mid-way.
-  const allPhasesComplete = loadingPhases.every((phase) => phase.status === 'complete');
-  useEffect(() => {
-    if (!allPhasesComplete) return;
-    setLoaderProgress(100);
-    const timer = setTimeout(() => setShowLoader(false), PHASE_LOADER_FINISH_MS);
-    return () => clearTimeout(timer);
-  }, [allPhasesComplete]);
-
   // A failed load is retried once, quietly: on a live site the first call can fail on a cold
   // connection and the next succeed. Until 2.3.9 the duplicate loads did that by accident.
   const retriedLoadRef = useRef(false);
@@ -274,7 +182,6 @@ export default function Dashboard() {
   const fetchData = useCallback(async () => {
     if (!user) return;
     try {
-      updatePhase('vaults', 'loading');
       // The vaults, and the tags in scope. The papers come a page at a time (usePagedLibrary).
       const [ownedVaultsRes, sharedVaultsRes] = await Promise.all([
         supabase.from('vaults').select('*').eq('user_id', user.id).order('name'),
@@ -289,13 +196,10 @@ export default function Dashboard() {
       const ownedVaults = (ownedVaultsRes.data as Vault[]) || [];
       const sharedVaultIds = (sharedVaultsRes.data || []).map((share) => share.vault_id);
       setVaults(ownedVaults);
-      updatePhase('vaults', 'complete');
 
-      updatePhase('tags', 'loading');
       // The user's personal tags and their vaults' tags, as get_library() scoped them.
       const dedupedTags = await fetchLibraryTags(supabase, { userId: user.id, ownedVaults, sharedVaultIds });
       setTags(dedupedTags);
-      updatePhase('tags', 'complete');
 
       // Fetch shared vault details
       let processedSharedVaults: Vault[] = [];
@@ -324,6 +228,7 @@ export default function Dashboard() {
         sharedVaults: processedSharedVaults,
         tags: dedupedTags,
       }, user?.id);
+      setShowLoader(false);
       retriedLoadRef.current = false;
 
 
@@ -334,7 +239,7 @@ export default function Dashboard() {
         setTimeout(() => { void fetchDataRef.current?.(); }, 1500);
         return;
       }
-      // Never leave the loader up: its phases only complete on success.
+      // Never leave the loader up.
       setShowLoader(false);
       showToast({
         title: 'Could not load dashboard data',
@@ -351,7 +256,7 @@ export default function Dashboard() {
   // again. Same fix already applied in useAllPublications.ts and
   // VaultDetail.tsx's fetchAllPublications.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.id, updatePhase]);
+  }, [user?.id]);
   fetchDataRef.current = fetchData;
 
   // Restore from cache on mount if available (for instant navigation). Keyed on the user's id: the
@@ -366,8 +271,7 @@ export default function Dashboard() {
         setVaults(cached.vaults);
         setSharedVaults(cached.sharedVaults);
         setTags(cached.tags);
-        // Skip loader animation for cached data
-        setLoaderProgress(100);
+        setShowLoader(false);
       }
       // Always fetch fresh data (will update silently if we have cache)
       fetchData();
@@ -651,14 +555,7 @@ export default function Dashboard() {
   // Only show full loading screen on auth loading, not on data loading
   // Show loader for minimum time on first load with phase progress
   if (authLoading || showLoader) {
-    return (
-      <PhaseLoader
-        phases={loadingPhases}
-        title="initializing_refhub"
-        subtitle="loading your research library"
-        progress={loaderProgress}
-      />
-    );
+    return <PageLoadingShell message="loading_library" />;
   }
 
   return (

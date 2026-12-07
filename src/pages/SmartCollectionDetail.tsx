@@ -1,9 +1,10 @@
 import { useState, useMemo, useEffect } from 'react';
+import { PageLoader } from '@/components/ui/loading';
+import { PageLoadingShell } from '@/components/layout/PageLoadingShell';
 import { useNavigate, useParams } from 'react-router-dom';
 import { SidebarDndBoundary } from '@/components/layout/SidebarDndBoundary';
 import { MobileMenuButton } from '@/components/layout/MobileMenuButton';
 import { Button } from '@/components/ui/button';
-import { LoadingSpinner } from '@/components/ui/loading';
 import {
   Dialog,
   DialogContent,
@@ -134,11 +135,7 @@ export default function SmartCollectionDetail() {
   };
 
   if (authLoading) {
-    return (
-      <div className="flex min-h-screen bg-background items-center justify-center">
-        <LoadingSpinner />
-      </div>
-    );
+    return <PageLoadingShell message="loading_collection" />;
   }
 
   if (!user) {
@@ -201,11 +198,7 @@ export default function SmartCollectionDetail() {
           </div>
         )}
 
-        {loading && (
-          <div className="flex-1 flex items-center justify-center">
-            <LoadingSpinner />
-          </div>
-        )}
+        {loading && <PageLoader message="loading_collection" />}
 
         {!loading && collection && collectionCount === 0 && (
           <div className="text-center py-16 text-muted-foreground font-mono">

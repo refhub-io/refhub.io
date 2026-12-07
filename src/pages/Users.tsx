@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
+import { PageLoadingShell } from '@/components/layout/PageLoadingShell';
 import { useNavigate } from 'react-router-dom';
 import { logger } from '@/lib/logger';
 import { supabase } from '@/integrations/supabase/client';
@@ -12,7 +13,7 @@ import { ProfileDialog } from '@/components/profile/ProfileDialog';
 import { VaultDialog } from '@/components/vaults/VaultDialog';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Loader, LoadingSpinner } from '@/components/ui/loading';
+import { LoadingSpinner, PageLoader } from '@/components/ui/loading';
 import { getPageCache, setPageCache, hasPageCache } from '@/lib/pageCache';
 import { 
   Search, 
@@ -157,11 +158,7 @@ export default function Users() {
   };
 
   if (authLoading) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <Loader message="loading_researchers" />
-      </div>
-    );
+    return <PageLoadingShell message="loading_researchers" />;
   }
 
   return (
@@ -255,14 +252,7 @@ export default function Users() {
           <main className="flex-1 px-4 lg:px-8 py-8">
             {/* Users Grid */}
             {loading ? (
-              <div className="flex items-center justify-center py-16">
-                <div className="flex flex-col items-center gap-4">
-                  <div className="w-16 h-16 rounded-2xl bg-gradient-primary flex items-center justify-center shadow-lg animate-pulse">
-                    <UsersIcon className="w-8 h-8 text-white" />
-                  </div>
-                  <p className="text-muted-foreground font-mono text-sm">// loading_researchers...</p>
-                </div>
-              </div>
+              <PageLoader message="loading_researchers" />
             ) : researchers.length === 0 ? (
               <div className="text-center py-16">
                 <UsersIcon className="w-16 h-16 text-muted-foreground/50 mx-auto mb-4" />

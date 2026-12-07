@@ -28,8 +28,7 @@ import { VaultHealthCheckDialog } from '@/components/vaults/VaultHealthCheckDial
 import { CollectionAnalytics } from '@/components/publications/CollectionAnalytics';
 import { ProfileDialog } from '@/components/profile/ProfileDialog';
 import { ExportDialog } from '@/components/publications/ExportDialog';
-import { PHASE_LOADER_FINISH_MS, PhaseLoader } from '@/components/ui/loading';
-import { useLoadingPhases } from '@/hooks/useLoadingPhases';
+import { PageLoadingShell } from '@/components/layout/PageLoadingShell';
 import { useBibtexExport } from '@/hooks/useBibtexExport';
 import { useTagActions } from '@/hooks/useTagActions';
 import { useVaultLifecycle } from '@/hooks/useVaultLifecycle';
@@ -142,17 +141,7 @@ export default function VaultDetail() {
   const [vaultOwner, setVaultOwner] = useState<{ display_name: string | null; username: string | null } | null>(null);
   const [forkInfo, setForkInfo] = useState<VaultForkInfo | null>(null);
 
-  // Loading phases for the vault loader
-  const { phases: loadingPhases, setPhases: setLoadingPhases, updatePhase } = useLoadingPhases([
-    { id: 'auth', label: 'checking_access', status: 'loading' },
-    { id: 'vault', label: 'loading_vault_metadata', status: 'pending' },
-    { id: 'publications', label: 'fetching_publications', status: 'pending' },
-    { id: 'tags', label: 'syncing_tags', status: 'pending' },
-    { id: 'relations', label: 'mapping_connections', status: 'pending' },
-  ]);
   const { isOpen: isExportDialogOpen, setIsOpen: setIsExportDialogOpen, publications: exportPublications, openExport: handleExportBibtex } = useBibtexExport();
-  const [loaderProgress, setLoaderProgress] = useState(0);
-  const [loaderComplete, setLoaderComplete] = useState(false);
   const [dataReady, setDataReady] = useState(false); // Track when actual data loading is complete
 
   const [isPublicationDialogOpen, setIsPublicationDialogOpen] = useState(false);
@@ -178,95 +167,6 @@ export default function VaultDetail() {
   const [deleteVaultNameInput, setDeleteVaultNameInput] = useState('');
   const [archiveVaultConfirmation, setArchiveVaultConfirmation] = useState<Vault | null>(null);
   const [archiveVaultNameInput, setArchiveVaultNameInput] = useState('');
-
-  // Track loading phase updates based on access status and content
-  useEffect(() => {
-    if (accessStatus === 'granted' || accessStatus === 'denied' || accessStatus === 'requestable' || accessStatus === 'pending' || accessStatus === 'error') {
-      updatePhase('auth', 'complete');
-    }
-  }, [accessStatus, updatePhase]);
-
-  useEffect(() => {
-    if (vault) {
-      updatePhase('vault', 'complete');
-    }
-  }, [vault, updatePhase]);
-
-  useEffect(() => {
-    if (publications.length > 0 || (!contentLoading && vault)) {
-      updatePhase('publications', 'complete');
-    }
-  }, [publications, contentLoading, vault, updatePhase]);
-
-  useEffect(() => {
-    if (tags.length > 0 || (!contentLoading && vault)) {
-      updatePhase('tags', 'complete');
-    }
-  }, [tags, contentLoading, vault, updatePhase]);
-
-  useEffect(() => {
-    if (!contentLoading && vault) {
-      updatePhase('relations', 'complete');
-    }
-  }, [contentLoading, vault, updatePhase]);
-
-  // Smooth progress animation - fake progress that accelerates based on actual phase completion
-  useEffect(() => {
-    // Don't animate once complete, or once the data is ready and the loader is gone: each tick
-    // re-renders this whole page.
-    if (loaderComplete || dataReady) return;
-
-    const completedCount = loadingPhases.filter(p => p.status === 'complete').length;
-    const totalPhases = loadingPhases.length;
-    const actualProgress = (completedCount / totalPhases) * 100;
-    const allPhasesComplete = completedCount === totalPhases;
-    
-    // Use requestAnimationFrame for smoother updates
-    let animationId: number;
-    let lastTime = performance.now();
-    
-    const animate = (currentTime: number) => {
-      const deltaTime = currentTime - lastTime;
-      
-      // Only update every ~50ms for smooth but not excessive updates
-      if (deltaTime >= 50) {
-        lastTime = currentTime;
-        
-        setLoaderProgress(prev => {
-          // If all phases complete OR data is ready, rush to 100%
-          if (allPhasesComplete || dataReady) {
-            const newProgress = Math.min(prev + 5, 100);
-            if (newProgress >= 100) {
-              setLoaderComplete(true);
-              // Mark all phases as complete for visual consistency
-              setLoadingPhases(phases => phases.map(p => ({ ...p, status: 'complete' as const })));
-            }
-            return Math.round(newProgress);
-          }
-          
-          // Otherwise, progress smoothly
-          // Calculate how far we should be based on actual progress + buffer
-          const targetProgress = Math.min(actualProgress + 15, 95);
-          
-          if (prev >= targetProgress) {
-            return prev; // Don't go backwards or exceed target
-          }
-          
-          // Smooth easing - faster when far from target, slower when close
-          const distance = targetProgress - prev;
-          const increment = Math.max(0.5, distance * 0.1);
-          
-          return Math.round(Math.min(prev + increment, targetProgress));
-        });
-      }
-      
-      animationId = requestAnimationFrame(animate);
-    };
-    
-    animationId = requestAnimationFrame(animate);
-
-    return () => cancelAnimationFrame(animationId);
-  }, [loadingPhases, loaderComplete, dataReady, setLoadingPhases]);
 
   // Sync editingPublication with publications array for realtime updates
   // This ensures the dialog shows updated notes when another client makes changes
@@ -813,7 +713,6 @@ export default function VaultDetail() {
 
   // State to track loading state to prevent flickering
   const [hasStartedInitialLoad, setHasStartedInitialLoad] = useState(false);
-  const [finishedInitialLoad, setFinishedInitialLoad] = useState(hasCachedVaultData.current); // Skip if cached
   
   // Reset loading states when vaultId changes
   useEffect(() => {
@@ -823,26 +722,13 @@ export default function VaultDetail() {
     if (hasCached) {
       // Skip loading animation for cached vaults
       setHasStartedInitialLoad(true);
-      setFinishedInitialLoad(true);
       setDataReady(true);
-      setLoaderComplete(true);
-      setLoaderProgress(100);
     } else {
       // Reset for fresh load
       setHasStartedInitialLoad(false);
-      setFinishedInitialLoad(false);
       setDataReady(false);
-      setLoaderComplete(false);
-      setLoaderProgress(0);
-      setLoadingPhases([
-        { id: 'auth', label: 'checking_access', status: 'loading' },
-        { id: 'vault', label: 'loading_vault_metadata', status: 'pending' },
-        { id: 'publications', label: 'fetching_publications', status: 'pending' },
-        { id: 'tags', label: 'syncing_tags', status: 'pending' },
-        { id: 'relations', label: 'mapping_connections', status: 'pending' },
-      ]);
     }
-  }, [vaultId, setLoadingPhases]);
+  }, [vaultId]);
 
   // Track loading state changes to prevent flickering
   useEffect(() => {
@@ -857,33 +743,15 @@ export default function VaultDetail() {
     }
   }, [accessStatus, authLoading, contentLoading, hasStartedInitialLoad, dataReady]);
 
-  // Once the data is ready, mark every phase green and fill the bar, then show the vault a moment
-  // later (#347). Waiting for the progress animation to reach 100% used to add up to a second to
-  // every vault open; showing it instantly cut the phase list off mid-way.
-  useEffect(() => {
-    if (!dataReady || finishedInitialLoad) return;
-    setLoadingPhases((phases) => phases.map((phase) => ({ ...phase, status: 'complete' as const })));
-    setLoaderProgress(100);
-    const timer = setTimeout(() => setFinishedInitialLoad(true), PHASE_LOADER_FINISH_MS);
-    return () => clearTimeout(timer);
-  }, [dataReady, finishedInitialLoad, setLoadingPhases]);
-
   // Determine if we should show the loading screen.
   // Cached vaults should render immediately while access/content silently refresh.
   const hasCachedContentForRoute = hasCachedVaultData.current && Boolean(currentVault || publications.length > 0);
-  const shouldShowLoading = !hasCachedContentForRoute && hasStartedInitialLoad && !finishedInitialLoad;
+  const shouldShowLoading = !hasCachedContentForRoute && hasStartedInitialLoad && !dataReady;
 
   // Show loading state while access is being checked and content is loading.
   // Do not regress cached route transitions back to the cold-load phase screen.
   if (shouldShowLoading || (accessStatus === 'loading' && !hasCachedContentForRoute)) {
-    return (
-      <PhaseLoader
-        phases={loadingPhases}
-        title="opening_vault"
-        subtitle={vault?.name || 'accessing your research collection'}
-        progress={loaderProgress}
-      />
-    );
+    return <PageLoadingShell message="loading_vault" selectedVaultId={vaultId ?? null} />;
   }
 
   // Only show access-related screens after access check is fully complete
@@ -895,7 +763,7 @@ export default function VaultDetail() {
 
   // The access check itself failed (network, timeout): that says nothing about access, so
   // offer a retry instead of the not-found screen below.
-  if (accessStatus === 'error' && finishedInitialLoad) {
+  if (accessStatus === 'error' && dataReady) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="text-center space-y-6 p-8 max-w-md mx-4">
@@ -925,7 +793,7 @@ export default function VaultDetail() {
     );
   }
 
-  if (!isVaultAccessible && accessStatus === 'denied' && finishedInitialLoad) {
+  if (!isVaultAccessible && accessStatus === 'denied' && dataReady) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="text-center space-y-6 p-8 max-w-md mx-4">
@@ -950,7 +818,7 @@ export default function VaultDetail() {
   }
 
   // Show pending access request status (only after loading complete)
-  if (accessStatus === 'pending' && finishedInitialLoad) {
+  if (accessStatus === 'pending' && dataReady) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="text-center space-y-6 p-8 max-w-md mx-4">
@@ -981,7 +849,7 @@ export default function VaultDetail() {
   }
 
   // If user doesn't have access to a protected vault, show access request page (only after loading complete)
-  if (accessStatus === 'requestable' && vault && finishedInitialLoad) {
+  if (accessStatus === 'requestable' && vault && dataReady) {
 
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
@@ -1397,7 +1265,7 @@ export default function VaultDetail() {
           onCheckPublicationSync={canEdit ? handleCheckPublicationSync : undefined}
           onUpdateReadingState={canEdit ? handleUpdateReadingState : undefined}
           isLoadingPublications={contentLoading && publications.length === 0}
-          loadingMessage="hang_on_getting_your_papers"
+          loadingMessage="loading_papers"
         />
       </div>
 

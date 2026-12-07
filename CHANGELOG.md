@@ -6,6 +6,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.17.0] - 2026-12-07
+
+### Changed
+- **One loader everywhere.** Pages showed five different loading states: a full-screen phase list with a progress bar (all papers, vault pages), a full-screen spinner (app start), a section loader (researchers, profiles), a pulsing logo (public vaults) and a bare spinner (Codex, Codex topics, inbox, smart collections). Paper lists had a sixth. Now all of them show the same `PageLoader`: the cycling spinner and a `// loading_<what>` line.
+  - **Signed in,** it shows in the page's content area, with the sidebar in place (`PageLoadingShell`). Signed out, or before sign-in is known, it fills the screen.
+  - **All papers** shows its page once your vaults and tags are in; the papers load in the list. Vault pages show theirs once the vault is in.
+  - **While loading,** headers say "…" instead of "0 distinct papers" or "0 collections".
+
+### Removed
+- `PhaseLoader`, `Loader`, `FullScreenLoader` and `useLoadingPhases`, and the dashboard's and vault page's progress animation.
+
 ## [2.15.1] - 2026-12-06
 
 ### Changed

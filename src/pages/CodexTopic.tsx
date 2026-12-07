@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { PageLoadingShell } from '@/components/layout/PageLoadingShell';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { logger } from '@/lib/logger';
@@ -26,7 +27,6 @@ import { PublicationViewDialog } from '@/components/publications/PublicationView
 import { ExportDialog } from '@/components/publications/ExportDialog';
 import { ProfileDialog } from '@/components/profile/ProfileDialog';
 import { VaultDialog } from '@/components/vaults/VaultDialog';
-import { LoadingSpinner } from '@/components/ui/loading';
 import {
   Select,
   SelectContent,
@@ -180,11 +180,7 @@ export default function CodexTopic() {
   };
 
   if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <LoadingSpinner />
-      </div>
-    );
+    return <PageLoadingShell message="loading_topic" />;
   }
 
   if (error) {

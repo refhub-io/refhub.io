@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { PageLoadingShell } from '@/components/layout/PageLoadingShell';
 import { useNavigate } from 'react-router-dom';
 import { useInbox } from '@/hooks/useInbox';
 import { useLibraryScope } from '@/hooks/useLibraryScope';
@@ -16,7 +17,6 @@ import { SidebarDndBoundary } from '@/components/layout/SidebarDndBoundary';
 import { MobileMenuButton } from '@/components/layout/MobileMenuButton';
 import { ProfileDialog } from '@/components/profile/ProfileDialog';
 import { VaultDialog } from '@/components/vaults/VaultDialog';
-import { LoadingSpinner } from '@/components/ui/loading';
 import { Inbox as InboxIcon, AlertCircle, Compass } from 'lucide-react';
 import type { Vault } from '@/types/database';
 
@@ -150,11 +150,7 @@ export function Inbox() {
   const readyToFileCount = items.filter((item) => item.suggested_vault_id !== null).length;
 
   if (authLoading) {
-    return (
-      <div className="flex min-h-screen bg-background items-center justify-center">
-        <LoadingSpinner />
-      </div>
-    );
+    return <PageLoadingShell message="loading_inbox" />;
   }
 
   if (!user) {

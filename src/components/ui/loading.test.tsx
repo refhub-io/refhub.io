@@ -1,6 +1,6 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, act } from '@testing-library/react';
-import { LoadingSpinner } from './loading';
+import { LoadingSpinner, PageLoader } from './loading';
 
 describe('LoadingSpinner', () => {
   beforeEach(() => {
@@ -34,3 +34,23 @@ describe('LoadingSpinner', () => {
     expect(container.querySelector('.text-muted-foreground')).not.toBeNull();
   });
 });
+
+describe('PageLoader', () => {
+  it('is a status with the spinner and a `// loading_<what>` line', () => {
+    render(<PageLoader message="loading_vault" />);
+    const status = screen.getByRole('status');
+    expect(status.textContent).toContain('// loading_vault');
+    expect(status.className).not.toContain('min-h-screen');
+  });
+
+  it("doesn't double a message's own // prefix", () => {
+    render(<PageLoader message="// loading_profile" />);
+    expect(screen.getByRole('status').textContent).not.toContain('// //');
+  });
+
+  it('fills the screen before there is a layout', () => {
+    render(<PageLoader message="loading_refhub" fullScreen />);
+    expect(screen.getByRole('status').className).toContain('min-h-screen');
+  });
+});
+
