@@ -34,9 +34,11 @@
     <meta name="twitter:description" content="organize • curate • share • cite // modern reference management for the command-line generation" />
     <meta name="twitter:image" content="https://refhub.io/og-image.png" />
     
-    <!-- Retro arcade font for easter egg -->
+    <!-- The fonts, linked here rather than @imported from the CSS (#236): the browser finds them
+         with the page instead of after the stylesheet has loaded. display=swap shows text at once. -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 
     <!-- Apply theme before page renders to prevent flash -->
     <script>
