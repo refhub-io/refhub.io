@@ -1,7 +1,7 @@
 import { Publication, PublicationRelation, RELATION_TYPES, Tag, Vault } from '@/types/database';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { formatTimeAgo } from '@/lib/utils';
-import { MarkdownRenderer } from '@/components/ui/MarkdownRenderer';
+import { LazyMarkdownRenderer as MarkdownRenderer } from '@/components/ui/LazyMarkdownRenderer';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { HierarchicalTagBadge } from '@/components/tags/HierarchicalTagBadge';

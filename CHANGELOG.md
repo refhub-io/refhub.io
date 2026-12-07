@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.19.1] - 2026-12-07
+
+### Changed
+- **Paper lists load faster: the notes renderer loads when notes are shown** (#236). Markdown, LaTeX and code highlighting (about 240 KB compressed) came with every page that lists papers, though a card renders its notes only when expanded. The renderer now loads the first time notes are shown: an expanded card, a paper's view or edit dialog, or the help overlay. Until then the text shows as written (`LazyMarkdownRenderer`). On `main` before 2.19.0, the first load drops from 559 KB to 320 KB of compressed JavaScript; with 2.19.0's per-page loading, paper pages no longer carry it.
+
 ## [2.18.0] - 2026-12-07
 
 ### Added
