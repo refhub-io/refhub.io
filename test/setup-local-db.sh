@@ -78,6 +78,8 @@ POST_DUMP_MIGRATIONS=(
   "20261215000000_library_match_ranking.sql"
   # A Codex topic's papers a page at a time: list_codex_topic_papers() and friends (#295, step 6).
   "20261216000000_codex_topic_paging.sql"
+  # Detach a synced paper into a copy of your own (#298).
+  "20261217000000_detach_vault_publication.sql"
 )
 
 cleanup() {

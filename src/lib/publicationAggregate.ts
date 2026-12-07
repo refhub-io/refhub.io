@@ -53,6 +53,7 @@ export interface RawVaultPublicationRow {
   section_position?: number | null;
   featured?: boolean | null;
   featured_note?: string | null;
+  detached_at?: string | null;
 }
 
 type PublicationDisplayField = keyof Pick<

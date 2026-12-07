@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useState, useEffect, useRef, useCallback, useMemo, type RefObject } from 'react';
 import { logger } from '@/lib/logger';
 import { Publication, PublicationRelation, Vault, Tag, PUBLICATION_TYPES } from '@/types/database';
@@ -56,6 +57,8 @@ interface PublicationDialogProps {
   onCreateTag: (name: string, parentId?: string) => Promise<Tag | null>;
   onAddToVaults?: (publicationId: string, vaultIds: string[]) => Promise<void>;
   onCheckSync?: (publication: Publication, feedbackSource?: Element | RefObject<Element | null> | null) => void;
+  /** Shown under the header when editing, e.g. that the paper syncs with someone else's (#298). */
+  headerExtra?: ReactNode;
   syncLoading?: boolean;
   syncCooldownSeconds?: number;
   /** When false, dialog stays open after save (default: true). */
@@ -78,6 +81,7 @@ export function PublicationDialog({
   onCreateTag,
   onAddToVaults,
   onCheckSync,
+  headerExtra,
   syncLoading = false,
   syncCooldownSeconds = 0,
   closeOnSave = false,
@@ -1084,6 +1088,7 @@ export function PublicationDialog({
               )}
             </div>
           )}
+          {publication && headerExtra}
         </DialogHeader>
 
         <ScrollArea className="flex-1 min-h-0 overflow-auto w-full min-w-0">

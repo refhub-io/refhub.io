@@ -17,6 +17,7 @@ import { hasPageCache, clearPageCache } from '@/lib/pageCache';
 import { formatVaultPublication } from '@/lib/formatVaultPublication';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { PublicationList } from '@/components/publications/PublicationList';
+import { SyncedPaperNotice } from '@/components/publications/SyncedPaperNotice';
 import { PublicationDialog } from '@/components/publications/PublicationDialog';
 import { PublicationViewDialog } from '@/components/publications/PublicationViewDialog';
 import { VaultAugmentDialog } from '@/components/publications/VaultAugmentDialog';
@@ -1291,6 +1292,15 @@ export default function VaultDetail() {
         onCreateTag={canEdit ? handleCreateTag : undefined}
         onAddToVaults={canEdit ? handleAddToVaults : undefined}
         onCheckSync={canEdit ? handleCheckPublicationSync : undefined}
+        headerExtra={isOwner && editingPublication ? (
+          <SyncedPaperNotice
+            publicationId={editingPublication.id}
+            onDetached={(patch) => {
+              contentActions.updatePublication(editingPublication.id, patch);
+              setEditingPublication((prev) => (prev ? { ...prev, ...patch } : prev));
+            }}
+          />
+        ) : undefined}
         syncLoading={editingPublication ? syncLoadingIds.has(editingPublication.id) : false}
         syncCooldownSeconds={editingPublication ? syncCooldowns[editingPublication.id] || 0 : 0}
       />
