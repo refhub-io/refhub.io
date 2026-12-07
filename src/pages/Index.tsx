@@ -3,7 +3,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useProfile } from '@/hooks/useProfile';
 import Dashboard from './Dashboard';
 import ProfileEdit from './ProfileEdit';
-import { FullScreenLoader } from '@/components/ui/loading';
+import { PageLoader } from '@/components/ui/loading';
 import { Navigate } from 'react-router-dom';
 import { resolvePostAuthRedirect } from '@/lib/authRedirect';
 
@@ -12,7 +12,7 @@ const Index = () => {
   const { profile, loading: profileLoading } = useProfile();
 
   if (loading || profileLoading) {
-    return <FullScreenLoader message="initializing_application" />;
+    return <PageLoader message="loading_refhub" fullScreen />;
   }
 
   if (!user) {
@@ -27,7 +27,7 @@ const Index = () => {
 
   // If profile is missing, fallback to loading spinner (should not happen, but safe)
   if (!profile) {
-    return <FullScreenLoader message="loading_profile" />;
+    return <PageLoader message="loading_profile" fullScreen />;
   }
 
   const redirectAfterLogin = resolvePostAuthRedirect(profile, {

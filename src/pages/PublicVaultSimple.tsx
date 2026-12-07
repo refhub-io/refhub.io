@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
+import { PageLoader } from '@/components/ui/loading';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { logger } from '@/lib/logger';
 import { supabase } from '@/integrations/supabase/client';
@@ -339,11 +340,8 @@ export default function PublicVault() {
           />
         )}
 
-        <div className={`flex-1 ${user ? 'lg:pl-72' : ''} min-w-0 flex items-center justify-center`}>
-          <div className="flex flex-col items-center gap-4">
-            <BrandMark className="h-16 w-16 rounded-2xl shadow-lg animate-glow-pulse" />
-            <p className="text-muted-foreground font-mono text-sm">// loading public vault...</p>
-          </div>
+        <div className={`flex-1 ${user ? 'lg:pl-72' : ''} min-w-0 flex flex-col min-h-screen`}>
+          <PageLoader message="loading_vault" />
         </div>
       </div>
     );

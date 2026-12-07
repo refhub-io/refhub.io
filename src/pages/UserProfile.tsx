@@ -1,4 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
+import { PageLoader } from '@/components/ui/loading';
+import { PageLoadingShell } from '@/components/layout/PageLoadingShell';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
@@ -12,7 +14,6 @@ import { VaultDialog } from '@/components/vaults/VaultDialog';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { Loader } from '@/components/ui/loading';
 import { logger } from '@/lib/logger';
 import { ArrowLeft, BookOpen, Vault as VaultIcon, ExternalLink } from 'lucide-react';
 import { ProfileLinks } from '@/components/profile/ProfileLinks';
@@ -158,11 +159,7 @@ export default function UserProfile() {
     : null;
 
   if (authLoading) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <Loader message="loading_profile" />
-      </div>
-    );
+    return <PageLoadingShell message="loading_profile" />;
   }
 
   return (
@@ -218,9 +215,7 @@ export default function UserProfile() {
           {/* ── Main ───────────────────────────────────────────── */}
           <main className="flex-1 px-4 lg:px-8 py-8">
             {loading ? (
-              <div className="flex items-center justify-center py-24">
-                <Loader message="// loading_profile..." />
-              </div>
+              <PageLoader message="loading_profile" />
             ) : notFound ? (
               <div className="text-center py-24">
                 <p className="text-muted-foreground font-mono text-lg mb-4">
