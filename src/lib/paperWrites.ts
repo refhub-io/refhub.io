@@ -38,3 +38,26 @@ export async function createVaultPublication(
   if (error) throw error;
   return created as unknown as { publication: RawVaultPublicationRow; publication_tags: PublicationTag[] };
 }
+
+/** Whose paper a copy in your own vault follows, if anyone's (#298): edits reach it both ways. */
+export interface PaperSyncSource {
+  synced: boolean;
+  owner: { display_name: string | null; username: string | null } | null;
+}
+
+export async function fetchPaperSyncSource(supabase: SupabaseClient, vaultPublicationId: string): Promise<PaperSyncSource> {
+  const { data, error } = await supabase.rpc('vault_publication_sync_source', { p_vault_publication_id: vaultPublicationId });
+  if (error) throw error;
+  const raw = data as unknown as PaperSyncSource | null;
+  return { synced: raw?.synced ?? false, owner: raw?.owner ?? null };
+}
+
+/**
+ * Detach a synced copy into a paper of your own (#298): its own library record, so nothing syncs
+ * in either direction afterwards. Returns the copy as saved, with detached_at set.
+ */
+export async function detachVaultPublication(supabase: SupabaseClient, vaultPublicationId: string): Promise<Record<string, unknown>> {
+  const { data, error } = await supabase.rpc('detach_vault_publication', { p_vault_publication_id: vaultPublicationId });
+  if (error) throw error;
+  return data as Record<string, unknown>;
+}

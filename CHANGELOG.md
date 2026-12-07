@@ -6,6 +6,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.18.0] - 2026-12-07
+
+### Added
+- **Detach a shared paper into a copy of your own** (#298). A copy in your vault of a paper someone else owns follows it: their edits reach your copy, and yours reach theirs.
+  - **Where:** the paper's edit dialog now says so (`// synced_with <owner>`), and offers **detach**, after a confirmation.
+  - **What detaching does:** the copy gets a library record of its own, so nothing syncs in either direction afterwards. Its tags, notes, relations and sections stay; a PDF you stored on the shared paper is copied onto it.
+  - **Afterwards:** the card shows `detached <date>`.
+  - **Offered only** in your own vaults, outside forks and archived vaults (`detach_vault_publication()`, migration `20261217000000_detach_vault_publication.sql`).
+
 ## [2.15.1] - 2026-12-06
 
 ### Changed

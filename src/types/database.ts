@@ -45,6 +45,8 @@ export interface Publication {
   section_position?: number;
   featured?: boolean;
   featured_note?: string | null;
+  /** When this vault copy was detached from the shared paper it followed (#298); null if never. */
+  detached_at?: string | null;
 }
 
 export interface Vault {

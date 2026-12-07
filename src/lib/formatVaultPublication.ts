@@ -55,6 +55,8 @@ export function formatVaultPublication(vp: VaultPublicationInput): Publication {
     section_position: vp.section_position ?? 0,
     featured: vp.featured ?? false,
     featured_note: vp.featured_note ?? null,
+    // Absent from a partial payload stays absent (see above), like the other columns it may omit.
+    detached_at: vp.detached_at,
   };
   return publication as Publication;
 }

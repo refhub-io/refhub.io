@@ -437,14 +437,14 @@ isOneToOne: false
                   ]
                 },"vault_publications": {
                   Row: {
-                    "abstract": string | null,"authors": (string)[] | null,"bibtex_key": string | null,"booktitle": string | null,"chapter": string | null,"created_at": string | null,"created_by": string | null,"doi": string | null,"edition": string | null,"editor": (string)[] | null,"eid": string | null,"featured": boolean,"featured_note": string | null,"howpublished": string | null,"id": string,"important": boolean,"institution": string | null,"isbn": string | null,"issn": string | null,"issue": string | null,"journal": string | null,"keywords": (string)[] | null,"notes": string | null,"number": string | null,"organization": string | null,"original_publication_id": string | null,"pages": string | null,"pdf_url": string | null,"publication_type": string | null,"publisher": string | null,"reading_state": string,"school": string | null,"section_id": string | null,"section_position": number,"series": string | null,"title": string,"type": string | null,"updated_at": string | null,"updated_by": string | null,"url": string | null,"vault_id": string,"version": number | null,"volume": string | null,"year": number | null
+                    "abstract": string | null,"authors": (string)[] | null,"bibtex_key": string | null,"booktitle": string | null,"chapter": string | null,"created_at": string | null,"created_by": string | null,"detached_at": string | null,"doi": string | null,"edition": string | null,"editor": (string)[] | null,"eid": string | null,"featured": boolean,"featured_note": string | null,"howpublished": string | null,"id": string,"important": boolean,"institution": string | null,"isbn": string | null,"issn": string | null,"issue": string | null,"journal": string | null,"keywords": (string)[] | null,"notes": string | null,"number": string | null,"organization": string | null,"original_publication_id": string | null,"pages": string | null,"pdf_url": string | null,"publication_type": string | null,"publisher": string | null,"reading_state": string,"school": string | null,"section_id": string | null,"section_position": number,"series": string | null,"title": string,"type": string | null,"updated_at": string | null,"updated_by": string | null,"url": string | null,"vault_id": string,"version": number | null,"volume": string | null,"year": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "abstract"?: string | null,"authors"?: (string)[] | null,"bibtex_key"?: string | null,"booktitle"?: string | null,"chapter"?: string | null,"created_at"?: string | null,"created_by"?: string | null,"doi"?: string | null,"edition"?: string | null,"editor"?: (string)[] | null,"eid"?: string | null,"featured"?: boolean,"featured_note"?: string | null,"howpublished"?: string | null,"id"?: string,"important"?: boolean,"institution"?: string | null,"isbn"?: string | null,"issn"?: string | null,"issue"?: string | null,"journal"?: string | null,"keywords"?: (string)[] | null,"notes"?: string | null,"number"?: string | null,"organization"?: string | null,"original_publication_id"?: string | null,"pages"?: string | null,"pdf_url"?: string | null,"publication_type"?: string | null,"publisher"?: string | null,"reading_state"?: string,"school"?: string | null,"section_id"?: string | null,"section_position"?: number,"series"?: string | null,"title": string,"type"?: string | null,"updated_at"?: string | null,"updated_by"?: string | null,"url"?: string | null,"vault_id": string,"version"?: number | null,"volume"?: string | null,"year"?: number | null
+                    "abstract"?: string | null,"authors"?: (string)[] | null,"bibtex_key"?: string | null,"booktitle"?: string | null,"chapter"?: string | null,"created_at"?: string | null,"created_by"?: string | null,"detached_at"?: string | null,"doi"?: string | null,"edition"?: string | null,"editor"?: (string)[] | null,"eid"?: string | null,"featured"?: boolean,"featured_note"?: string | null,"howpublished"?: string | null,"id"?: string,"important"?: boolean,"institution"?: string | null,"isbn"?: string | null,"issn"?: string | null,"issue"?: string | null,"journal"?: string | null,"keywords"?: (string)[] | null,"notes"?: string | null,"number"?: string | null,"organization"?: string | null,"original_publication_id"?: string | null,"pages"?: string | null,"pdf_url"?: string | null,"publication_type"?: string | null,"publisher"?: string | null,"reading_state"?: string,"school"?: string | null,"section_id"?: string | null,"section_position"?: number,"series"?: string | null,"title": string,"type"?: string | null,"updated_at"?: string | null,"updated_by"?: string | null,"url"?: string | null,"vault_id": string,"version"?: number | null,"volume"?: string | null,"year"?: number | null
                   }
                   Update: {
-                    "abstract"?: string | null,"authors"?: (string)[] | null,"bibtex_key"?: string | null,"booktitle"?: string | null,"chapter"?: string | null,"created_at"?: string | null,"created_by"?: string | null,"doi"?: string | null,"edition"?: string | null,"editor"?: (string)[] | null,"eid"?: string | null,"featured"?: boolean,"featured_note"?: string | null,"howpublished"?: string | null,"id"?: string,"important"?: boolean,"institution"?: string | null,"isbn"?: string | null,"issn"?: string | null,"issue"?: string | null,"journal"?: string | null,"keywords"?: (string)[] | null,"notes"?: string | null,"number"?: string | null,"organization"?: string | null,"original_publication_id"?: string | null,"pages"?: string | null,"pdf_url"?: string | null,"publication_type"?: string | null,"publisher"?: string | null,"reading_state"?: string,"school"?: string | null,"section_id"?: string | null,"section_position"?: number,"series"?: string | null,"title"?: string,"type"?: string | null,"updated_at"?: string | null,"updated_by"?: string | null,"url"?: string | null,"vault_id"?: string,"version"?: number | null,"volume"?: string | null,"year"?: number | null
+                    "abstract"?: string | null,"authors"?: (string)[] | null,"bibtex_key"?: string | null,"booktitle"?: string | null,"chapter"?: string | null,"created_at"?: string | null,"created_by"?: string | null,"detached_at"?: string | null,"doi"?: string | null,"edition"?: string | null,"editor"?: (string)[] | null,"eid"?: string | null,"featured"?: boolean,"featured_note"?: string | null,"howpublished"?: string | null,"id"?: string,"important"?: boolean,"institution"?: string | null,"isbn"?: string | null,"issn"?: string | null,"issue"?: string | null,"journal"?: string | null,"keywords"?: (string)[] | null,"notes"?: string | null,"number"?: string | null,"organization"?: string | null,"original_publication_id"?: string | null,"pages"?: string | null,"pdf_url"?: string | null,"publication_type"?: string | null,"publisher"?: string | null,"reading_state"?: string,"school"?: string | null,"section_id"?: string | null,"section_position"?: number,"series"?: string | null,"title"?: string,"type"?: string | null,"updated_at"?: string | null,"updated_by"?: string | null,"url"?: string | null,"vault_id"?: string,"version"?: number | null,"volume"?: string | null,"year"?: number | null
                   }
                   Relationships: [
                     {
@@ -577,6 +577,11 @@ isOneToOne: true
 "codex_public_papers_mentioning":
 { Args: { "p_topic": string }; Returns: string[]
                            },
+"codex_topic_matches":
+{ Args: { "p_topic": string }; Returns: {
+              "citations": number,"direct": boolean,"id": string,"paper": Json,"signals": Json,"tag_ids": (string)[],"vault_id": string
+            }[]
+                           },
 "copy_publication_to_vault":
 { Args: { "pub_id": string,"target_vault_id": string,"user_id": string }; Returns: string
                            },
@@ -597,6 +602,9 @@ isOneToOne: true
 "delete_vault":
 { Args: { "p_vault_id": string }; Returns: undefined
                            },
+"detach_vault_publication":
+{ Args: { "p_vault_publication_id": string }; Returns: Json
+                           },
 "doi_normalize":
 { Args: { "doi": string }; Returns: string
                            },
@@ -609,6 +617,9 @@ isOneToOne: true
             }[]
                            },
 "get_codex_topic":
+{ Args: { "p_topic": string }; Returns: Json
+                           },
+"get_codex_topic_summary":
 { Args: { "p_topic": string }; Returns: Json
                            },
 "get_codex_topics":
@@ -665,11 +676,17 @@ isOneToOne: true
 "library_tag_counts":
 { Args: { "p_filters"?: Json }; Returns: Json
                            },
+"list_codex_topic_papers":
+{ Args: { "p_after"?: Json,"p_direct"?: boolean,"p_direction"?: string,"p_filters"?: Json,"p_limit"?: number,"p_query"?: string,"p_sort"?: string,"p_topic": string }; Returns: Json
+                           },
 "list_library_papers":
 { Args: { "p_after"?: Json,"p_direction"?: string,"p_filters"?: Json,"p_limit"?: number,"p_query"?: string,"p_sort"?: string }; Returns: Json
                            },
 "list_vault_papers":
 { Args: { "p_after"?: Json,"p_direction"?: string,"p_filters"?: Json,"p_limit"?: number,"p_query"?: string,"p_sort"?: string,"p_vault_id": string }; Returns: Json
+                           },
+"normalize_topic":
+{ Args: { "value": string }; Returns: string
                            },
 "paper_edit_syncs":
 { Args: { "p_actor_user_id": string,"p_original_id": string,"p_vault_id": string }; Returns: boolean
@@ -753,6 +770,9 @@ isOneToOne: true
                            },
 "vault_paper_matches":
 { Args: { "p_filters"?: Json,"p_query"?: string,"p_vault_id": string }; Returns: string[]
+                           },
+"vault_publication_sync_source":
+{ Args: { "p_vault_publication_id": string }; Returns: Json
                            },
 "vault_tag_counts":
 { Args: { "p_vault_id": string }; Returns: Json

@@ -76,6 +76,8 @@ POST_DUMP_MIGRATIONS=(
   "20261214000000_library_match_candidates.sql"
   # library_match_candidates() ranks ties on an identical title, then every shared word (#295).
   "20261215000000_library_match_ranking.sql"
+  # Detach a synced paper into a copy of your own (#298).
+  "20261217000000_detach_vault_publication.sql"
 )
 
 cleanup() {
