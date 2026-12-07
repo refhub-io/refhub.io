@@ -44,7 +44,7 @@ export function usePagedVault(vaultId: string | null, initialQuery: VaultQuery =
       setCursor(page.nextCursor);
       latest.current = { ...latest.current, papers: page.papers, cursor: page.nextCursor };
     } catch (err) {
-      if (request === requestRef.current) handleError(err, 'loading papers', true);
+      if (request === requestRef.current) handleError(err, 'loading papers');
     } finally {
       if (request === requestRef.current) setLoading(false);
     }
@@ -84,7 +84,7 @@ export function usePagedVault(vaultId: string | null, initialQuery: VaultQuery =
       setPdfAssetsMap((prev) => ({ ...prev, ...page.pdfAssetsMap }));
       setTotal(page.total);
       setCursor(page.nextCursor);
-    }, (err) => { handleError(err, 'loading more papers', true); }).finally(() => {
+    }, (err) => { handleError(err, 'loading more papers'); }).finally(() => {
       moreRef.current = null;
       setLoadingMore(false);
     });
@@ -107,7 +107,7 @@ export function usePagedVault(vaultId: string | null, initialQuery: VaultQuery =
       return loaded;
     }, (err) => {
       wholeRef.current = null;
-      handleError(err, 'loading the vault', true);
+      handleError(err, 'loading the vault');
       return null;
     });
     wholeRef.current = promise;

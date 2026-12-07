@@ -112,7 +112,7 @@ export function Inbox() {
     }, (err) => {
       // Not scored: the next change to the queue tries again.
       toScore.forEach((item) => scoredItemIdsRef.current.delete(item.id));
-      handleError(err, 'checking the inbox for duplicates', true);
+      handleError(err, 'checking the inbox for duplicates');
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [items, scopeLoading, fileableVaults]);

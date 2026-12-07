@@ -109,7 +109,7 @@ export default function SmartCollectionDetail() {
     let cancelled = false;
     fetchAllVaultPapers(supabase, targetVaultId).then(
       (papers) => { if (!cancelled) setTargetVaultPublications(papers); },
-      (err) => { if (!cancelled) handleError(err, "loading the vault's papers", true); },
+      (err) => { if (!cancelled) handleError(err, "loading the vault's papers"); },
     );
     return () => { cancelled = true; };
   }, [targetVaultId]);
