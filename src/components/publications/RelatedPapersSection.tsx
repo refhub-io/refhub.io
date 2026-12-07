@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { Publication, RELATION_TYPES } from '@/types/database';
+import { Publication, RELATION_TYPES, relationLabel } from '@/types/database';
 import { relationColor } from '@/lib/relationColors';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -20,6 +20,7 @@ import type { RelationshipSuggestion } from '@/lib/relationshipSuggestions';
 interface RelatedPublication extends Publication {
   relation_type: string;
   relation_id: string;
+  relation_direction?: 'outgoing' | 'incoming';
 }
 
 interface RelatedPapersSectionProps {
@@ -93,10 +94,6 @@ export function RelatedPapersSection({
     }
   };
 
-  const getRelationLabel = (type: string) => {
-    return RELATION_TYPES.find((t) => t.value === type)?.label || type;
-  };
-
   const getRelationColor = relationColor;
 
   if (!currentPublicationId) {
@@ -165,7 +162,7 @@ export function RelatedPapersSection({
                   borderColor: `${getRelationColor(rel.relation_type)}40`,
                 }}
               >
-                {getRelationLabel(rel.relation_type)}
+                {relationLabel(rel.relation_type, rel.relation_direction ?? 'outgoing')}
               </Badge>
               <span className="text-sm w-0 flex-1 truncate" title={rel.title}>
                 {rel.title}
