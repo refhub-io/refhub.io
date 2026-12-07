@@ -452,7 +452,7 @@ export function VaultContentProvider({ children }: VaultContentProviderProps) {
       setPublicationTags(page.tagLinks);
       setPdfAssetsMap((prev) => ({ ...prev, ...page.pdfAssetsMap }));
       setPaging((prev) => ({ ...prev, query, total: page.total, nextCursor: page.nextCursor, relationCounts: page.relationCounts }));
-    }, (err) => handleError(err, 'loading papers', true));
+    }, (err) => handleError(err, 'loading papers'));
   }, []);
 
   const loadMoreRef = useRef<Promise<void> | null>(null);
@@ -472,7 +472,7 @@ export function VaultContentProvider({ children }: VaultContentProviderProps) {
       setPublicationTags((prev) => [...prev, ...page.tagLinks.filter((l) => !prev.some((q) => q.id === l.id))]);
       setPdfAssetsMap((prev) => ({ ...prev, ...page.pdfAssetsMap }));
       setPaging((prev) => ({ ...prev, total: page.total, nextCursor: page.nextCursor, relationCounts: { ...prev.relationCounts, ...page.relationCounts } }));
-    }, (err) => { handleError(err, 'loading more papers', true); }).finally(() => {
+    }, (err) => { handleError(err, 'loading more papers'); }).finally(() => {
       loadMoreRef.current = null;
       setLoadingMore(false);
     });
@@ -505,7 +505,7 @@ export function VaultContentProvider({ children }: VaultContentProviderProps) {
         return whole;
       }, (err) => {
         if (wholeVaultRef.current === entry) wholeVaultRef.current = null;
-        handleError(err, 'loading the vault', true);
+        handleError(err, 'loading the vault');
         return null;
       }),
     };

@@ -541,6 +541,20 @@ isOneToOne: true
                   Relationships: [
                     
                   ]
+                },"zz_parity_fixture": {
+                  Row: {
+                    "id": string,"keywords": (string)[] | null,"notes": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id": string,"keywords"?: (string)[] | null,"notes"?: string | null
+                  }
+                  Update: {
+                    "id"?: string,"keywords"?: (string)[] | null,"notes"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
                 }
           }
           Views: {

@@ -132,7 +132,7 @@ export default function Dashboard() {
       return loaded;
     }, (err) => {
       libraryRef.current = null;
-      handleError(err, 'loading your library', true);
+      handleError(err, 'loading your library');
       return null;
     });
     libraryRef.current = promise;
@@ -574,7 +574,7 @@ export default function Dashboard() {
       if (!cancelled) setPendingPlacements(placePapers(pendingDelete, papers, links));
     }, (err) => {
       if (cancelled) return;
-      handleError(err, 'finding the papers\' vaults', true);
+      handleError(err, 'finding the papers\' vaults');
       setDeleteConfirmation(null);
       setBulkDeleteConfirmation([]);
     });

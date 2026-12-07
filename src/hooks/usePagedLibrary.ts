@@ -69,7 +69,7 @@ export function usePagedLibrary(
       setCursor(page.nextCursor);
       latest.current = { ...latest.current, papers: page.papers, cursor: page.nextCursor };
     } catch (err) {
-      if (request === requestRef.current) handleError(err, 'loading your papers', true);
+      if (request === requestRef.current) handleError(err, 'loading your papers');
     } finally {
       // `loaded`: the first load has finished, loaded or not, so the page doesn't wait on it forever.
       if (request === requestRef.current) { setLoading(false); setLoaded(true); }
@@ -122,7 +122,7 @@ export function usePagedLibrary(
       setMaps((prev) => mergeMaps(prev, pageMaps(page)));
       setTotal(page.total);
       setCursor(page.nextCursor);
-    }, (err) => { handleError(err, 'loading more papers', true); }).finally(() => {
+    }, (err) => { handleError(err, 'loading more papers'); }).finally(() => {
       moreRef.current = null;
       setLoadingMore(false);
     });
