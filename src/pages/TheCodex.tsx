@@ -1,11 +1,10 @@
 import { MobileMenuButton } from '@/components/layout/MobileMenuButton';
-import { useState, useEffect, useRef, useCallback } from 'react';
-import { logger } from '@/lib/logger';
+import { useState, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { supabase } from '@/integrations/supabase/client';
 import { Vault } from '@/types/database';
 import { topicToSlug } from '@/lib/codexDiscovery';
-import { CODEX_PAGE_SIZE, fetchCodexTopicSuggestions, fetchCodexVaultsPage, type CodexVault, type CodexVaultsCursor } from '@/lib/codexVaults';
+import type { CodexVault } from '@/lib/codexVaults';
+import { useCodexTopicSuggestions, useCodexVaults } from '@/hooks/useCodexVaults';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { VirtualCardGrid } from '@/components/layout/VirtualCardGrid';
 import { CodexVaultCard } from '@/components/codex/CodexVaultCard';
@@ -21,7 +20,6 @@ import { LoadingSpinner, PageLoader } from '@/components/ui/loading';
 import { SidebarDndBoundary } from '@/components/layout/SidebarDndBoundary';
 import { ProfileDialog } from '@/components/profile/ProfileDialog';
 import { VaultDialog } from '@/components/vaults/VaultDialog';
-import { getPageCache, setPageCache, hasPageCache } from '@/lib/pageCache';
 import { 
   Search, 
   FolderOpen,
@@ -41,17 +39,6 @@ import {
 import { showToast } from '@/lib/toast';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 
-interface CodexCache {
-  vaults: CodexVault[];
-  total: number;
-  next: CodexVaultsCursor | null;
-  categories: string[];
-  topics: string[];
-}
-
-// A realtime refresh reloads every card already shown, up to the function's page limit.
-const MAX_REFRESH = 200;
-
 export default function TheCodex() {
   useDocumentTitle('the codex');
   const { user } = useAuth();
@@ -60,18 +47,8 @@ export default function TheCodex() {
   const { forkVault } = useVaultFork();
   const navigate = useNavigate();
   
-  // Check for cached data to skip loading screen on return visits
-  const hasCachedData = useRef(hasPageCache('codex'));
-  
-  const [vaults, setVaults] = useState<CodexVault[]>([]);
-  // Every vault matching the search and category, and where the next page starts.
-  const [total, setTotal] = useState(0);
-  const [nextCursor, setNextCursor] = useState<CodexVaultsCursor | null>(null);
-  const [categories, setCategories] = useState<string[]>([]);
-  const [loadingMore, setLoadingMore] = useState(false);
   const { ownedVaults: userVaults, sharedVaults } = useVaults();
   const invalidateVaults = useInvalidateVaults();
-  const [loading, setLoading] = useState(!hasCachedData.current);
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [forkingId, setForkingId] = useState<string | null>(null);
@@ -79,126 +56,15 @@ export default function TheCodex() {
   const [isProfileDialogOpen, setIsProfileDialogOpen] = useState(false);
   const [isVaultDialogOpen, setIsVaultDialogOpen] = useState(false);
   const [editingVault, setEditingVault] = useState<Vault | null>(null);
-  const [topicSuggestions, setTopicSuggestions] = useState<string[]>([]);
-  const [topicSuggestionsLoading, setTopicSuggestionsLoading] = useState(false);
-
-  // The database searches, filters, counts and pages the vaults (#275). The grid used to download
-  // every public vault plus one row per paper, favorite and fork in them, so past 1,000 rows its
-  // counts were wrong.
-  const debouncedSearch = useDebouncedValue(searchQuery, 250);
-  const category = categoryFilter === 'all' ? null : categoryFilter;
-  // The newest first-page request. An older one's answer, or a page loaded for it, is dropped.
-  const requestRef = useRef(0);
   const searchInputRef = useRef<HTMLInputElement>(null);
   useFocusSearchShortcut(searchInputRef);
-  const loadingMoreRef = useRef(false);
-  const vaultCountRef = useRef(0);
-  vaultCountRef.current = vaults.length;
 
-  const loadFirstPage = useCallback(async ({ silent = false, limit = CODEX_PAGE_SIZE } = {}) => {
-    const request = ++requestRef.current;
-    if (!silent) setLoading(true);
-    try {
-      const page = await fetchCodexVaultsPage(supabase, { search: debouncedSearch, category, limit });
-      if (request !== requestRef.current) return;
-      setVaults(page.vaults);
-      setTotal(page.total);
-      setNextCursor(page.next);
-      if (page.categories) setCategories(page.categories);
-    } catch (error) {
-      logger.error('TheCodex', 'Error fetching public vaults:', error);
-    } finally {
-      if (request === requestRef.current) setLoading(false);
-    }
-  }, [debouncedSearch, category]);
-
-  const loadMore = useCallback(async () => {
-    if (!nextCursor || loadingMoreRef.current) return;
-    const request = requestRef.current;
-    loadingMoreRef.current = true;
-    setLoadingMore(true);
-    try {
-      const page = await fetchCodexVaultsPage(supabase, { search: debouncedSearch, category, after: nextCursor });
-      if (request !== requestRef.current) return;
-      setVaults((current) => [...current, ...page.vaults.filter((v) => !current.some((c) => c.id === v.id))]);
-      setTotal(page.total);
-      setNextCursor(page.next);
-    } catch (error) {
-      logger.error('TheCodex', 'Error fetching more public vaults:', error);
-    } finally {
-      loadingMoreRef.current = false;
-      setLoadingMore(false);
-    }
-  }, [nextCursor, debouncedSearch, category]);
-
-  // The first page, again whenever the search or the category changes. Only a first visit without
-  // a cache shows the loader; afterwards the cards stay until the new ones arrive.
-  const shownOnceRef = useRef(hasCachedData.current);
-  useEffect(() => {
-    void loadFirstPage({ silent: shownOnceRef.current });
-    shownOnceRef.current = true;
-  }, [loadFirstPage]);
-
-  // Topic suggestions for the search, from the database.
-  useEffect(() => {
-    let cancelled = false;
-    setTopicSuggestionsLoading(true);
-    fetchCodexTopicSuggestions(supabase, debouncedSearch)
-      .then((suggestions) => { if (!cancelled) setTopicSuggestions(suggestions.map((s) => s.topic)); })
-      .catch((error) => logger.error('TheCodex', 'Error fetching topic suggestions:', error))
-      .finally(() => { if (!cancelled) setTopicSuggestionsLoading(false); });
-    return () => { cancelled = true; };
-  }, [debouncedSearch]);
-
-  // Save to cache whenever the unfiltered first view changes
-  useEffect(() => {
-    if (user && vaults.length > 0 && !loading && !debouncedSearch && !category) {
-      setPageCache<CodexCache>('codex', { vaults, total, next: nextCursor, categories, topics: topicSuggestions }, user.id);
-    }
-  }, [user, vaults, total, nextCursor, categories, topicSuggestions, loading, debouncedSearch, category]);
-
-  // Restore from cache on mount if available
-  useEffect(() => {
-    if (hasCachedData.current && user) {
-      const cached = getPageCache<CodexCache>('codex', user.id);
-      if (cached?.vaults) {
-        setVaults(cached.vaults);
-        setTotal(cached.total ?? cached.vaults.length);
-        setNextCursor(cached.next ?? null);
-        setCategories(cached.categories ?? []);
-        setTopicSuggestions(cached.topics ?? []);
-      }
-    }
-  }, [user]);
-
-  // Any change to a vault the viewer can see reloads the cards shown, once things settle.
-  const loadFirstPageRef = useRef(loadFirstPage);
-  loadFirstPageRef.current = loadFirstPage;
-  useEffect(() => {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const channel = supabase
-      .channel('public-vaults-changes')
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'vaults',
-        },
-        () => {
-          clearTimeout(timer);
-          timer = setTimeout(() => {
-            void loadFirstPageRef.current({ silent: true, limit: Math.min(MAX_REFRESH, Math.max(CODEX_PAGE_SIZE, vaultCountRef.current)) });
-          }, 1000);
-        }
-      )
-      .subscribe();
-
-    return () => {
-      clearTimeout(timer);
-      supabase.removeChannel(channel);
-    };
-  }, []);
+  // The database searches, filters, counts and pages the vaults (#275), through cached queries
+  // (#265): a return visit shows the cards at once, and a new search keeps them until its own arrive.
+  const debouncedSearch = useDebouncedValue(searchQuery, 250);
+  const category = categoryFilter === 'all' ? null : categoryFilter;
+  const { vaults, total, categories, loading, loadingMore, loadMore } = useCodexVaults(debouncedSearch, category);
+  const { topics: topicSuggestions, loading: topicSuggestionsLoading } = useCodexTopicSuggestions(debouncedSearch);
 
   const handleFavorite = async (e: React.MouseEvent, vaultId: string) => {
     e.preventDefault();

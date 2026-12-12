@@ -16,6 +16,15 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
   - `refresh()` now keeps the current answer on screen while it checks, instead of flashing the loader.
   - `pageCache` loses its `vault-access` entries.
 
+## [2.19.9] - 2026-12-12
+
+### Changed
+- **The Codex and the researchers directory use the shared query cache** (#265). Each page kept its cards in its own state and saved the unfiltered first view to `pageCache`. They now read React Query: `useCodexVaults`, `useCodexTopicSuggestions` and `useResearchers`, cached by search, category or sort.
+  - A return visit shows the cards at once and refreshes them in the background, for any search, not only the unfiltered view.
+  - A new search keeps the cards shown until its own arrive.
+  - A change to a public vault reloads the Codex pages shown, once things settle, as before.
+  - `pageCache` loses its `codex` and `users` keys; the vault-access and vault-content entries are next.
+
 ## [2.19.8] - 2026-12-12
 
 ### Removed
