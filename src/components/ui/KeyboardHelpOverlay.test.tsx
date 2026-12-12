@@ -25,6 +25,12 @@ function Harness({ tab }: { tab: 'keyboard' | 'guide' | 'resources' | 'ai-workfl
   return <KeyboardHelpOverlay />;
 }
 
+// The Markdown renderer loads lazily (#236). Imported once up front, the overlay's lazy import
+// resolves from the module cache instead of racing findBy's timeout on a busy test run.
+beforeAll(async () => {
+  await import('@/components/ui/MarkdownRenderer');
+}, 30_000);
+
 describe('KeyboardHelpOverlay new tabs', () => {
   it('lists every configured resource with a working link on the resources tab', async () => {
     await act(async () => {

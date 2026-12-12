@@ -19,7 +19,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { MarkdownRenderer } from '@/components/ui/MarkdownRenderer';
+import { LazyMarkdownRenderer as MarkdownRenderer } from '@/components/ui/LazyMarkdownRenderer';
 import { BookOpen, Copy, Check, Keyboard, FolderGit2, ExternalLink, Bot, RotateCcw } from 'lucide-react';
 import { showToast } from '@/lib/toast';
 

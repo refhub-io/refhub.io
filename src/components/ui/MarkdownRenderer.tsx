@@ -39,7 +39,7 @@ const sanitizeSchema = {
   tagNames: [...(defaultSchema.tagNames || []), 'section', 'sup'],
 };
 
-interface MarkdownRendererProps {
+export interface MarkdownRendererProps {
   children: string;
   className?: string;
   /** Use compact prose sizing (prose-sm) */

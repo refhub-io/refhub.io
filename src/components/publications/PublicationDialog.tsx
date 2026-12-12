@@ -3,7 +3,7 @@ import { useState, useEffect, useRef, useCallback, useMemo, type RefObject } fro
 import { logger } from '@/lib/logger';
 import { Publication, PublicationRelation, Vault, Tag, PUBLICATION_TYPES } from '@/types/database';
 import { UnsavedChangesDialog } from '@/components/ui/unsaved-changes-dialog';
-import { MarkdownRenderer } from '@/components/ui/MarkdownRenderer';
+import { LazyMarkdownRenderer as MarkdownRenderer } from '@/components/ui/LazyMarkdownRenderer';
 import { useHotkeys, useDialogKeyboardContext } from '@/hooks/useKeyboardNavigation';
 import { KbdHint } from '@/components/ui/KbdHint';
 import { formatTimeAgo } from '@/lib/utils';

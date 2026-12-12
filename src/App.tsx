@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { InlineFeedbackHost } from "@/components/ui/inline-feedback";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
@@ -15,30 +15,14 @@ import { useOnboarding } from "@/hooks/useOnboarding";
 import { useKeyboardContext } from "@/contexts/KeyboardContext";
 import { useAuth } from "@/hooks/useAuth";
 import Index from "./pages/Index";
-import Landing from "./pages/Landing";
-import Auth from "./pages/Auth";
-import AuthCallback from "./pages/AuthCallback";
-import Dashboard from "./pages/Dashboard";
-import { Inbox } from "./pages/Inbox";
-import NotFound from "./pages/NotFound";
-import PublicVault from "./pages/PublicVaultSimple";
-import VaultDetail from "./pages/VaultDetail";
-import TheCodex from "./pages/TheCodex";
-import CodexTopic from "./pages/CodexTopic";
-import OpenGraphPreview from "./pages/OpenGraphPreview";
-import Users from "./pages/Users";
-import SmartCollections from "./pages/SmartCollections";
-import SmartCollectionDetail from "./pages/SmartCollectionDetail";
-import UserProfile from "./pages/UserProfile";
-import ProfileEdit from "./pages/ProfileEdit";
 import AuthWrapper from "@/components/layout/AuthWrapper";
-import SignupNextSteps from "./pages/SignupNextSteps";
-import ResetPassword from "./pages/ResetPassword";
-import PrivacyPolicy from "./pages/PrivacyPolicy";
-import TermsOfService from "./pages/TermsOfService";
+import { PageLoader } from "@/components/ui/loading";
+import { pages, prefetchPages } from "./pages/lazyPages";
 import { VaultContentProvider } from "./contexts/VaultContentContext";
 import { useCluckEasterEgg } from "@/hooks/useCluckEasterEgg";
 import { ChickenOverlay } from "@/components/easter-egg/ChickenOverlay";
+
+const { Auth, AuthCallback, CodexTopic, Dashboard, Inbox, Landing, NotFound, OpenGraphPreview, PrivacyPolicy, ProfileEdit, PublicVault, ResetPassword, SignupNextSteps, SmartCollectionDetail, SmartCollections, TermsOfService, TheCodex, UserProfile, Users, VaultDetail } = pages;
 
 /** Activates keyboard shortcut analytics tracking. Must be inside KeyboardProvider. */
 function KeyboardAnalyticsTracker() {
@@ -75,6 +59,9 @@ const App = () => {
   // until they're restored, so a reload shows them without fetching them again.
   const [persistOptions] = useState(queryPersistOptions);
 
+  // The other pages' code, in the background once the first page is up.
+  useEffect(() => prefetchPages(), []);
+
   return (
     <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
       <AuthProvider>
@@ -95,6 +82,7 @@ const App = () => {
               <KeyboardHelpOverlay />
               <OnboardingWelcome />
               <BrowserRouter>
+                <Suspense fallback={<PageLoader message="loading_refhub" fullScreen />}>
                 <Routes>
                   <Route path="/" element={<Index />} />
                   <Route path="/auth" element={<Auth />} />
@@ -118,6 +106,7 @@ const App = () => {
                   <Route path="/tos" element={<TermsOfService />} />
                   <Route path="*" element={<NotFound />} />
                 </Routes>
+                </Suspense>
               </BrowserRouter>
             </TooltipProvider>
           </KeyboardProvider>

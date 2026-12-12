@@ -11,6 +11,19 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
 ### Fixed
 - **The cached vaults, profile, inbox and tags weren't used after a reload** (#236). They're kept in IndexedDB, but the restore started after the first render, and every query had already fetched by the time it finished, so a reload fetched them all again. The app now holds queries until the restore is done (`PersistQueryClientProvider`). Reloading the dashboard went from 15 requests to 7.
 - **The dashboard fetched the vaults twice.** It read the vaults, shares and tags itself as well as through the shared cached queries every other page uses. It now uses only the shared ones (`useLibraryScope`), whose vault actions already refresh them: 4 vault requests and 2 share requests on a first load became 2 and 1.
+## [2.19.1] - 2026-12-07
+
+### Changed
+- **Paper lists load faster: the notes renderer loads when notes are shown** (#236). Markdown, LaTeX and code highlighting (about 240 KB compressed) came with every page that lists papers, though a card renders its notes only when expanded. The renderer now loads the first time notes are shown: an expanded card, a paper's view or edit dialog, or the help overlay. Until then the text shows as written (`LazyMarkdownRenderer`). On `main` before 2.19.0, the first load drops from 559 KB to 320 KB of compressed JavaScript; with 2.19.0's per-page loading, paper pages no longer carry it.
+## [2.19.0] - 2026-12-07
+
+### Changed
+- **refhub opens about three times faster on a slow connection** (#236). Measured on a production build, throttled to "fast 3G" with a 4× slower CPU: the landing page and the Codex first paint after about 2.0 s, down from 5.8 s and 6.2 s.
+  - **Each page loads its own code when opened.** Every visitor used to download all 21 pages first. The rest load in the background once the browser is idle, so moving between pages stays instant. A chunk gone after a deploy reloads the page, as for the other lazy parts.
+  - **Markdown, LaTeX and code highlighting** came with the first load because the keyboard help overlay, on every page, imported the renderer. It now loads when the overlay opens, or with the pages that show notes.
+  - **The charting library** had its own chunk that also took in small helpers the whole app shares, so every page loaded it. It now comes with the analytics timeline.
+  - **Result:** the first load downloads about 200 KB of compressed JavaScript instead of about 800 KB (the entry chunk: 60 KB instead of 559 KB).
+  - **Fonts** are linked from the page head with preconnects, instead of an `@import` in the stylesheet, so they start downloading with the page. The arcade font loads only when the easter egg opens.
 ## [2.18.1] - 2026-12-07
 
 ### Fixed
