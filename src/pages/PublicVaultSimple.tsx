@@ -89,7 +89,7 @@ export default function PublicVault() {
   const [viewingPublication, setViewingPublication] = useState<Publication | null>(null);
   const [isGraphOpen, setIsGraphOpen] = useState(false);
   const [exportPublications, setExportPublications] = useState<Publication[]>([]);
-  const { canEdit, isOwner, permission } = useVaultAccess(vault?.id || '');
+  const { canEdit, isOwner, permission } = useVaultAccess(vault?.id || '', { knownVault: vault });
   const [hasPendingRequest, setHasPendingRequest] = useState(false);
   const [pendingRequestRole, setPendingRequestRole] = useState<'viewer' | 'editor' | null>(null);
   const [viewMode, setViewMode] = useState<'curated' | 'all_papers'>('curated');
@@ -191,21 +191,14 @@ export default function PublicVault() {
       getVaultForkInfo(vaultData.id).then(setForkInfo).catch(() => {});
 
       // Everything below depends only on the vault, so it's asked for at once: the owner, the
-      // counts, the last update, the view count, and the vault's content in one call (#275).
-      // The content used to come last, after six requests in a row, and then relations and tag
-      // links 50 ids at a time: about 300 requests for a 2,500-paper vault.
-      const [ownerRes, favsRes, forksRes, lastUpdatedRes, metaRes] = await Promise.all([
+      // counts, the view count, and the vault's tags and last update in one call (#275). The
+      // content used to come last, after six requests in a row, and then relations and tag links
+      // 50 ids at a time: about 300 requests for a 2,500-paper vault.
+      const [ownerRes, favsRes, forksRes, metaRes] = await Promise.all([
         supabase.from('profiles').select('display_name, username').eq('user_id', vaultData.user_id).maybeSingle(),
         supabase.from('vault_favorites').select('*', { count: 'exact', head: true }).eq('vault_id', vaultData.id),
         supabase.from('vault_forks').select('*', { count: 'exact', head: true }).eq('original_vault_id', vaultData.id),
-        supabase
-          .from('vault_publications')
-          .select('updated_by, created_by, updated_at, created_at')
-          .eq('vault_id', vaultData.id)
-          .order('updated_at', { ascending: false })
-          .limit(1)
-          .maybeSingle(),
-        // The vault's tags; its papers load a page at a time (usePagedVault, #295).
+        // The vault's tags and last update; its papers load a page at a time (usePagedVault, #295).
         fetchVaultMeta(supabase, vaultData.id).then(
           (meta) => ({ meta, error: null }),
           (error: unknown) => ({ meta: null, error }),
@@ -216,9 +209,12 @@ export default function PublicVault() {
       setFavoritesCount(favsRes.count || 0);
       setForkCount(forksRes.count || 0);
 
-      const lastUpdated = resolveLastUpdatedActivity(lastUpdatedRes.data, vaultData.updated_at);
-      // Who made the last update is decorative, so the papers don't wait for the name.
-      if (lastUpdated.actorId) {
+      const lastUpdated = resolveLastUpdatedActivity(metaRes.meta?.lastUpdate, vaultData.updated_at);
+      // Who made the last update is decorative, so the papers don't wait for the name. Usually
+      // it's the owner, whose name is already here.
+      if (lastUpdated.actorId && lastUpdated.actorId === vaultData.user_id) {
+        setLastUpdatedActivity({ profile: ownerRes.data, timestamp: lastUpdated.timestamp });
+      } else if (lastUpdated.actorId) {
         void supabase
           .from('profiles')
           .select('display_name, username')
