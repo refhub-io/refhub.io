@@ -2,9 +2,9 @@
  * Simple in-memory page cache to prevent refetching when navigating between routes.
  * 
  * Usage:
- * 1. On page mount, check if cache has data: pageCache.get('codex')
+ * 1. On page mount, check if cache has data: pageCache.get(`vault-access-${id}`)
  * 2. If data exists, show it immediately (skip loading screen)
- * 3. Fetch fresh data in background and update cache: pageCache.set('codex', data)
+ * 3. Fetch fresh data in background and update cache: pageCache.set(`vault-access-${id}`, data)
  * 4. Only show loading screen if cache is empty (first visit)
  */
 
@@ -14,7 +14,7 @@ interface CacheEntry<T> {
   userId?: string;
 }
 
-type CacheKey = 'codex' | 'users' | `vault-access-${string}` | `vault-content-${string}`;
+type CacheKey = `vault-access-${string}` | `vault-content-${string}`;
 
 // Cache storage - persists across route changes but not page refreshes
 const cache = new Map<string, CacheEntry<unknown>>();
