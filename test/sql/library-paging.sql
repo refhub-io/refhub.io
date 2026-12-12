@@ -1,7 +1,7 @@
 -- Paging "all papers" on the server (#295): list_library_papers() and friends
--- (supabase/migrations/20261212000000_library_paging.sql), and library_filter_counts()
--- (20261213000000_library_filter_counts.sql), against the local stack with test/seed.sh's
--- users. Run with test/sql/run.sh. Everything rolls back.
+-- (supabase/migrations/20261212000000_library_paging.sql and 20261219000000_faster_library_paging.sql),
+-- and library_filter_counts() (20261213000000_library_filter_counts.sql), against the local stack
+-- with test/seed.sh's users. Run with test/sql/run.sh. Everything rolls back.
 --
 -- alex's library already holds the demo papers, so each check narrows the list to the vaults made
 -- here with a vault filter. alex owns vaults V (three papers) and W; Delta is in both, as two
@@ -116,6 +116,26 @@ SELECT pg_temp.expect('a tag filter finds the tagged entry',
 SELECT pg_temp.expect('a relation between two copies counts once for each entry',
   (SELECT (pg->'relation_counts'->>(pg_temp.fx('alpha_lib')::text))::int = 1 AND pg->'relation_counts'->>(pg_temp.fx('delta_lib')::text) IS NULL
    FROM pg_temp.page('alex_chen', 'V') AS pg));
+
+-- The page's stored Drive PDFs come with it (20261219000000_faster_library_paging.sql): a library
+-- paper's under its id; one still pending doesn't count.
+INSERT INTO public.publication_pdf_assets (user_id, publication_id, storage_provider, stored_pdf_url, status)
+VALUES (pg_temp.uid('alex_chen'), pg_temp.fx('alpha_lib'), 'google_drive', 'https://drive.example/alpha', 'stored'),
+       (pg_temp.uid('alex_chen'), pg_temp.fx('delta_lib'), 'google_drive', 'https://drive.example/delta', 'pending');
+SELECT pg_temp.expect('a page carries its stored PDFs',
+  (SELECT jsonb_path_query_array(pg->'pdf_assets', '$[*].stored_pdf_url') = '["https://drive.example/alpha"]'::jsonb
+     AND pg->'pdf_assets'->0->>'publication_id' = pg_temp.fx('alpha_lib')::text
+   FROM pg_temp.page('alex_chen', 'V') AS pg));
+
+-- Without the paper JSON (tag counts, select all with no search or filter), the same entries.
+SELECT pg_temp.expect('entries without the paper JSON are the same entries, with no paper',
+  pg_temp.as_json('alex_chen', 'SELECT jsonb_agg(jsonb_build_array(e.entry_id, e.is_library_record, e.copy_ids, e.vault_ids, e.tag_ids) ORDER BY e.entry_id) FROM public.library_entries(true) AS e')
+  = pg_temp.as_json('alex_chen', 'SELECT jsonb_agg(jsonb_build_array(e.entry_id, e.is_library_record, e.copy_ids, e.vault_ids, e.tag_ids) ORDER BY e.entry_id) FROM public.library_entries(false) AS e')
+  AND pg_temp.as_json('alex_chen', 'SELECT to_jsonb(bool_and(e.paper IS NULL)) FROM public.library_entries(false) AS e') = 'true'::jsonb
+  AND pg_temp.as_json('alex_chen', 'SELECT to_jsonb(bool_and(e.paper IS NOT NULL)) FROM public.library_entries() AS e') = 'true'::jsonb);
+SELECT pg_temp.expect('select all with no search or filter lists every entry',
+  pg_temp.as_json('alex_chen', 'SELECT to_jsonb(cardinality(public.library_paper_ids()))')
+  = pg_temp.as_json('alex_chen', 'SELECT to_jsonb(count(*)) FROM public.library_entries(false)'));
 
 -- A shared vault's papers: the reader can't see alex's library papers, so a copy stands in.
 SELECT pg_temp.expect('in a shared vault, the reader''s newest copy stands in, filled from the others',

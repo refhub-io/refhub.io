@@ -6,13 +6,30 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.19.6] - 2026-12-12
+
+### Changed
+- **The dashboard shows its first papers sooner** (#295 follow-up). Measured on the scale data's 2,010-paper library, against a production build: first rows went from 1.7 to 1.2 s, and from 12 requests to 10.
+  - `library_entries()` reads the copies once, and finds the library papers they copy with `= ANY (array)` instead of `IN (subquery)`. The subquery was planned as a nested loop over papers × copies (250 ms).
+  - The tag counts, and "select all" with no search or filter, no longer build every paper's JSON, which nothing tests there. Tag counts went from 700 to 190 ms on the server.
+  - `list_library_papers()` returns the page's stored Drive PDFs, as `list_vault_papers()` does. The dashboard used to fetch them in a second round of requests once the page had arrived.
+- **Codex topic lists load alongside the topic's summary.** They waited for its totals, which held the first rows back by the summary's whole round trip. First rows: about 1.7 to 1.3 s.
+- **The public vault page makes 11 requests, not 14.**
+  - The last update comes from `get_vault_meta()`, which already returned it.
+  - When the owner made the last update, the owner's name is reused instead of fetched again.
+  - The access check uses the vault the page already read by its slug instead of reading it again by id (`useVaultAccess`'s new `knownVault`). Refreshes still read it.
+- **Tighter performance budgets** for these pages (`test/perf/budgets.json`), re-measured with this release and 2.19.4: the dashboard needs 10 requests and 1.3 s to its first rows, a Codex topic 10 and 1.2 s, the signed-out public vault page 11 and 0.75 s.
+
+### Fixed
+- **`types.ts` listed a `zz_parity_fixture` table** that isn't in the schema: a local test table, picked up by a types regeneration in 2.16.0.
+
 ## [2.19.5] - 2026-12-12
 
 ### Removed
 - **`get_library()`, `get_vault_content()` and `get_codex_topic()`** (#295, step 6). They loaded a whole library, vault or Codex topic in one call. Every list pages from the server now, and nothing in the app has called them since 2.15.1 and 2.16.0. The helpers they shared with the paging functions stay. Migration `20261218000000_drop_full_load_functions.sql`; `test/sql/full-load-functions-dropped.sql` checks it.
 
 ### Changed
-- **Tighter performance budgets** (`test/perf/budgets.json`), re-measured on the scale data. The paged pages now send 4 to 26 KB over the wire, down from up to 575 KB: the dashboard went from 473 KB to 22 KB. Against #275's targets (about 10 requests, 500 KB and 1.5 s per page), every page is far under on size. Request counts are over on the vault pages (14 to 20), the dashboard (12), the inbox and Codex topics (11), partly from duplicate fetches listed in the budgets' notes. First rows take about 1.7 s on the dashboard and Codex topics, and 0.6 to 1.1 s elsewhere.
+- **Tighter performance budgets** (`test/perf/budgets.json`), re-measured on the scale data. The paged pages now send 4 to 26 KB over the wire, down from up to 575 KB: the dashboard went from 473 KB to 22 KB. Against #275's targets (about 10 requests, 500 KB and 1.5 s per page), every page is far under on size. Request counts are over on the vault pages (14 to 20), the dashboard (12), the inbox and Codex topics (11), explained in the budgets' notes. First rows take about 1.7 s on the dashboard and Codex topics, and 0.6 to 1.1 s elsewhere.
 - **`npm run perf:check` measures a production build** (`vite preview`) instead of the dev server. Pages load on demand since 2.19.0, and the dev server compiles each page's code on its first visit, which added 0.5 to 1 s to the timings.
 ## [2.19.4] - 2026-12-12
 

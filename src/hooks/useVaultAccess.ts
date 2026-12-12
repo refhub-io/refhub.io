@@ -29,6 +29,11 @@ interface VaultAccessCache {
 
 interface UseVaultAccessOptions {
   enableRealtime?: boolean;
+  /**
+   * The vault, when the caller has already read it (the public page finds it by its slug). The
+   * first check uses it instead of reading it again; refreshes read it afresh.
+   */
+  knownVault?: Vault | null;
 }
 
 const LOADING_RESULT: VaultAccessResult = {
@@ -51,8 +56,11 @@ const retryIfFailedByVault = new Map<string, Set<() => void>>();
 
 export const useVaultAccess = (
   vaultSlug: string,
-  { enableRealtime = true }: UseVaultAccessOptions = {}
+  { enableRealtime = true, knownVault = null }: UseVaultAccessOptions = {}
 ) => {
+  const knownVaultRef = useRef(knownVault);
+  knownVaultRef.current = knownVault;
+  const checkedSlug = useRef<string | null>(null);
   // Check for cached data before initializing state
   const cacheKey = `vault-access-${vaultSlug}` as const;
   // Cached answers are scoped to the user they were given to.
@@ -187,13 +195,20 @@ export const useVaultAccess = (
         let vaultData = null;
         let vaultNotFound = false;
 
+        // The caller's copy, on the first check of this vault only.
+        const firstCheck = checkedSlug.current !== vaultSlug;
+        checkedSlug.current = vaultSlug;
+        const known = firstCheck && knownVaultRef.current?.id === vaultSlug ? knownVaultRef.current : null;
+
         // Try to get the vault data directly
         // Due to RLS, this may fail for protected vaults without access
-        const { data: vault, error } = await supabase
-          .from('vaults')
-          .select('*')
-          .eq('id', vaultSlug)
-          .single();
+        const { data: vault, error } = known
+          ? { data: known, error: null }
+          : await supabase
+            .from('vaults')
+            .select('*')
+            .eq('id', vaultSlug)
+            .single();
 
         if (error) {
           // If we get an error, try to get basic metadata using the secure function

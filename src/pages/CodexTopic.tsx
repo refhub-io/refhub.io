@@ -85,8 +85,10 @@ export default function CodexTopic() {
   }, [topic]);
 
   const [initialQuery] = useState(persistedVaultQuery);
-  const directList = usePagedCodexTopic(summary && summary.directTotal > 0 ? topic : null, true, initialQuery);
-  const relatedList = usePagedCodexTopic(summary && summary.relatedTotal > 0 ? topic : null, false, initialQuery);
+  // The lists load alongside the summary, not after it: waiting for its totals held the first rows
+  // back by the summary's whole round trip. The page shows each list once the summary says it has rows.
+  const directList = usePagedCodexTopic(topic || null, true, initialQuery);
+  const relatedList = usePagedCodexTopic(topic || null, false, initialQuery);
 
   const vaultsById = useMemo(() => new Map((summary?.vaults ?? []).map((v) => [v.id, v])), [summary]);
   const vaultPopularity = useMemo(() => summary?.popularity ?? {}, [summary]);

@@ -4,7 +4,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 // list_library_papers over 250 entries in pages; the cursor is the index of the next entry. Every
 // third entry is a vault copy standing in for a library paper the user can't read.
 const calls: { fn: string; args: Record<string, unknown> }[] = [];
-const pdfQueries: string[] = [];
+const tablesQueried: string[] = [];
 const entry = (i: number) => (i % 3 === 0
   ? { id: `vp-${i}`, is_library_record: false, created_by: 'owner', title: `Paper ${i}`, authors: null, original_publication_id: `lib-${i}`, reading_state: null, important: null, created_at: '2026-01-01', updated_at: '2026-01-01' }
   : { id: `p-${i}`, is_library_record: true, user_id: 'me', title: `Paper ${i}`, authors: ['A'], reading_state: 'read', important: false, created_at: '2026-01-01', updated_at: '2026-01-01' });
@@ -35,6 +35,10 @@ vi.mock('@/integrations/supabase/client', () => {
             vaults: Object.fromEntries(papers.map((p) => [p.id, ['v-1']])),
             copies: Object.fromEntries(papers.map((p) => [p.id, p.is_library_record ? [] : [p.id, `vp-other-${p.id}`]])),
             relation_counts: { [papers[0]?.id ?? 'none']: 2 },
+            pdf_assets: start === 0 ? [
+              { publication_id: 'p-1', vault_publication_id: null, stored_pdf_url: 'https://drive/p-1' },
+              { publication_id: 'lib-0', vault_publication_id: 'vp-0', stored_pdf_url: 'https://drive/vp-0' },
+            ] : [],
             total,
             next_cursor: end < total ? { k: null, id: String(end) } : null,
           });
@@ -44,17 +48,8 @@ vi.mock('@/integrations/supabase/client', () => {
         throw new Error(`unexpected ${fn}`);
       },
       from: (table: string) => {
-        if (table !== 'publication_pdf_assets') throw new Error(`unexpected ${table}`);
-        const chain: Record<string, unknown> = {};
-        chain.select = () => chain; chain.eq = () => chain; chain.order = () => chain;
-        chain.or = (filter: string) => { pdfQueries.push(filter); return chain; };
-        chain.range = () => {
-          return answer([
-            { publication_id: 'p-1', vault_publication_id: null, stored_pdf_url: 'https://drive/p-1' },
-            { publication_id: 'lib-0', vault_publication_id: 'vp-0', stored_pdf_url: 'https://drive/vp-0' },
-          ]);
-        };
-        return chain;
+        tablesQueried.push(table);
+        throw new Error(`unexpected ${table}`);
       },
     },
   };
@@ -64,7 +59,7 @@ import { usePagedLibrary } from './usePagedLibrary';
 import type { PublicationFilter } from '@/types/filters';
 
 describe('usePagedLibrary (#295)', () => {
-  beforeEach(() => { calls.length = 0; pdfQueries.length = 0; });
+  beforeEach(() => { calls.length = 0; tablesQueried.length = 0; });
 
   it('loads the first page with its maps, and the tag counts', async () => {
     const { result } = renderHook(() => usePagedLibrary('me'));
@@ -89,14 +84,12 @@ describe('usePagedLibrary (#295)', () => {
     expect(own).not.toHaveProperty('is_library_record');
   });
 
-  it("reads the page's Drive PDFs, a copy's under the copy's id", async () => {
+  it("reads the page's Drive PDFs from the page, a copy's under the copy's id", async () => {
     const { result } = renderHook(() => usePagedLibrary('me'));
     await waitFor(() => expect(result.current.papers).toHaveLength(100));
     expect(result.current.pdfAssetsMap).toEqual({ 'p-1': 'https://drive/p-1', 'vp-0': 'https://drive/vp-0' });
-    // 100 ids in two requests of 50: each lists them twice, and a long URL is refused (HTTP 414).
-    expect(pdfQueries).toHaveLength(2);
-    expect(pdfQueries[0]).toContain('vault_publication_id.in.(vp-0,p-1,');
-    expect(pdfQueries[0].split(',').length).toBeLessThan(110);
+    // They come with the page: no second request.
+    expect(tablesQueried).toEqual([]);
   });
 
   it('a new query starts over from its first page', async () => {

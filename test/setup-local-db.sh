@@ -82,6 +82,8 @@ POST_DUMP_MIGRATIONS=(
   "20261217000000_detach_vault_publication.sql"
   # Drops get_library(), get_vault_content() and get_codex_topic(): every list pages (#295, step 6).
   "20261218000000_drop_full_load_functions.sql"
+  # Faster library paging; list_library_papers() returns the page's stored PDFs (#295 follow-up).
+  "20261219000000_faster_library_paging.sql"
 )
 
 cleanup() {

@@ -387,3 +387,37 @@ describe('useVaultAccess — the signed-in user changes', () => {
     expect(firstRenderFor(null)).toBe('loading');
   });
 });
+
+describe('useVaultAccess — a vault the caller already has', () => {
+  beforeEach(() => {
+    mockSingle.mockReset();
+    mockMaybeSingle.mockReset();
+    mockGetSession.mockReset();
+    mockRpc.mockReset();
+  });
+
+  it('uses it for the first check instead of reading the vault again, and reads it afresh on refresh', async () => {
+    mockSignedIn('owner-1');
+    const vault = makeVault({ visibility: 'public' });
+    mockSingle.mockResolvedValue({ data: vault, error: null });
+
+    const { result } = renderHook(() => useVaultAccess('vault-1', { enableRealtime: false, knownVault: vault }));
+
+    await waitFor(() => expect(result.current.accessStatus).toBe('granted'));
+    expect(result.current.isOwner).toBe(true);
+    expect(mockSingle).not.toHaveBeenCalled();
+
+    act(() => result.current.refresh());
+    await waitFor(() => expect(mockSingle).toHaveBeenCalledTimes(1));
+  });
+
+  it('ignores a known vault that is not the one being checked', async () => {
+    mockSignedIn('owner-1');
+    mockSingle.mockResolvedValue({ data: makeVault(), error: null });
+
+    const { result } = renderHook(() => useVaultAccess('vault-1', { enableRealtime: false, knownVault: makeVault({ id: 'vault-2' }) }));
+
+    await waitFor(() => expect(result.current.accessStatus).toBe('granted'));
+    expect(mockSingle).toHaveBeenCalledTimes(1);
+  });
+});
