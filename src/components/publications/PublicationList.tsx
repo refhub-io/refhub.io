@@ -5,7 +5,6 @@ import { useWindowVirtualizer } from '@tanstack/react-virtual';
 import { Publication, Tag, Vault } from '@/types/database';
 import { PublicationCard } from './PublicationCard';
 import { PublicationTable } from './PublicationTable';
-import { applyFilters } from './FilterBuilder';
 import type { FilterField, PublicationFilter } from '@/types/filters';
 import { ViewSettings, ViewMode, VisibleColumns, DEFAULT_VISIBLE_COLUMNS } from './ViewSettings';
 import type { PublicColumns } from '@/hooks/usePublicColumns';
@@ -13,7 +12,7 @@ import type { PagedListSource } from '@/lib/vaultPaging';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useViewSettingsPersistence } from '@/hooks/useViewSettingsPersistence';
 import type { SortField, SortDirection } from '@/types/sorting';
-import { comparePublications, SORT_FIELD_OPTIONS } from '@/lib/publicationSort';
+import { SORT_FIELD_OPTIONS } from '@/lib/publicationSort';
 import { QRCodeDialog } from '@/components/vaults/QRCodeDialog';
 import { TagManager } from '@/components/tags/TagManager';
 import { Button } from '@/components/ui/button';
@@ -116,13 +115,11 @@ interface PublicationListProps {
   /** The properties to show and their defaults, when a page keeps its own (public pages: usePublicColumns). */
   columns?: PublicColumns;
   /**
-   * Server mode (#295): the papers come a page at a time, already searched, filtered and sorted
-   * on the server. The list reports its search, filters and sort, asks for more near the end, and
+   * Where the papers come from (#295): a page at a time, already searched, filtered and sorted on
+   * the server. The list reports its search, filters and sort, asks for more near the end, and
    * shows the source's totals.
    */
-  paged?: PagedListSource;
-  /** Called when the list needs publicationVaultsMap (vault chips shown, or a vault filter), for pages that load it on demand. */
-  onNeedsVaultMap?: () => void;
+  paged: PagedListSource;
   filterableFields?: FilterField[];
 }
 
@@ -168,7 +165,6 @@ export function PublicationList({
   dragDisabled = false,
   columns,
   paged,
-  onNeedsVaultMap,
   filterableFields,
 }: PublicationListProps) {
   const openPublication = onOpenPublication || onEditPublication;
@@ -210,7 +206,7 @@ export function PublicationList({
   // Calculate tag usage counts
   const tagUsageCounts = useMemo(() => {
     // Paged: the server's counts over the whole vault, not the loaded papers'.
-    if (paged?.tagCounts) return new Map(Object.entries(paged.tagCounts));
+    if (paged.tagCounts) return new Map(Object.entries(paged.tagCounts));
     const counts = new Map<string, number>();
     Object.values(publicationTagsMap).forEach(tagIds => {
       tagIds.forEach(tagId => {
@@ -218,7 +214,7 @@ export function PublicationList({
       });
     });
     return counts;
-  }, [publicationTagsMap, paged?.tagCounts]);
+  }, [publicationTagsMap, paged.tagCounts]);
 
   const {
     viewMode: persistedViewMode,
@@ -247,11 +243,6 @@ export function PublicationList({
     setFilters(persistedFilters);
   }, [persistedFilters]);
 
-  const needsVaultMap = visibleColumns.vault || filters.some((filter) => filter.field === 'vault');
-  useEffect(() => {
-    if (needsVaultMap) onNeedsVaultMap?.();
-  }, [needsVaultMap, onNeedsVaultMap]);
-
   // Update persisted settings when local state changes
   useEffect(() => {
     updateViewMode(viewMode);
@@ -270,31 +261,16 @@ export function PublicationList({
   }, [filters, updateFilters]);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
-  // Paged: the server has searched, filtered and sorted; report the query when it changes.
+  // The server searches, filters and sorts: report the query when it changes.
   const debouncedSearch = useDebouncedValue(searchQuery, 250);
-  const onPagedQueryChange = paged?.onQueryChange;
+  const onPagedQueryChange = paged.onQueryChange;
   useEffect(() => {
     onPagedQueryChange?.({ search: debouncedSearch, filters: persistedFilters, sortBy, sortDirection });
   }, [onPagedQueryChange, debouncedSearch, persistedFilters, sortBy, sortDirection]);
 
-  // Apply search filter
-  const searchFiltered = paged ? publications : publications.filter((pub) => {
-    if (!searchQuery) return true;
-    const searchLower = searchQuery.toLowerCase();
-    return (
-      pub.title.toLowerCase().includes(searchLower) ||
-      pub.authors.some((a) => a.toLowerCase().includes(searchLower)) ||
-      pub.journal?.toLowerCase().includes(searchLower)
-    );
-  });
-
-  // Apply custom filters
-  const customFiltered = paged ? searchFiltered : applyFilters(searchFiltered, persistedFilters, publicationTagsMap, publicationVaultsMap || {});
-
-  // Apply sorting
-  const filteredPublications = paged ? customFiltered : customFiltered.sort((a, b) => comparePublications(a, b, sortBy, sortDirection));
-  // Paged: every match, loaded or not.
-  const matchCount = paged ? paged.total : filteredPublications.length;
+  // The loaded papers, as the server sent them; the count covers every match, loaded or not.
+  const filteredPublications = publications;
+  const matchCount = paged.total;
 
   // Only the cards on screen (and a few either side) are in the DOM: a library of hundreds of
   // papers used to mount every card at once, which held the main thread for seconds. The table
@@ -319,7 +295,7 @@ export function PublicationList({
   const hasCards = viewMode === 'cards' && filteredPublications.length > 0;
   // Paged: the next page loads as the last loaded cards come into view.
   const lastVisibleCard = cardsVirtualizer.getVirtualItems().at(-1)?.index ?? -1;
-  const pagedLoadMore = paged?.hasMore && !paged.loadingMore ? paged.loadMore : undefined;
+  const pagedLoadMore = paged.hasMore && !paged.loadingMore ? paged.loadMore : undefined;
   useEffect(() => {
     if (pagedLoadMore && viewMode === 'cards' && filteredPublications.length > 0 && lastVisibleCard >= filteredPublications.length - 15) pagedLoadMore();
   }, [pagedLoadMore, viewMode, lastVisibleCard, filteredPublications.length]);
@@ -420,7 +396,7 @@ export function PublicationList({
     resetKey: selectedVault?.id ?? 'all_papers',
     scrollToIndex: (index) => scrollToIndexRef.current?.(index),
     // Paged: Ctrl+A loads every page first, like the select-all button (selectAll, below).
-    onSelectAll: paged ? () => selectAllRef.current?.() : undefined,
+    onSelectAll: () => selectAllRef.current?.(),
   });
 
   // kbNav.selectedIds is the single source of truth for selection.
@@ -440,20 +416,20 @@ export function PublicationList({
   // Paged: selecting all first loads every remaining page, then selects them all.
   const [selectAllWhenLoaded, setSelectAllWhenLoaded] = useState(false);
   useEffect(() => {
-    if (!selectAllWhenLoaded || paged?.hasMore) return;
+    if (!selectAllWhenLoaded || paged.hasMore) return;
     setSelectAllWhenLoaded(false);
     kbNav.setSelectedIds(new Set(filteredPublications.map((p) => p.id)));
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectAllWhenLoaded, paged?.hasMore, filteredPublications]);
+  }, [selectAllWhenLoaded, paged.hasMore, filteredPublications]);
 
   const selectAll = useCallback(() => {
     const allFilteredSelected =
       filteredPublications.length > 0 &&
-      !paged?.hasMore &&
+      !paged.hasMore &&
       filteredPublications.every((p) => kbNav.selectedIds.has(p.id));
     if (allFilteredSelected) {
       kbNav.clearSelection();
-    } else if (paged?.hasMore) {
+    } else if (paged.hasMore) {
       setSelectAllWhenLoaded(true);
       void paged.loadAll();
     } else {

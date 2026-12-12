@@ -78,7 +78,7 @@ describe('usePagedLibrary (#295)', () => {
     await waitFor(() => expect(result.current.tagCounts).toEqual({ 't-1': 250 }));
   });
 
-  it('shapes a stand-in as buildAllPublications does, and keeps a library paper as it is', async () => {
+  it('shapes a stand-in with formatLibraryCopy, and keeps a library paper as it is', async () => {
     const { result } = renderHook(() => usePagedLibrary('me'));
     await waitFor(() => expect(result.current.papers).toHaveLength(100));
     const standIn = result.current.papers.find((p) => p.id === 'vp-0')!;

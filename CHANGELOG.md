@@ -6,6 +6,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.19.3] - 2026-12-12
+
+### Removed
+- **The browser's copies of the server's list rules** (#295, step 6). Every paper list now pages from the server: the vault page, the public page, all papers, smart collections, the inbox's candidates and Codex topics. The browser versions of the rules had no callers left:
+  - `PublicationList`'s unpaged mode, with its search, `applyFilters` and `comparePublications`;
+  - the "all papers" builders (`buildAllPublications`, the tag and vault map builders, `mergeMissingDisplayMetadata`);
+  - the old Codex topic matching (`fetchCodexTopic`, `matchPublicationsForTopic`, `buildCodexCorpus`, `deriveRelatedTopics`, `applyTopicFacets`, `countNewInLastDays`);
+  - `PublicationList`'s `onNeedsVaultMap`, unused since 2.15.0.
+
+  About 1,000 lines go, with the tests of the removed rules; the server's SQL tests cover those rules now. `formatLibraryCopy`, `buildEntryIdResolver`, `sortTopicMatches` and the topic and slug helpers stay.
+
 ## [2.19.2] - 2026-12-07
 
 ### Fixed
