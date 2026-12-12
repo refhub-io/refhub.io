@@ -80,6 +80,8 @@ POST_DUMP_MIGRATIONS=(
   "20261216000000_codex_topic_paging.sql"
   # Detach a synced paper into a copy of your own (#298).
   "20261217000000_detach_vault_publication.sql"
+  # Faster library paging; list_library_papers() returns the page's stored PDFs (#295 follow-up).
+  "20261219000000_faster_library_paging.sql"
 )
 
 cleanup() {
