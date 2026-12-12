@@ -6,6 +6,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.19.0] - 2026-12-07
+
+### Changed
+- **refhub opens about three times faster on a slow connection** (#236). Measured on a production build, throttled to "fast 3G" with a 4× slower CPU: the landing page and the Codex first paint after about 2.0 s, down from 5.8 s and 6.2 s.
+  - **Each page loads its own code when opened.** Every visitor used to download all 21 pages first. The rest load in the background once the browser is idle, so moving between pages stays instant. A chunk gone after a deploy reloads the page, as for the other lazy parts.
+  - **Markdown, LaTeX and code highlighting** came with the first load because the keyboard help overlay, on every page, imported the renderer. It now loads when the overlay opens, or with the pages that show notes.
+  - **The charting library** had its own chunk that also took in small helpers the whole app shares, so every page loaded it. It now comes with the analytics timeline.
+  - **Result:** the first load downloads about 200 KB of compressed JavaScript instead of about 800 KB (the entry chunk: 60 KB instead of 559 KB).
+  - **Fonts** are linked from the page head with preconnects, instead of an `@import` in the stylesheet, so they start downloading with the page. The arcade font loads only when the easter egg opens.
 ## [2.18.1] - 2026-12-07
 
 ### Fixed

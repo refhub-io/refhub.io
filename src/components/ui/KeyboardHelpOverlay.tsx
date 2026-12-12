@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, lazy, Suspense } from 'react';
 import { useKeyboardContext } from '@/contexts/KeyboardContext';
 import { useHotkeys } from '@/hooks/useKeyboardNavigation';
 import { SHORTCUT_HELP, formatCombo } from '@/lib/keyboard';
@@ -19,7 +19,13 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { MarkdownRenderer } from '@/components/ui/MarkdownRenderer';
+import { importWithReload } from '@/lib/chunkReload';
+import { PageLoader } from '@/components/ui/loading';
+
+// The renderer brings Markdown, LaTeX and code highlighting, about half of what the first load used
+// to download (#236). This overlay is on every page but rarely opened: it loads when it is.
+const MarkdownRenderer = lazy(importWithReload(() =>
+  import('@/components/ui/MarkdownRenderer').then((m) => ({ default: m.MarkdownRenderer }))));
 import { BookOpen, Copy, Check, Keyboard, FolderGit2, ExternalLink, Bot, RotateCcw } from 'lucide-react';
 import { showToast } from '@/lib/toast';
 
@@ -238,9 +244,11 @@ export function KeyboardHelpOverlay() {
             {/* Radix wraps viewport content in a display:table div that grows to the
                 widest code line; force it block so prose wraps and pre scrolls. */}
             <ScrollArea className="h-full max-h-full [&_[data-radix-scroll-area-viewport]>div]:!block">
-              <MarkdownRenderer compact githubLinkIcons className="px-6 py-5 prose-headings:font-mono prose-h1:mt-0 prose-h2:border-t prose-h2:border-border/60 prose-h2:pt-5">
-                {helpGuide}
-              </MarkdownRenderer>
+              <Suspense fallback={<PageLoader message="loading_guide" />}>
+                <MarkdownRenderer compact githubLinkIcons className="px-6 py-5 prose-headings:font-mono prose-h1:mt-0 prose-h2:border-t prose-h2:border-border/60 prose-h2:pt-5">
+                  {helpGuide}
+                </MarkdownRenderer>
+              </Suspense>
             </ScrollArea>
           </TabsContent>
 
@@ -268,9 +276,11 @@ export function KeyboardHelpOverlay() {
 
           <TabsContent value="ai-workflows" className="m-0 min-h-0 flex-1 overflow-hidden data-[state=inactive]:hidden">
             <ScrollArea className="h-full max-h-full [&_[data-radix-scroll-area-viewport]>div]:!block">
-              <MarkdownRenderer compact githubLinkIcons className="px-6 py-5 prose-headings:font-mono prose-h1:mt-0 prose-h2:border-t prose-h2:border-border/60 prose-h2:pt-5">
-                {aiWorkflowsGuide}
-              </MarkdownRenderer>
+              <Suspense fallback={<PageLoader message="loading_guide" />}>
+                <MarkdownRenderer compact githubLinkIcons className="px-6 py-5 prose-headings:font-mono prose-h1:mt-0 prose-h2:border-t prose-h2:border-border/60 prose-h2:pt-5">
+                  {aiWorkflowsGuide}
+                </MarkdownRenderer>
+              </Suspense>
             </ScrollArea>
           </TabsContent>
         </Tabs>

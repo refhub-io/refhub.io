@@ -1,8 +1,9 @@
 
 import { useAuth } from '@/hooks/useAuth';
 import { useProfile } from '@/hooks/useProfile';
-import Dashboard from './Dashboard';
-import ProfileEdit from './ProfileEdit';
+import { pages } from './lazyPages';
+
+const { Dashboard, ProfileEdit } = pages;
 import { PageLoader } from '@/components/ui/loading';
 import { Navigate } from 'react-router-dom';
 import { resolvePostAuthRedirect } from '@/lib/authRedirect';
