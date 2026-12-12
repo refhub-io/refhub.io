@@ -541,20 +541,6 @@ isOneToOne: true
                   Relationships: [
                     
                   ]
-                },"zz_parity_fixture": {
-                  Row: {
-                    "id": string,"keywords": (string)[] | null,"notes": string | null
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "id": string,"keywords"?: (string)[] | null,"notes"?: string | null
-                  }
-                  Update: {
-                    "id"?: string,"keywords"?: (string)[] | null,"notes"?: string | null
-                  }
-                  Relationships: [
-                    
-                  ]
                 }
           }
           Views: {
@@ -674,7 +660,7 @@ isOneToOne: true
 { Args: { "vault_uuid": string }; Returns: undefined
                            },
 "library_entries":
-{ Args: Record<PropertyKey, never>; Returns: {
+{ Args: { "p_with_paper"?: boolean }; Returns: {
               "copy_ids": (string)[],"entry_id": string,"is_library_record": boolean,"paper": Json,"tag_ids": (string)[],"vault_ids": (string)[]
             }[]
                            },
