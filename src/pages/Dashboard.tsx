@@ -1,11 +1,9 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { logger } from '@/lib/logger';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { useProfile } from '@/hooks/useProfile';
 import { supabase } from '@/integrations/supabase/client';
 import { Publication, Vault, Tag, PublicationTag } from '@/types/database';
-import { VaultRole } from '@/types/vault-extensions';
 import { DndContext, DragOverlay } from '@dnd-kit/core';
 import { snapCenterToCursor } from '@dnd-kit/modifiers';
 import { useVaultDragAndDrop } from '@/hooks/useVaultDragAndDrop';
@@ -25,15 +23,18 @@ import { PageLoadingShell } from '@/components/layout/PageLoadingShell';
 import { useBibtexExport } from '@/hooks/useBibtexExport';
 import { useTagActions } from '@/hooks/useTagActions';
 import { useVaultLifecycle } from '@/hooks/useVaultLifecycle';
+import { useLibraryScope } from '@/hooks/useLibraryScope';
+import { useInvalidateVaults } from '@/hooks/useVaults';
+import { useQueryClient } from '@tanstack/react-query';
 import { useSavePublication, type PaperWriter } from '@/hooks/useSavePublication';
 import { findPaperRow, replacePaperTags, type PaperRow } from '@/lib/paperRows';
 import { usePaperActions } from '@/hooks/usePaperActions';
 import { usePublicationSync } from '@/hooks/usePublicationSync';
-import { getPageCache, setPageCache, hasPageCache, clearPageCache } from '@/lib/pageCache';
+import { clearPageCache } from '@/lib/pageCache';
 import * as paperWrites from '@/lib/paperWrites';
 import { updatePublicationReadingState } from '@/lib/publicationReadingState';
 import { usePagedLibrary } from '@/hooks/usePagedLibrary';
-import { fetchCopyLinks, fetchLibraryTags, fetchWholeLibrary, type WholeLibrary } from '@/lib/libraryPaging';
+import { fetchCopyLinks, fetchWholeLibrary, type WholeLibrary } from '@/lib/libraryPaging';
 import { persistedVaultQuery } from '@/lib/vaultPaging';
 import { handleError } from '@/lib/toast';
 import { syncDrivePdfAsset } from '@/lib/pdfAssets';
@@ -52,32 +53,27 @@ import { deletionVaults, placePapers, planDeletion, type PaperPlacement } from '
 import { showToast } from '@/lib/toast';
 
 // Cache structure for Dashboard data
-interface DashboardCache {
-  vaults: Vault[];
-  sharedVaults: Vault[];
-  tags: Tag[];
-}
-
 export default function Dashboard() {
   const { user, loading: authLoading } = useAuth();
   const { profile, refetch: refetchProfile } = useProfile();
   const navigate = useNavigate();
 
-  // Check if we have cached data to determine if this is a "return visit"
-  const hasCachedData = useRef(user ? hasPageCache('dashboard') : false);
-
   // "All papers" a page at a time (#295): search, filters and sort run on the server.
   const [initialQuery] = useState(persistedVaultQuery);
   const paged = usePagedLibrary(user?.id ?? null, initialQuery);
   const publications = paged.papers;
-  const [vaults, setVaults] = useState<Vault[]>([]);
-  const [tags, setTags] = useState<Tag[]>([]);
-  const [sharedVaults, setSharedVaults] = useState<Vault[]>([]);
-  const [sharedVaultRoles, setSharedVaultRoles] = useState<Record<string, VaultRole>>({});
-  // Only show loader if we don't have cached data (true first visit)
-  // The page loader shows until the vaults and tags are in (or come from the cache); the papers
-  // then load in the list, under its own loader.
-  const [showLoader, setShowLoader] = useState(!hasCachedData.current);
+  // The vaults, their roles and the tags in scope, from the same cached queries as every other page
+  // (#236): kept in IndexedDB, so a return visit shows them without fetching, and refreshed by the
+  // vault actions (useVaultLifecycle). The page loader shows until they're in; the papers then
+  // load in the list, under its own loader.
+  const scope = useLibraryScope();
+  const { ownedVaults: vaults, sharedVaults, sharedVaultRoles, tags } = scope;
+  const showLoader = scope.loading;
+  const queryClient = useQueryClient();
+  const invalidateVaults = useInvalidateVaults();
+  useEffect(() => {
+    if (scope.error) handleError(scope.error, 'loading your vaults');
+  }, [scope.error]);
   const { isOpen: isExportDialogOpen, setIsOpen: setIsExportDialogOpen, publications: exportPublications, openExport: handleExportBibtex } = useBibtexExport();
 
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
@@ -168,115 +164,16 @@ export default function Dashboard() {
     });
   };
 
-  // A failed load is retried once, quietly: on a live site the first call can fail on a cold
-  // connection and the next succeed. Until 2.3.9 the duplicate loads did that by accident.
-  const retriedLoadRef = useRef(false);
-  const fetchDataRef = useRef<() => Promise<void>>();
-
   useEffect(() => {
     if (!authLoading && !user) {
       navigate('/'); // Redirect to root page instead of auth page
     }
   }, [user, authLoading, navigate]);
 
+  /** The vaults and tags again, after a change made elsewhere (a vault's settings, a merge). */
   const fetchData = useCallback(async () => {
-    if (!user) return;
-    try {
-      // The vaults, and the tags in scope. The papers come a page at a time (usePagedLibrary).
-      const [ownedVaultsRes, sharedVaultsRes] = await Promise.all([
-        supabase.from('vaults').select('*').eq('user_id', user.id).order('name'),
-        // Vaults shared with the user (by email or user id)
-        supabase
-          .from('vault_shares')
-          .select('vault_id, role')
-          .or(`shared_with_email.eq.${user.email},shared_with_user_id.eq.${user.id}`),
-      ]);
-      if (ownedVaultsRes.error) throw ownedVaultsRes.error;
-      if (sharedVaultsRes.error) throw sharedVaultsRes.error;
-      const ownedVaults = (ownedVaultsRes.data as Vault[]) || [];
-      const sharedVaultIds = (sharedVaultsRes.data || []).map((share) => share.vault_id);
-      setVaults(ownedVaults);
-
-      // The user's personal tags and their vaults' tags, as get_library() scoped them.
-      const dedupedTags = await fetchLibraryTags(supabase, { userId: user.id, ownedVaults, sharedVaultIds });
-      setTags(dedupedTags);
-
-      // Fetch shared vault details
-      let processedSharedVaults: Vault[] = [];
-      const rolesByVaultId: Record<string, VaultRole> = {};
-      for (const share of sharedVaultsRes.data || []) {
-        if (share.role) rolesByVaultId[share.vault_id] = share.role as VaultRole;
-      }
-      setSharedVaultRoles(rolesByVaultId);
-
-      if (sharedVaultIds.length > 0) {
-        const { data: sharedVaultDetails } = await supabase
-          .from('vaults')
-          .select('*')
-          .in('id', sharedVaultIds);
-        if (sharedVaultDetails) {
-          processedSharedVaults = sharedVaultDetails as Vault[];
-          setSharedVaults(processedSharedVaults);
-        }
-      } else {
-        setSharedVaults([]);
-      }
-
-      // Save to cache for future visits.
-      setPageCache<DashboardCache>('dashboard', {
-        vaults: ownedVaults,
-        sharedVaults: processedSharedVaults,
-        tags: dedupedTags,
-      }, user?.id);
-      setShowLoader(false);
-      retriedLoadRef.current = false;
-
-
-    } catch (error) {
-      logger.error('Dashboard', 'Could not load dashboard data:', error);
-      if (!retriedLoadRef.current) {
-        retriedLoadRef.current = true;
-        setTimeout(() => { void fetchDataRef.current?.(); }, 1500);
-        return;
-      }
-      // Never leave the loader up.
-      setShowLoader(false);
-      showToast({
-        title: 'Could not load dashboard data',
-        description: 'refhub could not load your library, vaults, or tags. Please refresh the page.',
-        severity: 'error',
-        source: null,
-      });
-    }
-  // Depend on user?.id, not the user object itself — Supabase's
-  // onAuthStateChange fires with a new `user` object of the same id on every
-  // token refresh, and depending on the object reference meant a transient
-  // failure during session restoration never got a real retry once the
-  // session settled, since the object reference had no reason to change
-  // again. Same fix already applied in useAllPublications.ts and
-  // VaultDetail.tsx's fetchAllPublications.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.id]);
-  fetchDataRef.current = fetchData;
-
-  // Restore from cache on mount if available (for instant navigation). Keyed on the user's id: the
-  // auth state hands over a new user object on every token refresh and several while a session
-  // restores, and each one used to start another full load.
-  const userId = user?.id;
-  useEffect(() => {
-    if (userId) {
-      const cached = getPageCache<DashboardCache>('dashboard', userId);
-      if (cached) {
-        // Restore cached data immediately - no loading screen needed
-        setVaults(cached.vaults);
-        setSharedVaults(cached.sharedVaults);
-        setTags(cached.tags);
-        setShowLoader(false);
-      }
-      // Always fetch fresh data (will update silently if we have cache)
-      fetchData();
-    }
-  }, [userId, fetchData]);
+    await Promise.all([invalidateVaults(), queryClient.invalidateQueries({ queryKey: ['library-tags'] })]);
+  }, [invalidateVaults, queryClient]);
 
   // Open vault settings if URL contains openVault param (e.g., from a notification)
   useEffect(() => {
@@ -305,22 +202,7 @@ export default function Dashboard() {
     }
   }, [searchParams, navigate]);
 
-  const refetchVaults = async () => {
-    if (!user) return;
-    try {
-      const { data, error } = await supabase
-        .from('vaults')
-        .select('*')
-        .eq('user_id', user.id)
-        .order('name');
-      
-      if (error) throw error;
-      if (data) setVaults(data as Vault[]);
-    } catch (error) {
-      logger.error('Dashboard', 'Error refetching vaults:', error);
-    }
-  };
-
+  const refetchVaults = () => { void invalidateVaults(); };
 
   // The publicationTagsMap and relationsCountMap are now created inside the fetchData function
   // to ensure proper access to all required data and avoid duplication issues
@@ -514,7 +396,6 @@ export default function Dashboard() {
     const vault = deleteVaultConfirmation;
     const result = await deleteVault(vault);
     if (result === 'deleted') {
-      setVaults(prev => prev.filter(v => v.id !== vault.id));
       setIsVaultDialogOpen(false);
     }
     setDeleteVaultConfirmation(null);
@@ -525,28 +406,27 @@ export default function Dashboard() {
     if (!archiveVaultConfirmation) return;
     const archived = await archiveVault(archiveVaultConfirmation);
     if (!archived) return;
-    setVaults(prev => prev.map(v => (v.id === archived.id ? { ...v, ...archived } : v)));
     setArchiveVaultConfirmation(null);
     setArchiveVaultNameInput('');
     setIsVaultDialogOpen(false);
   };
 
-  // New personal tags. Realtime may have added the tag already.
+  // New personal tags, into the cached tag list at once, for the dialog's tag picker. Realtime may
+  // have added the tag already. (The vault actions refresh the vault list themselves.)
   const addCreatedTag = useCallback((tag: Tag) => {
-    setTags(prev => (prev.some(t => t.id === tag.id) ? prev : [...prev, tag]));
-  }, [setTags]);
+    queryClient.setQueriesData<Tag[]>({ queryKey: ['library-tags'] }, (prev) =>
+      (prev && !prev.some((t) => t.id === tag.id) ? [...prev, tag].sort((a, b) => a.name.localeCompare(b.name)) : prev));
+  }, [queryClient]);
   const { createTag: handleCreateTag } = useTagActions({ userId: user?.id, vaultId: null, tags, onCreated: addCreatedTag });
 
   // Throws on failure, after a toast, so VaultDialog stays open.
   const handleSaveVault = async (data: Partial<Vault>) => {
     if (editingVault) {
       const updated = await updateVault(editingVault.id, data);
-      setVaults(prev => prev.map(v => (v.id === updated.id ? { ...v, ...updated } : v)));
       setEditingVault(updated);
       return updated;
     }
     const created = await createVault(data);
-    setVaults(prev => [...prev, created].sort((a, b) => a.name.localeCompare(b.name)));
     setEditingVault(null);
     navigate(`/vault/${created.id}`);
     return created;

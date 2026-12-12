@@ -50,7 +50,8 @@ export default defineConfig(({ mode }) => ({
             '@radix-ui/react-tabs',
             '@radix-ui/react-popover',
           ],
-          'chart-libs': ['recharts'],
+          // No chart chunk: recharts is only used by the lazy-loaded timeline, and a named chunk for it
+          // also took in small helpers the whole app shares, so every page loaded it (#236).
           'tanstack': ['@tanstack/react-query'],
         },
       },
