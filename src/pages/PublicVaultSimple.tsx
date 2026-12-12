@@ -16,7 +16,8 @@ import { useVaults, useInvalidateVaults } from '@/hooks/useVaults';
 import { useVaultFavorites } from '@/hooks/useVaultFavorites';
 import { useVaultFork } from '@/hooks/useVaultFork';
 import { useVaultAccess, requestVaultAccess } from '@/hooks/useVaultAccess';
-import { getForkSourceHref, getForkSourceLabel, getVaultForkInfo, VaultForkInfo } from '@/lib/vaultFork';
+import { useVaultHeaderInfo } from '@/hooks/useVaultHeaderInfo';
+import { getForkSourceHref, getForkSourceLabel } from '@/lib/vaultFork';
 import { SidebarDndBoundary } from '@/components/layout/SidebarDndBoundary';
 import { PublicationList } from '@/components/publications/PublicationList';
 import { usePublicColumns } from '@/hooks/usePublicColumns';
@@ -61,14 +62,19 @@ export default function PublicVault() {
   const { forkVault } = useVaultFork();
   const navigate = useNavigate();
   const [vault, setVault] = useState<Vault | null>(null);
-  const [vaultOwner, setVaultOwner] = useState<{ display_name: string | null; username: string | null } | null>(null);
   useDocumentTitle(vault?.name);
+  // The header: favorite and fork counts, the owner's name, and what this vault was forked from.
+  const { favoritesCount, forkCount, owner: vaultOwner, forkInfo, adjustFavorites } = useVaultHeaderInfo(vault);
+  // Who made the last update, and when. The owner's name comes with the header; anyone else's is
+  // looked up here.
   const [lastUpdatedActivity, setLastUpdatedActivity] = useState<{
+    actorId: string | null;
     profile: { display_name: string | null; username: string | null } | null;
     timestamp: string;
   } | null>(null);
-  const [favoritesCount, setFavoritesCount] = useState(0);
-  const [forkCount, setForkCount] = useState(0);
+  const lastUpdatedBy = lastUpdatedActivity?.actorId && lastUpdatedActivity.actorId === vault?.user_id
+    ? vaultOwner
+    : lastUpdatedActivity?.profile ?? null;
   // The vault's papers a page at a time (#295), and what needs them all (analytics, citing the
   // collection, a paper's related papers) loads the whole vault when opened.
   // The list starts in the sort and filters last chosen, as on the vault page.
@@ -82,7 +88,6 @@ export default function PublicVault() {
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [forking, setForking] = useState(false);
-  const [forkInfo, setForkInfo] = useState<VaultForkInfo | null>(null);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [isVaultDialogOpen, setIsVaultDialogOpen] = useState(false);
   const [editingVault, setEditingVault] = useState<Vault | null>(null);
@@ -187,17 +192,11 @@ export default function PublicVault() {
 
       setVault(vaultData);
 
-      // Fetch fork attribution (if this vault is itself a fork)
-      getVaultForkInfo(vaultData.id).then(setForkInfo).catch(() => {});
-
-      // Everything below depends only on the vault, so it's asked for at once: the owner, the
-      // counts, the view count, and the vault's tags and last update in one call (#275). The
-      // content used to come last, after six requests in a row, and then relations and tag links
-      // 50 ids at a time: about 300 requests for a 2,500-paper vault.
-      const [ownerRes, favsRes, forksRes, metaRes] = await Promise.all([
-        supabase.from('profiles').select('display_name, username').eq('user_id', vaultData.user_id).maybeSingle(),
-        supabase.from('vault_favorites').select('*', { count: 'exact', head: true }).eq('vault_id', vaultData.id),
-        supabase.from('vault_forks').select('*', { count: 'exact', head: true }).eq('original_vault_id', vaultData.id),
+      // Everything below depends only on the vault, so it's asked for at once: the view count, and
+      // the vault's tags and last update in one call (#275); the header loads alongside
+      // (useVaultHeaderInfo). The content used to come last, after six requests in a row, and then
+      // relations and tag links 50 ids at a time: about 300 requests for a 2,500-paper vault.
+      const [metaRes] = await Promise.all([
         // The vault's tags and last update; its papers load a page at a time (usePagedVault, #295).
         fetchVaultMeta(supabase, vaultData.id).then(
           (meta) => ({ meta, error: null }),
@@ -205,24 +204,20 @@ export default function PublicVault() {
         ),
         supabase.rpc('increment_vault_views', { vault_uuid: vaultData.id }),
       ]);
-      setVaultOwner(ownerRes.data);
-      setFavoritesCount(favsRes.count || 0);
-      setForkCount(forksRes.count || 0);
-
       const lastUpdated = resolveLastUpdatedActivity(metaRes.meta?.lastUpdate, vaultData.updated_at);
       // Who made the last update is decorative, so the papers don't wait for the name. Usually
       // it's the owner, whose name is already here.
       if (lastUpdated.actorId && lastUpdated.actorId === vaultData.user_id) {
-        setLastUpdatedActivity({ profile: ownerRes.data, timestamp: lastUpdated.timestamp });
+        setLastUpdatedActivity({ actorId: lastUpdated.actorId, profile: null, timestamp: lastUpdated.timestamp });
       } else if (lastUpdated.actorId) {
         void supabase
           .from('profiles')
           .select('display_name, username')
           .eq('user_id', lastUpdated.actorId)
           .maybeSingle()
-          .then(({ data: updaterProfile }) => setLastUpdatedActivity({ profile: updaterProfile, timestamp: lastUpdated.timestamp }));
+          .then(({ data: updaterProfile }) => setLastUpdatedActivity({ actorId: lastUpdated.actorId, profile: updaterProfile, timestamp: lastUpdated.timestamp }));
       } else {
-        setLastUpdatedActivity({ profile: null, timestamp: lastUpdated.timestamp });
+        setLastUpdatedActivity({ actorId: null, profile: null, timestamp: lastUpdated.timestamp });
       }
 
       // This read-only page still shows the vault if its tags fail to load, but logs why.
@@ -278,7 +273,7 @@ export default function PublicVault() {
     const success = await toggleFavorite(vault.id);
     if (success) {
       // Update count immediately
-      setFavoritesCount(prev => wasFavorited ? Math.max(0, prev - 1) : prev + 1);
+      adjustFavorites(wasFavorited ? -1 : 1);
       showToast({
         title: wasFavorited ? 'removed_from_favorites' : 'added_to_favorites ❤️',
       });
@@ -477,8 +472,8 @@ export default function PublicVault() {
                   <span className="flex items-center gap-1 text-xs text-muted-foreground font-mono">
                     <Clock className="w-3.5 h-3.5 shrink-0" />
                     <span className="truncate">
-                      {lastUpdatedActivity?.profile
-                        ? `${lastUpdatedActivity.profile.display_name || lastUpdatedActivity.profile.username || 'someone'}.last_update() // ${formatTimeAgo(lastUpdatedActivity.timestamp)}`
+                      {lastUpdatedBy && lastUpdatedActivity
+                        ? `${lastUpdatedBy.display_name || lastUpdatedBy.username || 'someone'}.last_update() // ${formatTimeAgo(lastUpdatedActivity.timestamp)}`
                         : `last_sync() // ${formatTimeAgo(lastUpdatedActivity?.timestamp || vault.updated_at)}`
                       }
                     </span>
