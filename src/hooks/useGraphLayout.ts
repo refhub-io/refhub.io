@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { computeGraphLayout, GraphLayoutInput, GraphLayoutResult } from '@/lib/graphLayout';
 
 // Layouts already computed this session, by graph: reopening analytics on an unchanged graph is
@@ -20,7 +20,13 @@ export function useGraphLayout(key: string, input: GraphLayoutInput | null) {
     progress: 0,
   }));
 
+  // The input is read when the key changes (a new graph means a new key), or when it first arrives.
+  const inputRef = useRef(input);
+  inputRef.current = input;
+  const hasInput = input != null;
+
   useEffect(() => {
+    const input = inputRef.current;
     if (!input) return;
     const cached = cache.get(key);
     if (cached) {
@@ -61,9 +67,7 @@ export function useGraphLayout(key: string, input: GraphLayoutInput | null) {
       worker.terminate();
       clearTimeout(fallback);
     };
-    // `input` follows from `key`: a new graph means a new key.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
+  }, [key, hasInput]);
 
   const current = state.key === key;
   return { layout: current ? state.layout : null, progress: current ? state.progress : 0 };

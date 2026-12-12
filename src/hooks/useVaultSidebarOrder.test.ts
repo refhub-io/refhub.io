@@ -80,7 +80,7 @@ describe('useVaultSidebarOrder', () => {
     // is frequently first rendered with userId undefined.
     const { result, rerender } = renderHook(
       ({ userId }: { userId: string | null | undefined }) => useVaultSidebarOrder(userId),
-      { initialProps: { userId: undefined } },
+      { initialProps: { userId: undefined as string | null | undefined } },
     );
     expect(result.current.orderVaults(vaults).map((v) => v.id)).toEqual(['a', 'b', 'c']);
 

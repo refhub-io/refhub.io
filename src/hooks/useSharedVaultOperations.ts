@@ -58,22 +58,19 @@ export function useSharedVaultOperations({
     edits.updatePublication(publicationId, { ...updates, updated_at: new Date().toISOString() });
 
     try {
-      // Persist to database
+      // Persist to database, without the fields that aren't the copy's to change.
+      const {
+        id: _id,
+        user_id: _userId,
+        created_at: _createdAt,
+        original_publication_id: _originalPublicationId,
+        ...editable
+      } = updates as Partial<Publication> & { original_publication_id?: string | null };
       const dataToSave = {
-        ...updates,
+        ...editable,
         updated_at: new Date().toISOString(),
         updated_by: userId, // Track who made the update
       };
-
-      // Remove fields that shouldn't be sent to vault_publications
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      delete (dataToSave as any).id;
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      delete (dataToSave as any).user_id;
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      delete (dataToSave as any).created_at;
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      delete (dataToSave as any).original_publication_id;
 
       // One transaction: this copy, and its bibliographic fields synced to the paper's canonical
       // record and other copies, as far as the database's sync rule allows (#260). The browser used

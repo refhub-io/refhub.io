@@ -143,8 +143,7 @@ export const requestVaultAccess = async (
       note,
       requested_role: requestedRole,
       status: 'pending',
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    } as any)
+    })
     .select()
     .single();
 

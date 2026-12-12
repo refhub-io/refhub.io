@@ -132,7 +132,6 @@ export function Sidebar({
         },
       },
     ],
-    [isMobileOpen, onMobileClose],
   );
 
   const isCodexActive = location.pathname === '/codex';
@@ -255,7 +254,7 @@ export function Sidebar({
     [vaults, navigate, onMobileClose],
   );
 
-  useHotkeys('global', vaultNumberDefs, [vaultNumberDefs]);
+  useHotkeys('global', vaultNumberDefs);
 
   // Global "o" shortcut: open settings for the current vault
   useHotkeys(
@@ -278,7 +277,6 @@ export function Sidebar({
         },
       },
     ],
-    [activeVaultId, vaults, sharedVaults, favoriteVaults, onEditVault],
   );
 
   return (

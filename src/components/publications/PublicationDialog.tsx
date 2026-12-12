@@ -362,7 +362,6 @@ export function PublicationDialog({
         allowInInput: true,
       },
     ],
-    [open, runAutosaveFromRefs, visibleFooterAnchor],
   );
 
   // Keep refs in sync for the hotkey handler
@@ -494,7 +493,6 @@ export function PublicationDialog({
         },
       },
     ],
-    [notesFullscreen, handleExitFullscreen],
   );
 
 

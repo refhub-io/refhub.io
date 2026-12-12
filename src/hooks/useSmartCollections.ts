@@ -13,32 +13,29 @@ import { showToast } from '@/lib/toast';
 
 export function useSmartCollections() {
   const { user } = useAuth();
+  // The id, not the user object: Supabase hands over a new object of the same id on every token
+  // refresh (a backgrounded tab regaining focus does one), and depending on the object reloaded
+  // the collections, flashing the page blank, on every tab switch.
+  const userId = user?.id;
   const [collections, setCollections] = useState<SmartCollection[]>([]);
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
-    if (!user) {
+    if (!userId) {
       setCollections([]);
       setLoading(false);
       return;
     }
     setLoading(true);
     try {
-      const data = await fetchSmartCollections(supabase, user.id);
+      const data = await fetchSmartCollections(supabase, userId);
       setCollections(data);
     } catch {
       showToast({ title: 'Could not load smart collections', severity: 'error' });
     } finally {
       setLoading(false);
     }
-    // Depend on user.id, not the user object itself: Supabase's
-    // onAuthStateChange fires (with a new `user` object of the same id) on
-    // every token refresh, which happens automatically when a backgrounded
-    // tab regains focus. Depending on the object reference re-triggered a
-    // full reload — flashing this page's content to blank on every tab
-    // switch, not just an actual login change.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.id]);
+  }, [userId]);
 
   useEffect(() => {
     load();
@@ -46,9 +43,9 @@ export function useSmartCollections() {
 
   const createCollectionFn = useCallback(
     async (input: SmartCollectionInput): Promise<SmartCollection | null> => {
-      if (!user) return null;
+      if (!userId) return null;
       try {
-        const created = await createSmartCollection(supabase, user.id, input);
+        const created = await createSmartCollection(supabase, userId, input);
         setCollections((prev) => [created, ...prev]);
         showToast({ title: 'Smart collection created ✨' });
         return created;
@@ -57,8 +54,7 @@ export function useSmartCollections() {
         return null;
       }
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [user?.id],
+    [userId],
   );
 
   const updateCollectionFn = useCallback(

@@ -86,7 +86,7 @@ describe('useVaultSharedOrder', () => {
 
     const { result, rerender } = renderHook(
       ({ userId }: { userId: string | null | undefined }) => useVaultSharedOrder(userId),
-      { initialProps: { userId: undefined } },
+      { initialProps: { userId: undefined as string | null | undefined } },
     );
     expect(result.current.orderShared(vaults).map((v) => v.id)).toEqual(['a', 'b', 'c']);
 

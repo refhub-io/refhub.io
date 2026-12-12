@@ -23,6 +23,5 @@ export function useFocusSearchShortcut(inputRef: RefObject<HTMLInputElement>) {
         },
       },
     ],
-    [],
   );
 }

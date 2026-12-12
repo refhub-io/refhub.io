@@ -102,11 +102,11 @@ describe('useDialogKeyboardContext', () => {
   // VaultDialog/ProfileDialog arrangement.
   function usePageWithDialog(open: boolean) {
     const kb = useKeyboardContext();
+    const { pushContext, popContext } = kb;
     useEffect(() => {
-      kb.pushContext('inbox');
-      return () => kb.popContext();
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
+      pushContext('inbox');
+      return () => popContext();
+    }, [pushContext, popContext]);
     useDialogKeyboardContext(open, 'dialog');
     return kb;
   }

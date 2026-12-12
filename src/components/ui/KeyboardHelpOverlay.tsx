@@ -58,7 +58,6 @@ export function KeyboardHelpOverlay() {
         },
       },
     ],
-    [helpOverlayOpen, setHelpOverlayOpen],
   );
 
   const handleCopy = useCallback(async () => {

@@ -224,7 +224,6 @@ export function ChickenOverlay({ onClose }: Props) {
         },
       },
     ],
-    [onClose],
   );
 
   useEffect(() => {
