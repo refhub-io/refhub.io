@@ -1,9 +1,10 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
-import { act, renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook as renderHookBare, waitFor } from '@testing-library/react';
+import { createElement, type ReactNode } from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { dismissQuoterm, getQuotermsSnapshot } from 'quoterm';
-import { useVaultAccess } from './useVaultAccess';
-import { clearAllPageCaches, hasPageCache } from '../lib/pageCache';
-import { setCacheOwner } from '../lib/cacheOwner';
+import { useVaultAccess, vaultAccessKey } from './useVaultAccess';
+import { getCacheOwner, setCacheOwner } from '../lib/cacheOwner';
 import type { Vault } from '../types/database';
 
 const mockSingle = vi.fn();
@@ -44,10 +45,13 @@ function mockSignedOut() {
   mockGetSession.mockResolvedValue({ data: { session: null }, error: null });
 }
 
-// The access cache is module-level. Without this, a test starts from the previous test's cached
-// answer as a background refresh, and its assertions race that refresh.
+// One query cache across a test's hooks, as in the app. Cleared before each test: otherwise a test
+// starts from the previous test's cached answer as a background refresh, and races it.
+const queryClient = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity } } });
+const wrapper = ({ children }: { children: ReactNode }) => createElement(QueryClientProvider, { client: queryClient }, children);
+const renderHook = <T,>(callback: () => T) => renderHookBare(callback, { wrapper });
 beforeEach(() => {
-  clearAllPageCaches();
+  queryClient.clear();
 });
 
 describe('useVaultAccess archived-vault behavior', () => {
@@ -235,22 +239,20 @@ describe('useVaultAccess — failed checks are errors, not denials', () => {
     expect(content.result.current.canView).toBe(true);
   });
 
-  it('leaves an instance whose check succeeded alone when another instance retries', async () => {
+  it('shares one check between the instances showing a vault, and a retry runs it once', async () => {
     mockSignedIn('owner-1');
-    mockSingle
-      .mockResolvedValueOnce({ data: null, error: { code: '57014', message: 'canceling statement due to statement timeout' } })
-      .mockResolvedValue({ data: makeVault({ id: 'vault-err-4' }), error: null });
+    mockSingle.mockResolvedValue({ data: makeVault({ id: 'vault-err-4' }), error: null });
 
     const page = renderHook(() => useVaultAccess('vault-err-4', { enableRealtime: false }));
     const content = renderHook(() => useVaultAccess('vault-err-4', { enableRealtime: false }));
-    await waitFor(() => expect(page.result.current.accessStatus).toBe('error'));
+    await waitFor(() => expect(page.result.current.accessStatus).toBe('granted'));
     await waitFor(() => expect(content.result.current.accessStatus).toBe('granted'));
-    const callsBeforeRetry = mockSingle.mock.calls.length;
+    expect(mockSingle.mock.calls.length).toBe(1);
 
     act(() => page.result.current.refresh());
-
-    await waitFor(() => expect(page.result.current.accessStatus).toBe('granted'));
-    expect(mockSingle.mock.calls.length).toBe(callsBeforeRetry + 1);
+    await waitFor(() => expect(mockSingle.mock.calls.length).toBe(2));
+    expect(page.result.current.accessStatus).toBe('granted');
+    expect(content.result.current.accessStatus).toBe('granted');
   });
 });
 
@@ -330,7 +332,7 @@ describe('useVaultAccess — caching a denied result', () => {
     const { result } = renderHook(() => useVaultAccess('vault-cache-test', { enableRealtime: false }));
 
     await waitFor(() => expect(result.current.accessStatus).toBe('error'));
-    expect(hasPageCache('vault-access-vault-cache-test')).toBe(false);
+    expect(queryClient.getQueryData(vaultAccessKey(getCacheOwner(), 'vault-cache-test'))).toBeUndefined();
   });
 });
 

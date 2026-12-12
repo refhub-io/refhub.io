@@ -18,7 +18,7 @@ describe('page cache entries saved for a user', () => {
   });
 
   it('are kept apart from what was saved while signed out', () => {
-    setPageCache('vault-access-v1', { canView: true }, ownerTag(null));
-    expect(getPageCache('vault-access-v1', ownerTag('user-a'))).toBeNull();
+    setPageCache('vault-content-v1', { canView: true }, ownerTag(null));
+    expect(getPageCache('vault-content-v1', ownerTag('user-a'))).toBeNull();
   });
 });
