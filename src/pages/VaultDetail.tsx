@@ -12,7 +12,6 @@ import { useVaultDragAndDrop } from '@/hooks/useVaultDragAndDrop';
 import { VaultDragOverlayContent } from '@/components/dnd/VaultDragOverlayContent';
 import { generateBibtexKey } from '@/lib/bibtex';
 import { formatTimeAgo } from '@/lib/utils';
-import { logger } from '@/lib/logger';
 import { clearVaultContentSnapshot, hasVaultContentSnapshot } from '@/lib/vaultContentCache';
 import { useQueryClient } from '@tanstack/react-query';
 import { formatVaultPublication } from '@/lib/formatVaultPublication';
@@ -38,14 +37,16 @@ import { useSavePublication, type PaperWriter } from '@/hooks/useSavePublication
 import { usePaperActions, type DeletePapersResult } from '@/hooks/usePaperActions';
 import { usePublicationSync } from '@/hooks/usePublicationSync';
 import { storeRedirectAfterLogin } from '@/lib/authRedirect';
-import { useVaultAccess, requestVaultAccess, hasCachedVaultAccess } from '@/hooks/useVaultAccess';
+import { useVaultAccess, hasCachedVaultAccess } from '@/hooks/useVaultAccess';
+import { useVaultAccessRequest } from '@/hooks/useVaultAccessRequest';
+import { VaultAccessDeniedScreen, VaultAccessErrorScreen, VaultNotFoundScreen, VaultRequestAccessScreen, VaultRequestPendingScreen } from '@/components/vaults/VaultAccessScreens';
 import { useVaultFavorites } from '@/hooks/useVaultFavorites';
 import { useVaultFork } from '@/hooks/useVaultFork';
 import { useVaultContent, useVaultContentActions } from '@/contexts/VaultContentContext';
 import { useSharedVaultOperations } from '@/hooks/useSharedVaultOperations';
 import { useReloadWhenAccessArrives } from '@/hooks/useReloadWhenAccessArrives';
 import { getForkSourceHref, getForkSourceLabel, getVaultForkInfo, VaultForkInfo } from '@/lib/vaultFork';
-import { Lock, Globe, Shield, Clock, Crown, Edit, Eye, Heart, GitFork, PencilLine, Stethoscope, Archive, RefreshCw } from 'lucide-react';
+import { Lock, Globe, Shield, Clock, Crown, Edit, Eye, Heart, GitFork, PencilLine, Stethoscope, Archive } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -262,56 +263,13 @@ export default function VaultDetail() {
     fetchVaultStats();
   }, [vault]);
 
-  // Check for pending access requests
-  const [hasPendingRequest, setHasPendingRequest] = useState(false);
-  const [pendingRequestRole, setPendingRequestRole] = useState<'viewer' | 'editor' | null>(null);
-  const processedApprovedRequestRef = useRef<string | null>(null);
-  const lastCheckedVaultIdRef = useRef<string | null>(null);
-
-  useEffect(() => {
-    if (user && vaultId) {
-      const requestCheckKey = `${vaultId}:${vault?.id || 'loading'}`;
-
-      // Only run if the route vault ID or loaded vault object has changed.
-      if (lastCheckedVaultIdRef.current !== requestCheckKey) {
-        lastCheckedVaultIdRef.current = requestCheckKey;
-
-        const checkPendingRequest = async () => {
-          // Only check if we have the vault object
-          if (vault) {
-            const { data: existingRequest } = await supabase
-              .from('vault_access_requests')
-              .select('id, status, requested_role')
-              .eq('vault_id', vault.id)
-              .eq('requester_id', user.id)
-              .in('status', ['pending', 'approved'])
-              .maybeSingle();
-
-            // Only refresh if we haven't already processed this specific request ID
-            if (existingRequest && existingRequest.status === 'approved' &&
-                existingRequest.id !== processedApprovedRequestRef.current) {
-              setHasPendingRequest(false);
-              processedApprovedRequestRef.current = existingRequest.id;
-              // Refresh to update access status
-              refresh();
-            } else if (existingRequest && existingRequest.status === 'pending') {
-              setHasPendingRequest(true);
-              setPendingRequestRole(existingRequest.requested_role === 'editor' ? 'editor' : 'viewer');
-            } else {
-              setHasPendingRequest(false);
-              setPendingRequestRole(null);
-            }
-          }
-        };
-
-        checkPendingRequest();
-      }
-    } else {
-      setHasPendingRequest(false);
-      processedApprovedRequestRef.current = null;
-      lastCheckedVaultIdRef.current = null;
-    }
-  }, [user, vaultId, vault, refresh]);
+  // The user's own access request for this vault: pending, and for which role.
+  const { hasPendingRequest, pendingRequestRole, requestAccess } = useVaultAccessRequest(user, vaultId, vault, refresh);
+  const signInToRequest = () => {
+    storeRedirectAfterLogin(`/vault/${vaultId}`);
+    navigate('/auth');
+  };
+  const goBack = () => navigate(user ? '/dashboard' : '/');
 
   // Create publication tags map from the context data
   // In the copy-based model with vault-specific tags, we need to map from vault publication IDs to tags
@@ -767,198 +725,28 @@ export default function VaultDetail() {
   // The access check itself failed (network, timeout): that says nothing about access, so
   // offer a retry instead of the not-found screen below.
   if (accessStatus === 'error' && dataReady) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="text-center space-y-6 p-8 max-w-md mx-4">
-          <div className="w-20 h-20 rounded-2xl bg-gradient-primary flex items-center justify-center mx-auto shadow-lg">
-            <RefreshCw className="w-10 h-10 text-white" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold mb-2 font-mono">couldnt_check_access</h1>
-            <p className="text-muted-foreground font-mono text-sm mb-4">
-              // refhub_couldnt_verify_this_vault_right_now
-            </p>
-            <div className="flex gap-2 justify-center">
-              <Button onClick={refresh} className="font-mono">
-                retry
-              </Button>
-              <Button
-                variant="outline"
-                onClick={() => navigate(user ? '/dashboard' : '/')}
-                className="font-mono"
-              >
-                {user ? 'back_to_dashboard' : 'back_to_home'}
-              </Button>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
+    return <VaultAccessErrorScreen signedIn={!!user} onBack={goBack} onRetry={refresh} />;
   }
-
   if (!isVaultAccessible && accessStatus === 'denied' && dataReady) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="text-center space-y-6 p-8 max-w-md mx-4">
-          <div className="w-20 h-20 rounded-2xl bg-gradient-primary flex items-center justify-center mx-auto shadow-lg">
-            <Lock className="w-10 h-10 text-white" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold mb-2 font-mono">vault_not_found</h1>
-            <p className="text-muted-foreground font-mono text-sm mb-4">
-              // this_vault_doesnt_exist_or_was_removed
-            </p>
-            <Button
-              onClick={() => navigate(user ? '/dashboard' : '/')}
-              className="font-mono"
-            >
-              {user ? 'back_to_dashboard' : 'back_to_home'}
-            </Button>
-          </div>
-        </div>
-      </div>
-    );
+    return <VaultNotFoundScreen signedIn={!!user} onBack={goBack} />;
   }
-
-  // Show pending access request status (only after loading complete)
   if (accessStatus === 'pending' && dataReady) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="text-center space-y-6 p-8 max-w-md mx-4">
-          <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-yellow-500/20 to-orange-500/20 flex items-center justify-center mx-auto border-2 border-yellow-500/30">
-            <Clock className="w-10 h-10 text-yellow-500" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold mb-2 font-mono">request_pending</h1>
-            <div className="bg-yellow-500/10 border border-yellow-500/30 rounded-lg p-3 mb-4">
-              <p className="font-mono text-sm text-yellow-600 dark:text-yellow-400">
-                <span className="text-yellow-500 font-semibold">warn:</span> your access request is pending approval
-              </p>
-            </div>
-            <p className="text-muted-foreground text-sm mb-6">
-              the vault owner has been notified. you'll get access once they approve your request.
-            </p>
-            <Button
-              variant="outline"
-              onClick={() => navigate(user ? '/dashboard' : '/')}
-              className="font-mono"
-            >
-              {user ? 'back_to_dashboard' : 'back_to_home'}
-            </Button>
-          </div>
-        </div>
-      </div>
-    );
+    return <VaultRequestPendingScreen signedIn={!!user} onBack={goBack} />;
   }
-
-  // If user doesn't have access to a protected vault, show access request page (only after loading complete)
   if (accessStatus === 'requestable' && vault && dataReady) {
-
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="text-center space-y-6 p-8 max-w-md mx-4">
-          <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-orange-500/20 to-amber-500/20 flex items-center justify-center mx-auto border-2 border-orange-500/30">
-            <Shield className="w-10 h-10 text-orange-500" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold mb-2 font-mono">{vault.name}</h1>
-            {vault.description && (
-              <p className="text-muted-foreground font-mono text-sm mb-2">
-                // {vault.description.toLowerCase()}
-              </p>
-            )}
-            <div className="bg-orange-500/10 border border-orange-500/30 rounded-lg p-3 mb-6">
-              <p className="font-mono text-sm text-orange-600 dark:text-orange-400">
-                <span className="text-orange-500 font-semibold">info:</span> this vault is protected. request access to view its contents.
-              </p>
-            </div>
-            <div className="flex flex-col gap-3">
-              <Button
-                onClick={async () => {
-                  if (!user) {
-                    // Store URL and redirect to auth
-                    storeRedirectAfterLogin(`/vault/${vaultId}`);
-                    navigate('/auth');
-                    return;
-                  }
-
-                  try {
-                    // Check for existing request
-                    const { data: existingRequest } = await supabase
-                      .from('vault_access_requests')
-                      .select('id, status')
-                      .eq('vault_id', vault.id)
-                      .eq('requester_id', user.id)
-                      .in('status', ['pending', 'approved'])
-                      .maybeSingle();
-
-                    if (existingRequest?.status === 'pending') {
-                      showToast({
-                        title: "Request already pending",
-                        description: "Your access request is pending approval.",
-                      });
-                      return;
-                    } else if (existingRequest?.status === 'approved') {
-                      showToast({
-                        title: "Access approved",
-                        description: "Refreshing...",
-                      });
-                      refresh();
-                      return;
-                    }
-
-                    // Submit new request
-                    const result = await requestVaultAccess(vault.id, user.id, '', 'viewer');
-                    if (result.error) throw result.error;
-
-                    showToast({
-                      title: "Request submitted",
-                      description: "The vault owner has been notified.",
-                    });
-                    refresh();
-                  } catch (error) {
-                    logger.error('VaultDetail', 'Error requesting access:', error);
-                    showToast({
-                      title: "Error",
-                      description: (error as Error).message,
-                      severity: "error",
-                    });
-                  }
-                }}
-                disabled={hasPendingRequest}
-                variant={hasPendingRequest ? 'secondary' : 'glow'}
-                className="w-full font-mono transition-all"
-              >
-                {!user ? 'sign_in_to_request_access' : hasPendingRequest ? 'request_pending' : 'request_access'}
-              </Button>
-              <Button
-                variant="outline"
-                onClick={() => navigate(user ? '/dashboard' : '/')}
-                className="w-full font-mono"
-              >
-                {user ? 'back_to_dashboard' : 'back_to_home'}
-              </Button>
-            </div>
-          </div>
-        </div>
-      </div>
+      <VaultRequestAccessScreen
+        vault={vault}
+        signedIn={!!user}
+        onBack={goBack}
+        hasPendingRequest={hasPendingRequest}
+        onRequest={() => (user ? void requestAccess('viewer') : signInToRequest())}
+      />
     );
   }
-
-  // At this point, we should have canView === true and a vault to display
+  // At this point, we should have canView === true and a vault to display.
   if (!canView || !vault) {
-    // Fallback - this shouldn't happen but just in case
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="text-center space-y-6 p-8">
-          <Lock className="w-12 h-12 mx-auto text-muted-foreground" />
-          <p className="text-muted-foreground font-mono">access_denied</p>
-          <Button variant="outline" onClick={() => navigate(user ? '/dashboard' : '/')}>
-            {user ? 'back_to_dashboard' : 'back_to_home'}
-          </Button>
-        </div>
-      </div>
-    );
+    return <VaultAccessDeniedScreen signedIn={!!user} onBack={goBack} />;
   }
 
   // Determine vault visibility badge
@@ -1137,62 +925,7 @@ export default function VaultDetail() {
                       <Button
                         variant="outline"
                         size="sm"
-                        onClick={async () => {
-                          if (!user) {
-                            storeRedirectAfterLogin(`/vault/${vaultId}`);
-                            navigate('/auth');
-                            return;
-                          }
-
-                          try {
-                            const { data: existingRequest } = await supabase
-                              .from('vault_access_requests')
-                              .select('id, status, requested_role')
-                              .eq('vault_id', vault.id)
-                              .eq('requester_id', user.id)
-                              .in('status', ['pending', 'approved'])
-                              .maybeSingle();
-
-                            if (existingRequest?.status === 'pending') {
-                              setHasPendingRequest(true);
-                              setPendingRequestRole(existingRequest.requested_role === 'editor' ? 'editor' : 'viewer');
-                              showToast({
-                                title: 'Request already pending',
-                                description: existingRequest.requested_role === 'editor'
-                                  ? 'Your edit access request is pending approval.'
-                                  : 'You already have an access request pending approval.',
-                                source: null,
-                              });
-                              return;
-                            }
-
-                            if (existingRequest?.status === 'approved') {
-                              showToast({ title: 'Access approved', description: 'Refreshing...', source: null });
-                              refresh();
-                              return;
-                            }
-
-                            const result = await requestVaultAccess(vault.id, user.id, 'Requesting edit access to this public vault.', 'editor');
-                            if (result.error) throw result.error;
-
-                            setHasPendingRequest(true);
-                            setPendingRequestRole('editor');
-                            showToast({
-                              title: 'Edit access requested',
-                              description: 'The vault owner has been notified.',
-                              source: null,
-                            });
-                            refresh();
-                          } catch (error) {
-                            logger.error('VaultDetail', 'Error requesting edit access:', error);
-                            showToast({
-                              title: 'Error',
-                              description: (error as Error).message,
-                              severity: 'error',
-                              source: null,
-                            });
-                          }
-                        }}
+                        onClick={() => (user ? void requestAccess('editor') : signInToRequest())}
                         disabled={hasPendingRequest && pendingRequestRole === 'editor'}
                         className="font-mono h-8"
                         title="Request edit access"

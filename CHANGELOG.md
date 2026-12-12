@@ -13,6 +13,13 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
   - Removing a share now clears that person's approved request (a trigger, so it holds for the app, the API and the CLI), and requests already left that way are cleared by the migration (`20261221000000_revoked_share_clears_request.sql`).
   - An approved request no longer counts as access on its own: access comes from the share, as the database decides.
   - After the share is removed, the person sees the request-access screen again (on a protected vault) and can ask again.
+## [2.19.13] - 2026-12-12
+
+### Changed
+- **The vault page's access screens and access requests are their own parts** (#266, first slice of splitting `VaultDetail`).
+  - `useVaultAccessRequest` holds whether the user has a request pending, for which role, and asking for access. The two request buttons (request access on a protected vault, request edit on a public one) were two copies of the same logic.
+  - `VaultAccessScreens` holds the screens shown instead of a vault: the check failed, not found, request pending, request access, access denied.
+  - `VaultDetail` goes from 1,560 to 1,293 lines. What the screens show and do is unchanged.
 
 ## [2.19.12] - 2026-12-12
 
