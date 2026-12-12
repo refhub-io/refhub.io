@@ -131,10 +131,18 @@ vi.mock('@/lib/toast', async (importOriginal) => ({
   handleError,
 }));
 
-import { VaultContentProvider, useVaultContent, useVaultContentActions } from './VaultContentContext';
-import { clearAllPageCaches, getPageCache, hasPageCache } from '@/lib/pageCache';
-import { ownerTag } from '@/lib/cacheOwner';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { VaultContentProvider as RealVaultContentProvider, useVaultContent, useVaultContentActions } from './VaultContentContext';
+import { getVaultContentSnapshot, hasVaultContentSnapshot } from '@/lib/vaultContentCache';
 import type { Publication } from '@/types/database';
+
+// The provider keeps its snapshots in the query cache: one client across a test's renders, as in
+// the app, cleared before each test.
+const queryClient = new QueryClient();
+function VaultContentProvider({ children }: { children: ReactNode }) {
+  return <QueryClientProvider client={queryClient}><RealVaultContentProvider>{children}</RealVaultContentProvider></QueryClientProvider>;
+}
+const hasSnapshot = () => hasVaultContentSnapshot(queryClient, 'vault-1', 'user-1');
 
 const paperFromRealtime = { id: 'vp-2', title: 'Added by realtime' } as unknown as Publication;
 
@@ -168,7 +176,7 @@ const pdfs = () => JSON.parse(screen.getByTestId('pdfs').textContent ?? '{}');
 const loads = () => rpcCalls.filter((call) => call.fn === 'list_vault_papers' && (call.args as { p_after?: unknown }).p_after == null && (call.args as { p_limit?: number }).p_limit === 100).length;
 
 beforeEach(() => {
-  clearAllPageCaches();
+  queryClient.clear();
   handleError.mockClear();
   results.clear();
   requestedTables.length = 0;
@@ -195,7 +203,7 @@ describe('VaultContentContext loading a vault', () => {
     render(<VaultContentProvider><OpenVault vaultId="vault-1" /></VaultContentProvider>);
 
     await waitFor(() => expect(shown().papers).toBe(1));
-    expect(hasPageCache('vault-content-vault-1')).toBe(true);
+    expect(hasSnapshot()).toBe(true);
     expect(handleError).not.toHaveBeenCalled();
   });
 
@@ -210,7 +218,7 @@ describe('VaultContentContext loading a vault', () => {
     await waitFor(() => expect(handleError).toHaveBeenCalledWith(tagError, 'loading vault content', false));
     await waitFor(() => expect(shown().error).toBe('Could not load vault content'));
     expect(shown().papers).toBe(0);
-    expect(hasPageCache('vault-content-vault-1')).toBe(false);
+    expect(hasSnapshot()).toBe(false);
   });
 
   // #256: the catch block read the paper list from a stale closure, still empty after the vault
@@ -237,7 +245,7 @@ describe('VaultContentContext loading a vault', () => {
     await waitFor(() => expect(shown().papers).toBe(2));
     fireEvent.click(screen.getByRole('button', { name: 'rename' }));
 
-    const cached = getPageCache<{ currentVault: { name: string }; publications: unknown[] }>('vault-content-vault-1', ownerTag('user-1'));
+    const cached = getVaultContentSnapshot<{ currentVault: { name: string }; publications: unknown[] }>(queryClient, 'vault-1', 'user-1');
     expect(cached?.currentVault.name).toBe('Renamed');
     expect(cached?.publications).toHaveLength(2);
   });
@@ -326,7 +334,7 @@ describe('VaultContentContext loading a vault', () => {
   it('clears a vault the user can no longer read, without an error, and drops its cache', async () => {
     render(<VaultContentProvider><OpenVault vaultId="vault-1" /></VaultContentProvider>);
     await waitFor(() => expect(shown().papers).toBe(1));
-    expect(hasPageCache('vault-content-vault-1')).toBe(true);
+    expect(hasSnapshot()).toBe(true);
 
     results.set('vaults', { data: null, error: null });
     results.set('vault_publications', { data: [], error: null });
@@ -334,7 +342,7 @@ describe('VaultContentContext loading a vault', () => {
 
     await waitFor(() => expect(shown().papers).toBe(0));
     expect(shown().error).toBeNull();
-    expect(hasPageCache('vault-content-vault-1')).toBe(false);
+    expect(hasSnapshot()).toBe(false);
     expect(handleError).not.toHaveBeenCalled();
   });
 

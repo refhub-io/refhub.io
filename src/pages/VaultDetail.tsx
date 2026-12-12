@@ -13,7 +13,7 @@ import { VaultDragOverlayContent } from '@/components/dnd/VaultDragOverlayConten
 import { generateBibtexKey } from '@/lib/bibtex';
 import { formatTimeAgo } from '@/lib/utils';
 import { logger } from '@/lib/logger';
-import { hasPageCache, clearPageCache } from '@/lib/pageCache';
+import { clearVaultContentSnapshot, hasVaultContentSnapshot } from '@/lib/vaultContentCache';
 import { useQueryClient } from '@tanstack/react-query';
 import { formatVaultPublication } from '@/lib/formatVaultPublication';
 import { Sidebar } from '@/components/layout/Sidebar';
@@ -70,7 +70,7 @@ export default function VaultDetail() {
   // Check if we have cached data for this vault (for instant navigation)
   const queryClient = useQueryClient();
   const hasCachedVaultData = useRef(
-    vaultId ? (hasCachedVaultAccess(queryClient, vaultId) && hasPageCache(`vault-content-${vaultId}` as const)) : false
+    vaultId ? (hasCachedVaultAccess(queryClient, vaultId) && hasVaultContentSnapshot(queryClient, vaultId)) : false
   );
   const navigate = useNavigate();
   const { canView, canEdit, isOwner, isArchived, userRole, accessStatus, vault, refresh, silentRefresh } = useVaultAccess(vaultId || '');
@@ -553,7 +553,7 @@ export default function VaultDetail() {
   const afterPapersRemoved = ({ deleted, failed }: DeletePapersResult) => {
     if (deleted.length > 0) {
       removePublications(deleted);
-      clearPageCache(`vault-content-${vaultId}`);
+      clearVaultContentSnapshot(queryClient, vaultId);
       updateLastActivity('publication_removed', user?.id || null);
     }
     if (failed) refetchVault();
@@ -719,7 +719,7 @@ export default function VaultDetail() {
   
   // Reset loading states when vaultId changes
   useEffect(() => {
-    const hasCached = vaultId ? (hasCachedVaultAccess(queryClient, vaultId) && hasPageCache(`vault-content-${vaultId}` as const)) : false;
+    const hasCached = vaultId ? (hasCachedVaultAccess(queryClient, vaultId) && hasVaultContentSnapshot(queryClient, vaultId)) : false;
     hasCachedVaultData.current = hasCached;
     
     if (hasCached) {

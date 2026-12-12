@@ -4,8 +4,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { Publication, Vault, Tag, PublicationTag, VaultShare } from '@/types/database';
 import { handleError } from '@/lib/toast';
 import { debug, warn, error as logError } from '@/lib/logger';
-import { clearPageCache, getPageCache, setPageCache } from '@/lib/pageCache';
-import { ownerTag } from '@/lib/cacheOwner';
+import { useQueryClient } from '@tanstack/react-query';
+import { clearVaultContentSnapshot, getVaultContentSnapshot, setVaultContentSnapshot } from '@/lib/vaultContentCache';
 import { syncDrivePdfAsset } from '@/lib/pdfAssets';
 import { formatVaultPublication } from '@/lib/formatVaultPublication';
 import {
@@ -112,6 +112,7 @@ interface VaultContentProviderProps {
 
 export function VaultContentProvider({ children }: VaultContentProviderProps) {
   const { user } = useAuth();
+  const queryClient = useQueryClient();
   // The user's id, read when a fetch runs. Fetches start on visits (visitNonce), not on every new
   // user object: the auth state hands over a new one with the same id on each token refresh, and
   // several while a session restores, and each one used to start another fetch. A change of user
@@ -177,14 +178,13 @@ export function VaultContentProvider({ children }: VaultContentProviderProps) {
     const now = latest.current;
     if (!now.currentVaultId) return;
 
-    const cacheKey = `vault-content-${now.currentVaultId}` as const;
-    const owner = ownerTag(userIdRef.current);
-    const cached = getPageCache<VaultContentCache>(cacheKey, owner);
+    const owner = userIdRef.current;
+    const cached = getVaultContentSnapshot<VaultContentCache>(queryClient, now.currentVaultId, owner);
     // Once this vault's content has loaded, current state is the freshest copy (realtime and
     // recent fetches update it), so it wins; the cached arrays are only a fallback before then.
     // Preferring the cache used to put older rows back into it after every vault settings edit.
     const preferState = now.currentVault?.id === now.currentVaultId || !cached;
-    setPageCache<VaultContentCache>(cacheKey, {
+    setVaultContentSnapshot<VaultContentCache>(queryClient, now.currentVaultId, {
       currentVault: vault,
       publications: preferState ? now.publications : cached.publications,
       tags: preferState ? now.tags : cached.tags,
@@ -193,7 +193,7 @@ export function VaultContentProvider({ children }: VaultContentProviderProps) {
       vaultShares: preferState ? now.vaultShares : cached.vaultShares,
       pdfAssetsMap: preferState ? now.pdfAssetsMap : cached.pdfAssetsMap,
     }, owner);
-  }, []);
+  }, [queryClient]);
   
   // Helper to get user display name (with caching)
   const getUserDisplayName = useCallback(async (userId: string): Promise<string | null> => {
@@ -348,10 +348,9 @@ export function VaultContentProvider({ children }: VaultContentProviderProps) {
         return;
       }
 
-      const cacheKey = `vault-content-${requestedVaultId}` as const;
       if (!meta.vault) {
         // The user can't read this vault, or it's gone: nothing to show or keep.
-        clearPageCache(cacheKey);
+        clearVaultContentSnapshot(queryClient, requestedVaultId);
         setCurrentVault(null);
         setPublications([]);
         setTags([]);
@@ -383,7 +382,7 @@ export function VaultContentProvider({ children }: VaultContentProviderProps) {
       setVaultShares(meta.vaultShares);
 
       // Save to cache for instant restore when switching back
-      setPageCache<VaultContentCache>(cacheKey, {
+      setVaultContentSnapshot<VaultContentCache>(queryClient, requestedVaultId, {
         currentVault: meta.vault,
         publications: page.papers,
         tags: meta.tags,
@@ -391,7 +390,7 @@ export function VaultContentProvider({ children }: VaultContentProviderProps) {
         paging: nextPaging,
         vaultShares: meta.vaultShares,
         pdfAssetsMap: page.pdfAssetsMap,
-      }, ownerTag(userId));
+      }, userId);
 
       // The vault's latest change, as the last activity, unless there's a more recent local one.
       const mostRecentActivity = meta.lastUpdate
@@ -434,7 +433,7 @@ export function VaultContentProvider({ children }: VaultContentProviderProps) {
       }
       debug('VaultContentContext', 'Loading set to false');
     }
-  }, [currentVaultId, getUserDisplayName]);
+  }, [currentVaultId, getUserDisplayName, queryClient]);
 
   // ─── Paging (#295) ─────────────────────────────────────────────────────────
   // Requests for the list are numbered: an answer for an older query (or vault) is dropped.
@@ -565,8 +564,7 @@ export function VaultContentProvider({ children }: VaultContentProviderProps) {
     latestRequestedVaultIdRef.current = vaultId;
 
     // Check cache first for instant restore
-    const cacheKey = `vault-content-${vaultId}` as const;
-    const cached = getPageCache<VaultContentCache>(cacheKey, ownerTag(user?.id));
+    const cached = getVaultContentSnapshot<VaultContentCache>(queryClient, vaultId, user?.id);
 
     if (cached) {
       debug('VaultContentContext', 'Restoring vault content from cache:', vaultId);
@@ -599,7 +597,7 @@ export function VaultContentProvider({ children }: VaultContentProviderProps) {
     // Force the fetch effect to re-run even if vaultId is unchanged from
     // last time (revisiting the same vault after editing it elsewhere).
     setVisitNonce(n => n + 1);
-  }, [user?.id]);
+  }, [user?.id, queryClient]);
 
   // Set up a single real-time subscription for all vault-related changes. It depends on the user's
   // id, not the user object: the auth state hands over a new object on every token refresh, and
