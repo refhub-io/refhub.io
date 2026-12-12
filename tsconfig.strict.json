@@ -6,5 +6,5 @@
     "strict": true,
     "noImplicitAny": true
   },
-  "include": ["src/lib", "src/types", "src/vite-env.d.ts"]
+  "include": ["src/lib", "src/types", "src/contexts", "src/hooks", "src/test/setup.ts", "src/vite-env.d.ts"]
 }

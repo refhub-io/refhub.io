@@ -51,14 +51,14 @@ vi.mock('@/integrations/supabase/client', () => {
       from: (table: string) => {
         if (table !== 'inbox_items') throw new Error(`unexpected table ${table}`);
         return {
-          select: vi.fn(function() { return this; }),
-          eq: vi.fn(function() { return this; }),
-          order: vi.fn(function() { return this; }),
-          then: vi.fn(function(onFulfill) { return onFulfill({ data: mockItems, error: null }); }),
+          select: vi.fn(function(this: unknown) { return this; }),
+          eq: vi.fn(function(this: unknown) { return this; }),
+          order: vi.fn(function(this: unknown) { return this; }),
+          then: vi.fn(function(onFulfill: (value: { data: unknown; error: null }) => unknown) { return onFulfill({ data: mockItems, error: null }); }),
           insert: (...args: unknown[]) => {
             mockInsert(...args);
             return { select: vi.fn().mockReturnThis(), single: vi.fn().mockResolvedValue({
-              data: { ...mockItems[0], id: 'new-item', ...args[0][0] }, error: null,
+              data: { ...mockItems[0], id: 'new-item', ...(args[0] as Record<string, unknown>[])[0] }, error: null,
             }) };
           },
           update: (...args: unknown[]) => {

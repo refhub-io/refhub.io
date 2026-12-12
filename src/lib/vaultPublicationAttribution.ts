@@ -3,11 +3,12 @@ type VaultPublicationIdentityFields = {
   user_id?: string;
   vault_id?: string;
   original_publication_id?: string | null;
-  created_at?: string;
-  updated_at?: string;
+  // Dropped from the copy (with version), so nullable values are fine here too.
+  created_at?: string | null;
+  updated_at?: string | null;
   created_by?: string | null;
   updated_by?: string | null;
-  version?: number;
+  version?: number | null;
   notes?: string | null;
 };
 
