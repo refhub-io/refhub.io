@@ -6,6 +6,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.19.17] - 2026-12-12
+
+### Changed
+- **One copy of the delete- and archive-vault confirmations** (#266, fourth slice). The vault page and the dashboard each had their own: the same two dialogs, each asking for the vault's name. `VaultRemovalDialogs` holds them; each page passes in what follows (the vault page leaves a vault it deleted, and refreshes its own vault when archived; the dashboard closes its settings dialog).
+  - The vault page's delete confirmation now also lists "all shares, access requests, and collaborator permissions", as the dashboard's did.
+  - `VaultDetail` goes from 1,037 to 930 lines, `Dashboard` from 737 to 617.
+
 ## [2.19.16] - 2026-12-12
 
 ### Changed
