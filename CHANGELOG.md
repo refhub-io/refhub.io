@@ -10,6 +10,15 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
 
 ### Removed
 - **Dead page-cache keys** (#265). The dashboard cleared its `pageCache` entry after edits and deletions, but nothing has written that entry since 2.19.2, when the dashboard moved to the shared query cache. The two calls and the unused `'dashboard'` and `'sidebar-vaults'` keys are gone; `clearPageCache` only deletes the entry, so nothing changes.
+## [2.19.7] - 2026-12-12
+
+### Changed
+- **Vaults and their papers are cheaper to read** (#295 follow-up). Access rules, same as before, checked once per query instead of once per row:
+  - `vaults`' "shared with you" policy called `user_can_access_vault()` for every vault row a query touched, and every other policy that looks at vaults paid for it. `vault_publications`' policies joined vaults and shares for each paper.
+  - The vaults each rule allows are now worked out once per query by helpers whose conditions are the old policies' own (`shared_vault_ids()`, `member_vault_ids()`, `editable_vault_ids()`).
+  - Checked for every one of the scale data's 1,506 users and a signed-out visitor: exactly the same vaults, readable papers and editable papers. `test/sql/vault-policies.sql` pins the rules, and passes against the old policies too.
+- **`fill_display_fields()` is PL/pgSQL**, with the same results: it returns at once when a paper has no copies to fill from.
+- On the scale data, as the demo user (median of 5): a vault's first page 149 to 34 ms; the dashboard's 504 to 373 ms; its tag counts 143 to 82 ms; a Codex topic's papers 274 to 143 ms and its summary 334 to 153 ms. In the browser, first rows: own vault 1.2 to 0.8 s, dashboard 1.3 to 1.1 s, Codex topic 1.2 to 0.9 s.
 
 ## [2.19.6] - 2026-12-12
 

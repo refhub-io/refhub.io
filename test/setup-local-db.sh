@@ -84,6 +84,10 @@ POST_DUMP_MIGRATIONS=(
   "20261218000000_drop_full_load_functions.sql"
   # Faster library paging; list_library_papers() returns the page's stored PDFs (#295 follow-up).
   "20261219000000_faster_library_paging.sql"
+  # vaults' and vault_publications' row-level security through helpers: same rules, far cheaper.
+  "20261220000000_cheaper_vault_policies.sql"
+  # fill_display_fields() in PL/pgSQL: same results, cheaper per call.
+  "20261220010000_fill_display_fields_plpgsql.sql"
 )
 
 cleanup() {
