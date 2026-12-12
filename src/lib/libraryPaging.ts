@@ -34,6 +34,7 @@ interface RawLibraryPage {
   vaults: Record<string, string[]>;
   copies: Record<string, string[]>;
   relation_counts: Record<string, number>;
+  pdf_assets?: { publication_id: string | null; vault_publication_id: string | null; stored_pdf_url: string | null }[];
   total: number;
   next_cursor: VaultCursor | null;
 }
@@ -45,28 +46,12 @@ function toEntry(row: RawLibraryPage['papers'][number]): Publication {
 }
 
 /**
- * The entries' stored Drive PDFs, as the dashboard keyed get_library()'s: a library paper's own
- * asset under its id, a vault copy's under the copy's id.
+ * The page's stored Drive PDFs, as the list keys them: a library paper's own under its id, a vault
+ * copy's under the copy's id. They come with the page (list_library_papers' pdf_assets).
  */
-export async function fetchLibraryPdfAssets(supabase: SupabaseClient, entryIds: string[]): Promise<Record<string, string | null>> {
-  // In chunks of ids: the gateway refuses a long URL (HTTP 414), and this one lists each id twice.
-  const { data, error } = await fetchAllRowsForIds<{ publication_id: string | null; vault_publication_id: string | null; stored_pdf_url: string | null }>(
-    entryIds,
-    (ids, from, to) => {
-      const list = ids.join(',');
-      return supabase
-        .from('publication_pdf_assets')
-        .select('publication_id, vault_publication_id, stored_pdf_url')
-        .eq('storage_provider', 'google_drive')
-        .eq('status', 'stored')
-        .or(`vault_publication_id.in.(${list}),and(vault_publication_id.is.null,publication_id.in.(${list}))`)
-        .order('id')
-        .range(from, to);
-    },
-  );
-  if (error) throw error;
+function toPdfAssetsMap(rows: RawLibraryPage['pdf_assets']): Record<string, string | null> {
   const map: Record<string, string | null> = {};
-  for (const row of data) {
+  for (const row of rows ?? []) {
     const key = row.vault_publication_id ?? row.publication_id;
     if (key) map[key] = row.stored_pdf_url ?? null;
   }
@@ -78,7 +63,6 @@ export async function fetchLibraryPage(
   query: VaultQuery,
   after: VaultCursor | null = null,
   limit = VAULT_PAGE_SIZE,
-  { withPdfs = true }: { withPdfs?: boolean } = {},
 ): Promise<LibraryPage> {
   const { data, error } = await supabase.rpc('list_library_papers', {
     p_query: query.search.trim() || null,
@@ -91,14 +75,13 @@ export async function fetchLibraryPage(
   if (error) throw error;
   const raw = data as unknown as RawLibraryPage;
   const papers = (raw.papers ?? []).map(toEntry);
-  const pdfAssetsMap = withPdfs && papers.length > 0 ? await fetchLibraryPdfAssets(supabase, papers.map((p) => p.id)) : {};
   return {
     papers,
     tagsMap: raw.tags ?? {},
     vaultsMap: raw.vaults ?? {},
     copiesMap: raw.copies ?? {},
     relationCounts: raw.relation_counts ?? {},
-    pdfAssetsMap,
+    pdfAssetsMap: toPdfAssetsMap(raw.pdf_assets),
     total: raw.total ?? 0,
     nextCursor: raw.next_cursor ?? null,
   };
@@ -257,7 +240,7 @@ export async function fetchWholeLibrary(supabase: SupabaseClient): Promise<Whole
   const copiesMap: Record<string, string[]> = {};
   let after: VaultCursor | null = null;
   do {
-    const page: LibraryPage = await fetchLibraryPage(supabase, DEFAULT_VAULT_QUERY, after, 500, { withPdfs: false });
+    const page: LibraryPage = await fetchLibraryPage(supabase, DEFAULT_VAULT_QUERY, after, 500);
     publications.push(...page.papers);
     Object.assign(tagsMap, page.tagsMap);
     Object.assign(copiesMap, page.copiesMap);
