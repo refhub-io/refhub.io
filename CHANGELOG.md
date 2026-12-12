@@ -6,6 +6,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.19.5] - 2026-12-12
+
+### Removed
+- **`get_library()`, `get_vault_content()` and `get_codex_topic()`** (#295, step 6). They loaded a whole library, vault or Codex topic in one call. Every list pages from the server now, and nothing in the app has called them since 2.15.1 and 2.16.0. The helpers they shared with the paging functions stay. Migration `20261218000000_drop_full_load_functions.sql`; `test/sql/full-load-functions-dropped.sql` checks it.
+
+### Changed
+- **Tighter performance budgets** (`test/perf/budgets.json`), re-measured on the scale data. The paged pages now send 4 to 26 KB over the wire, down from up to 575 KB: the dashboard went from 473 KB to 22 KB. Against #275's targets (about 10 requests, 500 KB and 1.5 s per page), every page is far under on size. Request counts are over on the vault pages (14 to 20), the dashboard (12), the inbox and Codex topics (11), partly from duplicate fetches listed in the budgets' notes. First rows take about 1.7 s on the dashboard and Codex topics, and 0.6 to 1.1 s elsewhere.
+- **`npm run perf:check` measures a production build** (`vite preview`) instead of the dev server. Pages load on demand since 2.19.0, and the dev server compiles each page's code on its first visit, which added 0.5 to 1 s to the timings.
 ## [2.19.4] - 2026-12-12
 
 ### Changed

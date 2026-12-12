@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { Profiler, useEffect, type ReactNode } from 'react';
 
-// Per-table results for a fake Supabase client. get_vault_content assembles its answer from the
-// tables it reads, and fails if any of them fails; other tables are plain queries, where every
+// Per-table results for a fake Supabase client. The vault functions assemble their answers from the
+// tables they read, and fail if any of them fails; other tables are plain queries, where every
 // builder method chains and the builder resolves to the table's result.
 const { results, handleError, signedInUser, auth, requestedTables, pendingTables, rpcCalls, realtime } = vi.hoisted(() => ({
   results: new Map<string, { data: unknown; error: unknown }>(),

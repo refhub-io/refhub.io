@@ -145,7 +145,7 @@ SELECT pg_temp.expect('tag counts over the whole vault',
 SELECT pg_temp.expect('a page carries its own tag links',
   jsonb_array_length(pg_temp.as_json('alex_chen', format('SELECT public.list_vault_papers(%L, NULL, %L::jsonb, %L, %L)', pg_temp.fx('V'), '[]', 'title', 'asc'))->'tag_links') = 3);
 
--- Access: as get_vault_content().
+-- Access: the caller's own, as for reading the vault.
 SELECT pg_temp.expect('a stranger sees nothing of a private vault',
   (pg_temp.as_json('sara_kessler', format('SELECT public.list_vault_papers(%L)', pg_temp.fx('V')))->>'total')::int = 0
   AND pg_temp.as_json('sara_kessler', format('SELECT public.vault_tag_counts(%L)', pg_temp.fx('V'))) = '{}'::jsonb);
