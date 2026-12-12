@@ -616,9 +616,6 @@ isOneToOne: true
               "display_name": string,"user_id": string,"username": string
             }[]
                            },
-"get_codex_topic":
-{ Args: { "p_topic": string }; Returns: Json
-                           },
 "get_codex_topic_summary":
 { Args: { "p_topic": string }; Returns: Json
                            },
@@ -628,9 +625,6 @@ isOneToOne: true
 "get_codex_vaults":
 { Args: { "p_after_id"?: string,"p_after_updated_at"?: string,"p_category"?: string,"p_limit"?: number,"p_search"?: string }; Returns: Json
                            },
-"get_library":
-{ Args: Record<PropertyKey, never>; Returns: Json
-                           },
 "get_researcher_stats":
 { Args: { "p_user_ids": (string)[] }; Returns: {
               "public_vault_count": number,"publication_count": number,"user_id": string,"vault_count": number
@@ -638,9 +632,6 @@ isOneToOne: true
                            },
 "get_researchers":
 { Args: { "p_limit"?: number,"p_offset"?: number,"p_search"?: string,"p_sort"?: string }; Returns: Json
-                           },
-"get_vault_content":
-{ Args: { "p_vault_id": string }; Returns: Json
                            },
 "get_vault_meta":
 { Args: { "p_vault_id": string }; Returns: Json
