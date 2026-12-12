@@ -3,7 +3,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { VisibleColumns } from './ViewSettings';
-import { MarkdownRenderer } from '@/components/ui/MarkdownRenderer';
+import { LazyMarkdownRenderer as MarkdownRenderer } from '@/components/ui/LazyMarkdownRenderer';
 import { useState } from 'react';
 import {
   ExternalLink,
