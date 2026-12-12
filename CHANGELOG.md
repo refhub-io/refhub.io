@@ -6,6 +6,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.19.15] - 2026-12-12
+
+### Changed
+- **A vault's header comes from one cached query, on both vault pages** (#266, second slice of splitting `VaultDetail`). The vault page and the public page each fetched the favorite and fork counts, the owner's name and the fork source themselves. `useVaultHeaderInfo` does it once per vault, cached: a return visit shows the header at once, and favoriting updates the count without asking again.
+  - Opening another vault starts its header from nothing, instead of showing the last vault's counts until the new ones arrive.
+  - On the public page, the last update's author is the owner's name from the header when it's the owner, as before.
+
 ## [2.19.14] - 2026-12-12
 
 ### Fixed

@@ -39,13 +39,14 @@ import { usePublicationSync } from '@/hooks/usePublicationSync';
 import { storeRedirectAfterLogin } from '@/lib/authRedirect';
 import { useVaultAccess, hasCachedVaultAccess } from '@/hooks/useVaultAccess';
 import { useVaultAccessRequest } from '@/hooks/useVaultAccessRequest';
+import { useVaultHeaderInfo } from '@/hooks/useVaultHeaderInfo';
 import { VaultAccessDeniedScreen, VaultAccessErrorScreen, VaultNotFoundScreen, VaultRequestAccessScreen, VaultRequestPendingScreen } from '@/components/vaults/VaultAccessScreens';
 import { useVaultFavorites } from '@/hooks/useVaultFavorites';
 import { useVaultFork } from '@/hooks/useVaultFork';
 import { useVaultContent, useVaultContentActions } from '@/contexts/VaultContentContext';
 import { useSharedVaultOperations } from '@/hooks/useSharedVaultOperations';
 import { useReloadWhenAccessArrives } from '@/hooks/useReloadWhenAccessArrives';
-import { getForkSourceHref, getForkSourceLabel, getVaultForkInfo, VaultForkInfo } from '@/lib/vaultFork';
+import { getForkSourceHref, getForkSourceLabel } from '@/lib/vaultFork';
 import { Lock, Globe, Shield, Clock, Crown, Edit, Eye, Heart, GitFork, PencilLine, Stethoscope, Archive } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -140,10 +141,6 @@ export default function VaultDetail() {
   const { ownedVaults: vaults, sharedVaults, sharedVaultRoles } = useVaults();
   const invalidateVaults = useInvalidateVaults();
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
-  const [favoritesCount, setFavoritesCount] = useState(0);
-  const [forkCount, setForkCount] = useState(0);
-  const [vaultOwner, setVaultOwner] = useState<{ display_name: string | null; username: string | null } | null>(null);
-  const [forkInfo, setForkInfo] = useState<VaultForkInfo | null>(null);
 
   const { isOpen: isExportDialogOpen, setIsOpen: setIsExportDialogOpen, publications: exportPublications, openExport: handleExportBibtex } = useBibtexExport();
   const [dataReady, setDataReady] = useState(false); // Track when actual data loading is complete
@@ -233,35 +230,8 @@ export default function VaultDetail() {
     }
   }, [vaultId, setCurrentVaultId]);
 
-  // Fetch favorites and forks count for the current vault
-  useEffect(() => {
-    const fetchVaultStats = async () => {
-      if (!vault) return;
-      
-      const [favRes, forkRes, ownerRes] = await Promise.all([
-        supabase
-          .from('vault_favorites')
-          .select('*', { count: 'exact', head: true })
-          .eq('vault_id', vault.id),
-        supabase
-          .from('vault_forks')
-          .select('*', { count: 'exact', head: true })
-          .eq('original_vault_id', vault.id),
-        // Fetch vault owner profile for shared vaults
-        supabase
-          .from('profiles')
-          .select('display_name, username')
-          .eq('user_id', vault.user_id)
-          .maybeSingle(),
-      ]);
-      
-      setFavoritesCount(favRes.count || 0);
-      setForkCount(forkRes.count || 0);
-      setVaultOwner(ownerRes.data);
-    };
-    
-    fetchVaultStats();
-  }, [vault]);
+  // The header: favorite and fork counts, the owner's name, and what this vault was forked from.
+  const { favoritesCount, forkCount, owner: vaultOwner, forkInfo, adjustFavorites } = useVaultHeaderInfo(vault);
 
   // The user's own access request for this vault: pending, and for which role.
   const { hasPendingRequest, pendingRequestRole, requestAccess } = useVaultAccessRequest(user, vaultId, vault, refresh);
@@ -607,7 +577,7 @@ export default function VaultDetail() {
     const success = await toggleFavorite(currentVault.id);
     if (success) {
       // Update count immediately
-      setFavoritesCount(prev => wasFavorited ? Math.max(0, prev - 1) : prev + 1);
+      adjustFavorites(wasFavorited ? -1 : 1);
       showToast({
         title: wasFavorited ? 'Removed from favorites' : 'Added to favorites ❤️',
       });
@@ -663,14 +633,6 @@ export default function VaultDetail() {
     return created;
   };
 
-  useEffect(() => {
-    if (!vaultId) {
-      setForkInfo(null);
-      return;
-    }
-
-    getVaultForkInfo(vaultId).then(setForkInfo).catch(() => setForkInfo(null));
-  }, [vaultId]);
 
   // State to track loading state to prevent flickering
   const [hasStartedInitialLoad, setHasStartedInitialLoad] = useState(false);
