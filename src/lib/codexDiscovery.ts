@@ -1,7 +1,5 @@
-import type { Publication, Vault, Tag, PublicationRelation } from '@/types/database';
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { Publication, Vault, Tag } from '@/types/database';
 import type { RawVaultPublicationRow } from './publicationAggregate';
-import type { PublicationTag } from '@/types/database';
 
 export function normalizeTopic(raw: string): string {
   // Hyphens are treated as word separators, same as whitespace, so a tag or
@@ -38,12 +36,6 @@ export function slugToTopic(slug: string): string {
   return normalizeTopic(decoded);
 }
 
-export interface PublicCodexPublication {
-  publication: Publication;
-  vault: Vault;
-  tags: Tag[];
-}
-
 export type TopicMatchSignal =
   | { type: 'tag'; value: string }
   | { type: 'keyword'; value: string }
@@ -58,110 +50,6 @@ export interface TopicMatch {
    * `tag` signal) — optional because many existing tests construct
    * TopicMatch literals without it; treat a missing value as `[]`. */
   tags?: Tag[];
-}
-
-function directSignalsFor(topic: string, entry: PublicCodexPublication): TopicMatchSignal[] {
-  const signals: TopicMatchSignal[] = [];
-
-  entry.tags.forEach((tag) => {
-    if (normalizeTopic(tag.name) === topic) signals.push({ type: 'tag', value: tag.name });
-  });
-
-  (entry.publication.keywords || []).forEach((keyword) => {
-    if (normalizeTopic(keyword) === topic) signals.push({ type: 'keyword', value: keyword });
-  });
-
-  const notes = entry.publication.notes;
-  if (notes && notes.toLowerCase().includes(topic.toLowerCase())) {
-    signals.push({ type: 'notes', snippet: notes });
-  }
-
-  return signals;
-}
-
-export function matchPublicationsForTopic(
-  topic: string,
-  corpus: PublicCodexPublication[],
-  relations: PublicationRelation[],
-): TopicMatch[] {
-  const byId = new Map(corpus.map((entry) => [entry.publication.id, entry]));
-  const directMatches = new Map<string, TopicMatchSignal[]>();
-
-  corpus.forEach((entry) => {
-    const signals = directSignalsFor(topic, entry);
-    if (signals.length > 0) directMatches.set(entry.publication.id, signals);
-  });
-
-  const results = new Map<string, TopicMatchSignal[]>(directMatches);
-
-  relations.forEach((rel) => {
-    const [a, b] = [rel.publication_id, rel.related_publication_id];
-    [[a, b], [b, a]].forEach(([sourceId, otherId]) => {
-      if (directMatches.has(sourceId) && !directMatches.has(otherId) && byId.has(otherId)) {
-        const existing = results.get(otherId) || [];
-        if (!existing.some((s) => s.type === 'citation' && s.viaPublicationId === sourceId)) {
-          results.set(otherId, [...existing, { type: 'citation', viaPublicationId: sourceId }]);
-        }
-      }
-    });
-  });
-
-  return Array.from(results.entries()).map(([id, signals]) => {
-    const entry = byId.get(id)!;
-    return { publication: entry.publication, vault: entry.vault, tags: entry.tags, signals };
-  });
-}
-
-export function deriveRelatedTopics(topic: string, matches: TopicMatch[]): string[] {
-  const counts = new Map<string, number>();
-
-  matches.forEach((match) => {
-    const candidates = new Set<string>();
-    match.signals.forEach((signal) => {
-      if (signal.type === 'tag' || signal.type === 'keyword') candidates.add(normalizeTopic(signal.value));
-    });
-    // Also pull in every keyword and tag on the publication, not just the
-    // ones that directly signaled this match, so co-occurrence surfaces
-    // topics the paper didn't match on but is still tagged/keyworded with.
-    (match.publication.keywords || []).forEach((k) => candidates.add(normalizeTopic(k)));
-    (match.tags || []).forEach((t) => candidates.add(normalizeTopic(t.name)));
-
-    candidates.forEach((candidate) => {
-      if (candidate === topic) return;
-      counts.set(candidate, (counts.get(candidate) || 0) + 1);
-    });
-  });
-
-  return Array.from(counts.entries())
-    .sort((a, b) => (b[1] - a[1]) || a[0].localeCompare(b[0]))
-    .map(([name]) => name);
-}
-
-export interface TopicFacets {
-  tag?: string;
-  author?: string;
-  venue?: string;
-  year?: number;
-}
-
-export function applyTopicFacets(matches: TopicMatch[], facets: TopicFacets): TopicMatch[] {
-  return matches.filter((match) => {
-    if (facets.year !== undefined && match.publication.year !== facets.year) return false;
-    if (facets.author) {
-      const needle = facets.author.toLowerCase();
-      if (!match.publication.authors.some((a) => a.toLowerCase().includes(needle))) return false;
-    }
-    if (facets.venue) {
-      const journal = match.publication.journal || '';
-      if (!journal.toLowerCase().includes(facets.venue.toLowerCase())) return false;
-    }
-    if (facets.tag) {
-      const needle = normalizeTopic(facets.tag);
-      const hasTag = (match.tags || []).some((t) => normalizeTopic(t.name) === needle);
-      if (!hasTag) return false;
-    }
-    return true;
-  });
 }
 
 export type TopicSortMode = 'relevance' | 'recent' | 'popular' | 'connected';
@@ -203,11 +91,6 @@ export function sortTopicMatches(
   }
 }
 
-export function countNewInLastDays(matches: TopicMatch[], days: number, now: Date = new Date()): number {
-  const cutoff = now.getTime() - days * 24 * 60 * 60 * 1000;
-  return matches.filter((m) => new Date(m.publication.created_at).getTime() >= cutoff).length;
-}
-
 export function rawRowToPublication(row: RawVaultPublicationRow): Publication {
   return {
     id: row.id,
@@ -246,69 +129,5 @@ export function rawRowToPublication(row: RawVaultPublicationRow): Publication {
     important: false,
     created_at: row.created_at,
     updated_at: row.updated_at,
-  };
-}
-
-/** A slice of the public corpus, as get_codex_topic() returns it. */
-export interface CodexCorpusRows {
-  vaults: Vault[];
-  vault_publications: RawVaultPublicationRow[];
-  publication_tags: Pick<PublicationTag, 'vault_publication_id' | 'tag_id'>[];
-  tags: Tag[];
-  publication_relations: PublicationRelation[];
-}
-
-/** Each paper with its vault and the tags the caller can read on it. */
-export function buildCodexCorpus(rows: CodexCorpusRows): PublicCodexPublication[] {
-  const vaultsById = new Map(rows.vaults.map((v) => [v.id, v]));
-  const tagsById = new Map(rows.tags.map((t) => [t.id, t]));
-  const tagsByPubId = new Map<string, Tag[]>();
-  rows.publication_tags.forEach((pt) => {
-    if (!pt.vault_publication_id) return;
-    const tag = tagsById.get(pt.tag_id);
-    if (!tag) return;
-    const list = tagsByPubId.get(pt.vault_publication_id) || [];
-    list.push(tag);
-    tagsByPubId.set(pt.vault_publication_id, list);
-  });
-
-  return rows.vault_publications
-    .filter((row) => vaultsById.has(row.vault_id))
-    .map((row) => ({
-      publication: rawRowToPublication(row),
-      vault: vaultsById.get(row.vault_id)!,
-      tags: tagsByPubId.get(row.id) || [],
-    }));
-}
-
-export interface CodexTopicData {
-  /** The public papers that mention the topic, and the public papers related to them. */
-  corpus: PublicCodexPublication[];
-  relations: PublicationRelation[];
-  /** Favorites and forks for each of those papers' vaults. */
-  popularity: Record<string, VaultPopularity>;
-  /** Those vaults' owners, where the caller can read their profile. */
-  ownersById: Record<string, { display_name: string | null; username: string | null }>;
-}
-
-interface CodexTopicRows extends CodexCorpusRows {
-  popularity: { vault_id: string; favorites: number; forks: number }[];
-  owners: { user_id: string; display_name: string | null; username: string | null }[];
-}
-
-/**
- * What a topic's page needs, in one call (#275): instead of the whole public corpus, only the
- * papers whose keywords, tags or notes mention the topic and the papers related to them. Pass the
- * result to matchPublicationsForTopic(), which decides the matches as before.
- */
-export async function fetchCodexTopic(supabase: SupabaseClient, topic: string): Promise<CodexTopicData> {
-  const { data, error } = await supabase.rpc('get_codex_topic', { p_topic: topic });
-  if (error) throw error;
-  const rows = data as unknown as CodexTopicRows;
-  return {
-    corpus: buildCodexCorpus(rows),
-    relations: rows.publication_relations,
-    popularity: Object.fromEntries(rows.popularity.map((p) => [p.vault_id, { favorites: p.favorites, forks: p.forks }])),
-    ownersById: Object.fromEntries(rows.owners.map((o) => [o.user_id, { display_name: o.display_name, username: o.username }])),
   };
 }

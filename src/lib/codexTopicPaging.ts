@@ -1,7 +1,7 @@
 // A Codex topic's papers a page at a time (#295), through the database functions in
-// supabase/migrations/20261216000000_codex_topic_paging.sql. The server decides the matches as
-// matchPublicationsForTopic() did in the browser: direct matches (a tag or keyword equal to the
-// topic, or notes mentioning it) and the public papers related to them.
+// supabase/migrations/20261216000000_codex_topic_paging.sql. The server decides the matches: direct
+// matches (a tag or keyword equal to the topic, or notes mentioning it) and the public papers
+// related to them.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Publication, Vault } from '@/types/database';
 import type { Json } from '@/integrations/supabase/types';

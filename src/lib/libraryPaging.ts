@@ -1,7 +1,7 @@
 // "All papers" a page at a time (#295, step 4), through the database functions in
-// supabase/migrations/20261212000000_library_paging.sql. They build the list buildAllPublications
-// built in the browser (library papers, and vault copies standing in for those the user can't
-// read), then search, filter, sort and page it, with the vault list's rules.
+// supabase/migrations/20261212000000_library_paging.sql. They build the list (library papers, and
+// vault copies standing in for those the user can't read), then search, filter, sort and page it,
+// with the vault list's rules.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Publication, PublicationRelation, PublicationTag, Tag, Vault } from '@/types/database';
 import { filterDashboardTags } from '@/lib/dashboardTagScope';
@@ -38,7 +38,7 @@ interface RawLibraryPage {
   next_cursor: VaultCursor | null;
 }
 
-/** An entry as the list shows it: a library paper's row as it is, a vault copy as buildAllPublications shapes it. */
+/** An entry as the list shows it: a library paper's row as it is, a vault copy shaped by formatLibraryCopy. */
 function toEntry(row: RawLibraryPage['papers'][number]): Publication {
   const { is_library_record: isLibraryRecord, ...fields } = row;
   return isLibraryRecord ? (fields as unknown as Publication) : formatLibraryCopy(fields as unknown as RawVaultPublicationRow);
