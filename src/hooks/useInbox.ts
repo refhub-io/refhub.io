@@ -136,14 +136,13 @@ export function useInbox() {
   // Shared across every mounted useInbox() call for this user (see
   // acquireInboxRealtimeChannel above) -- Sidebar.tsx and the Inbox page
   // are typically both mounted at once.
+  // The id, not the user object: useAuth() hands over a new object on token refreshes, and
+  // depending on it would tear the channel down and recreate it each time.
+  const userId = user?.id;
   useEffect(() => {
-    if (!user) return;
-    return acquireInboxRealtimeChannel(user.id, queryClient);
-    // Depend on user?.id, not user -- useAuth() returns a new object each
-    // render, and depending on the whole object would tear down and
-    // recreate the channel on every render instead of only on user change.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.id, queryClient]);
+    if (!userId) return;
+    return acquireInboxRealtimeChannel(userId, queryClient);
+  }, [userId, queryClient]);
 
   const createItem = useCallback(async (input: CreateInboxItemInput): Promise<InboxItem | null> => {
     if (!user) return null;

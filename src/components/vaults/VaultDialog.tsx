@@ -898,7 +898,6 @@ export function VaultDialog({ open, onOpenChange, vault, initialRequestId, onSav
         allowInInput: true,
       },
     ],
-    [open, vault, saving, name, handleSubmit, isArchived],
   );
 
   const handleFormSubmit = useCallback((e: React.FormEvent) => {

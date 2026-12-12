@@ -22,28 +22,30 @@ export interface HotkeyDef {
  * Register hotkeys scoped to a keyboard context.
  * Shortcuts are automatically unregistered on unmount.
  */
-export function useHotkeys(
-  context: KeyboardContextName,
-  defs: HotkeyDef[],
-  deps: unknown[] = [],
-) {
+export function useHotkeys(context: KeyboardContextName, defs: HotkeyDef[]) {
   const { registerShortcuts, enabled } = useKeyboardContext();
+  // Handlers are read when a key is pressed, so they always see the caller's latest state;
+  // the shortcuts are registered again only when what they are changes (combo, text, flags).
+  const defsRef = useRef(defs);
+  defsRef.current = defs;
+  const signature = defs
+    .map((d) => [d.combo, d.description, d.allowInInput ? 1 : 0, d.appWide ? 1 : 0].join('\u0000'))
+    .join('\u0001');
 
   useEffect(() => {
     if (!enabled) return;
 
-    const shortcutDefs: ShortcutDef[] = defs.map((d) => ({
+    const shortcutDefs: ShortcutDef[] = defsRef.current.map((d, i) => ({
       combo: d.combo,
       description: d.description,
       context,
-      handler: d.handler,
+      handler: (e: KeyboardEvent) => defsRef.current[i]?.handler(e),
       allowInInput: d.allowInInput,
       appWide: d.appWide,
     }));
 
     return registerShortcuts(shortcutDefs);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [enabled, context, registerShortcuts, ...deps]);
+  }, [enabled, context, registerShortcuts, signature]);
 }
 
 // ─── useDialogKeyboardContext ────────────────────────────────────────────────
@@ -66,21 +68,21 @@ export function useHotkeys(
  * on a genuine open -> close transition instead.
  */
 export function useDialogKeyboardContext(open: boolean, context: KeyboardContextName) {
-  const kb = useKeyboardContext();
+  const { saveFocus, pushContext, popContext, restoreFocus } = useKeyboardContext();
   const hasPushedRef = useRef(false);
 
+  // The context's functions are stable, so this runs on open and close, as it should.
   useEffect(() => {
     if (open) {
-      kb.saveFocus();
-      kb.pushContext(context);
+      saveFocus();
+      pushContext(context);
       hasPushedRef.current = true;
     } else if (hasPushedRef.current) {
-      kb.popContext();
-      kb.restoreFocus();
+      popContext();
+      restoreFocus();
       hasPushedRef.current = false;
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
+  }, [open, context, saveFocus, pushContext, popContext, restoreFocus]);
 }
 
 // ─── useKeyboardNavigation ───────────────────────────────────────────────────
@@ -181,6 +183,7 @@ export function useKeyboardNavigation(
   scrollToIndexRef.current = scrollToIndex;
 
   const kb = useKeyboardContext();
+  const { enabled: kbEnabled, activeContext: kbActiveContext, setActiveContext } = kb;
   const { registerKeyObserver } = kb;
   const [localFocusedIndex, setLocalFocusedIndex] = useState(0);
   const [localSelectedIds, setLocalSelectedIds] = useState<Set<string>>(new Set());
@@ -211,28 +214,26 @@ export function useKeyboardNavigation(
   // (no extra re-renders), so it's safe to call liberally.
 
   const activate = useCallback(() => {
-    if (!kb.enabled) return;
+    if (!kbEnabled) return;
     // Always update the ref (even if state value is the same — ref write is free)
-    kb.setActiveContext(context);
+    setActiveContext(context);
     setLocalFocusedIndex(0);
     // Avoid creating a new Set reference when already empty
     setLocalSelectedIds(prev => prev.size === 0 ? prev : new Set());
     rangeAnchorRef.current = null;
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [kb.enabled, kb.setActiveContext, context]);
+  }, [kbEnabled, setActiveContext, context]);
 
   // Like activate() but preserves selection — used when the item list changes
   // due to search/filter (not a vault/page transition).
   const activateKeepSelection = useCallback(() => {
-    if (!kb.enabled) return;
-    kb.setActiveContext(context);
+    if (!kbEnabled) return;
+    setActiveContext(context);
     // Clamp focused index in case the list shrank
     setLocalFocusedIndex(prev =>
       itemIdsRef.current.length === 0 ? 0 : Math.min(prev, itemIdsRef.current.length - 1)
     );
     // Do NOT touch localSelectedIds — selections persist through filter changes.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [kb.enabled, kb.setActiveContext, context]);
+  }, [kbEnabled, setActiveContext, context]);
 
   // Track whether we have done the initial activation yet.
   const hasActivatedRef = useRef(false);
@@ -241,7 +242,7 @@ export function useKeyboardNavigation(
   // before the user clicks anything. Navigation shortcuts (j/k) are harmless
   // when there are no items yet.
   useEffect(() => {
-    if (!activateOnMount || !kb.enabled) return;
+    if (!activateOnMount || !kbEnabled) return;
 
     if (!hasActivatedRef.current) {
       hasActivatedRef.current = true;
@@ -249,7 +250,7 @@ export function useKeyboardNavigation(
     } else {
       activateKeepSelection();
     }
-  }, [activateOnMount, kb.enabled, itemIds.length, activate, activateKeepSelection]);
+  }, [activateOnMount, kbEnabled, itemIds.length, activate, activateKeepSelection]);
 
   // When switching vaults/pages (resetKey changes) → always do a full reset.
   // Also reset our "has activated" guard so the next item load is treated as fresh.
@@ -257,14 +258,14 @@ export function useKeyboardNavigation(
   useEffect(() => {
     if (resetKey !== undefined && resetKey !== prevResetKeyRef.current) {
       prevResetKeyRef.current = resetKey;
-      if (kb.enabled) {
+      if (kbEnabled) {
         // Full reset — clear selection and focused index for the new vault/page.
         // Also clear the "has activated" guard so the incoming item list is treated fresh.
         hasActivatedRef.current = false;
         activate();
       }
     }
-  }, [resetKey, kb.enabled, activate]);
+  }, [resetKey, kbEnabled, activate]);
 
   // Scroll focused item into view
   const scrollIntoView = useCallback(
@@ -368,7 +369,7 @@ export function useKeyboardNavigation(
   // Only installed when bootstrapOnNav is explicitly enabled.
   useEffect(() => {
     if (!bootstrapOnNav) return;
-    if (!kb.enabled) return;
+    if (!kbEnabled) return;
 
     const NAV_KEYS = new Set(['j', 'k', 'ArrowDown', 'ArrowUp', 'Home', 'End']);
 
@@ -378,14 +379,14 @@ export function useKeyboardNavigation(
       if (shouldSuppressSingleKey()) return;
       if (itemIdsRef.current.length === 0) return;
       // Already active — normal hotkey handler will take care of it.
-      if (kb.activeContext === context) return;
+      if (kbActiveContext === context) return;
       // Another specific context is already in control (e.g. vault-list while
       // we are publication-list). Don't steal it — only bootstrap from the
       // neutral 'global' baseline.
-      if (kb.activeContext !== 'global') return;
+      if (kbActiveContext !== 'global') return;
 
       // Force-activate this context so the registered hotkeys can fire.
-      kb.setActiveContext(context);
+      setActiveContext(context);
 
       // Also handle the movement ourselves for this keypress because the
       // registered hotkey handler checks activeContext synchronously and
@@ -407,8 +408,7 @@ export function useKeyboardNavigation(
 
     // Capture phase: runs right after the context's shortcut dispatch.
     return registerKeyObserver(handleBootstrap, 'capture');
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bootstrapOnNav, kb.enabled, kb.activeContext, kb.setActiveContext, registerKeyObserver, context, moveFocus, jumpTo]);
+  }, [bootstrapOnNav, kbEnabled, kbActiveContext, setActiveContext, registerKeyObserver, context, moveFocus, jumpTo]);
 
   // Register keyboard shortcuts
   useHotkeys(
@@ -579,24 +579,23 @@ export function useKeyboardNavigation(
         allowInInput: false,
       },
     ],
-    [moveFocus, jumpTo, toggleSelection, doRangeSelect, selectAll, onSelectAll, clearSelection, onOpen, onDelete, onToggleView, onExport],
   );
 
   // Feed single non-modifier keys into chord machine. App-wide primary lists
   // keep gg working even when activeContext is stale; scoped lists keep the old
   // context gate so sidebar/vault-list chords cannot accidentally compete.
   useEffect(() => {
-    if (!kb.enabled) return;
+    if (!kbEnabled) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (shouldSuppressSingleKey()) return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      if (!appWideShortcuts && kb.activeContext !== context) return;
+      if (!appWideShortcuts && kbActiveContext !== context) return;
       chordRef.current?.feed(e.key);
     };
 
     return registerKeyObserver(handleKeyDown);
-  }, [kb.enabled, kb.activeContext, registerKeyObserver, context, appWideShortcuts]);
+  }, [kbEnabled, kbActiveContext, registerKeyObserver, context, appWideShortcuts]);
 
   // Item props generator
   const itemProps = useCallback(
@@ -609,8 +608,8 @@ export function useKeyboardNavigation(
       onClick: (e: React.MouseEvent) => {
         // Activate this keyboard context on any click so subsequent
         // keyboard navigation continues from the clicked item.
-        if (kb.activeContext !== context) {
-          kb.setActiveContext(context);
+        if (kbActiveContext !== context) {
+          setActiveContext(context);
         }
         if (e.shiftKey) {
           doRangeSelect(index);
@@ -625,8 +624,7 @@ export function useKeyboardNavigation(
         if (itemId && onOpen) onOpen(itemId, index);
       },
     }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [context, localFocusedIndex, localSelectedIds, toggleSelection, doRangeSelect, onOpen],
+    [context, kbActiveContext, setActiveContext, localFocusedIndex, localSelectedIds, toggleSelection, doRangeSelect, onOpen],
   );
 
   const activeDescendant =
@@ -640,7 +638,7 @@ export function useKeyboardNavigation(
   return {
     focusedIndex: localFocusedIndex,
     selectedIds: localSelectedIds,
-    isFocused: (index: number) => kb.activeContext === context && index === localFocusedIndex,
+    isFocused: (index: number) => kbActiveContext === context && index === localFocusedIndex,
     isSelected: (id: string) => localSelectedIds.has(id),
     containerProps,
     itemProps,

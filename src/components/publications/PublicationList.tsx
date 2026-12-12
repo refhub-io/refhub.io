@@ -491,7 +491,6 @@ export function PublicationList({
         allowInInput: true,
       },
     ],
-    [filterOpen, propertiesOpen, searchQuery, sortDropdownOpen],
   );
 
   // Publication page shortcuts are unique app-wide; register them as appWide so
@@ -552,7 +551,6 @@ export function PublicationList({
         },
       },
     ],
-    [kbContext, onDiscoverRelated, releaseToolbarFocus, selectedPublications],
   );
 
   return (
