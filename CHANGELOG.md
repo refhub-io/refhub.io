@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.19.8] - 2026-12-12
+
+### Removed
+- **Dead page-cache keys** (#265). The dashboard cleared its `pageCache` entry after edits and deletions, but nothing has written that entry since 2.19.2, when the dashboard moved to the shared query cache. The two calls and the unused `'dashboard'` and `'sidebar-vaults'` keys are gone; `clearPageCache` only deletes the entry, so nothing changes.
+
 ## [2.19.6] - 2026-12-12
 
 ### Changed
