@@ -6,6 +6,22 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.19.6] - 2026-12-12
+
+### Changed
+- **The dashboard shows its first papers sooner** (#295 follow-up). Measured on the scale data's 2,010-paper library, against a production build: first rows went from 1.7 to 1.2 s, and from 12 requests to 10.
+  - `library_entries()` reads the copies once, and finds the library papers they copy with `= ANY (array)` instead of `IN (subquery)`. The subquery was planned as a nested loop over papers × copies (250 ms).
+  - The tag counts, and "select all" with no search or filter, no longer build every paper's JSON, which nothing tests there. Tag counts went from 700 to 190 ms on the server.
+  - `list_library_papers()` returns the page's stored Drive PDFs, as `list_vault_papers()` does. The dashboard used to fetch them in a second round of requests once the page had arrived.
+- **Codex topic lists load alongside the topic's summary.** They waited for its totals, which held the first rows back by the summary's whole round trip. First rows: about 1.7 to 1.3 s.
+- **The public vault page makes 11 requests, not 14.**
+  - The last update comes from `get_vault_meta()`, which already returned it.
+  - When the owner made the last update, the owner's name is reused instead of fetched again.
+  - The access check uses the vault the page already read by its slug instead of reading it again by id (`useVaultAccess`'s new `knownVault`). Refreshes still read it.
+
+### Fixed
+- **`types.ts` listed a `zz_parity_fixture` table** that isn't in the schema: a local test table, picked up by a types regeneration in 2.16.0.
+
 ## [2.19.3] - 2026-12-12
 
 ### Removed
