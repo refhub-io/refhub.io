@@ -79,26 +79,31 @@ export async function removePersistedQueryCache(): Promise<void> {
  * Initialize query persistence to IndexedDB
  * Call this once at app startup
  */
-export const initQueryPersistence = () => {
-  // The persisted copy is restored only if it was saved for the user who owns this tab's caches
-  // now, and only if they still do when the read finishes: a sign-out or switch while it's being
-  // read discards it.
+/**
+ * How the query cache is kept in IndexedDB, for the user who owns this tab's caches now. The
+ * persisted copy is restored only if it was saved for that user, and only if they still do when
+ * the read finishes: a sign-out or switch while it's being read discards it.
+ */
+export const queryPersistOptions = () => {
   const owner = getCacheOwner();
-  const persister = createIDBPersister(() => getCacheOwner() === owner);
-
-  return persistQueryClient({
-    queryClient,
-    persister,
+  return {
+    persister: createIDBPersister(() => getCacheOwner() === owner),
     buster: ownerTag(owner),
     // Max age of persisted cache: 24 hours
     maxAge: 24 * 60 * 60 * 1000,
     // Dehydrate options - what to persist
     dehydrateOptions: {
-      shouldDehydrateQuery: (query) => {
-        // Only persist successful queries with data
-        return query.state.status === 'success' && query.state.data !== undefined;
-      },
+      // Only persist successful queries with data
+      shouldDehydrateQuery: (query: { state: { status: string; data: unknown } }) =>
+        query.state.status === 'success' && query.state.data !== undefined,
     },
-  });
+  };
 };
+
+/**
+ * Restores and keeps the cache outside React (the tests use this). The app uses
+ * PersistQueryClientProvider with queryPersistOptions(), which holds queries until the restore is
+ * done: started after the first render, the restore lost the race and every reload fetched again.
+ */
+export const initQueryPersistence = () => persistQueryClient({ queryClient, ...queryPersistOptions() });
 
