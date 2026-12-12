@@ -1,13 +1,11 @@
-import { clearAllPageCaches } from '@/lib/pageCache';
 import { getCacheOwner, setCacheOwner } from '@/lib/cacheOwner';
 import { queryClient, removePersistedQueryCache } from '@/lib/queryClient';
 
 /**
- * Drops every client-side copy of user data: the in-memory page cache, React Query's cache and
- * its IndexedDB copy, which survives reloads for 24 hours.
+ * Drops every client-side copy of user data: React Query's cache and its IndexedDB copy, which
+ * survives reloads for 24 hours.
  */
 export async function clearUserDataCaches(): Promise<void> {
-  clearAllPageCaches();
   queryClient.clear();
   await removePersistedQueryCache();
 }

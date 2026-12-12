@@ -5,7 +5,7 @@ import type { PersistedClient } from '@tanstack/react-query-persist-client';
 vi.mock('idb-keyval', () => ({ get: vi.fn(), set: vi.fn(), del: vi.fn() }));
 
 import { del, get, set } from 'idb-keyval';
-import { hasPageCache, setPageCache } from './pageCache';
+import { hasVaultContentSnapshot, setVaultContentSnapshot } from './vaultContentCache';
 import { getCacheOwner, readStoredSessionUserId } from './cacheOwner';
 import { initQueryPersistence, queryClient } from './queryClient';
 import { syncCacheOwner } from './userDataCaches';
@@ -31,20 +31,20 @@ describe('syncCacheOwner', () => {
   beforeEach(async () => {
     await syncCacheOwner('user-a');
     vi.mocked(del).mockClear();
-    setPageCache('vault-content-v1', { papers: 3 });
+    setVaultContentSnapshot(queryClient, 'v1', { papers: 3 }, 'user-a');
     queryClient.setQueryData(['vaults'], ['a-vault']);
   });
 
   it('keeps caches while the same user stays signed in', async () => {
     await syncCacheOwner('user-a');
-    expect(hasPageCache('vault-content-v1')).toBe(true);
+    expect(hasVaultContentSnapshot(queryClient, 'v1', 'user-a')).toBe(true);
     expect(queryClient.getQueryData(['vaults'])).toEqual(['a-vault']);
     expect(del).not.toHaveBeenCalled();
   });
 
   it('clears every cache, IndexedDB copy included, when a different user signs in', async () => {
     await syncCacheOwner('user-b');
-    expect(hasPageCache('vault-content-v1')).toBe(false);
+    expect(hasVaultContentSnapshot(queryClient, 'v1', 'user-a')).toBe(false);
     expect(queryClient.getQueryData(['vaults'])).toBeUndefined();
     expect(del).toHaveBeenCalledWith('refhub-query-cache');
     expect(getCacheOwner()).toBe('user-b');
@@ -52,7 +52,7 @@ describe('syncCacheOwner', () => {
 
   it('clears every cache on sign-out', async () => {
     await syncCacheOwner(null);
-    expect(hasPageCache('vault-content-v1')).toBe(false);
+    expect(hasVaultContentSnapshot(queryClient, 'v1', 'user-a')).toBe(false);
     expect(del).toHaveBeenCalledWith('refhub-query-cache');
     expect(getCacheOwner()).toBeNull();
   });

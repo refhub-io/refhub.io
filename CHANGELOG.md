@@ -6,6 +6,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.19.11] - 2026-12-12
+
+### Removed
+- **`pageCache`, the second cache** (#265). Its last user, the vault page's snapshot of what it last showed (`VaultContentContext`), now lives in the React Query cache, per user and vault (`src/lib/vaultContentCache.ts`).
+  - Switching back to a vault still shows it at once while it fetches the current content.
+  - A reload now shows it at once too: the persisted query cache keeps it, for the same user only.
+  - Signing out or switching user clears one cache instead of two.
+
 ## [2.19.10] - 2026-12-12
 
 ### Changed
