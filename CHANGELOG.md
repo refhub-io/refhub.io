@@ -18,6 +18,7 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
   - The last update comes from `get_vault_meta()`, which already returned it.
   - When the owner made the last update, the owner's name is reused instead of fetched again.
   - The access check uses the vault the page already read by its slug instead of reading it again by id (`useVaultAccess`'s new `knownVault`). Refreshes still read it.
+- **Tighter performance budgets** for these pages (`test/perf/budgets.json`), re-measured with this release and 2.19.4: the dashboard needs 10 requests and 1.3 s to its first rows, a Codex topic 10 and 1.2 s, the signed-out public vault page 11 and 0.75 s.
 
 ### Fixed
 - **`types.ts` listed a `zz_parity_fixture` table** that isn't in the schema: a local test table, picked up by a types regeneration in 2.16.0.
