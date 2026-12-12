@@ -23,6 +23,7 @@ import { PageLoadingShell } from '@/components/layout/PageLoadingShell';
 import { useBibtexExport } from '@/hooks/useBibtexExport';
 import { useTagActions } from '@/hooks/useTagActions';
 import { useVaultLifecycle } from '@/hooks/useVaultLifecycle';
+import { VaultRemovalDialogs } from '@/components/vaults/VaultRemovalDialogs';
 import { useLibraryScope } from '@/hooks/useLibraryScope';
 import { useInvalidateVaults } from '@/hooks/useVaults';
 import { useQueryClient } from '@tanstack/react-query';
@@ -38,15 +39,6 @@ import { persistedVaultQuery } from '@/lib/vaultPaging';
 import { handleError } from '@/lib/toast';
 import { syncDrivePdfAsset } from '@/lib/pdfAssets';
 import { PublicationSyncDialog } from '@/components/publications/PublicationSyncDialog';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
 import { DeletePapersDialog } from '@/components/publications/DeletePapersDialog';
 import { deletionVaults, placePapers, planDeletion, type PaperPlacement } from '@/lib/paperDeletion';
 import { showToast } from '@/lib/toast';
@@ -95,9 +87,7 @@ export default function Dashboard() {
   const [deleteConfirmation, setDeleteConfirmation] = useState<Publication | null>(null);
   const [bulkDeleteConfirmation, setBulkDeleteConfirmation] = useState<Publication[]>([]);
   const [deleteVaultConfirmation, setDeleteVaultConfirmation] = useState<Vault | null>(null);
-  const [deleteVaultNameInput, setDeleteVaultNameInput] = useState('');
   const [archiveVaultConfirmation, setArchiveVaultConfirmation] = useState<Vault | null>(null);
-  const [archiveVaultNameInput, setArchiveVaultNameInput] = useState('');
   const pdfAssetsMap = paged.pdfAssetsMap;
   const pdfAssetsLoading = !paged.loaded;
 
@@ -386,27 +376,8 @@ export default function Dashboard() {
     if (failed || keptButChanged) refreshPapers();
   };
 
-  const { createVault, updateVault, archiveVault, deleteVault } = useVaultLifecycle();
+  const { createVault, updateVault } = useVaultLifecycle();
 
-  const handleDeleteVault = async () => {
-    if (!deleteVaultConfirmation) return;
-    const vault = deleteVaultConfirmation;
-    const result = await deleteVault(vault);
-    if (result === 'deleted') {
-      setIsVaultDialogOpen(false);
-    }
-    setDeleteVaultConfirmation(null);
-    setDeleteVaultNameInput('');
-  };
-
-  const handleArchiveVault = async () => {
-    if (!archiveVaultConfirmation) return;
-    const archived = await archiveVault(archiveVaultConfirmation);
-    if (!archived) return;
-    setArchiveVaultConfirmation(null);
-    setArchiveVaultNameInput('');
-    setIsVaultDialogOpen(false);
-  };
 
   // New personal tags, into the cached tag list at once, for the dialog's tag picker. Realtime may
   // have added the tag already. (The vault actions refresh the vault list themselves.)
@@ -628,105 +599,14 @@ export default function Dashboard() {
         onConfirm={handleConfirmDelete}
       />
 
-      <AlertDialog open={!!deleteVaultConfirmation} onOpenChange={(open) => { if (!open) { setDeleteVaultConfirmation(null); setDeleteVaultNameInput(''); } }}>
-        <AlertDialogContent className="border-2 bg-card/95 backdrop-blur-xl">
-          <AlertDialogHeader className="overflow-visible">
-            <AlertDialogTitle className="text-xl font-bold text-destructive">delete vault?</AlertDialogTitle>
-          </AlertDialogHeader>
-          <div className="px-6 pb-4">
-            <div className="text-sm space-y-3">
-              <p className="text-foreground">
-                Delete <span className="font-bold text-destructive">"{deleteVaultConfirmation?.name}"</span> permanently.
-              </p>
-              <p className="text-muted-foreground">
-                This removes:
-              </p>
-              <ul className="list-disc list-inside text-muted-foreground space-y-1 ml-2">
-                <li>all annotated publications in this vault</li>
-                <li>all tags and relationships</li>
-                <li>all shares, access requests, and collaborator permissions</li>
-                <li>all vault settings and metadata</li>
-              </ul>
-              <p className="text-muted-foreground">
-                Original papers remain in your all_papers collection.
-              </p>
-              <p className="text-destructive font-bold mt-3">
-                This action cannot be undone.
-              </p>
-              <div className="space-y-1 pt-1">
-                <p className="text-muted-foreground">
-                  Type the vault name to confirm.
-                </p>
-                <input
-                  type="text"
-                  value={deleteVaultNameInput}
-                  onChange={(e) => setDeleteVaultNameInput(e.target.value)}
-                  placeholder={deleteVaultConfirmation?.name ?? ''}
-                  className="h-10 w-full rounded-md border border-destructive/50 bg-background px-3 py-2 text-sm font-mono outline-none overflow-hidden transition-colors placeholder:text-muted-foreground/50 hover:border-destructive/50 focus:border-destructive focus:ring-2 focus:ring-destructive/20 focus:ring-offset-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive/20 focus-visible:ring-offset-0"
-                />
-              </div>
-            </div>
-          </div>
-          <AlertDialogFooter>
-            <AlertDialogCancel className="font-mono">cancel</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleDeleteVault}
-              disabled={deleteVaultNameInput !== deleteVaultConfirmation?.name}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90 font-mono disabled:opacity-40"
-            >
-              delete vault
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
-      <AlertDialog open={!!archiveVaultConfirmation} onOpenChange={(open) => { if (!open) { setArchiveVaultConfirmation(null); setArchiveVaultNameInput(''); } }}>
-        <AlertDialogContent className="border-2 bg-card/95 backdrop-blur-xl">
-          <AlertDialogHeader className="overflow-visible">
-            <AlertDialogTitle className="text-xl font-bold">archive vault?</AlertDialogTitle>
-          </AlertDialogHeader>
-          <div className="px-6 pb-4">
-            <div className="text-sm space-y-3">
-              <p className="text-foreground">
-                Archive <span className="font-bold">"{archiveVaultConfirmation?.name}"</span>.
-              </p>
-              <p className="text-muted-foreground">
-                The vault and everything in it stay exactly as visible as they are now, but become permanently read-only:
-              </p>
-              <ul className="list-disc list-inside text-muted-foreground space-y-1 ml-2">
-                <li>no papers can be added, removed, or edited</li>
-                <li>no tags, notes, or metadata can change</li>
-                <li>no collaborators can be added or removed</li>
-              </ul>
-              <p className="font-bold mt-3">
-                This cannot be undone. There is no way to unarchive a vault.
-              </p>
-              <div className="space-y-1 pt-1">
-                <p className="text-muted-foreground">
-                  Type the vault name to confirm.
-                </p>
-                <input
-                  type="text"
-                  value={archiveVaultNameInput}
-                  onChange={(e) => setArchiveVaultNameInput(e.target.value)}
-                  placeholder={archiveVaultConfirmation?.name ?? ''}
-                  className="h-10 w-full rounded-md border border-destructive/50 bg-background px-3 py-2 text-sm font-mono outline-none overflow-hidden transition-colors placeholder:text-muted-foreground/50 hover:border-destructive/50 focus:border-destructive focus:ring-2 focus:ring-destructive/20 focus:ring-offset-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive/20 focus-visible:ring-offset-0"
-                />
-              </div>
-            </div>
-          </div>
-          <AlertDialogFooter>
-            <AlertDialogCancel className="font-mono">cancel</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleArchiveVault}
-              disabled={archiveVaultNameInput !== archiveVaultConfirmation?.name}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90 font-mono disabled:opacity-40"
-            >
-              archive_vault
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <VaultRemovalDialogs
+        deleteTarget={deleteVaultConfirmation}
+        onDeleteTargetChange={setDeleteVaultConfirmation}
+        archiveTarget={archiveVaultConfirmation}
+        onArchiveTargetChange={setArchiveVaultConfirmation}
+        onDeleted={() => setIsVaultDialogOpen(false)}
+        onArchived={() => setIsVaultDialogOpen(false)}
+      />
 
       <DragOverlay modifiers={[snapCenterToCursor]} style={{ width: 'fit-content' }}>
         <VaultDragOverlayContent activeDrag={vaultDnd.activeDrag} />
