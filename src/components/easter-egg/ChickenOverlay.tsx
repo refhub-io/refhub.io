@@ -21,8 +21,23 @@ const FALL_DUR = 580;
 const IMPACT_HOLD = 320;
 const FONT = "'Press Start 2P', monospace";
 const HUD_H = 72;
+const FONT_STYLESHEET = "https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap";
+
+/**
+ * The arcade font, fetched when the overlay first opens rather than with every page (#236). The
+ * letters start drawing 1.6 s in, time enough for it to arrive; the canvas falls back to
+ * monospace until it does.
+ */
+function loadArcadeFont() {
+  if (document.querySelector(`link[href="${FONT_STYLESHEET}"]`)) return;
+  const link = document.createElement("link");
+  link.rel = "stylesheet";
+  link.href = FONT_STYLESHEET;
+  document.head.appendChild(link);
+}
 
 export function ChickenOverlay({ onClose }: Props) {
+  useEffect(() => { loadArcadeFont(); }, []);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const rafRef = useRef<number>(0);
   const startRef = useRef<number | null>(null);
