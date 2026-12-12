@@ -14,6 +14,10 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
 ### Changed
 - **Tighter performance budgets** (`test/perf/budgets.json`), re-measured on the scale data. The paged pages now send 4 to 26 KB over the wire, down from up to 575 KB: the dashboard went from 473 KB to 22 KB. Against #275's targets (about 10 requests, 500 KB and 1.5 s per page), every page is far under on size. Request counts are over on the vault pages (14 to 20), the dashboard (12), the inbox and Codex topics (11), partly from duplicate fetches listed in the budgets' notes. First rows take about 1.7 s on the dashboard and Codex topics, and 0.6 to 1.1 s elsewhere.
 - **`npm run perf:check` measures a production build** (`vite preview`) instead of the dev server. Pages load on demand since 2.19.0, and the dev server compiles each page's code on its first visit, which added 0.5 to 1 s to the timings.
+## [2.19.4] - 2026-12-12
+
+### Changed
+- **Notifications load once and stay current across pages** (#236). Every bell fetched the latest 50 notifications and opened its own realtime channel when it mounted, so each page change fetched them again and reopened the channel. The bell now reads a shared cached query (`['notifications', userId]`), kept current by one realtime channel per user that closes when no bell is left. A page change within 30 seconds doesn't fetch again. The unread count is worked out from the list instead of being tracked separately.
 
 ## [2.19.3] - 2026-12-12
 
@@ -31,10 +35,12 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
 ### Fixed
 - **The cached vaults, profile, inbox and tags weren't used after a reload** (#236). They're kept in IndexedDB, but the restore started after the first render, and every query had already fetched by the time it finished, so a reload fetched them all again. The app now holds queries until the restore is done (`PersistQueryClientProvider`). Reloading the dashboard went from 15 requests to 7.
 - **The dashboard fetched the vaults twice.** It read the vaults, shares and tags itself as well as through the shared cached queries every other page uses. It now uses only the shared ones (`useLibraryScope`), whose vault actions already refresh them: 4 vault requests and 2 share requests on a first load became 2 and 1.
+
 ## [2.19.1] - 2026-12-07
 
 ### Changed
 - **Paper lists load faster: the notes renderer loads when notes are shown** (#236). Markdown, LaTeX and code highlighting (about 240 KB compressed) came with every page that lists papers, though a card renders its notes only when expanded. The renderer now loads the first time notes are shown: an expanded card, a paper's view or edit dialog, or the help overlay. Until then the text shows as written (`LazyMarkdownRenderer`). On `main` before 2.19.0, the first load drops from 559 KB to 320 KB of compressed JavaScript; with 2.19.0's per-page loading, paper pages no longer carry it.
+
 ## [2.19.0] - 2026-12-07
 
 ### Changed
