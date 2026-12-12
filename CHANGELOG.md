@@ -6,6 +6,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.19.13] - 2026-12-12
+
+### Changed
+- **The vault page's access screens and access requests are their own parts** (#266, first slice of splitting `VaultDetail`).
+  - `useVaultAccessRequest` holds whether the user has a request pending, for which role, and asking for access. The two request buttons (request access on a protected vault, request edit on a public one) were two copies of the same logic.
+  - `VaultAccessScreens` holds the screens shown instead of a vault: the check failed, not found, request pending, request access, access denied.
+  - `VaultDetail` goes from 1,560 to 1,293 lines. What the screens show and do is unchanged.
+
 ## [2.19.12] - 2026-12-12
 
 ### Changed
