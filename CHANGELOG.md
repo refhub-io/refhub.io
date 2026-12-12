@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.19.16] - 2026-12-12
+
+### Changed
+- **The vault page's paper and tag actions are a hook of their own** (#266, third slice of splitting `VaultDetail`). `useVaultPaperHandlers` holds what the page does to its papers and tags: reading state, saves, creating papers (by hand, from Semantic Scholar, by import), relationship suggestions, sync and health-check patches, removals, and tag edits. They write through the shared vault operations as before. `VaultDetail` goes from 1,255 to 1,037 lines; what each action does is unchanged.
+
 ## [2.19.15] - 2026-12-12
 
 ### Changed
