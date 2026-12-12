@@ -149,12 +149,11 @@ export async function checkVaultAccess(vaultId: string, knownVault: Vault | null
       } else {
         accessStatus = 'pending';
       }
-    } else if (request?.status === 'approved') {
-      canView = true;
-      accessStatus = 'granted';
-      userRole = 'viewer';
     }
-    // A rejected request falls through to the visibility check.
+    // An approved or rejected request falls through to the visibility check. Approving a request
+    // adds a share, and access comes from the share: row-level security reads papers through
+    // shares, not requests, so an approved request without one (the share was removed) gave a
+    // vault page with no papers in it.
 
     if (!canView && accessStatus !== 'pending') {
       const visibility = vaultData?.visibility as VaultVisibility | undefined;

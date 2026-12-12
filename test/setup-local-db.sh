@@ -88,6 +88,8 @@ POST_DUMP_MIGRATIONS=(
   "20261220000000_cheaper_vault_policies.sql"
   # fill_display_fields() in PL/pgSQL: same results, cheaper per call.
   "20261220010000_fill_display_fields_plpgsql.sql"
+  # Removing a share clears that person's approved access request, so they can ask again.
+  "20261221000000_revoked_share_clears_request.sql"
 )
 
 cleanup() {
