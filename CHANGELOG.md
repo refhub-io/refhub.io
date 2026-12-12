@@ -6,6 +6,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.19.12] - 2026-12-12
+
+### Changed
+- **Strict TypeScript for `src/contexts` and `src/hooks`** (#269, phase 2a), with no `no-explicit-any` or `exhaustive-deps` disables left in either.
+  - **Keyboard shortcuts** (`useHotkeys`) read their handlers when a key is pressed, so they always see the latest state, and register again only when the shortcuts themselves change. Callers no longer pass a dependency list.
+  - **Related papers** are formatted with `formatVaultPublication`, the same as every other list, instead of a hand-copied field list.
+  - **Realtime handlers** on the vault page type their records; an empty insert or update is skipped instead of throwing.
+  - **The graph layout** also starts when its input first arrives, not only when the graph changes.
+
 ## [2.19.11] - 2026-12-12
 
 ### Removed
