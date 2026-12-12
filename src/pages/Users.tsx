@@ -1,8 +1,6 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { PageLoadingShell } from '@/components/layout/PageLoadingShell';
 import { useNavigate } from 'react-router-dom';
-import { logger } from '@/lib/logger';
-import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useProfile } from '@/hooks/useProfile';
 import { useVaults } from '@/hooks/useVaults';
@@ -14,7 +12,6 @@ import { VaultDialog } from '@/components/vaults/VaultDialog';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { LoadingSpinner, PageLoader } from '@/components/ui/loading';
-import { getPageCache, setPageCache, hasPageCache } from '@/lib/pageCache';
 import { 
   Search, 
   Users as UsersIcon,
@@ -29,16 +26,12 @@ import {
 import { ResearcherCard } from '@/components/profile/ResearcherCard';
 import { VirtualCardGrid } from '@/components/layout/VirtualCardGrid';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
-import { RESEARCHERS_PAGE_SIZE, fetchResearchersPage, type ResearcherCardData, type ResearcherSort } from '@/lib/researchers';
+import type { ResearcherSort } from '@/lib/researchers';
+import { useResearchers } from '@/hooks/useResearchers';
 import { useFocusSearchShortcut } from '@/hooks/useFocusSearchShortcut';
 import { SearchKbdHint } from '@/components/ui/KbdHint';
 import { cn } from '@/lib/utils';
 import { useVaultLifecycle } from '@/hooks/useVaultLifecycle';
-
-interface UsersCache {
-  researchers: ResearcherCardData[];
-  total: number;
-}
 
 // Three columns from lg, as the grid had.
 const RESEARCHER_COLUMNS = { base: 1, md: 2, lg: 3 };
@@ -56,14 +49,6 @@ export default function Users() {
   const { ownedVaults: vaults, sharedVaults } = useVaults();
   const navigate = useNavigate();
 
-  // Check for cached data to skip loading screen on return visits
-  const hasCachedData = useRef(hasPageCache('users'));
-
-  const [researchers, setResearchers] = useState<ResearcherCardData[]>([]);
-  // Every researcher matching the search, not just the pages loaded so far.
-  const [total, setTotal] = useState(0);
-  const [loading, setLoading] = useState(!hasCachedData.current);
-  const [loadingMore, setLoadingMore] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<ResearcherSort>('joined');
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
@@ -81,72 +66,10 @@ export default function Users() {
   // Ctrl+K (⌘K on a Mac) focuses the researcher search.
   useFocusSearchShortcut(searchInputRef);
 
-  // The database searches, sorts and pages the directory (#275). The page used to load every
-  // completed profile, which PostgREST stops at 1,000 rows, and sort them in the browser.
+  // The database searches, sorts and pages the directory (#275), through a cached query (#265): a
+  // return visit shows the cards at once, and a new search keeps them until its own arrive.
   const debouncedSearch = useDebouncedValue(searchQuery, 250);
-  // The newest first-page request. An older one's answer, or a page loaded for it, is dropped.
-  const requestRef = useRef(0);
-  const loadingMoreRef = useRef(false);
-
-  const loadFirstPage = useCallback(async (silent: boolean) => {
-    const request = ++requestRef.current;
-    if (!silent) setLoading(true);
-    try {
-      const page = await fetchResearchersPage(supabase, { search: debouncedSearch, sort: sortBy });
-      if (request !== requestRef.current) return;
-      setResearchers(page.researchers);
-      setTotal(page.total);
-    } catch (error) {
-      logger.error('Users', 'Error fetching users:', error);
-    } finally {
-      if (request === requestRef.current) setLoading(false);
-    }
-  }, [debouncedSearch, sortBy]);
-
-  const loadMore = useCallback(async () => {
-    if (loadingMoreRef.current || researchers.length >= total) return;
-    const request = requestRef.current;
-    loadingMoreRef.current = true;
-    setLoadingMore(true);
-    try {
-      const page = await fetchResearchersPage(supabase, { search: debouncedSearch, sort: sortBy, offset: researchers.length });
-      if (request !== requestRef.current) return;
-      setResearchers((current) => [...current, ...page.researchers.filter((r) => !current.some((c) => c.user_id === r.user_id))]);
-      setTotal(page.total);
-    } catch (error) {
-      logger.error('Users', 'Error fetching more users:', error);
-    } finally {
-      loadingMoreRef.current = false;
-      setLoadingMore(false);
-    }
-  }, [researchers.length, total, debouncedSearch, sortBy]);
-
-  // The first page, again whenever the search or the sort changes. Only a first visit without a
-  // cache shows the loader; afterwards the cards stay until the new ones arrive.
-  const shownOnceRef = useRef(hasCachedData.current);
-  useEffect(() => {
-    if (!user) return;
-    void loadFirstPage(shownOnceRef.current);
-    shownOnceRef.current = true;
-  }, [user, loadFirstPage]);
-
-  // Save the default view (no search, newest first) to the cache.
-  useEffect(() => {
-    if (user && researchers.length > 0 && !loading && !debouncedSearch && sortBy === 'joined') {
-      setPageCache<UsersCache>('users', { researchers: researchers.slice(0, RESEARCHERS_PAGE_SIZE), total }, user.id);
-    }
-  }, [user, researchers, total, loading, debouncedSearch, sortBy]);
-
-  // Restore from cache on mount if available
-  useEffect(() => {
-    if (hasCachedData.current && user) {
-      const cached = getPageCache<UsersCache>('users', user.id);
-      if (cached?.researchers) {
-        setResearchers(cached.researchers);
-        setTotal(cached.total ?? cached.researchers.length);
-      }
-    }
-  }, [user]);
+  const { researchers, total, loading, loadingMore, loadMore } = useResearchers(debouncedSearch, sortBy, !!user);
 
   const { updateVault } = useVaultLifecycle();
   // Throws on failure, after a toast, so VaultDialog stays open.
