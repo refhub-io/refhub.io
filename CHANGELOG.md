@@ -6,6 +6,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.19.14] - 2026-12-12
+
+### Fixed
+- **Someone whose access was removed after an approved request could never ask again, and saw the vault empty.** Approving a request adds a share and marks the request approved; removing the share left the request approved. A user has one request per vault, which only the owner can change. Meanwhile the vault page counted the approved request as access, so it opened the vault, without its papers, since the database reads them through shares.
+  - Removing a share now clears that person's approved request (a trigger, so it holds for the app, the API and the CLI), and requests already left that way are cleared by the migration (`20261221000000_revoked_share_clears_request.sql`).
+  - An approved request no longer counts as access on its own: access comes from the share, as the database decides.
+  - After the share is removed, the person sees the request-access screen again (on a protected vault) and can ask again.
 ## [2.19.13] - 2026-12-12
 
 ### Changed

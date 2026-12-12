@@ -423,3 +423,40 @@ describe('useVaultAccess — a vault the caller already has', () => {
     expect(mockSingle).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('useVaultAccess — an approved request without a share', () => {
+  beforeEach(() => {
+    mockSingle.mockReset();
+    mockMaybeSingle.mockReset();
+    mockGetSession.mockReset();
+    mockRpc.mockReset();
+  });
+
+  // Access comes from the share an approval adds. With the share removed, the request alone used
+  // to count as viewer access, and the page showed the vault with none of its papers.
+  const noShareApproved = () => mockMaybeSingle
+    .mockResolvedValueOnce({ data: null, error: null })
+    .mockResolvedValueOnce({ data: null, error: null })
+    .mockResolvedValueOnce({ data: { status: 'approved' }, error: null });
+
+  it('asks for access again on a protected vault', async () => {
+    mockSignedIn('someone');
+    mockSingle.mockResolvedValue({ data: null, error: { code: 'PGRST116', message: 'no rows' } });
+    mockRpc.mockResolvedValue({ data: [{ id: 'vault-1', name: 'P', description: null, visibility: 'protected', color: '#000', updated_at: '', created_at: '' }], error: null });
+    noShareApproved();
+
+    const { result } = renderHook(() => useVaultAccess('vault-1', { enableRealtime: false }));
+    await waitFor(() => expect(result.current.accessStatus).toBe('requestable'));
+    expect(result.current.canView).toBe(false);
+  });
+
+  it('is not found on a private vault', async () => {
+    mockSignedIn('someone');
+    mockSingle.mockResolvedValue({ data: makeVault({ visibility: 'private' }), error: null });
+    noShareApproved();
+
+    const { result } = renderHook(() => useVaultAccess('vault-1', { enableRealtime: false }));
+    await waitFor(() => expect(result.current.accessStatus).toBe('denied'));
+    expect(result.current.canView).toBe(false);
+  });
+});
