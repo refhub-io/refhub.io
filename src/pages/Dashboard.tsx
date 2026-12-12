@@ -30,7 +30,6 @@ import { useSavePublication, type PaperWriter } from '@/hooks/useSavePublication
 import { findPaperRow, replacePaperTags, type PaperRow } from '@/lib/paperRows';
 import { usePaperActions } from '@/hooks/usePaperActions';
 import { usePublicationSync } from '@/hooks/usePublicationSync';
-import { clearPageCache } from '@/lib/pageCache';
 import * as paperWrites from '@/lib/paperWrites';
 import { updatePublicationReadingState } from '@/lib/publicationReadingState';
 import { usePagedLibrary } from '@/hooks/usePagedLibrary';
@@ -132,7 +131,6 @@ export default function Dashboard() {
   /** After changes made elsewhere: the first page again, and the whole library on its next use. */
   const refreshPapers = useCallback(() => {
     invalidateLibrary();
-    clearPageCache('dashboard');
     void paged.refresh();
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [invalidateLibrary, paged.refresh]);
@@ -381,7 +379,6 @@ export default function Dashboard() {
     if (removedEntryIds.length > 0 || deletedCopyIds.length > 0) {
       paged.removeEntries(removedEntryIds);
       invalidateLibrary();
-      clearPageCache('dashboard');
     }
     // A paper that lost some of its copies but stays shows different vaults and tags: reload.
     const keptButChanged = placements.some((place) => !removedEntryIds.includes(place.entryId)

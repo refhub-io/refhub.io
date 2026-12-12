@@ -31,20 +31,20 @@ describe('syncCacheOwner', () => {
   beforeEach(async () => {
     await syncCacheOwner('user-a');
     vi.mocked(del).mockClear();
-    setPageCache('dashboard', { papers: 3 });
+    setPageCache('codex', { papers: 3 });
     queryClient.setQueryData(['vaults'], ['a-vault']);
   });
 
   it('keeps caches while the same user stays signed in', async () => {
     await syncCacheOwner('user-a');
-    expect(hasPageCache('dashboard')).toBe(true);
+    expect(hasPageCache('codex')).toBe(true);
     expect(queryClient.getQueryData(['vaults'])).toEqual(['a-vault']);
     expect(del).not.toHaveBeenCalled();
   });
 
   it('clears every cache, IndexedDB copy included, when a different user signs in', async () => {
     await syncCacheOwner('user-b');
-    expect(hasPageCache('dashboard')).toBe(false);
+    expect(hasPageCache('codex')).toBe(false);
     expect(queryClient.getQueryData(['vaults'])).toBeUndefined();
     expect(del).toHaveBeenCalledWith('refhub-query-cache');
     expect(getCacheOwner()).toBe('user-b');
@@ -52,7 +52,7 @@ describe('syncCacheOwner', () => {
 
   it('clears every cache on sign-out', async () => {
     await syncCacheOwner(null);
-    expect(hasPageCache('dashboard')).toBe(false);
+    expect(hasPageCache('codex')).toBe(false);
     expect(del).toHaveBeenCalledWith('refhub-query-cache');
     expect(getCacheOwner()).toBeNull();
   });
