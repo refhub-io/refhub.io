@@ -14,6 +14,7 @@ import { generateBibtexKey } from '@/lib/bibtex';
 import { formatTimeAgo } from '@/lib/utils';
 import { logger } from '@/lib/logger';
 import { hasPageCache, clearPageCache } from '@/lib/pageCache';
+import { useQueryClient } from '@tanstack/react-query';
 import { formatVaultPublication } from '@/lib/formatVaultPublication';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { PublicationList } from '@/components/publications/PublicationList';
@@ -37,7 +38,7 @@ import { useSavePublication, type PaperWriter } from '@/hooks/useSavePublication
 import { usePaperActions, type DeletePapersResult } from '@/hooks/usePaperActions';
 import { usePublicationSync } from '@/hooks/usePublicationSync';
 import { storeRedirectAfterLogin } from '@/lib/authRedirect';
-import { useVaultAccess, requestVaultAccess } from '@/hooks/useVaultAccess';
+import { useVaultAccess, requestVaultAccess, hasCachedVaultAccess } from '@/hooks/useVaultAccess';
 import { useVaultFavorites } from '@/hooks/useVaultFavorites';
 import { useVaultFork } from '@/hooks/useVaultFork';
 import { useVaultContent, useVaultContentActions } from '@/contexts/VaultContentContext';
@@ -67,8 +68,9 @@ export default function VaultDetail() {
   const { profile } = useProfile();
   
   // Check if we have cached data for this vault (for instant navigation)
+  const queryClient = useQueryClient();
   const hasCachedVaultData = useRef(
-    vaultId ? (hasPageCache(`vault-access-${vaultId}` as const) && hasPageCache(`vault-content-${vaultId}` as const)) : false
+    vaultId ? (hasCachedVaultAccess(queryClient, vaultId) && hasPageCache(`vault-content-${vaultId}` as const)) : false
   );
   const navigate = useNavigate();
   const { canView, canEdit, isOwner, isArchived, userRole, accessStatus, vault, refresh, silentRefresh } = useVaultAccess(vaultId || '');
@@ -717,7 +719,7 @@ export default function VaultDetail() {
   
   // Reset loading states when vaultId changes
   useEffect(() => {
-    const hasCached = vaultId ? (hasPageCache(`vault-access-${vaultId}` as const) && hasPageCache(`vault-content-${vaultId}` as const)) : false;
+    const hasCached = vaultId ? (hasCachedVaultAccess(queryClient, vaultId) && hasPageCache(`vault-content-${vaultId}` as const)) : false;
     hasCachedVaultData.current = hasCached;
     
     if (hasCached) {
@@ -729,7 +731,7 @@ export default function VaultDetail() {
       setHasStartedInitialLoad(false);
       setDataReady(false);
     }
-  }, [vaultId]);
+  }, [vaultId, queryClient]);
 
   // Track loading state changes to prevent flickering
   useEffect(() => {

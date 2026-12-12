@@ -6,6 +6,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.19.10] - 2026-12-12
+
+### Changed
+- **Vault access checks use the shared query cache** (#265). `useVaultAccess` kept its answer in its own state and in `pageCache`, with a ~275-line effect. The check is now a plain function (`checkVaultAccess`, same rules) behind a cached query keyed by the signed-in user and the vault.
+  - Components showing one vault share a single check: the vault page and its content no longer check twice, and retrying one retries all.
+  - A return visit shows the cached answer at once and checks again in the background, as before.
+  - Another user, or another vault, starts from `loading`; a failed first check is an `error` with one toast, never cached; a failed background check keeps the answer shown; realtime changes to the vault, its shares or its requests check again.
+  - `refresh()` now keeps the current answer on screen while it checks, instead of flashing the loader.
+  - `pageCache` loses its `vault-access` entries.
+
 ## [2.19.8] - 2026-12-12
 
 ### Removed

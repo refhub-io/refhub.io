@@ -14,7 +14,7 @@ interface CacheEntry<T> {
   userId?: string;
 }
 
-type CacheKey = 'codex' | 'users' | `vault-access-${string}` | `vault-content-${string}`;
+type CacheKey = 'codex' | 'users' | `vault-content-${string}`;
 
 // Cache storage - persists across route changes but not page refreshes
 const cache = new Map<string, CacheEntry<unknown>>();
