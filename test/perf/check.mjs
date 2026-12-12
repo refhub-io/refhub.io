@@ -8,9 +8,10 @@
 // It exits non-zero when a page goes over budget or a request fails.
 //
 // usage: npm run perf:check -- [--base http://localhost:8081] [--runs 3] [--page codex] [--json out.json]
-// Needs the local stack with test/seed.sh and test/seed-scale.sh loaded, the app running against it
-// (npm run dev -- --port 8081), and Chromium: CHROME_PATH, or chromium on the PATH. It signs in as
-// test/seed.sh's demo user, or as DEMO_EMAIL / DEMO_PASSWORD.
+// Needs the local stack with test/seed.sh and test/seed-scale.sh loaded, a production build of the
+// app running against it (npm run build, then npx vite preview --port 8081), and Chromium: CHROME_PATH, or chromium on the PATH. It signs in as
+// test/seed.sh's demo user, or as DEMO_EMAIL / DEMO_PASSWORD. Measure a build, not the dev server:
+// pages load on demand, and the dev server compiles each page's code on its first visit.
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';

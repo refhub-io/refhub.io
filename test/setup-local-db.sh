@@ -80,6 +80,8 @@ POST_DUMP_MIGRATIONS=(
   "20261216000000_codex_topic_paging.sql"
   # Detach a synced paper into a copy of your own (#298).
   "20261217000000_detach_vault_publication.sql"
+  # Drops get_library(), get_vault_content() and get_codex_topic(): every list pages (#295, step 6).
+  "20261218000000_drop_full_load_functions.sql"
 )
 
 cleanup() {

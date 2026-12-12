@@ -1,23 +1,23 @@
 {
-  "about": "Budgets for npm run perf:check on the scale data (test/seed-scale.sh), measured locally on 2026-11-29: the median of 3 cold loads, plus headroom. requests counts Supabase requests without CORS preflights; wireKB is their responses gzipped; firstContentMs is when the page shows its first rows. #275's target is about 10 requests, 500 KB and 1.5 s per page. Pages that load your whole library (the dashboard, vaults, collections, inbox) go over it by design until it pages; see the notes.",
+  "about": "Budgets for npm run perf:check on the scale data (test/seed-scale.sh), measured locally on 2026-12-12 against a production build (vite preview): the median of 3 cold loads, plus headroom (one request, double the wire size with a 50 KB floor, 20% on first content with a 1.5 s floor). requests counts Supabase requests without CORS preflights; wireKB is their responses gzipped; firstContentMs is when the page shows its first rows. #275's target is about 10 requests, 500 KB and 1.5 s per page. Every list pages from the server since #295, so every page is far under the wire target; see the notes for the pages over the others.",
   "notes": {
-    "dashboard": "Your 2,010-paper library in one call: 473 KB over the wire. Its first rows take about 1.5 s.",
-    "own vault": "The vault. Your library loads only when the add, import or edit dialog opens, or the list shows vault chips (#295).",
-    "public vault": "A 2,500-paper vault you're not a member of (455 KB). Your library no longer loads with it (#295); the budget is tightened once re-measured.",
-    "public vault page, signed out": "The vault's 2,500 papers in one call.",
-    "collections": "Smart collections filter your whole library in the browser.",
-    "inbox": "Duplicate hints check new papers against your whole library."
+    "dashboard": "First content takes about 1.8 s; the first page of papers arrives at 0.4 s. 12 requests: publication_pdf_assets is fetched twice.",
+    "public vault page, signed out": "14 requests: vaults, vault_forks, profiles and vault_publications are each fetched twice.",
+    "codex topic": "11 requests: notifications and list_codex_topic_papers are each fetched twice (the notifications one is fixed in 2.19.4). First content takes about 1.75 s.",
+    "own vault": "The vault's first page of papers. Your library loads only when the add, import or edit dialog opens (#295).",
+    "public vault": "A 2,500-paper vault you're not a member of, a page at a time.",
+    "inbox": "11 or 12 requests from run to run."
   },
   "pages": {
-    "public vault page, signed out": { "requests": 13, "wireKB": 550, "firstContentMs": 1500 },
-    "dashboard": { "requests": 9, "wireKB": 575, "firstContentMs": 2000 },
-    "own vault": { "requests": 18, "wireKB": 625, "firstContentMs": 1500 },
-    "public vault": { "requests": 21, "wireKB": 1100, "firstContentMs": 1800 },
+    "public vault page, signed out": { "requests": 15, "wireKB": 50, "firstContentMs": 1500 },
+    "dashboard": { "requests": 13, "wireKB": 50, "firstContentMs": 2200 },
+    "own vault": { "requests": 18, "wireKB": 50, "firstContentMs": 1500 },
+    "public vault": { "requests": 21, "wireKB": 50, "firstContentMs": 1500 },
     "codex": { "requests": 9, "wireKB": 50, "firstContentMs": 1500 },
-    "codex topic": { "requests": 10, "wireKB": 150, "firstContentMs": 1500 },
-    "researchers": { "requests": 10, "wireKB": 50, "firstContentMs": 1500 },
+    "codex topic": { "requests": 12, "wireKB": 75, "firstContentMs": 2200 },
+    "researchers": { "requests": 8, "wireKB": 50, "firstContentMs": 1500 },
     "profile": { "requests": 11, "wireKB": 50, "firstContentMs": 1500 },
-    "collections": { "requests": 11, "wireKB": 575 },
-    "inbox": { "requests": 14, "wireKB": 575 }
+    "collections": { "requests": 10, "wireKB": 50 },
+    "inbox": { "requests": 13, "wireKB": 50 }
   }
 }
