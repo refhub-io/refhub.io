@@ -55,8 +55,8 @@ vi.mock('@/integrations/supabase/client', () => {
   const read = async (...tables: string[]) => {
     const answers = await Promise.all(tables.map(resultFor));
     const failed = answers.find((answer) => answer.error);
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return failed ? { failed } : { rows: answers.map((answer) => answer.data as any) };
+    // Each table's rows, read by the fake functions below for their ids, dates and links.
+    return failed ? { failed } : { rows: answers.map((answer) => answer.data as Record<string, string>[] | null) };
   };
   const vaultFunction = async (fn: string) => {
     if (fn === 'get_vault_meta') {

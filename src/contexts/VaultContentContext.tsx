@@ -7,7 +7,7 @@ import { debug, warn, error as logError } from '@/lib/logger';
 import { useQueryClient } from '@tanstack/react-query';
 import { clearVaultContentSnapshot, getVaultContentSnapshot, setVaultContentSnapshot } from '@/lib/vaultContentCache';
 import { syncDrivePdfAsset } from '@/lib/pdfAssets';
-import { formatVaultPublication } from '@/lib/formatVaultPublication';
+import { formatVaultPublication, type VaultPublicationInput } from '@/lib/formatVaultPublication';
 import {
   DEFAULT_VAULT_QUERY, fetchVaultMeta, fetchVaultPage, fetchVaultTagCounts, fetchWholeVault, persistedVaultQuery, sameVaultQuery,
   type VaultCursor, type VaultQuery, type WholeVault,
@@ -15,6 +15,11 @@ import {
 import { createVaultContentEdits, type VaultContentEdits } from '@/lib/vaultContentEdits';
 
 // Info about the last activity in the vault
+/** A vault_publications row as realtime sends it: an UPDATE may leave out unchanged large columns. */
+type VaultPublicationRecord = VaultPublicationInput & { updated_by?: string | null; created_at?: string; updated_at?: string };
+/** A publication_relations row as this vault's topic sends it. */
+type RelationRecord = { id?: string; publication_id?: string; related_publication_id?: string };
+
 export type ActivityType = 'publication_added' | 'publication_updated' | 'publication_removed' | 'tag_added' | 'tag_updated' | 'tag_removed';
 
 export interface LastActivityInfo {
@@ -613,8 +618,9 @@ export function VaultContentProvider({ children }: VaultContentProviderProps) {
     let joined = false;
 
     // A tag link added, changed or removed, sent to this vault's topic.
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const applyPublicationTagChange = (eventType: string, newRecord: any, oldRecord: any) => {
+    const applyPublicationTagChange = (eventType: string, newRecordIn: unknown, oldRecordIn: unknown) => {
+      const newRecord = newRecordIn as PublicationTag | null;
+      const oldRecord = oldRecordIn as Partial<PublicationTag> | null;
       debug('VaultContentContext', 'Received realtime update for publication tags:', eventType, newRecord ?? oldRecord);
       // Tag counts cover the whole vault, and the whole-vault copy holds every link: both refresh,
       // whether or not the paper is loaded (this topic only carries this vault's changes).
@@ -642,14 +648,14 @@ export function VaultContentProvider({ children }: VaultContentProviderProps) {
         if (!isRelevant) return;
       }
 
-      if (eventType === 'INSERT') {
+      if (eventType === 'INSERT' && newRecord) {
         setPublicationTags(prev => {
           if (prev.some(pt => pt.id === newRecord.id)) {
             return prev;
           }
-          return [...prev, newRecord as PublicationTag];
+          return [...prev, newRecord];
         });
-      } else if (eventType === 'UPDATE') {
+      } else if (eventType === 'UPDATE' && newRecord) {
         setPublicationTags(prev =>
           prev.map(pt =>
             pt.id === newRecord.id ? { ...pt, ...newRecord } : pt
@@ -664,8 +670,9 @@ export function VaultContentProvider({ children }: VaultContentProviderProps) {
     };
 
     // A relation added, changed or removed, sent to this vault's topic.
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const applyRelationChange = (eventType: string, newRecord: any, oldRecord: any) => {
+    const applyRelationChange = (eventType: string, newRecordIn: unknown, oldRecordIn: unknown) => {
+      const newRecord = newRecordIn as RelationRecord | null;
+      const oldRecord = oldRecordIn as RelationRecord | null;
       debug('VaultContentContext', 'Received realtime update for publication relations:', eventType, newRecord ?? oldRecord);
 
       // Check if this relation involves publications in the current vault
@@ -705,10 +712,8 @@ export function VaultContentProvider({ children }: VaultContentProviderProps) {
     // A bulk edit (the vault health check's apply, a script through the API) sends one UPDATE per
     // paper. Applying each on its own re-rendered the whole vault hundreds of times in a row and froze
     // the page; they're gathered and applied together instead, about every 100 ms.
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const pendingUpdates = new Map<string, any>();
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    let latestUpdate: any = null;
+    const pendingUpdates = new Map<string, VaultPublicationRecord>();
+    let latestUpdate: VaultPublicationRecord | null = null;
     let flushTimer: ReturnType<typeof setTimeout> | null = null;
     const flushUpdates = () => {
       flushTimer = null;
@@ -720,7 +725,7 @@ export function VaultContentProvider({ children }: VaultContentProviderProps) {
       // updated, and formatting the raw payload alone would wipe those fields locally.
       setPublications(prev => prev.map(pub => {
         const record = batch.get(pub.id);
-        return record ? formatVaultPublication({ ...pub, ...record }) : pub;
+        return record ? formatVaultPublication({ ...pub, ...record } as VaultPublicationRecord) : pub;
       }));
       if (latestUpdate) {
         // Track activity - use updated_by if available (new field), fallback to created_by
@@ -743,10 +748,8 @@ export function VaultContentProvider({ children }: VaultContentProviderProps) {
         async (payload) => {
           debug('VaultContentContext', 'Received realtime update for vault publications:', payload);
           const eventType = payload.eventType;
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          const newRecord = payload.new as any;
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          const oldRecord = payload.old as any;
+          const newRecord = payload.new as VaultPublicationRecord;
+          const oldRecord = payload.old as Partial<VaultPublicationRecord>;
 
           if (eventType === 'INSERT') {
             // A paper added elsewhere goes to the top of a list showing every paper, newest first.
@@ -785,7 +788,7 @@ export function VaultContentProvider({ children }: VaultContentProviderProps) {
                 pt.vault_publication_id !== deletedId && pt.publication_id !== deletedId
               ));
               // Track activity - use updated_by if available for who deleted it
-              const deleterId = oldRecord.updated_by || oldRecord.created_by;
+              const deleterId = oldRecord.updated_by || oldRecord.created_by || null;
               updateLastActivity('publication_removed', deleterId, undefined, true);
             }
           }
@@ -807,10 +810,8 @@ export function VaultContentProvider({ children }: VaultContentProviderProps) {
         async (payload) => {
           debug('VaultContentContext', 'Received realtime update for tags:', payload);
           const eventType = payload.eventType;
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          const newRecord = payload.new as any;
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          const oldRecord = payload.old as any;
+          const newRecord = payload.new as Tag;
+          const oldRecord = payload.old as Partial<Tag>;
 
           if (eventType === 'INSERT') {
             setTags(prev => {
@@ -827,7 +828,7 @@ export function VaultContentProvider({ children }: VaultContentProviderProps) {
               );
               if (tempMatch) {
                 // Replace the temp tag with the real server record
-                return prev.map(t => t.id === tempMatch.id ? (newRecord as Tag) : t);
+                return prev.map(t => t.id === tempMatch.id ? newRecord : t);
               }
               // Also dedupe by exact name+vault to prevent duplicates from concurrent clients
               const nameMatch = prev.find(t =>
@@ -839,7 +840,7 @@ export function VaultContentProvider({ children }: VaultContentProviderProps) {
                 // Keep the existing one, ignore the duplicate
                 return prev;
               }
-              return [...prev, newRecord as Tag];
+              return [...prev, newRecord];
             });
             // Track activity
             updateLastActivity('tag_added', newRecord.user_id, newRecord.created_at, true);
@@ -850,7 +851,8 @@ export function VaultContentProvider({ children }: VaultContentProviderProps) {
               )
             );
             // Track activity
-            updateLastActivity('tag_updated', newRecord.user_id, newRecord.updated_at, true);
+            // Tags have no updated_at: the change happened now.
+            updateLastActivity('tag_updated', newRecord.user_id, undefined, true);
           } else if (eventType === 'DELETE') {
             const deletedId = oldRecord?.id;
             if (deletedId) {
@@ -872,17 +874,15 @@ export function VaultContentProvider({ children }: VaultContentProviderProps) {
         async (payload) => {
           debug('VaultContentContext', 'Received realtime update for vault shares:', payload);
           const eventType = payload.eventType;
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          const newRecord = payload.new as any;
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          const oldRecord = payload.old as any;
+          const newRecord = payload.new as VaultShare;
+          const oldRecord = payload.old as Partial<VaultShare>;
 
           if (eventType === 'INSERT') {
             setVaultShares(prev => {
               if (prev.some(s => s.id === newRecord.id)) {
                 return prev;
               }
-              return [...prev, newRecord as VaultShare];
+              return [...prev, newRecord];
             });
           } else if (eventType === 'UPDATE') {
             setVaultShares(prev =>

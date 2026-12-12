@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Publication } from '@/types/database';
 import { debug, warn, error as logError } from '@/lib/logger';
+import { formatVaultPublication } from '@/lib/formatVaultPublication';
 import { showToast } from '@/lib/toast';
 
 interface RelatedPublication extends Publication {
@@ -49,50 +50,14 @@ export function usePublicationRelations(publicationId: string | null, userId: st
 
       if (pubsError) throw pubsError;
 
-      // Map vault_publications to Publication format and attach relation info
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const relatedPubs: RelatedPublication[] = (pubsData || []).map((vp: any) => {
+      // Each copy as the lists show a paper (formatVaultPublication), with its relation.
+      const relatedPubs: RelatedPublication[] = (pubsData || []).map((vp) => {
         const relation = relationsData.find((r: { id: string; publication_id: string; related_publication_id: string; relation_type: string }) =>
           (r.publication_id === publicationId && r.related_publication_id === vp.id) ||
           (r.related_publication_id === publicationId && r.publication_id === vp.id)
         );
         return {
-          id: vp.id,
-          user_id: vp.created_by,
-          title: vp.title,
-          authors: vp.authors || [],
-          year: vp.year,
-          journal: vp.journal,
-          volume: vp.volume,
-          issue: vp.issue,
-          pages: vp.pages,
-          doi: vp.doi,
-          url: vp.url,
-          abstract: vp.abstract,
-          pdf_url: vp.pdf_url,
-          bibtex_key: vp.bibtex_key,
-          publication_type: vp.publication_type || 'article',
-          notes: vp.notes,
-          booktitle: vp.booktitle,
-          chapter: vp.chapter,
-          edition: vp.edition,
-          editor: vp.editor,
-          howpublished: vp.howpublished,
-          institution: vp.institution,
-          number: vp.number,
-          organization: vp.organization,
-          publisher: vp.publisher,
-          school: vp.school,
-          series: vp.series,
-          type: vp.type,
-          eid: vp.eid,
-          isbn: vp.isbn,
-          issn: vp.issn,
-          keywords: vp.keywords,
-          reading_state: vp.reading_state || 'unread',
-          important: vp.important ?? false,
-          created_at: vp.created_at,
-          updated_at: vp.updated_at,
+          ...formatVaultPublication(vp as Parameters<typeof formatVaultPublication>[0]),
           relation_type: relation?.relation_type || 'related',
           relation_id: relation?.id || '',
           relation_direction: relation?.publication_id === publicationId ? 'outgoing' : 'incoming',
