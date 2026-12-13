@@ -6,6 +6,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.19.27] - 2026-12-13
+
+### Fixed
+- **A forced relationship rescan no longer suggests a relationship you just approved.** The vault settings' relationships tab checks its scans against the vault's relations, loaded when the dialog opens; approving a suggestion added the relation but not to that list, so a force_rescan suggested the same pair again, and approving it then failed with "Already linked". An approved relation now joins the list.
+
+### Changed
+- **The vault settings' relationships tab is a hook of its own** (#266, second slice of splitting `VaultDialog`). `useVaultRelationshipScan` loads the vault's own papers and relations, runs the scan (progress, the force-rescan offer, the failed count, and the toasts saying why nothing new turned up), and approves and dismisses suggestions; it starts over for another vault or when the dialog closes. The dialog keeps the close prompts.
+  - The vault's papers are fetched as the generated row type, not `any`.
+  - `VaultDialog` goes from 1,024 to 823 lines.
+
 ## [2.19.26] - 2026-12-13
 
 ### Fixed
