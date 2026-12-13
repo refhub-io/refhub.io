@@ -15,6 +15,7 @@ const { results, handleError, signedInUser, auth, requestedTables, pendingTables
   // handlers by table, and the vault topic's broadcast handlers by event.
   realtime: {
     opened: 0,
+    removed: 0,
     channels: [] as string[],
     statusCallbacks: [] as ((status: string, err?: unknown) => void)[],
     handlers: {} as Record<string, (payload: unknown) => void>,
@@ -118,7 +119,7 @@ vi.mock('@/integrations/supabase/client', () => {
         return chain;
       },
       channel: (name: string) => { realtime.opened += 1; realtime.channels.push(name); return channelFor(name); },
-      removeChannel: () => {},
+      removeChannel: () => { realtime.removed += 1; },
     },
   };
 });
@@ -133,8 +134,9 @@ vi.mock('@/lib/toast', async (importOriginal) => ({
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { VaultContentProvider as RealVaultContentProvider, useVaultContent, useVaultContentActions } from './VaultContentContext';
-import { getVaultContentSnapshot, hasVaultContentSnapshot } from '@/lib/vaultContentCache';
+import { getVaultContentSnapshot, hasVaultContentSnapshot, setVaultContentSnapshot } from '@/lib/vaultContentCache';
 import type { Publication } from '@/types/database';
+import { DEFAULT_VAULT_QUERY } from '@/lib/vaultPaging';
 
 // The provider keeps its snapshots in the query cache: one client across a test's renders, as in
 // the app, cleared before each test.
@@ -184,6 +186,7 @@ beforeEach(() => {
   rpcCalls.length = 0;
   auth.user = signedInUser;
   realtime.opened = 0;
+  realtime.removed = 0;
   realtime.channels = [];
   realtime.statusCallbacks.length = 0;
   realtime.handlers = {};
@@ -487,5 +490,41 @@ describe('VaultContentContext re-renders', () => {
       await waitFor(() => expect(screen.getByTestId('whole').textContent).toBe('1'));
       expect(rpcCalls.some((call) => call.fn === 'relations_for_papers')).toBe(true);
     });
+  });
+});
+
+// The provider is mounted by the vault page, not the app (#266): it opens on the page's vault.
+describe('VaultContentContext on the vault page', () => {
+  function VaultPage({ vaultId }: { vaultId: string }) {
+    return (
+      <QueryClientProvider client={queryClient}>
+        <RealVaultContentProvider vaultId={vaultId}><OpenVault vaultId={vaultId} /></RealVaultContentProvider>
+      </QueryClientProvider>
+    );
+  }
+
+  it('shows a cached vault on its first render and loads it once', async () => {
+    setVaultContentSnapshot(queryClient, 'vault-1', {
+      currentVault: { id: 'vault-1' }, publications: [{ id: 'vp-1' }, { id: 'vp-0' }], tags: [], publicationTags: [],
+      paging: { query: DEFAULT_VAULT_QUERY, total: 2, vaultPaperCount: 2, nextCursor: null, relationCounts: {}, tagCounts: {} },
+      vaultShares: [], pdfAssetsMap: {},
+    }, 'user-1');
+
+    render(<VaultPage vaultId="vault-1" />);
+
+    expect(shown().papers).toBe(2);
+    expect(screen.getByTestId('loading').textContent).toBe('false');
+    await waitFor(() => expect(shown().papers).toBe(1));
+    expect(loads()).toBe(1);
+  });
+
+  it("closes the vault's channels when the page is left", async () => {
+    const { unmount } = render(<VaultPage vaultId="vault-1" />);
+    await waitFor(() => expect(shown().papers).toBe(1));
+    expect(realtime.opened).toBeGreaterThan(0);
+
+    unmount();
+
+    expect(realtime.removed).toBe(realtime.opened);
   });
 });

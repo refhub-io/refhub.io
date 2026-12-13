@@ -6,6 +6,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.19.19] - 2026-12-13
+
+### Fixed
+- **Leaving a vault page closes its live connection** (#266). The vault content provider was mounted around the whole app and never let go of the last vault it opened, so that vault's realtime channels stayed subscribed on every other page for the rest of the session. The vault page now mounts the provider itself: leaving the page closes them, and switching vaults keeps the one provider, as before.
+  - The provider opens on the page's vault, so a vault already in the cache shows on the first render, then loads once.
+
 ## [2.19.18] - 2026-12-12
 
 ### Changed

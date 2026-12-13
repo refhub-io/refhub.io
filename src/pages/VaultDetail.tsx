@@ -40,7 +40,7 @@ import { useVaultPaperHandlers } from '@/hooks/useVaultPaperHandlers';
 import { VaultAccessDeniedScreen, VaultAccessErrorScreen, VaultNotFoundScreen, VaultRequestAccessScreen, VaultRequestPendingScreen } from '@/components/vaults/VaultAccessScreens';
 import { useVaultFavorites } from '@/hooks/useVaultFavorites';
 import { useVaultFork } from '@/hooks/useVaultFork';
-import { useVaultContent, useVaultContentActions } from '@/contexts/VaultContentContext';
+import { VaultContentProvider, useVaultContent, useVaultContentActions } from '@/contexts/VaultContentContext';
 import { useReloadWhenAccessArrives } from '@/hooks/useReloadWhenAccessArrives';
 import { getForkSourceHref, getForkSourceLabel } from '@/lib/vaultFork';
 import { Lock, Globe, Shield, Clock, Crown, Edit, Eye, Heart, GitFork, PencilLine, Stethoscope, Archive } from 'lucide-react';
@@ -58,7 +58,20 @@ import {
 } from '@/components/ui/alert-dialog';
 import { showToast } from '@/lib/toast';
 
+/**
+ * The vault's content is only held while a vault page is open: leaving the page closes the
+ * vault's live channels. Switching vaults keeps the same provider, as the route stays mounted.
+ */
 export default function VaultDetail() {
+  const { id: vaultId } = useParams<{ id: string }>();
+  return (
+    <VaultContentProvider vaultId={vaultId}>
+      <VaultDetailPage />
+    </VaultContentProvider>
+  );
+}
+
+function VaultDetailPage() {
   const { id: vaultId } = useParams<{ id: string }>();
   const location = useLocation();
   const { user, loading: authLoading } = useAuth();
