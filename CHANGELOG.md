@@ -6,6 +6,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.19.26] - 2026-12-13
+
+### Fixed
+- **Handling access requests no longer saves the vault's settings.** In the vault settings dialog, the access requests' refresh, approve and reject buttons were plain buttons inside the settings form, so each click also submitted it: it saved the vault's settings, including any unsaved edits, and after an approval the request stayed listed. They're `type="button"` now.
+
+### Changed
+- **The vault settings' sharing is split out of `VaultDialog`** (#266, first slice of splitting `VaultDialog`). `useVaultShares` (who the vault is shared with; share, change role, remove), `useIncomingAccessRequests` (the owner's pending requests, live; approve, reject) and `useShareUserSearch` (the user suggestions) hold the logic; `VaultShareSection` and `VaultAccessRequestsSection` the two sections.
+  - The share box's typed text, picked user and role now start empty each time the dialog opens, and adding a share no longer disables the dialog's save button while it runs.
+  - `AccessRequest` is the generated `vault_access_requests` row plus its display name.
+  - `VaultDialog` goes from 1,704 to 1,024 lines.
+
 ## [2.19.25] - 2026-12-13
 
 ### Changed
