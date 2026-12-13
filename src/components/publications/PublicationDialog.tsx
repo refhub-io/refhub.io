@@ -6,8 +6,7 @@ import { UnsavedChangesDialog } from '@/components/ui/unsaved-changes-dialog';
 import { LazyMarkdownRenderer as MarkdownRenderer } from '@/components/ui/LazyMarkdownRenderer';
 import { useHotkeys, useDialogKeyboardContext } from '@/hooks/useKeyboardNavigation';
 import { KbdHint } from '@/components/ui/KbdHint';
-import { formatTimeAgo } from '@/lib/utils';
-import { Maximize, Minimize, Save, X, Loader2 as LoadingIcon } from 'lucide-react';
+import { Maximize, Save, X, Loader2 as LoadingIcon } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -40,6 +39,7 @@ import { PublicationTypeFields } from '@/components/publications/PublicationType
 import { DrivePdfField } from '@/components/publications/DrivePdfField';
 import { OpenLinkButton } from '@/components/publications/OpenLinkButton';
 import { useGoogleDriveStatus } from '@/hooks/useGoogleDriveStatus';
+import { FullscreenNotesEditor, type NotesTab } from '@/components/publications/FullscreenNotesEditor';
 
 
 interface PublicationDialogProps {
@@ -220,10 +220,9 @@ export function PublicationDialog({
   const [editorInput, setEditorInput] = useState('');
   const [keywordsInput, setKeywordsInput] = useState('');
   const [saving, setSaving] = useState(false);
-  const [notesTab, setNotesTab] = useState<'write' | 'preview'>('write');
+  const [notesTab, setNotesTab] = useState<NotesTab>('write');
   const [notesFullscreen, setNotesFullscreen] = useState(false);
   const [lastSavedAt, setLastSavedAt] = useState<Date | null>(null);
-  const [, setTick] = useState(0); // Force re-render for relative time display
   const [showUnsavedDialog, setShowUnsavedDialog] = useState(false);
   const [showPendingSuggestionsDialog, setShowPendingSuggestionsDialog] = useState(false);
   const [pendingExitFullscreen, setPendingExitFullscreen] = useState(false);
@@ -358,15 +357,6 @@ export function PublicationDialog({
       setLastSavedAt(null);
     }
   }, [open, publication?.updated_at]);
-
-  // Tick interval to keep the relative time display fresh
-  useEffect(() => {
-    if (!notesFullscreen || !lastSavedAt) return;
-    const diffSec = Math.floor((Date.now() - lastSavedAt.getTime()) / 1000);
-    const intervalMs = diffSec < 60 ? 1000 : 30000;
-    const id = setInterval(() => setTick(t => t + 1), intervalMs);
-    return () => clearInterval(id);
-  }, [notesFullscreen, lastSavedAt]);
 
   // ─── Fullscreen notes save handler ─────────────────────────────────────────
   const handleFullscreenSave = useCallback(async () => {
@@ -833,132 +823,28 @@ export function PublicationDialog({
 
       {/* Fullscreen Notes Editor - rendered instead of dialog when active */}
       {notesFullscreen && open && (
-        <div className="fixed inset-0 bg-background z-50">
-          <div className="h-full flex flex-col relative">
-            {/* Header with Save, Last-saved indicator, and Close */}
-            <div className="border-b border-border bg-card/50 backdrop-blur-xl shrink-0">
-              <div className="px-4 sm:px-6 py-3 sm:py-4 flex items-center justify-between">
-                <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-                  <h2 className="text-base sm:text-lg font-bold font-mono truncate">notes_editor</h2>
-                  <span className="text-xs text-muted-foreground font-mono hidden sm:inline">(markdown_supported)</span>
-                </div>
-                <div className="flex flex-wrap items-center justify-end gap-2 shrink-0">
-                  {/* Last-saved indicator */}
-                  <span
-                    className="text-xs text-muted-foreground font-mono hidden sm:inline"
-                    aria-live="polite"
-                  >
-                    {lastSavedAt ? formatTimeAgo(lastSavedAt) : 'not saved yet'}
-                  </span>
-                  {/* Save button */}
-                  <div ref={fullscreenSaveFeedbackRef} data-quoterm-anchor="publication-save" className="flex min-w-0 flex-col items-end gap-1">
-                    <Button
-                      type="button"
-                      variant="glow"
-                      size="sm"
-                      ref={saveButtonRef}
-                      onClick={handleFullscreenSave}
-                      disabled={saving}
-                      className="h-9 px-3 font-mono shrink-0"
-                    >
-                      <Save className="w-4 h-4 sm:mr-2" />
-                      <span className="hidden sm:inline">{saving ? 'saving...' : 'save'}</span>
-                      <KbdHint shortcut="Ctrl+S" className="ml-1.5 hidden sm:inline-flex [&_kbd]:bg-white/20 [&_kbd]:border-white/30 [&_kbd]:text-primary-foreground [&_kbd]:shadow-none" size="sm" />
-                    </Button>
-                  </div>
-                  {/* Exit fullscreen */}
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={handleExitFullscreen}
-                    className="h-9 px-3 font-mono shrink-0"
-                  >
-                    <Minimize className="w-4 h-4 sm:mr-2" />
-                    <span className="hidden sm:inline">exit_fullscreen</span>
-                    <KbdHint shortcut="Escape" className="ml-1.5 hidden sm:inline-flex" size="sm" />
-                  </Button>
-                </div>
-              </div>
-            </div>
-
-            {/* Tabs and Content */}
-            <div className="flex-1 overflow-hidden min-h-0 flex flex-col">
-              <div className="border-b border-border px-4 sm:px-6 pt-3 sm:pt-4 pb-3 shrink-0">
-                <div className="grid w-full grid-cols-2 gap-1 bg-muted p-1 rounded-lg">
-                  <button
-                    type="button"
-                    onClick={() => setNotesTab('write')}
-                    className={`px-4 py-2 text-sm font-mono rounded-md transition-colors ${
-                      notesTab === 'write' 
-                        ? 'bg-background text-foreground shadow-sm' 
-                        : 'text-muted-foreground hover:text-foreground'
-                    }`}
-                  >
-                    write
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setNotesTab('preview')}
-                    className={`px-4 py-2 text-sm font-mono rounded-md transition-colors ${
-                      notesTab === 'preview' 
-                        ? 'bg-background text-foreground shadow-sm' 
-                        : 'text-muted-foreground hover:text-foreground'
-                    }`}
-                  >
-                    preview
-                  </button>
-                </div>
-              </div>
-              
-              {notesTab === 'write' && (
-                <div className="flex-1 px-4 sm:px-6 py-3 sm:py-4 overflow-hidden min-h-0">
-                  <textarea
-                    id="fullscreen-notes-textarea"
-                    ref={fullscreenNotesTextareaRef}
-                    value={formData.notes}
-                    onChange={(e) => {
-                      const notes = e.target.value;
-                      setFormData(prev => {
-                        const next = { ...prev, notes };
-                        formDataRef.current = next;
-                        return next;
-                      });
-                      trackFieldModification('notes');
-                    }}
-                    autoFocus
-                    autoCapitalize="sentences"
-                    autoComplete="off"
-                    autoCorrect="on"
-                    spellCheck={true}
-                    enterKeyHint="enter"
-                    placeholder={`// your_personal_notes...
-
-**Bold text**, *italic*, \`code\`, [links](url)
-
-- bullet points
-- supported`}
-                    className="font-mono text-base w-full h-full resize-none bg-background border border-input rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-ring"
-                  />
-                </div>
-              )}
-              
-              {notesTab === 'preview' && (
-                <div className="flex-1 px-4 sm:px-6 py-3 sm:py-4 overflow-auto min-h-0">
-                  {formData.notes ? (
-                    <div className="max-w-4xl mx-auto">
-                      <MarkdownRenderer compact>{formData.notes}</MarkdownRenderer>
-                    </div>
-                  ) : (
-                    <p className="text-muted-foreground text-center font-mono mt-12">// no_notes_yet</p>
-                  )}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
+        <FullscreenNotesEditor
+          notes={formData.notes ?? ''}
+          onNotesChange={(notes) => {
+            setFormData(prev => {
+              const next = { ...prev, notes };
+              formDataRef.current = next;
+              return next;
+            });
+            trackFieldModification('notes');
+          }}
+          tab={notesTab}
+          onTabChange={setNotesTab}
+          lastSavedAt={lastSavedAt}
+          saving={saving}
+          onSave={handleFullscreenSave}
+          onExit={handleExitFullscreen}
+          saveFeedbackRef={fullscreenSaveFeedbackRef}
+          saveButtonRef={saveButtonRef}
+          textareaRef={fullscreenNotesTextareaRef}
+        />
       )}
-      
+
       {/* Main Dialog - hidden when fullscreen is active */}
       <Dialog open={open && !notesFullscreen} onOpenChange={handleDialogClose}>
         <DialogContent 
@@ -1363,7 +1249,7 @@ export function PublicationDialog({
                   fullscreen
                 </Button>
               </div>
-              <Tabs value={notesTab} onValueChange={(v) => setNotesTab(v as 'write' | 'preview')} className="w-full min-w-0">
+              <Tabs value={notesTab} onValueChange={(v) => setNotesTab(v as NotesTab)} className="w-full min-w-0">
                 <TabsList className="grid w-full grid-cols-2">
                   <TabsTrigger value="write" className="font-mono text-xs">write</TabsTrigger>
                   <TabsTrigger value="preview" className="font-mono text-xs">preview</TabsTrigger>
