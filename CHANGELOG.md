@@ -6,6 +6,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.19.29] - 2026-12-13
+
+### Changed
+- **The dashboard's library logic is in hooks** (#266, splitting `Dashboard`). `useWholeLibrary` loads the whole library on first use (analytics, finding duplicates) and drops it after a change; `useLibraryPaperWrites` writes a listed paper's fields, tags, Drive link, sync changes and reading state to the row it's listed under (its library record, or a vault copy); `useLibraryDeletion` holds deleting from "all papers": leaving out papers from vaults shared with the user (with a note), reading which vaults the rest are in, and carrying out the chosen deletion.
+  - The pending deletion is one list instead of a single paper and a bulk list.
+  - The page no longer needs any `react-hooks/exhaustive-deps` exceptions (it had four), and a stale comment about `fetchData` is gone.
+  - `Dashboard` goes from 617 to 465 lines.
+
 ## [2.19.28] - 2026-12-13
 
 ### Changed

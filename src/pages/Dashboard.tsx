@@ -1,8 +1,7 @@
-import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { useProfile } from '@/hooks/useProfile';
-import { supabase } from '@/integrations/supabase/client';
 import { Publication, Vault, Tag, PublicationTag } from '@/types/database';
 import { DndContext, DragOverlay } from '@dnd-kit/core';
 import { snapCenterToCursor } from '@dnd-kit/modifiers';
@@ -27,21 +26,17 @@ import { VaultRemovalDialogs } from '@/components/vaults/VaultRemovalDialogs';
 import { useLibraryScope } from '@/hooks/useLibraryScope';
 import { useInvalidateVaults } from '@/hooks/useVaults';
 import { useQueryClient } from '@tanstack/react-query';
-import { useSavePublication, type PaperWriter } from '@/hooks/useSavePublication';
-import { findPaperRow, replacePaperTags, type PaperRow } from '@/lib/paperRows';
+import { useSavePublication } from '@/hooks/useSavePublication';
 import { usePaperActions } from '@/hooks/usePaperActions';
 import { usePublicationSync } from '@/hooks/usePublicationSync';
-import * as paperWrites from '@/lib/paperWrites';
-import { updatePublicationReadingState } from '@/lib/publicationReadingState';
 import { usePagedLibrary } from '@/hooks/usePagedLibrary';
-import { fetchCopyLinks, fetchWholeLibrary, type WholeLibrary } from '@/lib/libraryPaging';
+import { useWholeLibrary } from '@/hooks/useWholeLibrary';
+import { useLibraryPaperWrites } from '@/hooks/useLibraryPaperWrites';
+import { useLibraryDeletion } from '@/hooks/useLibraryDeletion';
 import { persistedVaultQuery } from '@/lib/vaultPaging';
 import { handleError } from '@/lib/toast';
-import { syncDrivePdfAsset } from '@/lib/pdfAssets';
 import { PublicationSyncDialog } from '@/components/publications/PublicationSyncDialog';
 import { DeletePapersDialog } from '@/components/publications/DeletePapersDialog';
-import { deletionVaults, placePapers, planDeletion, type PaperPlacement } from '@/lib/paperDeletion';
-import { showToast } from '@/lib/toast';
 
 // Cache structure for Dashboard data
 export default function Dashboard() {
@@ -84,8 +79,6 @@ export default function Dashboard() {
 
   const [searchParams] = useSearchParams();
 
-  const [deleteConfirmation, setDeleteConfirmation] = useState<Publication | null>(null);
-  const [bulkDeleteConfirmation, setBulkDeleteConfirmation] = useState<Publication[]>([]);
   const [deleteVaultConfirmation, setDeleteVaultConfirmation] = useState<Vault | null>(null);
   const [archiveVaultConfirmation, setArchiveVaultConfirmation] = useState<Vault | null>(null);
   const pdfAssetsMap = paged.pdfAssetsMap;
@@ -96,34 +89,14 @@ export default function Dashboard() {
   const publicationTagsMap = paged.tagsMap;
   const relationsCountMap = paged.relationCounts;
 
-  const [library, setLibrary] = useState<WholeLibrary | null>(null);
-  const libraryRef = useRef<Promise<WholeLibrary | null> | null>(null);
-  const ensureLibrary = useCallback((): Promise<WholeLibrary | null> => {
-    if (libraryRef.current) return libraryRef.current;
-    // The whole library, for what needs every paper (analytics, finding duplicates): read from the
-    // "all papers" pages when one of those opens, not with the page (#295).
-    const promise = fetchWholeLibrary(supabase).then((loaded) => {
-      if (libraryRef.current === promise) setLibrary(loaded);
-      return loaded;
-    }, (err) => {
-      libraryRef.current = null;
-      handleError(err, 'loading your library');
-      return null;
-    });
-    libraryRef.current = promise;
-    return promise;
-  }, []);
-  // After a change to the papers, the next use loads the library again.
-  const invalidateLibrary = useCallback(() => {
-    libraryRef.current = null;
-    setLibrary(null);
-  }, []);
+  // The whole library, for analytics and finding duplicates: loaded on first use.
+  const { library, ensure: ensureLibrary, invalidate: invalidateLibrary } = useWholeLibrary();
   /** After changes made elsewhere: the first page again, and the whole library on its next use. */
+  const refreshPaged = paged.refresh;
   const refreshPapers = useCallback(() => {
     invalidateLibrary();
-    void paged.refresh();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [invalidateLibrary, paged.refresh]);
+    void refreshPaged();
+  }, [invalidateLibrary, refreshPaged]);
 
   // Papers from vaults shared with the user. They get a cue in the list, open read-only (with an
   // edit button for an editor), and can't be deleted from here: they'd be deleted from the vault
@@ -141,15 +114,6 @@ export default function Dashboard() {
     setViewingPublication(null);
     setEditingPublication(pub);
     setIsPublicationDialogOpen(true);
-  };
-
-  const sharedPaperNotDeleted = (pubs: Publication[]) => {
-    const vaultNames = [...new Set(pubs.flatMap((pub) => sharedPublications[pub.id]?.vaultNames ?? []))];
-    showToast({
-      title: pubs.length === 1 ? 'Shared paper not deleted' : `${pubs.length} shared papers not deleted`,
-      description: `${pubs.length === 1 ? "It's" : "They're"} in ${vaultNames.join(', ') || 'a vault'} shared with you. Remove ${pubs.length === 1 ? 'it' : 'them'} from that vault instead.`,
-      source: null,
-    });
   };
 
   useEffect(() => {
@@ -192,51 +156,10 @@ export default function Dashboard() {
 
   const refetchVaults = () => { void invalidateVaults(); };
 
-  // The publicationTagsMap and relationsCountMap are now created inside the fetchData function
-  // to ensure proper access to all required data and avoid duplication issues
-  // These will be passed to the PublicationList component via state
-
-  // The paper dialog writes whichever row the paper is listed under: its library record, or a vault
-  // copy (a paper whose library record the user can't read, or that has none). Each write also
-  // syncs the paper's other copies, in one transaction (#260).
-  const paperRowsRef = useRef(new Map<string, PaperRow>());
-  const paperRowOf = useCallback(async (id: string) => {
-    const known = paperRowsRef.current.get(id);
-    if (known) return known;
-    const row = await findPaperRow(supabase, id);
-    paperRowsRef.current.set(id, row);
-    return row;
-  }, []);
-  const paperWriter = useMemo<PaperWriter>(() => ({
-    fields: async (pub, data) => {
-      paperRowsRef.current.delete(pub.id);
-      const row = await paperRowOf(pub.id);
-      const saved = row.vaultCopy
-        ? await paperWrites.updateVaultPublication(supabase, pub.id, { ...data, updated_at: new Date().toISOString(), updated_by: user?.id })
-        : await paperWrites.updatePublication(supabase, pub.id, data);
-      paged.patchPaper(pub.id, saved as Partial<Publication>);
-      return saved as Partial<Publication>;
-    },
-    tags: async (pub, tagIds) => {
-      const row = await paperRowOf(pub.id);
-      await replacePaperTags(supabase, { id: pub.id, vaultCopy: row.vaultCopy }, tagIds);
-      paged.setPaperTags(pub.id, tagIds);
-      invalidateLibrary();
-    },
-    // Fans out to the library record and every copy of the paper, like bibliographic fields.
-    pdf: async (pub, url) => {
-      if (!user) throw new Error('Sign in to save a Drive PDF link.');
-      const row = await paperRowOf(pub.id);
-      await syncDrivePdfAsset(supabase, {
-        userId: user.id,
-        publicationId: row.vaultCopy ? row.originalId : pub.id,
-        storedPdfUrl: url,
-        originVaultPublicationId: row.vaultCopy ? pub.id : null,
-      });
-      paged.setPaperPdf(pub.id, url);
-    },
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [user, paperRowOf, paged.patchPaper, paged.setPaperTags, paged.setPaperPdf, invalidateLibrary]);
+  // Writes to the listed papers: each to its library record or the vault copy it's listed under.
+  const { paperWriter, writeSyncPatch, showSyncPatch, updateReadingState: handleUpdateReadingState } = useLibraryPaperWrites({
+    userId: user?.id, papers: paged, onPapersChanged: invalidateLibrary,
+  });
 
   const handleSavePublication = useSavePublication({
     userId: user?.id,
@@ -264,29 +187,11 @@ export default function Dashboard() {
     onAddPublicationsToVault: paperActions.addPapersToVault,
   });
 
-  // A paper whose canonical record the user can't read is listed under a vault copy's id, so
-  // write whichever row the id names, as saving a paper does. Each write also syncs the paper's
-  // other copies, in one transaction (#260).
-  const writeSyncPatch = useCallback(async (publicationId: string, patch: Partial<Publication>) => {
-    const { data: vaultCopy, error: lookupError } = await supabase
-      .from('vault_publications')
-      .select('id')
-      .eq('id', publicationId)
-      .maybeSingle();
-    if (lookupError) throw lookupError;
-    if (vaultCopy) {
-      await paperWrites.updateVaultPublication(supabase, publicationId, patch);
-    } else {
-      await paperWrites.updatePublication(supabase, publicationId, patch);
-    }
-  }, []);
   const afterSyncApplied = useCallback(async (publicationId: string, patch: Partial<Publication>) => {
     // Keep the edit dialog form in sync with the applied changes
     setEditingPublication(prev => (prev?.id === publicationId ? { ...prev, ...patch } as Publication : prev));
-    paged.patchPaper(publicationId, patch);
-    invalidateLibrary();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [paged.patchPaper, invalidateLibrary]);
+    showSyncPatch(publicationId, patch);
+  }, [showSyncPatch]);
   const {
     syncDiffCounts,
     syncLoadingIds,
@@ -294,26 +199,6 @@ export default function Dashboard() {
     checkSync: handleCheckPublicationSync,
     dialogProps: syncDialogProps,
   } = usePublicationSync({ writePatch: writeSyncPatch, onApplied: afterSyncApplied });
-
-  const handleUpdateReadingState = useCallback(async (
-    pub: Publication,
-    patch: Partial<Pick<Publication, 'reading_state' | 'important'>>,
-  ) => {
-    paged.patchPaper(pub.id, patch);
-
-    const { error } = await updatePublicationReadingState(supabase, pub.id, patch);
-
-    if (error) {
-      paged.patchPaper(pub.id, { reading_state: pub.reading_state, important: pub.important });
-      showToast({
-        title: 'error_updating_paper',
-        description: error.message,
-        severity: 'error',
-        source: null,
-      });
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [paged.patchPaper]);
 
   // Analytics and finding duplicates need every paper. (The add dialog's duplicate check asks
   // the server for candidates instead.)
@@ -329,52 +214,24 @@ export default function Dashboard() {
     [publicationTagsMap],
   );
 
-  // Deleting from "all papers" (#338): from every vault the papers are in, unless some are unchecked.
-  const pendingDelete = useMemo(
-    () => (deleteConfirmation ? [deleteConfirmation] : bulkDeleteConfirmation),
-    [deleteConfirmation, bulkDeleteConfirmation],
-  );
-  // Where the papers are: their copies, and the vault each is in, read when the dialog opens.
-  const [pendingPlacements, setPendingPlacements] = useState<PaperPlacement[] | null>(null);
-  const placementSourceRef = useRef({ papers: publications, copiesMap: paged.copiesMap });
-  placementSourceRef.current = { papers: publications, copiesMap: paged.copiesMap };
-  useEffect(() => {
-    setPendingPlacements(null);
-    if (pendingDelete.length === 0) return;
-    let cancelled = false;
-    const { papers, copiesMap } = placementSourceRef.current;
-    const copyIds = [...new Set(pendingDelete.flatMap((pub) => copiesMap[pub.id] ?? []))];
-    fetchCopyLinks(supabase, copyIds).then((links) => {
-      if (!cancelled) setPendingPlacements(placePapers(pendingDelete, papers, links));
-    }, (err) => {
-      if (cancelled) return;
-      handleError(err, 'finding the papers\' vaults');
-      setDeleteConfirmation(null);
-      setBulkDeleteConfirmation([]);
-    });
-    return () => { cancelled = true; };
-  }, [pendingDelete]);
-  const pendingDeleteVaults = useMemo(
-    () => (user && pendingPlacements ? deletionVaults(pendingPlacements, { userId: user.id, vaults: vaults.concat(sharedVaults), sharedVaultRoles }) : []),
-    [pendingPlacements, user, vaults, sharedVaults, sharedVaultRoles],
-  );
-
-  const handleConfirmDelete = async (chosenVaultIds: Set<string>) => {
-    const deletable = new Set(pendingDeleteVaults.filter((v) => v.canDelete).map((v) => v.vault.id));
-    const placements = pendingPlacements ?? [];
-    const plan = planDeletion(placements, chosenVaultIds, deletable);
-    setDeleteConfirmation(null);
-    setBulkDeleteConfirmation([]);
-    const { removedEntryIds, deletedCopyIds, failed } = await paperActions.deletePlanned(plan, placements);
-    if (removedEntryIds.length > 0 || deletedCopyIds.length > 0) {
-      paged.removeEntries(removedEntryIds);
-      invalidateLibrary();
-    }
-    // A paper that lost some of its copies but stays shows different vaults and tags: reload.
-    const keptButChanged = placements.some((place) => !removedEntryIds.includes(place.entryId)
-      && place.copies.some((copy) => deletedCopyIds.includes(copy.copyId)));
-    if (failed || keptButChanged) refreshPapers();
-  };
+  // Deleting from "all papers": from every vault the papers are in, unless the user unchecks some.
+  const removeEntries = paged.removeEntries;
+  const allVaults = useMemo(() => vaults.concat(sharedVaults), [vaults, sharedVaults]);
+  const afterDeletion = useCallback((removedEntryIds: string[]) => {
+    removeEntries(removedEntryIds);
+    invalidateLibrary();
+  }, [removeEntries, invalidateLibrary]);
+  const deletion = useLibraryDeletion({
+    userId: user?.id,
+    vaults: allVaults,
+    sharedVaultRoles,
+    papers: publications,
+    copiesMap: paged.copiesMap,
+    sharedPublications,
+    deletePlanned: paperActions.deletePlanned,
+    onDeleted: afterDeletion,
+    onReload: refreshPapers,
+  });
 
   const { createVault, updateVault } = useVaultLifecycle();
 
@@ -452,17 +309,8 @@ export default function Dashboard() {
           if (sharedPublications[pub.id]) setViewingPublication(pub);
           else openPublicationForEditing(pub);
         }}
-        onDeletePublication={(pub) => {
-          if (sharedPublications[pub.id]) sharedPaperNotDeleted([pub]);
-          else setDeleteConfirmation(pub);
-        }}
-        onDeletePublications={(pubs) => {
-          const shared = pubs.filter((pub) => sharedPublications[pub.id]);
-          const deletable = pubs.filter((pub) => !sharedPublications[pub.id]);
-          if (shared.length > 0) sharedPaperNotDeleted(shared);
-          if (deletable.length === 1) setDeleteConfirmation(deletable[0]);
-          else if (deletable.length > 1) setBulkDeleteConfirmation(deletable);
-        }}
+        onDeletePublication={(pub) => deletion.ask([pub])}
+        onDeletePublications={deletion.ask}
         sharedPublications={sharedPublications}
         onExportBibtex={handleExportBibtex}
         onMobileMenuOpen={() => setIsMobileSidebarOpen(true)}
@@ -592,11 +440,11 @@ export default function Dashboard() {
       />
 
       <DeletePapersDialog
-        open={pendingDelete.length > 0 && pendingPlacements != null}
-        onOpenChange={(open) => { if (!open) { setDeleteConfirmation(null); setBulkDeleteConfirmation([]); } }}
-        papers={pendingDelete}
-        vaults={pendingDeleteVaults}
-        onConfirm={handleConfirmDelete}
+        open={deletion.ready}
+        onOpenChange={(open) => { if (!open) deletion.cancel(); }}
+        papers={deletion.pending}
+        vaults={deletion.pendingVaults}
+        onConfirm={deletion.confirm}
       />
 
       <VaultRemovalDialogs
