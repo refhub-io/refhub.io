@@ -51,4 +51,4 @@ jobs:
 
       - name: Stop the stack
         if: always()
-        run: npx --yes supabase stop --no-backup || true
+        run: npx supabase stop --no-backup || true

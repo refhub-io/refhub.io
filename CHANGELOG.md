@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.19.32] - 2026-12-13
+
+### Changed
+- **The Supabase CLI is pinned** (#267): `supabase@3.6.0` is an exact devDependency, and every script (`test/setup-local-db.sh`, `test/teardown.sh`, `test/dump-schema.sh`, `npm run types:gen`) and the SQL tests workflow run that copy through `npx supabase`, instead of `npx --yes supabase` fetching the latest release. The local stack, the migration history it records and the generated types now come from one known version, locally and in CI.
+
 ## [2.19.30] - 2026-12-13
 
 ### Changed
