@@ -6,6 +6,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.19.31] - 2026-12-13
+
+### Changed
+- **CI fails when the generated database types don't match the schema** (#267). The SQL tests workflow, which builds a fresh local database from `schema.sql` and the migrations, now regenerates `src/integrations/supabase/types.ts` from it (`npm run types:gen`) and fails if the committed file differs, whitespace aside. It also runs when `types.ts` itself changes. `CONTRIBUTING.md` and `test/README.md` say to regenerate the types with a migration.
+
+### Fixed
+- **`types.ts` lacked the three access helper functions from 2.19.7** (`shared_vault_ids`, `member_vault_ids`, `editable_vault_ids`): regenerated. The check above found it.
+
 ## [2.19.30] - 2026-12-13
 
 ### Changed

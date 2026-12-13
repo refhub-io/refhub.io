@@ -4,18 +4,23 @@ name: SQL permission tests
 # papers, what an edit syncs to, who receives a vault's live updates (#306). It runs against a
 # throwaway local Supabase stack, built from supabase/schema.sql and the migrations, and seeded
 # with the demo data. Not a required check until its runtime and stability are known.
+#
+# It also regenerates src/integrations/supabase/types.ts from that database and fails if the
+# committed file differs (#267): a migration that changes the schema must come with new types.
 on:
   pull_request:
     branches: [main]
     paths:
       - 'supabase/**'
       - 'test/**'
+      - 'src/integrations/supabase/types.ts'
       - '.github/workflows/sql-tests.yml'
   push:
     branches: [main]
     paths:
       - 'supabase/**'
       - 'test/**'
+      - 'src/integrations/supabase/types.ts'
       - '.github/workflows/sql-tests.yml'
   workflow_dispatch:
 
@@ -48,6 +53,15 @@ jobs:
 
       - name: Run the SQL tests
         run: npm run test:sql
+
+      # Whitespace is ignored: the generator's layout can change between CLI versions.
+      - name: Check the generated types match the database
+        run: |
+          npm run types:gen
+          if ! git diff --exit-code --ignore-all-space --ignore-blank-lines -- src/integrations/supabase/types.ts; then
+            echo "::error file=src/integrations/supabase/types.ts::The generated types don't match the database. Run 'npm run types:gen' with the local stack up (test/setup-local-db.sh), and commit the result."
+            exit 1
+          fi
 
       - name: Stop the stack
         if: always()
