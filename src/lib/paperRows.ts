@@ -8,23 +8,6 @@ export interface PaperRow {
 }
 
 /**
- * Which table a paper id belongs to. The library lists a paper whose own record the user can't
- * read, and a vault copy without one, under the copy's id. Throws when the lookup fails, rather
- * than guessing the library table.
- */
-export async function findPaperRow(supabase: SupabaseClient, id: string): Promise<PaperRow> {
-  const { data, error } = await supabase
-    .from('vault_publications')
-    .select('id, original_publication_id')
-    .eq('id', id)
-    .maybeSingle();
-  if (error) throw error;
-  return data
-    ? { vaultCopy: true, originalId: (data as { original_publication_id: string | null }).original_publication_id }
-    : { vaultCopy: false, originalId: null };
-}
-
-/**
  * Gives a paper exactly these tags, adding and removing links as needed. A vault copy's links
  * name it in vault_publication_id, a library paper's in publication_id.
  */

@@ -197,52 +197,43 @@ describe('addToVaults / addPapersToVault', () => {
 });
 
 describe('deletePapers', () => {
-  it('on the library, deletes vault copies and library papers from their own tables', async () => {
-    respond = (q) => {
-      if (has(q, 'select') && !has(q, 'delete')) return { data: [{ id: 'copy' }], error: null };
-      return { data: (arg(q, 'in')?.[1] as string[]).map((id) => ({ id })), error: null };
-    };
-    const result = await hook().deletePapers([paper('copy'), paper('p1')]);
-    expect(result).toEqual({ deleted: ['copy', 'p1'], failed: false });
-    const deletes = queries.filter((q) => has(q, 'delete'));
-    expect(deletes.map((q) => [q.table, arg(q, 'in')?.[1]])).toEqual([['vault_publications', ['copy']], ['publications', ['p1']]]);
-    expect(lastToast()).toMatchObject({ title: '2 papers deleted', source: null });
+  it("removes this vault's copies only, in one delete naming the vault, without a lookup first", async () => {
+    respond = () => ({ data: [{ id: 'copy' }], error: null });
+    const result = await hook({ vaultId: 'v1' }).deletePapers([paper('copy', 'Attention')]);
+    expect(result).toEqual({ deleted: ['copy'], failed: false });
+    expect(queries).toHaveLength(1);
+    expect(queries[0].table).toBe('vault_publications');
+    expect(has(queries[0], 'delete')).toBe(true);
+    expect(arg(queries[0], 'in')).toEqual(['id', ['copy']]);
+    expect(queries[0].chain.some((c) => c.verb === 'eq' && c.args[0] === 'vault_id' && c.args[1] === 'v1')).toBe(true);
+    expect(lastToast()).toMatchObject({ title: 'Paper removed from vault', description: 'Removed “Attention” from this vault.' });
   });
 
-  it('on a vault page, removes this vault’s copies only and never a library paper', async () => {
-    respond = (q) => (has(q, 'delete') ? { data: [{ id: 'copy' }], error: null } : { data: [{ id: 'copy' }], error: null });
-    const result = await hook({ vaultId: 'v1' }).deletePapers([paper('copy', 'Attention')]);
-    expect(result.deleted).toEqual(['copy']);
-    expect(queries.every((q) => q.table === 'vault_publications')).toBe(true);
-    expect(queries.every((q) => q.chain.some((c) => c.verb === 'eq' && c.args[0] === 'vault_id' && c.args[1] === 'v1'))).toBe(true);
-    expect(lastToast()).toMatchObject({ title: 'Paper removed from vault', description: 'Removed “Attention” from this vault.' });
-
-    respond = () => ({ data: [], error: null });
-    queries.length = 0;
-    await hook({ vaultId: 'v1' }).deletePapers([paper('elsewhere')]);
-    expect(queries.some((q) => has(q, 'delete'))).toBe(false);
+  it('does nothing outside a vault ("all papers" deletes through deletePlanned)', async () => {
+    const result = await hook().deletePapers([paper('a')]);
+    expect(result).toEqual({ deleted: [], failed: false });
+    expect(queries).toHaveLength(0);
   });
 
   it('reports papers that row-level security kept, instead of a success', async () => {
-    respond = (q) => (has(q, 'delete') ? { data: [{ id: 'a' }], error: null } : { data: [{ id: 'a' }, { id: 'b' }], error: null });
+    respond = () => ({ data: [{ id: 'a' }], error: null });
     const result = await hook({ vaultId: 'v1' }).deletePapers([paper('a'), paper('b')]);
     expect(result).toEqual({ deleted: ['a'], failed: false });
     expect(lastToast()).toMatchObject({ title: '1 of 2 papers removed', severity: 'error' });
 
-    respond = (q) => (has(q, 'delete') ? { data: [], error: null } : { data: [], error: null });
-    await hook().deletePapers([paper('a')]);
-    expect(lastToast()).toMatchObject({ title: 'Could not delete paper', severity: 'error', source: null });
+    respond = () => ({ data: [], error: null });
+    await hook({ vaultId: 'v1' }).deletePapers([paper('a')]);
+    expect(lastToast()).toMatchObject({ title: 'Could not remove paper', severity: 'error', source: null });
   });
 
-  it('stops on a failed lookup and asks the page to reload', async () => {
-    respond = () => ({ data: null, error: { message: 'lookup failed' } });
-    await expect(hook().deletePapers([paper('a')])).resolves.toEqual({ deleted: [], failed: true });
-    expect(queries.some((q) => has(q, 'delete'))).toBe(false);
-    expect(lastToast()).toMatchObject({ title: 'Could not delete paper', description: 'lookup failed' });
+  it('stops on a failed delete and asks the page to reload', async () => {
+    respond = () => ({ data: null, error: { message: 'delete failed' } });
+    await expect(hook({ vaultId: 'v1' }).deletePapers([paper('a')])).resolves.toEqual({ deleted: [], failed: true });
+    expect(lastToast()).toMatchObject({ title: 'Could not remove paper', description: 'delete failed' });
   });
 
   it('explains a permission error', async () => {
-    respond = (q) => (has(q, 'delete') ? { data: null, error: { code: '42501', message: 'denied' } } : { data: [{ id: 'a' }], error: null });
+    respond = () => ({ data: null, error: { code: '42501', message: 'denied' } });
     await hook({ vaultId: 'v1' }).deletePapers([paper('a')]);
     expect(lastToast()?.description).toMatch(/Ask the vault owner for editor access/);
   });

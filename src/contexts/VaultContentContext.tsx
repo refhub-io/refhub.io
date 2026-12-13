@@ -234,24 +234,13 @@ export function VaultContentProvider({ children, vaultId: initialVaultId }: Vaul
     }
     
     try {
-      // Try user_id first (standard lookup)
-      let { data: profile, error } = await supabase
+      // By the account's id: profiles.user_id. (A profile's own id is a random key, never the account's.)
+      const { data: profile, error } = await supabase
         .from('profiles')
         .select('display_name, username')
         .eq('user_id', userId)
         .maybeSingle();
-      
-      // If not found by user_id, try by id (some profiles might use id as the user reference)
-      if (!profile && !error) {
-        const result = await supabase
-          .from('profiles')
-          .select('display_name, username')
-          .eq('id', userId)
-          .maybeSingle();
-        profile = result.data;
-        error = result.error;
-      }
-      
+
       if (error) {
         warn('VaultContentContext', 'Error fetching profile for user:', userId, error);
         return null;
