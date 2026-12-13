@@ -6,6 +6,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.19.21] - 2026-12-13
+
+### Changed
+- **One copy of the paper forms' type-specific fields** (#266, first slice of splitting `PublicationDialog`). The edit dialog and the manual-entry form in `AddImportDialog` each spelled out the same 14 BibTeX fields that only some publication types have (editor, publisher, booktitle, school, issn…), each with its own list of types. `TYPE_FIELDS` in `src/lib/publicationTypeFields.ts` lists them once, and `PublicationTypeFields` renders them for both forms.
+  - The manual-entry form's inputs now have labels tied to them (`manual-` ids), and its editor placeholder and the type field's hint match the edit dialog's.
+  - `PublicationDialog` goes from 1,833 to 1,611 lines, `AddImportDialog` from 1,028 to 914.
+
 ## [2.19.20] - 2026-12-13
 
 ### Fixed

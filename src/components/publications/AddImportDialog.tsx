@@ -41,6 +41,7 @@ import { formatVaultPublication } from '@/lib/formatVaultPublication';
 import { findRelationshipSuggestions, type RelationshipSuggestion } from '@/lib/relationshipSuggestions';
 import { RelationshipSuggestionsList } from './RelationshipSuggestionsList';
 import { suggestionKey } from '@/lib/relationshipSuggestions';
+import { PublicationTypeFields } from '@/components/publications/PublicationTypeFields';
 
 interface AddImportDialogProps {
   open: boolean;
@@ -723,131 +724,16 @@ export function AddImportDialog({
                     placeholder="Paper abstract..." rows={3} className="font-mono text-sm" />
                 </div>
 
-                {/* ─── Publication type-dependent fields ──────────── */}
-
-                {/* Editor (books, collections, proceedings) */}
-                {['book', 'inbook', 'incollection', 'proceedings'].includes(manualForm.publication_type || '') && (
-                  <div className="space-y-2">
-                    <Label className="font-semibold font-mono">editor <span className="text-muted-foreground text-xs">(comma-separated)</span></Label>
-                    <Input value={manualEditorInput} onChange={(e) => setManualEditorInput(e.target.value)}
-                      placeholder="Editor 1, Editor 2, ..." className="font-mono text-sm" />
-                  </div>
-                )}
-
-                {/* Publisher (books, proceedings, manuals) */}
-                {['book', 'booklet', 'inbook', 'incollection', 'proceedings', 'manual'].includes(manualForm.publication_type || '') && (
-                  <div className="space-y-2">
-                    <Label className="font-semibold font-mono">publisher</Label>
-                    <Input value={manualForm.publisher || ''} onChange={(e) => setManualForm(f => ({ ...f, publisher: e.target.value }))}
-                      placeholder="publisher_name" className="font-mono text-sm" />
-                  </div>
-                )}
-
-                {/* Booktitle (inbook, incollection, inproceedings) */}
-                {['inbook', 'incollection', 'inproceedings', 'conference'].includes(manualForm.publication_type || '') && (
-                  <div className="space-y-2">
-                    <Label className="font-semibold font-mono">booktitle</Label>
-                    <Input value={manualForm.booktitle || ''} onChange={(e) => setManualForm(f => ({ ...f, booktitle: e.target.value }))}
-                      placeholder="title_of_book_or_proceedings" className="font-mono text-sm" />
-                  </div>
-                )}
-
-                {/* Series (books, inbooks, proceedings) */}
-                {['book', 'inbook', 'incollection', 'proceedings'].includes(manualForm.publication_type || '') && (
-                  <div className="space-y-2">
-                    <Label className="font-semibold font-mono">series</Label>
-                    <Input value={manualForm.series || ''} onChange={(e) => setManualForm(f => ({ ...f, series: e.target.value }))}
-                      placeholder="series_name" className="font-mono text-sm" />
-                  </div>
-                )}
-
-                {/* Edition (books, manuals) */}
-                {['book', 'inbook', 'manual'].includes(manualForm.publication_type || '') && (
-                  <div className="space-y-2">
-                    <Label className="font-semibold font-mono">edition</Label>
-                    <Input value={manualForm.edition || ''} onChange={(e) => setManualForm(f => ({ ...f, edition: e.target.value }))}
-                      placeholder="Second, Third, etc." className="font-mono text-sm" />
-                  </div>
-                )}
-
-                {/* Chapter (inbook) */}
-                {manualForm.publication_type === 'inbook' && (
-                  <div className="space-y-2">
-                    <Label className="font-semibold font-mono">chapter</Label>
-                    <Input value={manualForm.chapter || ''} onChange={(e) => setManualForm(f => ({ ...f, chapter: e.target.value }))}
-                      placeholder="3" className="font-mono text-sm" />
-                  </div>
-                )}
-
-                {/* School (theses) */}
-                {['mastersthesis', 'phdthesis'].includes(manualForm.publication_type || '') && (
-                  <div className="space-y-2">
-                    <Label className="font-semibold font-mono">school</Label>
-                    <Input value={manualForm.school || ''} onChange={(e) => setManualForm(f => ({ ...f, school: e.target.value }))}
-                      placeholder="university_name" className="font-mono text-sm" />
-                  </div>
-                )}
-
-                {/* Institution (techreport) */}
-                {manualForm.publication_type === 'techreport' && (
-                  <div className="space-y-2">
-                    <Label className="font-semibold font-mono">institution</Label>
-                    <Input value={manualForm.institution || ''} onChange={(e) => setManualForm(f => ({ ...f, institution: e.target.value }))}
-                      placeholder="institution_name" className="font-mono text-sm" />
-                  </div>
-                )}
-
-                {/* Organization (manuals, proceedings) */}
-                {['manual', 'proceedings'].includes(manualForm.publication_type || '') && (
-                  <div className="space-y-2">
-                    <Label className="font-semibold font-mono">organization</Label>
-                    <Input value={manualForm.organization || ''} onChange={(e) => setManualForm(f => ({ ...f, organization: e.target.value }))}
-                      placeholder="organization_name" className="font-mono text-sm" />
-                  </div>
-                )}
-
-                {/* How Published (booklet, misc) */}
-                {['booklet', 'misc'].includes(manualForm.publication_type || '') && (
-                  <div className="space-y-2">
-                    <Label className="font-semibold font-mono">howpublished</Label>
-                    <Input value={manualForm.howpublished || ''} onChange={(e) => setManualForm(f => ({ ...f, howpublished: e.target.value }))}
-                      placeholder="how_it_was_published" className="font-mono text-sm" />
-                  </div>
-                )}
-
-                {/* Type field (theses, techreport) */}
-                {['mastersthesis', 'phdthesis', 'techreport'].includes(manualForm.publication_type || '') && (
-                  <div className="space-y-2">
-                    <Label className="font-semibold font-mono">type <span className="text-muted-foreground text-xs">(e.g., PhD_dissertation)</span></Label>
-                    <Input value={manualForm.type || ''} onChange={(e) => setManualForm(f => ({ ...f, type: e.target.value }))}
-                      placeholder="type_description" className="font-mono text-sm" />
-                  </div>
-                )}
-
-                {/* ISBN (books) */}
-                {['book', 'inbook', 'incollection', 'proceedings', 'manual'].includes(manualForm.publication_type || '') && (
-                  <div className="space-y-2">
-                    <Label className="font-semibold font-mono">isbn</Label>
-                    <Input value={manualForm.isbn || ''} onChange={(e) => setManualForm(f => ({ ...f, isbn: e.target.value }))}
-                      placeholder="978-3-16-148410-0" className="font-mono text-sm" />
-                  </div>
-                )}
-
-                {/* ISSN + EID (articles) */}
-                {manualForm.publication_type === 'article' && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label className="font-semibold font-mono">issn</Label>
-                      <Input value={manualForm.issn || ''} onChange={(e) => setManualForm(f => ({ ...f, issn: e.target.value }))}
-                        placeholder="1234-5678" className="font-mono text-sm" />
-                    </div>
-                    <div className="space-y-2">
-                      <Label className="font-semibold font-mono">eid</Label>
-                      <Input value={manualForm.eid || ''} onChange={(e) => setManualForm(f => ({ ...f, eid: e.target.value }))}
-                        placeholder="electronic_id" className="font-mono text-sm" />
-                    </div>
-                  </div>
-                )}
+                {/* The BibTeX fields only some publication types have */}
+                <PublicationTypeFields
+                  variant="manual"
+                  idPrefix="manual-"
+                  publicationType={manualForm.publication_type}
+                  values={manualForm}
+                  editorInput={manualEditorInput}
+                  onEditorInputChange={setManualEditorInput}
+                  onFieldChange={(key, value) => setManualForm((f) => ({ ...f, [key]: value }))}
+                />
 
                 {/* Keywords */}
                 <div className="space-y-2">

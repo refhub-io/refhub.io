@@ -39,6 +39,7 @@ import { suggestionKey, withoutExistingRelations } from '@/lib/relationshipSugge
 import { formatSemanticScholarErrorMessage } from '@/lib/semanticScholar';
 import { getValidHttpUrl } from '@/lib/safeUrl';
 import { showToast } from '@/lib/toast';
+import { PublicationTypeFields } from '@/components/publications/PublicationTypeFields';
 
 
 interface PublicationDialogProps {
@@ -1358,243 +1359,20 @@ export function PublicationDialog({
               )}
             </div>
 
-            {/* Additional BibTeX Fields - shown conditionally based on publication type */}
-            
-            {/* Editor (for books, collections, proceedings) */}
-            {['book', 'inbook', 'incollection', 'proceedings'].includes(formData.publication_type || '') && (
-              <div className="space-y-1 sm:space-y-2 w-full box-border overflow-hidden">
-                <Label htmlFor="editor" className="font-semibold font-mono text-sm block">editor <span className="text-muted-foreground font-mono text-xs">(comma-separated)</span></Label>
-                <Input
-                  id="editor"
-                  value={editorInput}
-                  onChange={(e) => {
-                    setEditorInput(e.target.value);
-                    trackFieldModification('editor');
-                  }}
-                  placeholder="editor_name_1, editor_name_2"
-                  className="font-mono w-full text-xs sm:text-sm break-words h-9 sm:h-10 box-border"
-                />
-              </div>
-            )}
-
-            {/* Publisher (for books, proceedings, manuals) */}
-            {['book', 'booklet', 'inbook', 'incollection', 'proceedings', 'manual'].includes(formData.publication_type || '') && (
-              <div className="space-y-1 sm:space-y-2 w-full box-border overflow-hidden">
-                <Label htmlFor="publisher" className="font-semibold font-mono text-sm block">publisher</Label>
-                <Input
-                  id="publisher"
-                  value={formData.publisher}
-                  onChange={(e) => {
-                    setFormData({ ...formData, publisher: e.target.value });
-                    trackFieldModification('publisher');
-                  }}
-                  placeholder="publisher_name"
-                  className="font-mono w-full text-xs sm:text-sm break-words h-9 sm:h-10 box-border"
-                />
-              </div>
-            )}
-
-            {/* Booktitle (for inbook, incollection, inproceedings) */}
-            {['inbook', 'incollection', 'inproceedings', 'conference'].includes(formData.publication_type || '') && (
-              <div className="space-y-1 sm:space-y-2 w-full box-border overflow-hidden">
-                <Label htmlFor="booktitle" className="font-semibold font-mono text-sm block">booktitle</Label>
-                <Input
-                  id="booktitle"
-                  value={formData.booktitle}
-                  onChange={(e) => {
-                    setFormData({ ...formData, booktitle: e.target.value });
-                    trackFieldModification('booktitle');
-                  }}
-                  placeholder="title_of_book_or_proceedings"
-                  className="font-mono w-full text-xs sm:text-sm break-words h-9 sm:h-10 box-border"
-                />
-              </div>
-            )}
-
-            {/* Series (for books, inbooks, proceedings) */}
-            {['book', 'inbook', 'incollection', 'proceedings'].includes(formData.publication_type || '') && (
-              <div className="space-y-1 sm:space-y-2 w-full box-border overflow-hidden">
-                <Label htmlFor="series" className="font-semibold font-mono text-sm block">series</Label>
-                <Input
-                  id="series"
-                  value={formData.series}
-                  onChange={(e) => {
-                    setFormData({ ...formData, series: e.target.value });
-                    trackFieldModification('series');
-                  }}
-                  placeholder="series_name"
-                  className="font-mono w-full text-xs sm:text-sm break-words h-9 sm:h-10 box-border"
-                />
-              </div>
-            )}
-
-            {/* Edition (for books) */}
-            {['book', 'inbook', 'manual'].includes(formData.publication_type || '') && (
-              <div className="space-y-1 sm:space-y-2 w-full box-border overflow-hidden">
-                <Label htmlFor="edition" className="font-semibold font-mono text-sm block">edition</Label>
-                <Input
-                  id="edition"
-                  value={formData.edition}
-                  onChange={(e) => {
-                    setFormData({ ...formData, edition: e.target.value });
-                    trackFieldModification('edition');
-                  }}
-                  placeholder="Second, Third, etc."
-                  className="font-mono w-full text-xs sm:text-sm break-words h-9 sm:h-10 box-border"
-                />
-              </div>
-            )}
-
-            {/* Chapter (for inbook) */}
-            {formData.publication_type === 'inbook' && (
-              <div className="space-y-1 sm:space-y-2 w-full box-border overflow-hidden">
-                <Label htmlFor="chapter" className="font-semibold font-mono text-sm block">chapter</Label>
-                <Input
-                  id="chapter"
-                  value={formData.chapter}
-                  onChange={(e) => {
-                    setFormData({ ...formData, chapter: e.target.value });
-                    trackFieldModification('chapter');
-                  }}
-                  placeholder="3"
-                  className="font-mono w-full text-xs sm:text-sm break-words h-9 sm:h-10 box-border"
-                />
-              </div>
-            )}
-
-            {/* School (for theses) */}
-            {['mastersthesis', 'phdthesis'].includes(formData.publication_type || '') && (
-              <div className="space-y-1 sm:space-y-2 w-full box-border overflow-hidden">
-                <Label htmlFor="school" className="font-semibold font-mono text-sm block">school</Label>
-                <Input
-                  id="school"
-                  value={formData.school}
-                  onChange={(e) => {
-                    setFormData({ ...formData, school: e.target.value });
-                    trackFieldModification('school');
-                  }}
-                  placeholder="university_name"
-                  className="font-mono w-full text-xs sm:text-sm break-words h-9 sm:h-10 box-border"
-                />
-              </div>
-            )}
-
-            {/* Institution (for techreport) */}
-            {formData.publication_type === 'techreport' && (
-              <div className="space-y-1 sm:space-y-2 w-full box-border overflow-hidden">
-                <Label htmlFor="institution" className="font-semibold font-mono text-sm block">institution</Label>
-                <Input
-                  id="institution"
-                  value={formData.institution}
-                  onChange={(e) => {
-                    setFormData({ ...formData, institution: e.target.value });
-                    trackFieldModification('institution');
-                  }}
-                  placeholder="institution_name"
-                  className="font-mono w-full text-xs sm:text-sm break-words h-9 sm:h-10 box-border"
-                />
-              </div>
-            )}
-
-            {/* Organization (for manuals, proceedings) */}
-            {['manual', 'proceedings'].includes(formData.publication_type || '') && (
-              <div className="space-y-1 sm:space-y-2 w-full box-border overflow-hidden">
-                <Label htmlFor="organization" className="font-semibold font-mono text-sm block">organization</Label>
-                <Input
-                  id="organization"
-                  value={formData.organization}
-                  onChange={(e) => {
-                    setFormData({ ...formData, organization: e.target.value });
-                    trackFieldModification('organization');
-                  }}
-                  placeholder="organization_name"
-                  className="font-mono w-full text-xs sm:text-sm break-words h-9 sm:h-10 box-border"
-                />
-              </div>
-            )}
-
-            {/* How Published (for booklet, misc) */}
-            {['booklet', 'misc'].includes(formData.publication_type || '') && (
-              <div className="space-y-1 sm:space-y-2 w-full box-border overflow-hidden">
-                <Label htmlFor="howpublished" className="font-semibold font-mono text-sm block">howpublished</Label>
-                <Input
-                  id="howpublished"
-                  value={formData.howpublished}
-                  onChange={(e) => {
-                    setFormData({ ...formData, howpublished: e.target.value });
-                    trackFieldModification('howpublished');
-                  }}
-                  placeholder="how_it_was_published"
-                  className="font-mono w-full text-xs sm:text-sm break-words h-9 sm:h-10 box-border"
-                />
-              </div>
-            )}
-
-            {/* Type field (for theses, techreport) */}
-            {['mastersthesis', 'phdthesis', 'techreport'].includes(formData.publication_type || '') && (
-              <div className="space-y-1 sm:space-y-2 w-full box-border overflow-hidden">
-                <Label htmlFor="type_field" className="font-semibold font-mono text-sm block">type <span className="text-muted-foreground font-mono text-xs">(e.g., PhD_dissertation, Research_Note)</span></Label>
-                <Input
-                  id="type_field"
-                  value={formData.type}
-                  onChange={(e) => {
-                    setFormData({ ...formData, type: e.target.value });
-                    trackFieldModification('type');
-                  }}
-                  placeholder="type_description"
-                  className="font-mono w-full text-xs sm:text-sm break-words h-9 sm:h-10 box-border"
-                />
-              </div>
-            )}
-
-            {/* ISBN for books */}
-            {['book', 'inbook', 'incollection', 'proceedings', 'manual'].includes(formData.publication_type || '') && (
-              <div className="space-y-1 sm:space-y-2 w-full box-border overflow-hidden">
-                <Label htmlFor="isbn" className="font-semibold text-sm font-mono block">isbn</Label>
-                <Input
-                  id="isbn"
-                  value={formData.isbn}
-                  onChange={(e) => {
-                    setFormData({ ...formData, isbn: e.target.value });
-                    trackFieldModification('isbn');
-                  }}
-                  placeholder="978-3-16-148410-0"
-                  className="font-mono w-full text-xs sm:text-sm h-9 sm:h-10 box-border"
-                />
-              </div>
-            )}
-
-            {/* ISSN and EID for articles */}
-            {formData.publication_type === 'article' && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-4 w-full box-border overflow-hidden">
-                <div className="space-y-1 sm:space-y-2 w-full overflow-hidden">
-                  <Label htmlFor="issn" className="font-semibold text-sm font-mono block">issn</Label>
-                  <Input
-                    id="issn"
-                    value={formData.issn}
-                    onChange={(e) => {
-                    setFormData({ ...formData, issn: e.target.value });
-                    trackFieldModification('issn');
-                  }}
-                    placeholder="1234-5678"
-                    className="font-mono w-full text-xs sm:text-sm h-9 sm:h-10 box-border"
-                  />
-                </div>
-                <div className="space-y-1 sm:space-y-2 w-full overflow-hidden">
-                  <Label htmlFor="eid" className="font-semibold text-sm font-mono block">eid</Label>
-                  <Input
-                    id="eid"
-                    value={formData.eid}
-                    onChange={(e) => {
-                    setFormData({ ...formData, eid: e.target.value });
-                    trackFieldModification('eid');
-                  }}
-                    placeholder="electronic_id"
-                    className="font-mono w-full text-xs sm:text-sm h-9 sm:h-10 box-border"
-                  />
-                </div>
-              </div>
-            )}
+            {/* The BibTeX fields only some publication types have */}
+            <PublicationTypeFields
+              publicationType={formData.publication_type}
+              values={formData}
+              editorInput={editorInput}
+              onEditorInputChange={(value) => {
+                setEditorInput(value);
+                trackFieldModification('editor');
+              }}
+              onFieldChange={(key, value) => {
+                setFormData((prev) => ({ ...prev, [key]: value }));
+                trackFieldModification(key);
+              }}
+            />
 
             {/* Keywords */}
             <div className="space-y-1 sm:space-y-2 w-full box-border overflow-hidden">
