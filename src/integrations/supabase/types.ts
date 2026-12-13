@@ -63,6 +63,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"api_rate_limit_state": {
+                  Row: {
+                    "bucket_key": string,"request_count": number,"window_reset_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "bucket_key": string,"request_count": number,"window_reset_at": string
+                  }
+                  Update: {
+                    "bucket_key"?: string,"request_count"?: number,"window_reset_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"api_request_audit_logs": {
                   Row: {
                     "api_key_id": string | null,"created_at": string,"duration_ms": number | null,"id": string,"ip_address": string | null,"metadata": NonNullable<Json>,"method": string,"owner_user_id": string | null,"path": string,"request_id": string,"response_status": number,"user_agent": string | null,"vault_id": string | null
@@ -743,6 +757,11 @@ isOneToOne: true
         isOneToOne: false
         isSetofReturn: true
       } },
+"take_api_rate_limit":
+{ Args: { "p_bucket_key": string,"p_max_requests": number,"p_window_ms": number }; Returns: {
+              "allowed": boolean,"request_count": number,"retry_after_seconds": number
+            }[]
+                           },
 "take_openalex_budget":
 { Args: { "p_bucket_key": string,"p_cost_usd": number,"p_daily_budget_usd": number }; Returns: {
               "allowed": boolean,"spent_usd": number
