@@ -164,12 +164,31 @@ created directly in the live project (not via a migration file) long before
 this repo's migration history starts, so a from-scratch `migrations/`-only
 run fails immediately (e.g. `relation "public.publication_relations" does
 not exist`). `setup-local-db.sh` works around this by staging `schema.sql`
-as a single synthetic earliest migration and temporarily moving the real
-migration files aside for the duration of the bootstrap, then restoring
-`supabase/migrations/` exactly — so your real migration history is never
-modified or committed to. It then records the local database's migration
-history as the repo's (every migration file applied, no synthetic entry), so a
-new migration can be applied to an existing local database with
-`npx supabase migration up`, without bootstrapping again. See the comment at the
-top of that script for the full breakdown. This environment is also what surfaced issues #231, #232,
+as a single synthetic earliest migration and temporarily moving the
+migrations it already contains aside for the duration of the bootstrap, then
+restoring `supabase/migrations/` exactly — so your real migration history is
+never modified or committed to. Which migrations it contains comes from
+`schema.sql`'s first line, `-- refhub: production schema through migration
+<version>`: every later migration applies on top automatically, so a new
+migration needs no list entry. (The exception is a migration that creates
+something outside the public schema, like a trigger on `auth.users`: a dump
+never holds it, so it goes in `NON_PUBLIC_MIGRATIONS` in the script.) The script
+then records the local database's migration history as the repo's (every
+migration file applied, no synthetic entry), so a new migration can be applied
+to an existing local database with `npx supabase migration up`, without
+bootstrapping again. See the comment at the top of that script for the full
+breakdown.
+
+### refreshing `schema.sql`
+
+```bash
+bash test/dump-schema.sh   # production's schema, read-only; asks for the database password
+```
+
+It runs `supabase db dump --remote` and writes the first line naming
+production's latest applied migration. It refuses to write if production has a
+migration the repo doesn't, or if one was applied while it ran. Re-dump once the
+latest migrations are in production, then rebuild locally (`setup-local-db.sh`,
+`seed.sh`, `npm run test:sql`) to check the new dump.
+This environment is also what surfaced issues #231, #232,
 #233 and #242, all fixed (see `CHANGELOG.md`).
