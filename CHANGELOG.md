@@ -6,6 +6,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.19.23] - 2026-12-13
+
+### Changed
+- **The paper dialog's fullscreen notes editor is a component of its own** (#266, third slice of splitting `PublicationDialog`). `FullscreenNotesEditor` holds the editor's header (last-saved time, save, exit), the write and preview tabs, and the timer that keeps "saved … ago" current. Saving, leaving with unsaved notes, and Ctrl+S stay in the dialog, which shares them with the main form. What the editor shows and does is unchanged.
+  - `PublicationDialog` goes from 1,466 to 1,352 lines.
+
 ## [2.19.22] - 2026-12-13
 
 ### Changed
