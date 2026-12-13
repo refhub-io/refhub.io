@@ -568,7 +568,7 @@ export function PublicationList({
               {selectedVault && (
                 <div 
                   className="w-4 h-4 rounded-md shrink-0 shadow-sm"
-                  style={{ backgroundColor: selectedVault.color }}
+                  style={{ backgroundColor: selectedVault.color ?? undefined }}
                 />
               )}
               <h1 className="text-lg sm:text-xl lg:text-2xl font-bold truncate font-mono leading-none">

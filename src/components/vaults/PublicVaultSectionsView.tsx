@@ -50,7 +50,7 @@ export function PublicVaultSectionsView({ vault, sections, publications, tags, p
     const matches = (pub: Publication) =>
       !searchLower ||
       pub.title.toLowerCase().includes(searchLower) ||
-      pub.authors.some((a) => a.toLowerCase().includes(searchLower)) ||
+      (pub.authors ?? []).some((a) => a.toLowerCase().includes(searchLower)) ||
       pub.journal?.toLowerCase().includes(searchLower);
 
     return sections
@@ -77,7 +77,7 @@ export function PublicVaultSectionsView({ vault, sections, publications, tags, p
 
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2">
-              <div className="w-4 h-4 rounded-md shrink-0 shadow-sm" style={{ backgroundColor: vault.color }} />
+              <div className="w-4 h-4 rounded-md shrink-0 shadow-sm" style={{ backgroundColor: vault.color ?? undefined }} />
               <h1 className="text-lg sm:text-xl lg:text-2xl font-bold truncate font-mono leading-none">{vault.name}</h1>
               <QRCodeDialog vault={vault} onVaultUpdate={onVaultUpdate ?? (() => {})} />
             </div>

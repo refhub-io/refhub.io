@@ -96,7 +96,7 @@ export function TagManager({
   const handleStartEdit = (tag: Tag) => {
     setEditingTagId(tag.id);
     setEditName(tag.name);
-    setEditColor(tag.color);
+    setEditColor(tag.color ?? '');
   };
 
   const handleCancelEdit = () => {

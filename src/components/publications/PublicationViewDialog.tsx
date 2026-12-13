@@ -146,7 +146,7 @@ export function PublicationViewDialog({
             // {publication.title}
           </DialogTitle>
           <DialogDescription className="text-sm font-mono">
-            {publication.authors.length > 0 ? publication.authors.join(', ') : 'unknown author'}
+            {publication.authors?.length ? publication.authors.join(', ') : 'unknown author'}
             {publication.updated_at && ` • updated ${formatTimeAgo(publication.updated_at)}`}
           </DialogDescription>
         </DialogHeader>
@@ -252,11 +252,11 @@ export function PublicationViewDialog({
                             )}
                           </div>
                           <p className="text-sm font-medium leading-snug">{relatedPublication.title}</p>
-                          {relatedPublication.authors.length > 0 && (
+                          {relatedPublication.authors?.length ? (
                             <p className="text-xs text-muted-foreground font-mono">
                               {relatedPublication.authors.join(', ')}
                             </p>
-                          )}
+                          ) : null}
                         </div>
                       </div>
                     </div>
@@ -326,7 +326,7 @@ export function PublicationViewDialog({
                   {copyTargetVaults.map((vault) => (
                     <SelectItem key={vault.id} value={vault.id}>
                       <div className="flex items-center gap-2 font-mono">
-                        <div className="w-3 h-3 rounded-md" style={{ backgroundColor: vault.color }} />
+                        <div className="w-3 h-3 rounded-md" style={{ backgroundColor: vault.color ?? undefined }} />
                         {vault.name}
                       </div>
                     </SelectItem>

@@ -84,7 +84,7 @@ export function VaultSectionsPanel({ vault, onPublicationsChange }: VaultSection
     const q = paperQuery.trim().toLowerCase();
     const matches = (pub: Publication) => !q
       || pub.title.toLowerCase().includes(q)
-      || pub.authors.some((a) => a.toLowerCase().includes(q))
+      || (pub.authors ?? []).some((a) => a.toLowerCase().includes(q))
       || (pub.journal ?? '').toLowerCase().includes(q);
     const unsectioned = groups.unsectioned.filter(matches);
     return {

@@ -115,7 +115,7 @@ export function InboxItemRow(props: InboxItemCardProps): JSX.Element {
             {vaults.map((vault) => (
               <SelectItem key={vault.id} value={vault.id}>
                 <div className="flex items-center gap-2">
-                  <div className="w-3 h-3 rounded-md shrink-0" style={{ backgroundColor: vault.color }} />
+                  <div className="w-3 h-3 rounded-md shrink-0" style={{ backgroundColor: vault.color ?? undefined }} />
                   {vault.name}
                 </div>
               </SelectItem>
@@ -150,7 +150,7 @@ export function InboxItemRow(props: InboxItemCardProps): JSX.Element {
                     <Label htmlFor={`row-tag-${item.id}-${tag.id}`} className="flex-1 font-normal cursor-pointer text-sm">
                       {tag.name}
                     </Label>
-                    <div className="w-3 h-3 rounded-full flex-shrink-0" style={{ backgroundColor: tag.color }} />
+                    <div className="w-3 h-3 rounded-full flex-shrink-0" style={{ backgroundColor: tag.color ?? undefined }} />
                   </div>
                 ))
               )}

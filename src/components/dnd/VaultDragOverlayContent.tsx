@@ -24,7 +24,7 @@ export function VaultDragOverlayContent({ activeDrag }: VaultDragOverlayContentP
 
   return (
     <div className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium bg-sidebar border-2 border-primary/50 shadow-lg">
-      <div className="w-3 h-3 rounded-md shrink-0" style={{ backgroundColor: activeDrag.vault.color }} />
+      <div className="w-3 h-3 rounded-md shrink-0" style={{ backgroundColor: activeDrag.vault.color ?? undefined }} />
       <span className="truncate">{activeDrag.vault.name}</span>
     </div>
   );

@@ -760,7 +760,7 @@ export function AddImportDialog({
                     {vaults.map(vault => (
                       <SelectItem key={vault.id} value={vault.id}>
                         <div className="flex items-center gap-2">
-                          <div className="w-3 h-3 rounded-md" style={{ backgroundColor: vault.color }} />
+                          <div className="w-3 h-3 rounded-md" style={{ backgroundColor: vault.color ?? undefined }} />
                           {vault.name}
                         </div>
                       </SelectItem>
@@ -849,7 +849,7 @@ export function AddImportDialog({
                     {vaults.map(vault => (
                       <SelectItem key={vault.id} value={vault.id}>
                         <div className="flex items-center gap-2">
-                          <div className="w-3 h-3 rounded-md" style={{ backgroundColor: vault.color }} />
+                          <div className="w-3 h-3 rounded-md" style={{ backgroundColor: vault.color ?? undefined }} />
                           {vault.name}
                         </div>
                       </SelectItem>

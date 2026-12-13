@@ -48,7 +48,7 @@ export function HierarchicalTagBadge({
       {hasParents && (
         <span 
           className="w-1.5 h-1.5 rounded-full mr-1 shrink-0"
-          style={{ backgroundColor: parentChain[0].color }}
+          style={{ backgroundColor: parentChain[0].color ?? undefined }}
         />
       )}
       <span className="opacity-50">#</span>{tag.name}
@@ -76,7 +76,7 @@ export function HierarchicalTagBadge({
                   className="px-1.5 py-0.5 rounded"
                   style={{ 
                     backgroundColor: `${parent.color}15`,
-                    color: parent.color 
+                    color: parent.color ?? undefined 
                   }}
                 >
                   <span className="opacity-50">#</span>{parent.name}

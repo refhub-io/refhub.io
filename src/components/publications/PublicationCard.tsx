@@ -157,7 +157,7 @@ export function PublicationCard({
                 </h3>
                 {(show.authors || show.year || show.type) && (
                   <p className="text-xs sm:text-sm text-muted-foreground mt-1.5 font-mono">
-                    {show.authors && formatAuthors(publication.authors)}
+                    {show.authors && formatAuthors(publication.authors ?? [])}
                     {show.year && publication.year && (
                       <span className="text-neon-green">{show.authors ? ' • ' : ''}{publication.year}</span>
                     )}
@@ -287,7 +287,7 @@ export function PublicationCard({
                     >
                       <div
                         className="w-2 h-2 rounded-full"
-                        style={{ backgroundColor: vault.color }}
+                        style={{ backgroundColor: vault.color ?? undefined }}
                       />
                       {vault.name}
                     </span>
