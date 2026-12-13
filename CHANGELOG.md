@@ -6,6 +6,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.19.24] - 2026-12-13
+
+### Fixed
+- **Closing the paper dialog no longer looks up the paper's citations.** Closing clears the dialog's paper but not its form, and the effect that fetches a *new* paper's citations as soon as its DOI is typed took that for a new paper with a DOI: every close of a paper with a DOI sent a Semantic Scholar lookup through the API. When the paper was reopened, that result was turned into suggestions again, so relationship suggestions discarded at the "pending suggestions" prompt came back. The early fetch now only runs while the dialog is open.
+
+### Changed
+- **The paper dialog's relationship suggestions are a hook of their own** (#266, fourth slice of splitting `PublicationDialog`). `useRelationshipSuggestions` holds the suggestions, the check_relationships check, approving (adds the relation) and dismissing, and a new paper's early citation fetch matched once it's saved. The dialog resets it when it opens or switches paper, and clears it when the user discards pending suggestions.
+  - `PublicationDialog` goes from 1,352 to 1,227 lines.
+
 ## [2.19.23] - 2026-12-13
 
 ### Changed

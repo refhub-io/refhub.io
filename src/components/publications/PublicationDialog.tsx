@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
-import { useState, useEffect, useRef, useCallback, useMemo, type RefObject } from 'react';
+import { useState, useEffect, useRef, useCallback, type RefObject } from 'react';
 import { logger } from '@/lib/logger';
-import { Publication, PublicationRelation, Vault, Tag, PUBLICATION_TYPES } from '@/types/database';
+import { Publication, Vault, Tag, PUBLICATION_TYPES } from '@/types/database';
 import { UnsavedChangesDialog } from '@/components/ui/unsaved-changes-dialog';
 import { LazyMarkdownRenderer as MarkdownRenderer } from '@/components/ui/LazyMarkdownRenderer';
 import { useHotkeys, useDialogKeyboardContext } from '@/hooks/useKeyboardNavigation';
@@ -31,14 +31,11 @@ import { ReadingProgressControl, ImportantToggle } from './ReadingStateControl';
 import { HierarchicalTagSelector } from '@/components/tags/HierarchicalTagSelector';
 import { usePublicationRelations } from '@/hooks/usePublicationRelations';
 import { useAuth } from '@/hooks/useAuth';
-import { fetchCitationGraph, buildSuggestionsFromCitationGraph, findRelationshipSuggestions, RelationshipSuggestion, CitationGraph } from '@/lib/relationshipSuggestions';
-import { suggestionKey, withoutExistingRelations } from '@/lib/relationshipSuggestions';
-import { formatSemanticScholarErrorMessage } from '@/lib/semanticScholar';
-import { showToast } from '@/lib/toast';
 import { PublicationTypeFields } from '@/components/publications/PublicationTypeFields';
 import { DrivePdfField } from '@/components/publications/DrivePdfField';
 import { OpenLinkButton } from '@/components/publications/OpenLinkButton';
 import { useGoogleDriveStatus } from '@/hooks/useGoogleDriveStatus';
+import { useRelationshipSuggestions } from '@/hooks/useRelationshipSuggestions';
 import { FullscreenNotesEditor, type NotesTab } from '@/components/publications/FullscreenNotesEditor';
 
 
@@ -101,84 +98,6 @@ export function PublicationDialog({
     addRelation,
     removeRelation,
   } = usePublicationRelations(publication?.id || null, user?.id || null);
-  const [relationshipSuggestions, setRelationshipSuggestions] = useState<RelationshipSuggestion[]>([]);
-  const [checkingRelationships, setCheckingRelationships] = useState(false);
-  const [approvingSuggestionKey, setApprovingSuggestionKey] = useState<string | null>(null);
-
-  // usePublicationRelations exposes `relations` as the *joined* related-publication
-  // rows (RelatedPublication[] — the other paper's own fields plus relation_type/
-  // relation_id), not the raw publication_relations junction rows that
-  // findRelationshipSuggestions' dedup logic expects. Reconstruct the junction-row
-  // shape here; direction doesn't matter for that dedup check (it's symmetric).
-  const existingRelationsForSuggestions = useMemo<PublicationRelation[]>(() => {
-    if (!publication?.id) return [];
-    return relations.map((rel) => ({
-      id: rel.relation_id,
-      publication_id: publication.id as string,
-      related_publication_id: rel.id,
-      relation_type: rel.relation_type,
-      created_at: rel.created_at,
-      created_by: rel.user_id,
-    }));
-  }, [relations, publication?.id]);
-
-  // The suggestions to show: any that duplicate a relation the paper now has are dropped, whenever
-  // its relations change (they can load after the suggestions were built, or be added meanwhile).
-  const pendingSuggestions = useMemo(
-    () => (publication?.id && vaultPublications
-      ? withoutExistingRelations(relationshipSuggestions, publication.id, existingRelationsForSuggestions, vaultPublications)
-      : relationshipSuggestions),
-    [relationshipSuggestions, publication?.id, existingRelationsForSuggestions, vaultPublications],
-  );
-
-  const handleCheckRelationships = useCallback(async () => {
-    // publication_relations FKs reference vault_publications.id, not
-    // publications.id -- without a vault context (e.g. editing from
-    // Dashboard's cross-vault library view, which has no single "current
-    // vault"), there's no valid candidate set to check against or id space
-    // a resulting relation could actually be saved into.
-    if (!publication?.id || !publication.doi || !vaultPublications) return;
-    setCheckingRelationships(true);
-    try {
-      const found = await findRelationshipSuggestions(
-        { id: publication.id, doi: publication.doi, title: publication.title },
-        vaultPublications,
-        existingRelationsForSuggestions,
-      );
-      setRelationshipSuggestions((prev) => {
-        const existingKeys = new Set(prev.map(suggestionKey));
-        return [...prev, ...found.filter((s) => !existingKeys.has(suggestionKey(s)))];
-      });
-    } catch (error) {
-      showToast({
-        title: 'Could not check for relationships',
-        description: formatSemanticScholarErrorMessage(error),
-        severity: 'error',
-      });
-    } finally {
-      setCheckingRelationships(false);
-    }
-  }, [publication, vaultPublications, existingRelationsForSuggestions]);
-
-  const handleApproveSuggestion = useCallback(async (suggestion: RelationshipSuggestion) => {
-    if (!publication?.id) return;
-    setApprovingSuggestionKey(suggestionKey(suggestion));
-    try {
-      const isCurrentSource = suggestion.sourcePublicationId === publication.id;
-      const otherId = isCurrentSource ? suggestion.targetPublicationId : suggestion.sourcePublicationId;
-      const direction = isCurrentSource ? 'outgoing' : 'incoming';
-      const success = await addRelation(otherId, 'cites', direction);
-      if (success) {
-        setRelationshipSuggestions((prev) => prev.filter((s) => suggestionKey(s) !== suggestionKey(suggestion)));
-      }
-    } finally {
-      setApprovingSuggestionKey(null);
-    }
-  }, [publication, addRelation]);
-
-  const handleDismissSuggestion = useCallback((suggestion: RelationshipSuggestion) => {
-    setRelationshipSuggestions((prev) => prev.filter((s) => suggestionKey(s) !== suggestionKey(suggestion)));
-  }, []);
 
   const [formData, setFormData] = useState<Partial<Publication>>({
     title: '',
@@ -215,6 +134,17 @@ export function PublicationDialog({
     reading_state: 'unread',
     important: false,
   });
+  // Citation relationships suggested between this paper and the vault's other papers.
+  const {
+    suggestions: pendingSuggestions,
+    checking: checkingRelationships,
+    approvingKey: approvingSuggestionKey,
+    check: handleCheckRelationships,
+    approve: handleApproveSuggestion,
+    dismiss: handleDismissSuggestion,
+    clear: clearSuggestions,
+    reset: resetSuggestions,
+  } = useRelationshipSuggestions({ open, publication, vaultPublications, relations, addRelation, newPaperDoi: formData.doi });
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [authorsInput, setAuthorsInput] = useState('');
   const [editorInput, setEditorInput] = useState('');
@@ -419,12 +349,8 @@ export function PublicationDialog({
 
     // Defense-in-depth: clear any stale relationship-suggestion state from a
     // previously-viewed publication so it can never leak across publications.
-    setRelationshipSuggestions([]);
-    setPendingCitationGraph(null);
-    setCheckingRelationships(false);
-    setApprovingSuggestionKey(null);
+    resetSuggestions();
     setShowPendingSuggestionsDialog(false);
-    lastCheckedDoiRef.current = null;
 
     if (publication) {
       setFormData({
@@ -508,59 +434,8 @@ export function PublicationDialog({
       setKeywordsInput('');
       setSelectedTags([]);
     }
-  }, [publication, publicationTags, open, currentVaultId]);
+  }, [publication, publicationTags, open, currentVaultId, resetSuggestions]);
 
-  const [pendingCitationGraph, setPendingCitationGraph] = useState<CitationGraph | null>(null);
-  const lastCheckedDoiRef = useRef<string | null>(null);
-
-  // Entry point 2: start the citation-graph fetch the moment a DOI is known
-  // for a paper that doesn't exist yet, instead of waiting until after save
-  // — the network round trip gets a head start while the rest of the form
-  // is still being filled in. Only the fetch runs here; matching it against
-  // the vault (which needs a real publication id) happens once the paper is
-  // actually saved, in the effect below.
-  useEffect(() => {
-    if (publication) return; // only for genuinely new publications
-    const doi = formData.doi?.trim();
-    if (!doi || doi === lastCheckedDoiRef.current) return;
-
-    lastCheckedDoiRef.current = doi;
-    setCheckingRelationships(true);
-    fetchCitationGraph(doi)
-      .then((graph) => {
-        if (graph) setPendingCitationGraph(graph);
-      })
-      .catch(() => {
-        // Best-effort — a failed early check just means no suggestions after
-        // save; the user can still use the manual "check_relationships" button.
-      })
-      .finally(() => setCheckingRelationships(false));
-  }, [formData.doi, publication]);
-
-  // Once the new publication has been saved (publication now has a real id)
-  // and an early fetch already completed, build suggestions from it without
-  // a second network round trip, then clear it — it's now consumed.
-  useEffect(() => {
-    // Same vault-context requirement as handleCheckRelationships above --
-    // no vaultPublications means no valid candidate set or id space a
-    // resulting relation could be saved into.
-    if (!publication?.id || !pendingCitationGraph || !vaultPublications) return;
-    const built = buildSuggestionsFromCitationGraph(
-      { id: publication.id, title: publication.title },
-      pendingCitationGraph,
-      vaultPublications,
-      // existingRelationsForSuggestions, not `relations` — buildSuggestionsFromCitationGraph
-      // expects raw PublicationRelation[] junction rows, while `relations` from
-      // usePublicationRelations is the joined RelatedPublication[] shape (see the
-      // comment on existingRelationsForSuggestions above).
-      existingRelationsForSuggestions,
-    );
-    setRelationshipSuggestions((prev) => {
-      const existingKeys = new Set(prev.map(suggestionKey));
-      return [...prev, ...built.filter((s) => !existingKeys.has(suggestionKey(s)))];
-    });
-    setPendingCitationGraph(null);
-  }, [publication, pendingCitationGraph, vaultPublications, existingRelationsForSuggestions]);
 
   // Track which fields have been modified by the user
   const [modifiedFields, setModifiedFields] = useState<Set<string>>(new Set());
@@ -814,7 +689,7 @@ export function PublicationDialog({
         title="Pending Relationship Suggestions"
         description={`You have ${pendingSuggestions.length} unreviewed relationship suggestion${pendingSuggestions.length === 1 ? '' : 's'} for this paper. Review them now, or discard?`}
         onDiscard={() => {
-          setRelationshipSuggestions([]);
+          clearSuggestions();
           setShowPendingSuggestionsDialog(false);
           onOpenChange(false);
         }}
