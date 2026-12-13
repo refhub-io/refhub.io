@@ -1,7 +1,5 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
-import { logger } from '@/lib/logger';
+import { useState, useCallback, useRef } from 'react';
 import { Vault, VAULT_CATEGORIES, Publication } from '@/types/database';
-import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { UnsavedChangesDialog } from '@/components/ui/unsaved-changes-dialog';
 import {
@@ -30,26 +28,14 @@ import { VaultAccessRequestsSection } from './VaultAccessRequestsSection';
 import { useVaultShares } from '@/hooks/useVaultShares';
 import { useIncomingAccessRequests } from '@/hooks/useIncomingAccessRequests';
 import { useVaultRelationshipScan } from '@/hooks/useVaultRelationshipScan';
+import { useVaultSettingsForm, VAULT_COLORS } from '@/hooks/useVaultSettingsForm';
+import { VaultVisibilityPicker } from './VaultVisibilityPicker';
+import { VaultPublicLinkField } from './VaultPublicLinkField';
 import { useHotkeys, useDialogKeyboardContext } from '@/hooks/useKeyboardNavigation';
-import { Lock, Users, Globe, Trash2, Copy, Check, Link2, X, Save, Plus, Bell, ChevronDown, Archive, Settings, Layers } from 'lucide-react';
+import { Trash2, Link2, X, Save, Plus, Bell, ChevronDown, Archive, Settings, Layers } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { createVaultPublicSlugCandidate, normalizeVaultPublicSlug } from '@/lib/vaultSlug';
 import { showToast } from '@/lib/toast';
 
-type VaultVisibility = 'private' | 'protected' | 'public';
-
-const VAULT_COLORS = [
-  '#a855f7', // Purple
-  '#ec4899', // Pink
-  '#f43f5e', // Rose
-  '#ef4444', // Red
-  '#f97316', // Orange
-  '#eab308', // Yellow
-  '#22c55e', // Green
-  '#14b8a6', // Teal
-  '#06b6d4', // Cyan
-  '#3b82f6', // Blue
-];
 
 interface VaultDialogProps {
   open: boolean;
@@ -66,7 +52,6 @@ interface VaultDialogProps {
 export function VaultDialog({ open, onOpenChange, vault, initialRequestId, onSave, onUpdate, onDelete, onArchive, onPublicationsChange }: VaultDialogProps) {
   const { user } = useAuth();
   const shareFormRef = useRef<HTMLFormElement>(null);
-  const publicLinkButtonRef = useRef<HTMLDivElement>(null);
   // Anchored to the TabsList (a plain block element), not the individual
   // trigger — that trigger is a grid item inside a `grid grid-cols-2`
   // TabsList, and quoterm's inline render mode inserts the toast as a DOM
@@ -87,246 +72,28 @@ export function VaultDialog({ open, onOpenChange, vault, initialRequestId, onSav
   });
 
   const [activeTab, setActiveTab] = useState<'settings' | 'sections' | 'relationships'>('settings');
-  const [name, setName] = useState('');
-  const [description, setDescription] = useState('');
-  const [color, setColor] = useState(VAULT_COLORS[0]);
-  const [category, setCategory] = useState<string>('');
-  const [abstract, setAbstract] = useState('');
-  const [visibility, setVisibility] = useState<VaultVisibility>('private');
+  // The settings form: its fields, the public slug and its check, and whether anything is unsaved.
+  const {
+    name, setName, description, setDescription, color, setColor, category, setCategory, abstract, setAbstract,
+    visibility, setVisibility, publicSlug, setPublicSlug, slugAvailable, checkingSlug,
+    isForkedVault, hasUnsavedChanges, buildSavePayload, markSaved, discardChanges,
+  } = useVaultSettingsForm(vault, open);
   const [saving, setSaving] = useState(false);
 
-  const [publicSlug, setPublicSlug] = useState('');
-  const [slugAvailable, setSlugAvailable] = useState<boolean | null>(null);
-  const [checkingSlug, setCheckingSlug] = useState(false);
-  const [copied, setCopied] = useState(false);
-  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [showUnsavedDialog, setShowUnsavedDialog] = useState(false);
-  const [isForkedVault, setIsForkedVault] = useState(false);
   const [showPendingRelationshipsDialog, setShowPendingRelationshipsDialog] = useState(false);
   // The relationships tab: citation relationships between the vault's own papers.
   const relationScan = useVaultRelationshipScan({
     vaultId: vault?.id ?? null, open, userId: user?.id, readOnly: !!vault?.archived_at, toastSource: relationshipsPanelAnchorRef,
   });
   const isArchived = !!vault?.archived_at;
-  const slugCheckTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const isInitialLoadRef = useRef(true);
   const accessRequestsSectionRef = useRef<HTMLDivElement | null>(null);
-  const initialValuesRef = useRef<{ name: string; description: string; color: string; category: string; abstract: string; visibility: VaultVisibility; publicSlug: string } | null>(null);
-
-  const syncSavedValues = useCallback(() => {
-    initialValuesRef.current = {
-      name,
-      description,
-      color,
-      category,
-      abstract,
-      visibility: isForkedVault ? 'public' : visibility,
-      publicSlug: (isForkedVault || visibility === 'public') ? (publicSlug || createVaultPublicSlugCandidate(name)) : '',
-    };
-    setHasUnsavedChanges(false);
-  }, [name, description, color, category, abstract, visibility, publicSlug, isForkedVault]);
 
   useDialogKeyboardContext(open, 'dialog');
 
-  const getVisibility = (v: Vault): VaultVisibility => {
-    return v.visibility || 'private';
-  };
 
-  const ensureUniquePublicSlug = useCallback(async (desiredSlug: string) => {
-    const baseSlug = normalizeVaultPublicSlug(desiredSlug) || createVaultPublicSlugCandidate(name);
 
-    for (let attempt = 0; attempt < 8; attempt += 1) {
-      const suffix = attempt === 0 ? '' : `-${attempt + 1}`;
-      const candidate = `${baseSlug.slice(0, 50 - suffix.length)}${suffix}`;
 
-      const { data, error } = await supabase
-        .from('vaults')
-        .select('id')
-        .eq('public_slug', candidate)
-        .maybeSingle();
-
-      if (error) throw error;
-      if (!data || data.id === vault?.id) return candidate;
-    }
-
-    return `${baseSlug.slice(0, 41)}-${Date.now().toString(36)}`;
-  }, [name, vault?.id]);
-
-  const buildSavePayload = useCallback(async (): Promise<Partial<Vault>> => {
-    const shouldHavePublicSlug = isForkedVault || visibility === 'public';
-    const resolvedPublicSlug = shouldHavePublicSlug
-      ? await ensureUniquePublicSlug(publicSlug || name)
-      : null;
-
-    if (shouldHavePublicSlug && resolvedPublicSlug !== publicSlug) {
-      setPublicSlug(resolvedPublicSlug);
-    }
-
-    return {
-      name,
-      description: description || null,
-      color,
-      category: category || null,
-      abstract: abstract || null,
-      visibility: isForkedVault ? 'public' : visibility,
-      public_slug: resolvedPublicSlug,
-    };
-  }, [abstract, category, color, description, ensureUniquePublicSlug, isForkedVault, name, publicSlug, visibility]);
-
-  useEffect(() => {
-    isInitialLoadRef.current = true; // Reset on dialog open
-    setHasUnsavedChanges(false); // Reset unsaved changes on dialog open
-    setIsForkedVault(false);
-    if (vault) {
-      const initialName = vault.name;
-      const initialDescription = vault.description || '';
-      const initialColor = vault.color;
-      const initialCategory = vault.category || '';
-      const initialAbstract = vault.abstract || '';
-      const initialVisibility = getVisibility(vault);
-      const initialPublicSlug = vault.public_slug || createVaultPublicSlugCandidate(vault.name);
-      
-      setName(initialName);
-      setDescription(initialDescription);
-      setColor(initialColor);
-      setCategory(initialCategory);
-      setAbstract(initialAbstract);
-      setVisibility(initialVisibility);
-      setPublicSlug(initialPublicSlug);
-      
-      // Store initial values for change detection
-      initialValuesRef.current = {
-        name: initialName,
-        description: initialDescription,
-        color: initialColor,
-        category: initialCategory,
-        abstract: initialAbstract,
-        visibility: initialVisibility,
-        publicSlug: initialPublicSlug,
-      };
-    } else {
-      const randomColor = VAULT_COLORS[Math.floor(Math.random() * VAULT_COLORS.length)];
-      setName('');
-      setDescription('');
-      setColor(randomColor);
-      setCategory('');
-      setAbstract('');
-      setVisibility('private');
-      setPublicSlug('');
-      
-      // Store initial values for new vault
-      initialValuesRef.current = {
-        name: '',
-        description: '',
-        color: randomColor,
-        category: '',
-        abstract: '',
-        visibility: 'private',
-        publicSlug: '',
-      };
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [vault?.id, open]);
-
-  useEffect(() => {
-    if (!vault || !open) {
-      setIsForkedVault(false);
-      return;
-    }
-
-    let cancelled = false;
-
-    supabase
-      .from('vault_forks')
-      .select('id')
-      .eq('forked_vault_id', vault.id)
-      .maybeSingle()
-      .then(({ data }) => {
-        if (!cancelled) {
-          setIsForkedVault(Boolean(data));
-        }
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [vault, open]);
-
-  useEffect(() => {
-    if (isForkedVault && visibility !== 'public') {
-      setVisibility('public');
-    }
-  }, [isForkedVault, visibility]);
-
-  // Track unsaved changes
-  useEffect(() => {
-    // Skip on initial load
-    if (isInitialLoadRef.current) {
-      isInitialLoadRef.current = false;
-      return;
-    }
-    
-    if (!initialValuesRef.current) return;
-    
-    const initial = initialValuesRef.current;
-    const hasChanges = 
-      name !== initial.name ||
-      description !== initial.description ||
-      color !== initial.color ||
-      category !== initial.category ||
-      abstract !== initial.abstract ||
-      visibility !== initial.visibility ||
-      publicSlug !== initial.publicSlug;
-    
-    setHasUnsavedChanges(hasChanges);
-  }, [name, description, color, category, abstract, visibility, publicSlug]);
-
-  // Check slug availability (debounced)
-  useEffect(() => {
-    if (!publicSlug || visibility !== 'public') {
-      setSlugAvailable(null);
-      setCheckingSlug(false);
-      return;
-    }
-
-    // Clear previous timeout
-    if (slugCheckTimeoutRef.current) {
-      clearTimeout(slugCheckTimeoutRef.current);
-    }
-
-    setCheckingSlug(true);
-
-    slugCheckTimeoutRef.current = setTimeout(async () => {
-      try {
-        const { data, error } = await supabase
-          .from('vaults')
-          .select('id')
-          .eq('public_slug', publicSlug)
-          .maybeSingle();
-
-        if (error) throw error;
-
-        // If we found a vault with this slug, check if it's the current vault
-        if (data) {
-          const isCurrentVault = vault?.id === data.id;
-          setSlugAvailable(isCurrentVault);
-        } else {
-          setSlugAvailable(true);
-        }
-      } catch (error) {
-        logger.error('VaultDialog', 'Error checking slug:', error);
-        setSlugAvailable(null);
-      } finally {
-        setCheckingSlug(false);
-      }
-    }, 500);
-
-    return () => {
-      if (slugCheckTimeoutRef.current) {
-        clearTimeout(slugCheckTimeoutRef.current);
-      }
-    };
-  }, [publicSlug, visibility, vault?.id]);
 
   const handleDialogClose = useCallback((newOpen: boolean) => {
     if (newOpen) {
@@ -347,13 +114,13 @@ export function VaultDialog({ open, onOpenChange, vault, initialRequestId, onSav
   // Handle discard changes
   const handleDiscardChanges = useCallback(() => {
     setShowUnsavedDialog(false);
-    setHasUnsavedChanges(false);
+    discardChanges();
     if (relationScan.suggestions.length > 0) {
       setShowPendingRelationshipsDialog(true);
     } else {
       onOpenChange(false);
     }
-  }, [onOpenChange, relationScan.suggestions.length]);
+  }, [onOpenChange, relationScan.suggestions.length, discardChanges]);
 
   // Handle save and close
   const handleSaveAndClose = useCallback(async () => {
@@ -362,7 +129,7 @@ export function VaultDialog({ open, onOpenChange, vault, initialRequestId, onSav
     setSaving(true);
     try {
       await onSave(await buildSavePayload());
-      syncSavedValues();
+      markSaved();
       setShowUnsavedDialog(false);
       if (relationScan.suggestions.length > 0) {
         setShowPendingRelationshipsDialog(true);
@@ -374,7 +141,7 @@ export function VaultDialog({ open, onOpenChange, vault, initialRequestId, onSav
     } finally {
       setSaving(false);
     }
-  }, [buildSavePayload, name, onSave, onOpenChange, syncSavedValues, isArchived, relationScan.suggestions.length]);
+  }, [buildSavePayload, name, onSave, onOpenChange, markSaved, isArchived, relationScan.suggestions.length]);
 
   const handleSubmit = useCallback(async () => {
     if (!open || saving || !name.trim() || !onSave || isArchived) return;
@@ -382,7 +149,7 @@ export function VaultDialog({ open, onOpenChange, vault, initialRequestId, onSav
     setSaving(true);
     try {
       await onSave(await buildSavePayload());
-      syncSavedValues();
+      markSaved();
 
       if (!vault) {
         onOpenChange(false);
@@ -392,7 +159,7 @@ export function VaultDialog({ open, onOpenChange, vault, initialRequestId, onSav
     } finally {
       setSaving(false);
     }
-  }, [buildSavePayload, open, saving, name, onSave, syncSavedValues, vault, onOpenChange, isArchived]);
+  }, [buildSavePayload, open, saving, name, onSave, markSaved, vault, onOpenChange, isArchived]);
 
   useHotkeys(
     'dialog',
@@ -416,20 +183,6 @@ export function VaultDialog({ open, onOpenChange, vault, initialRequestId, onSav
     void handleSubmit();
   }, [handleSubmit]);
 
-  const publicUrl = `${window.location.origin}/public/${publicSlug}`;
-
-  const copyPublicUrl = () => {
-    navigator.clipboard.writeText(publicUrl);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-    showToast({ title: 'Link copied', source: publicLinkButtonRef });
-  };
-
-  const visibilityOptions = [
-    { value: 'private' as const, label: 'private', icon: Lock, description: 'only_you_can_access' },
-    { value: 'protected' as const, label: 'protected', icon: Users, description: 'shared_with_specific_people' },
-    { value: 'public' as const, label: 'public', icon: Globe, description: 'listed_in_the_codex' },
-  ];
 
   return (
     <>
@@ -636,99 +389,11 @@ export function VaultDialog({ open, onOpenChange, vault, initialRequestId, onSav
             </div>
           </div>
 
-          <div className="space-y-3">
-            <Label className="font-semibold font-mono">visibility</Label>
-            <div className="grid grid-cols-3 gap-2">
-              {visibilityOptions.map((option) => {
-                const Icon = option.icon;
-                const isDisabled = isForkedVault && option.value !== 'public';
-                return (
-                  <button
-                    key={option.value}
-                    type="button"
-                    onClick={() => !isDisabled && setVisibility(option.value)}
-                    disabled={isDisabled}
-                    className={cn(
-                      "flex flex-col items-center gap-1.5 p-3 rounded-xl border-2 transition-all duration-200",
-                      "disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-border disabled:hover:text-muted-foreground disabled:pointer-events-none",
-                      visibility === option.value
-                        ? "border-primary bg-primary/10 text-primary"
-                        : "border-border hover:border-primary/50 text-muted-foreground hover:text-foreground",
-                      isDisabled && "cursor-not-allowed opacity-40 hover:border-border hover:text-muted-foreground"
-                    )}
-                  >
-                    <Icon className="w-4 h-4" />
-                    <span className="text-xs font-semibold font-mono">{option.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-            <p className="text-xs text-muted-foreground">
-              {isForkedVault
-                ? 'forked_vaults_are_always_public'
-                : visibilityOptions.find(o => o.value === visibility)?.description}
-            </p>
-          </div>
+          <VaultVisibilityPicker value={visibility} onChange={setVisibility} isForkedVault={isForkedVault} />
 
           {/* Public URL Section */}
           {visibility === 'public' && (
-            <div className="space-y-3 p-4 rounded-xl border-2 border-neon/30 bg-neon/5">
-              <Label className="text-xs font-mono text-muted-foreground">public_url_slug</Label>
-              <div className="relative">
-                <Input
-                  value={publicSlug}
-                  onChange={(e) => {
-                    setPublicSlug(normalizeVaultPublicSlug(e.target.value));
-                    setSlugAvailable(null); // Reset while typing
-                  }}
-                  placeholder="my-research-vault"
-                  className={`font-mono text-sm pr-10 ${
-                    slugAvailable === false ? 'border-destructive focus-visible:ring-destructive' : 
-                    slugAvailable === true ? 'border-neon focus-visible:ring-neon' : ''
-                  }`}
-                />
-                <div className="absolute right-3 top-1/2 -translate-y-1/2">
-                  {checkingSlug ? (
-                    <div className="w-4 h-4 border-2 border-muted-foreground/30 border-t-muted-foreground rounded-full animate-spin" />
-                  ) : slugAvailable === true ? (
-                    <Check className="w-4 h-4 text-neon" />
-                  ) : slugAvailable === false ? (
-                    <X className="w-4 h-4 text-destructive" />
-                  ) : null}
-                </div>
-              </div>
-              {slugAvailable === false && (
-                <p className="text-xs text-destructive font-mono">
-                  // slug_already_taken - please choose another
-                </p>
-              )}
-              {slugAvailable === true && publicSlug && (
-                <p className="text-xs text-neon font-mono">
-                  // slug_available ✨
-                </p>
-              )}
-              <div className="flex items-center gap-2 p-2 rounded-lg bg-background/50 border border-border">
-                <Link2 className="w-4 h-4 text-muted-foreground shrink-0" />
-                <code className="text-xs text-muted-foreground truncate flex-1">
-                  {publicUrl}
-                </code>
-                <div ref={publicLinkButtonRef} className="flex shrink-0 flex-col gap-2">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="h-7 w-7 shrink-0"
-                    onClick={copyPublicUrl}
-                  >
-                    {copied ? (
-                      <Check className="w-3.5 h-3.5 text-neon" />
-                    ) : (
-                      <Copy className="w-3.5 h-3.5" />
-                    )}
-                  </Button>
-                </div>
-              </div>
-            </div>
+            <VaultPublicLinkField slug={publicSlug} onSlugChange={setPublicSlug} available={slugAvailable} checking={checkingSlug} />
           )}
 
           {/* Sharing and access requests — protected and public vaults */}
