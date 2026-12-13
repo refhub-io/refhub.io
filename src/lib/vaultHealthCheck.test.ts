@@ -348,3 +348,14 @@ describe('getVaultHealthStatus', () => {
     expect(getVaultHealthStatus(0)).toEqual({ level: 'critical', label: 'needs work' });
   });
 });
+
+// publications.publication_type is nullable (#267): a paper without one gets the general checks only.
+describe('a paper without a publication type', () => {
+  it('is scanned without type-specific issues', () => {
+    const pub = makePub({ publication_type: null, pages: null, publisher: null, editor: null });
+    expect(() => scanVaultHealth([pub])).not.toThrow();
+    const types = scanVaultHealth([pub]).map((issue) => issue.type);
+    expect(types).not.toContain('missing_pages');
+    expect(types).not.toContain('missing_publisher');
+  });
+});

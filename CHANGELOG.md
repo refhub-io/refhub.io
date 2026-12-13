@@ -6,6 +6,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.19.33] - 2026-12-13
+
+### Changed
+- **The domain types come from the generated database types** (#267). `Publication`, `Vault`, `Tag`, `VaultShare`, `Profile` and the rest in `src/types/database.ts`, and `RawVaultPublicationRow`, are now each a table's row as `Tables<'…'>` gives it, instead of hand-written copies; only deliberate narrowings are written by hand (reading state, the inbox's status and source, JSON columns with a known shape, and `Profile` without the hidden `email`). A paper now has separate types for a library record (`LibraryPaper`) and a vault copy (`VaultCopy`); `Publication`, what lists and dialogs show, is a library paper plus the fields a vault copy carries.
+  - The hand-written types claimed some nullable columns were never null: a paper's `authors` and `publication_type`, a vault's and a tag's `color`, a vault copy's `created_by` and dates. The code that relied on that now handles null: the BibTeX key and author field, the paper form's author list, the health check's type-specific checks, the vault form's color, and the Codex's copy-to-paper conversion.
+  - A cast added in 2.19.27 to bridge the two kinds of row is gone.
+
 ## [2.19.32] - 2026-12-13
 
 ### Changed

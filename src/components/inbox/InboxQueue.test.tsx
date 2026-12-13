@@ -145,7 +145,7 @@ describe('InboxQueue', () => {
     // up in the vault/tag selects.
     const onAccept = vi.fn();
     const item = { ...makeItem('item-1', 'First'), suggested_vault_id: 'vault-1', suggested_tag_ids: ['tag-1'] };
-    const tag: Tag = { id: 'tag-1', user_id: 'user-1', name: 'Important', color: '#f00', parent_id: null, depth: 0, created_at: '2026-01-01T00:00:00.000Z' };
+    const tag: Tag = { id: 'tag-1', user_id: 'user-1', name: 'Important', color: '#f00', parent_id: null, depth: 0, created_at: '2026-01-01T00:00:00.000Z', vault_id: null };
     render(
       <KeyboardProvider>
         <InboxQueue

@@ -100,12 +100,12 @@ const FIELD_CHECK_DEFS: FieldCheckDef[] = [
   // Tier 2 — secondary importance, only checked for manuscript types where the field is meaningful.
   { type: 'missing_volume', tier: 2, appliesTo: (p) => p.publication_type === 'article', isMissing: (p) => !p.volume },
   { type: 'missing_issue', tier: 2, appliesTo: (p) => p.publication_type === 'article', isMissing: (p) => !p.issue },
-  { type: 'missing_pages', tier: 2, appliesTo: (p) => ['article', 'inproceedings', 'conference', 'incollection', 'inbook'].includes(p.publication_type), isMissing: (p) => !p.pages },
-  { type: 'missing_editor', tier: 2, appliesTo: (p) => ['book', 'inbook', 'incollection', 'proceedings'].includes(p.publication_type), isMissing: (p) => !p.editor || p.editor.length === 0 },
-  { type: 'missing_publisher', tier: 2, appliesTo: (p) => ['book', 'booklet', 'inbook', 'incollection', 'proceedings', 'manual'].includes(p.publication_type), isMissing: (p) => !p.publisher },
-  { type: 'missing_edition', tier: 2, appliesTo: (p) => ['book', 'inbook', 'manual'].includes(p.publication_type), isMissing: (p) => !p.edition },
-  { type: 'missing_series', tier: 2, appliesTo: (p) => ['book', 'inbook', 'incollection', 'proceedings'].includes(p.publication_type), isMissing: (p) => !p.series },
-  { type: 'missing_isbn', tier: 2, appliesTo: (p) => ['book', 'inbook', 'incollection', 'proceedings', 'manual'].includes(p.publication_type), isMissing: (p) => !p.isbn },
+  { type: 'missing_pages', tier: 2, appliesTo: (p) => ['article', 'inproceedings', 'conference', 'incollection', 'inbook'].includes(p.publication_type ?? ''), isMissing: (p) => !p.pages },
+  { type: 'missing_editor', tier: 2, appliesTo: (p) => ['book', 'inbook', 'incollection', 'proceedings'].includes(p.publication_type ?? ''), isMissing: (p) => !p.editor || p.editor.length === 0 },
+  { type: 'missing_publisher', tier: 2, appliesTo: (p) => ['book', 'booklet', 'inbook', 'incollection', 'proceedings', 'manual'].includes(p.publication_type ?? ''), isMissing: (p) => !p.publisher },
+  { type: 'missing_edition', tier: 2, appliesTo: (p) => ['book', 'inbook', 'manual'].includes(p.publication_type ?? ''), isMissing: (p) => !p.edition },
+  { type: 'missing_series', tier: 2, appliesTo: (p) => ['book', 'inbook', 'incollection', 'proceedings'].includes(p.publication_type ?? ''), isMissing: (p) => !p.series },
+  { type: 'missing_isbn', tier: 2, appliesTo: (p) => ['book', 'inbook', 'incollection', 'proceedings', 'manual'].includes(p.publication_type ?? ''), isMissing: (p) => !p.isbn },
 
   // Tier 3 — tertiary / supplementary, never disqualifying.
   { type: 'missing_pdf', tier: 3, appliesTo: ALWAYS_APPLIES, isMissing: (p) => !p.pdf_url },
