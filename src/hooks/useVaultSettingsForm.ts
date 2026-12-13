@@ -40,7 +40,7 @@ function valuesFor(vault: Vault | null | undefined): FormValues {
   return {
     name: vault.name,
     description: vault.description || '',
-    color: vault.color,
+    color: vault.color ?? VAULT_COLORS[0],
     category: vault.category || '',
     abstract: vault.abstract || '',
     visibility: vault.visibility || 'private',

@@ -1,90 +1,40 @@
 import type { PublicationFilter } from '@/types/filters';
+import type { Tables } from '@/integrations/supabase/types';
 
-export interface Publication {
-  id: string;
-  user_id: string;
-  title: string;
-  authors: string[];
-  year: number | null;
-  journal: string | null;
-  volume: string | null;
-  issue: string | null;
-  pages: string | null;
-  doi: string | null;
-  url: string | null;
-  abstract: string | null;
-  pdf_url: string | null;
-  bibtex_key: string | null;
-  publication_type: string;
-  notes: string | null;
-  // Additional BibTeX fields
-  booktitle: string | null;
-  chapter: string | null;
-  edition: string | null;
-  editor: string[] | null;
-  howpublished: string | null;
-  institution: string | null;
-  number: string | null;
-  organization: string | null;
-  publisher: string | null;
-  school: string | null;
-  series: string | null;
-  type: string | null;
-  eid: string | null;
-  isbn: string | null;
-  issn: string | null;
-  keywords: string[] | null;
-  reading_state: 'unread' | 'skimmed' | 'read';
-  important: boolean;
-  created_at: string;
-  updated_at: string;
-  /** Set when this publication is a vault-specific copy of an original */
-  original_publication_id?: string | null;
-  /** Curated-section fields — only meaningful on vault_publications rows */
-  section_id?: string | null;
-  section_position?: number;
-  featured?: boolean;
-  featured_note?: string | null;
-  /** When this vault copy was detached from the shared paper it followed (#298); null if never. */
-  detached_at?: string | null;
-}
+/**
+ * The app's domain types, derived from the generated database types (#267): each is a table's row
+ * as `Tables<'…'>` gives it, so a column added, dropped or retyped in a migration shows here (and
+ * CI fails until types.ts is regenerated). Only deliberate narrowings are written by hand: text
+ * columns the app treats as a fixed set, JSON columns with a known shape, and columns kept out of
+ * reach (profiles.email, #276).
+ */
 
-export interface Vault {
-  id: string;
-  user_id: string;
-  name: string;
-  description: string | null;
-  color: string;
-  visibility: 'private' | 'public' | 'protected';
-  public_slug: string | null;
-  category: string | null;
-  abstract: string | null;
-  created_at: string;
-  updated_at: string;
-  archived_at: string | null;
+/** A paper's reading state: a text column, holding one of these. */
+export type ReadingState = 'unread' | 'skimmed' | 'read';
+
+/** A library paper: a row of publications, the user's own record of a paper. */
+export type LibraryPaper = Omit<Tables<'publications'>, 'reading_state'> & { reading_state: ReadingState };
+
+/** A vault copy: a row of vault_publications, a paper as one vault holds it. */
+export type VaultCopy = Omit<Tables<'vault_publications'>, 'reading_state'> & { reading_state: ReadingState };
+
+/** The fields only a vault copy has, which a paper shown from a vault carries. */
+type VaultCopyFields = Pick<VaultCopy, 'original_publication_id' | 'section_id' | 'section_position' | 'featured' | 'featured_note' | 'detached_at'>;
+
+/**
+ * A paper as lists and dialogs show it: a library paper, or a vault copy shaped like one
+ * (formatVaultPublication: its creator as user_id), carrying the vault-copy fields when it is one.
+ */
+export type Publication = LibraryPaper & Partial<VaultCopyFields>;
+
+export type Vault = Tables<'vaults'> & {
   /** populated via vault_forks join when attribution is needed */
   forked_from_id?: string | null;
-}
+};
 
-export interface VaultSection {
-  id: string;
-  vault_id: string;
-  name: string;
-  description: string | null;
-  position: number;
-  created_at: string;
-  updated_at: string;
-}
+export type VaultSection = Tables<'vault_sections'>;
 
-export interface VaultStats {
-  id: string;
-  vault_id: string;
-  view_count: number;
-  download_count: number;
-  created_at: string;
-  updated_at: string;
-}
-
+export type VaultStats = Tables<'vault_stats'>;
 
 export const VAULT_CATEGORIES = [
   "Mathematics",
@@ -123,95 +73,32 @@ export const VAULT_CATEGORIES = [
   "Religious Studies"
 ] as const;
 
-export interface Tag {
-  id: string;
-  user_id: string;
-  name: string;
-  color: string;
-  parent_id: string | null;
-  depth: number;
-  created_at: string;
-  vault_id?: string | null;
-}
+export type Tag = Tables<'tags'>;
 
-export interface SmartCollection {
-  id: string;
-  user_id: string;
-  name: string;
-  description: string | null;
-  color: string | null;
-  filters: PublicationFilter[];
-  created_at: string;
-  updated_at: string;
-}
+/** A saved filter set: its filters column holds PublicationFilter[] as JSON. */
+export type SmartCollection = Omit<Tables<'smart_collections'>, 'filters'> & { filters: PublicationFilter[] };
 
-export interface PublicationTag {
-  id: string;
-  publication_id: string | null;
-  vault_publication_id?: string | null;
-  tag_id: string;
-}
+export type PublicationTag = Tables<'publication_tags'>;
 
-export interface Profile {
-  id: string;
-  user_id: string;
-  display_name: string | null;
-  avatar_url: string | null;
-  username: string | null;
-  bio: string | null;
-  github_url: string | null;
-  linkedin_url: string | null;
-  bluesky_url: string | null;
-  is_setup: boolean;
-  created_at: string;
-  updated_at: string;
-}
+/** A profile as the app reads it: email is hidden by column grants (#276), so it's left out. */
+export type Profile = Omit<Tables<'profiles'>, 'email'>;
 
-export interface VaultShare {
-  id: string;
-  vault_id: string;
-  shared_with_email: string | null;
-  shared_with_user_id: string | null;
-  shared_with_name: string | null;
-  shared_by: string;
-  role: 'viewer' | 'editor' | 'owner' | null;
-  created_at: string;
-}
+export type VaultShare = Tables<'vault_shares'>;
 
-export interface PublicationRelation {
-  id: string;
-  publication_id: string;
-  related_publication_id: string;
-  relation_type: string;
-  created_at: string;
-  created_by: string;
-}
+export type PublicationRelation = Tables<'publication_relations'>;
 
-export interface VaultFavorite {
-  id: string;
-  vault_id: string;
-  user_id: string;
-  created_at: string;
-}
+export type VaultFavorite = Tables<'vault_favorites'>;
 
 export type InboxItemStatus = 'pending' | 'accepted' | 'rejected' | 'merged';
 export type InboxSourceType = 'doi' | 'arxiv' | 's2_url' | 'bibtex' | 'pdf' | 'manual';
 
-export interface InboxItem {
-  id: string;
-  user_id: string;
+/** A captured paper waiting to be filed: status and source_type are text columns with these values. */
+export type InboxItem = Omit<Tables<'inbox_items'>, 'status' | 'source_type' | 'parsed_fields'> & {
   status: InboxItemStatus;
   source_type: InboxSourceType;
-  source_ref: string;
+  /** The fields read from the source, as JSON. */
   parsed_fields: Partial<Publication>;
-  suggested_vault_id: string | null;
-  suggested_tag_ids: string[] | null;
-  duplicate_of_publication_id: string | null;
-  filed_publication_id: string | null;
-  sort_order: number;
-  created_at: string;
-  updated_at: string;
-}
+};
 
 // `label` reads from the paper the relation starts at ("A cites B"); `inverseLabel` from the
 // other end ("B is cited by A").

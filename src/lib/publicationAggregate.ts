@@ -1,3 +1,4 @@
+import type { Tables } from '@/integrations/supabase/types';
 // "All papers" entries: library papers, and vault copies standing in for papers the user can't read.
 // The server builds the list (library_entries(), #295); formatLibraryCopy shapes a page's stand-ins,
 // and the delete dialog places papers with buildEntryIdResolver.
@@ -9,51 +10,11 @@ export interface VaultPublicationLink {
   original_publication_id: string | null;
 }
 
-export interface RawVaultPublicationRow {
-  id: string;
-  vault_id: string;
-  created_by: string;
-  title: string;
-  authors: string[];
-  year: number | null;
-  journal: string | null;
-  volume: string | null;
-  issue: string | null;
-  pages: string | null;
-  doi: string | null;
-  url: string | null;
-  abstract: string | null;
-  pdf_url: string | null;
-  bibtex_key: string | null;
-  publication_type: string;
-  notes: string | null;
-  booktitle: string | null;
-  chapter: string | null;
-  edition: string | null;
-  editor: string[] | null;
-  howpublished: string | null;
-  institution: string | null;
-  number: string | null;
-  organization: string | null;
-  publisher: string | null;
-  school: string | null;
-  series: string | null;
-  type: string | null;
-  eid: string | null;
-  isbn: string | null;
-  issn: string | null;
-  keywords: string[] | null;
-  reading_state?: string;
-  important?: boolean;
-  created_at: string;
-  updated_at: string;
-  original_publication_id: string | null;
-  section_id?: string | null;
-  section_position?: number | null;
-  featured?: boolean | null;
-  featured_note?: string | null;
-  detached_at?: string | null;
-}
+/**
+ * A vault_publications row as the database returns it (#267: the generated row, not a copy). Its
+ * authors, publication_type and reading_state can be null; readers default them.
+ */
+export type RawVaultPublicationRow = Tables<'vault_publications'>;
 
 /** A vault copy as an "all papers" entry: a stand-in, or a copy with no library paper. */
 export function formatLibraryCopy(vp: RawVaultPublicationRow): Publication & { original_publication_id: string | null } {

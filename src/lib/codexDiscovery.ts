@@ -94,7 +94,7 @@ export function sortTopicMatches(
 export function rawRowToPublication(row: RawVaultPublicationRow): Publication {
   return {
     id: row.id,
-    user_id: row.created_by,
+    user_id: row.created_by ?? '',
     title: row.title,
     authors: row.authors,
     year: row.year,
@@ -127,7 +127,7 @@ export function rawRowToPublication(row: RawVaultPublicationRow): Publication {
     keywords: row.keywords,
     reading_state: 'unread',
     important: false,
-    created_at: row.created_at,
-    updated_at: row.updated_at,
+    created_at: row.created_at ?? '',
+    updated_at: row.updated_at ?? '',
   };
 }

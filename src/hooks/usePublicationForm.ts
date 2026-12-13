@@ -44,7 +44,7 @@ export function usePublicationForm(open: boolean, publication: Publication | nul
   const resetFrom = useCallback((paper: Publication | null | undefined, tagIds: string[]) => {
     setModifiedFields(new Set());
     setFormData(paper ? publicationToForm(paper) : emptyPublicationForm());
-    setAuthorsInput(paper ? paper.authors.join(', ') : '');
+    setAuthorsInput(paper ? (paper.authors || []).join(', ') : '');
     setEditorInput(paper ? (paper.editor || []).join(', ') : '');
     setKeywordsInput(paper ? (paper.keywords || []).join(', ') : '');
     setSelectedTags(paper ? tagIds : []);
@@ -54,7 +54,7 @@ export function usePublicationForm(open: boolean, publication: Publication | nul
   useEffect(() => {
     if (!open || !publication || lastPublicationIdRef.current !== publication.id) return;
     setFormData((prev) => mergeExternalChanges(prev, publication, modifiedFields));
-    if (!modifiedFields.has('authors')) setAuthorsInput(publication.authors.join(', '));
+    if (!modifiedFields.has('authors')) setAuthorsInput((publication.authors || []).join(', '));
     if (!modifiedFields.has('editor')) setEditorInput((publication.editor || []).join(', '));
     if (!modifiedFields.has('keywords')) setKeywordsInput((publication.keywords || []).join(', '));
   }, [publication, open, modifiedFields]);

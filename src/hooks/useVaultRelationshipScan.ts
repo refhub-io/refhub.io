@@ -4,7 +4,7 @@ import { logger } from '@/lib/logger';
 import { showError, showToast } from '@/lib/toast';
 import { fetchAllRows } from '@/lib/fetchAllRows';
 import { fetchRelationsForPublicationIds } from '@/lib/fetchRelations';
-import { formatVaultPublication, type VaultPublicationInput } from '@/lib/formatVaultPublication';
+import { formatVaultPublication } from '@/lib/formatVaultPublication';
 import { suggestionKey, type RelationshipSuggestion } from '@/lib/relationshipSuggestions';
 import { runVaultRelationshipScan } from '@/lib/vaultRelationshipScan';
 import type { SemanticScholarQueueProgress } from '@/lib/semanticScholar';
@@ -55,8 +55,7 @@ export function useVaultRelationshipScan({ vaultId, open, userId, readOnly, toas
       logger.error('VaultDialog', 'fetchVaultRelationshipData: vault_publications fetch failed', papersError);
       return;
     }
-    // The generated row allows nulls the hand-written VaultPublicationInput doesn't (#267 aligns them).
-    setPublications(rows.map((row) => formatVaultPublication(row as unknown as VaultPublicationInput)));
+    setPublications(rows.map(formatVaultPublication));
 
     const ids = new Set<string>([
       ...rows.map((vp) => vp.id).filter((x): x is string => Boolean(x)),

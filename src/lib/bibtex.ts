@@ -144,7 +144,7 @@ export function generateBibtexKey(pub: Publication): string {
   const stored = (pub.bibtex_key || '').replace(INVALID_KEY_CHARS, '');
   if (stored) return stored;
 
-  const firstAuthor = pub.authors[0] || 'Unknown';
+  const firstAuthor = pub.authors?.[0] || 'Unknown';
   const lastName = normalizeBibtexKeyPart(firstAuthor.split(' ').pop() || 'unknown') || 'unknown';
   const year = pub.year || 'nd';
   const titleWord = normalizeBibtexKeyPart(pub.title.split(' ')[0] || 'untitled') || 'untitled';
@@ -182,7 +182,7 @@ export function publicationToBibtex(pub: Publication, includedFields?: BibtexFie
     appendField('title', pub.title);
   }
   
-  if (fieldsToInclude.includes('author') && pub.authors.length > 0) {
+  if (fieldsToInclude.includes('author') && pub.authors && pub.authors.length > 0) {
     appendListField('author', pub.authors, ' and ');
   }
   

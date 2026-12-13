@@ -145,3 +145,15 @@ describe('parseBibtex: value forms and BibLaTeX names (same cases as the API, re
     expect(e).toMatchObject({ title: 'a = b, c = d', year: 1999 });
   });
 });
+
+// publications.authors is nullable (#267: the domain types now say so).
+describe('a paper without authors', () => {
+  it('gets a key and an entry without an author field', () => {
+    const pub = publication({ authors: null, title: 'Untitled Work', year: 2020 });
+    expect(() => generateBibtexKey(pub)).not.toThrow();
+    expect(generateBibtexKey(pub)).toMatch(/^unknown/i);
+    const entry = publicationToBibtex(pub);
+    expect(entry).not.toMatch(/author\s*=/);
+    expect(entry).toMatch(/title\s*=/);
+  });
+});
