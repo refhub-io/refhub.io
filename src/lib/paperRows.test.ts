@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { findPaperRow, replacePaperTags } from './paperRows';
+import { replacePaperTags } from './paperRows';
 
 type Query = { table: string; chain: { verb: string; args: unknown[] }[] };
 
@@ -21,20 +21,6 @@ function client(respond: (q: Query) => { data: unknown; error: unknown }) {
 }
 const has = (q: Query, verb: string) => q.chain.some((c) => c.verb === verb);
 const arg = (q: Query, verb: string) => q.chain.find((c) => c.verb === verb)?.args;
-
-describe('findPaperRow', () => {
-  it('tells a vault copy from a library paper', async () => {
-    const copy = client(() => ({ data: { id: 'c', original_publication_id: null }, error: null }));
-    await expect(findPaperRow(copy.supabase, 'c')).resolves.toEqual({ vaultCopy: true, originalId: null });
-    const library = client(() => ({ data: null, error: null }));
-    await expect(findPaperRow(library.supabase, 'p')).resolves.toEqual({ vaultCopy: false, originalId: null });
-  });
-
-  it('throws when the lookup fails', async () => {
-    const { supabase } = client(() => ({ data: null, error: { message: 'lookup failed' } }));
-    await expect(findPaperRow(supabase, 'p')).rejects.toMatchObject({ message: 'lookup failed' });
-  });
-});
 
 describe('replacePaperTags', () => {
   it('links a vault copy’s tags by vault_publication_id, adding and removing only the difference', async () => {

@@ -238,56 +238,37 @@ export function usePaperActions({
   }, [userId, copyIntoVaults, onAddedToVaults]);
 
   /**
-   * Deletes papers: on the library, the rows they're listed under; on a vault page, this vault's
-   * copies only, never a library paper. Reports how many went, from the rows actually deleted, since
-   * row-level security turns a forbidden delete into one that deletes nothing.
+   * Removes papers from this vault: its copies only, never a library paper. Only on a vault page
+   * ("all papers" deletes through deletePlanned); every id is this vault's copy, so nothing is
+   * looked up first, and the delete names the vault. Reports how many went, from the rows actually
+   * deleted, since row-level security turns a forbidden delete into one that deletes nothing.
    */
   const deletePapers = useCallback(async (papers: Pick<Publication, 'id' | 'title'>[]): Promise<DeletePapersResult> => {
-    if (!userId || !canEdit || papers.length === 0) return { deleted: [], failed: false };
+    if (!userId || !canEdit || !vaultId || papers.length === 0) return { deleted: [], failed: false };
     const ids = papers.map((p) => p.id);
-    const inVault = !!vaultId;
-    const verb = inVault ? 'removed' : 'deleted';
     const noun = papers.length === 1 ? 'paper' : 'papers';
 
     try {
-      let copyLookup = supabase.from('vault_publications').select('id').in('id', ids);
-      if (vaultId) copyLookup = copyLookup.eq('vault_id', vaultId);
-      const { data: copies, error: lookupError } = await copyLookup;
-      if (lookupError) throw lookupError;
-
-      const copyIds = (copies ?? []).map((row: { id: string }) => row.id);
-      const libraryIds = inVault ? [] : ids.filter((id) => !copyIds.includes(id));
-      const deleted: string[] = [];
-
-      if (copyIds.length > 0) {
-        let copyDelete = supabase.from('vault_publications').delete().in('id', copyIds);
-        if (vaultId) copyDelete = copyDelete.eq('vault_id', vaultId);
-        const { data, error } = await copyDelete.select('id');
-        if (error) throw error;
-        deleted.push(...(data ?? []).map((row: { id: string }) => row.id));
-      }
-      if (libraryIds.length > 0) {
-        const { data, error } = await supabase.from('publications').delete().in('id', libraryIds).select('id');
-        if (error) throw error;
-        deleted.push(...(data ?? []).map((row: { id: string }) => row.id));
-      }
+      const { data, error } = await supabase.from('vault_publications').delete().in('id', ids).eq('vault_id', vaultId).select('id');
+      if (error) throw error;
+      const deleted = (data ?? []).map((row: { id: string }) => row.id);
 
       const missed = ids.length - deleted.length;
       if (deleted.length === 0) {
         showToast({
-          title: `Could not ${inVault ? 'remove' : 'delete'} ${noun}`,
-          description: `The ${noun} could not be ${verb}. You may not have permission.`,
+          title: `Could not remove ${noun}`,
+          description: `The ${noun} could not be removed. You may not have permission.`,
           severity: 'error',
           source: null,
         });
       } else if (missed > 0) {
         showToast({
-          title: `${deleted.length} of ${plural(ids.length, 'paper')} ${verb}`,
-          description: `The other ${missed} could not be ${verb}. You may not have permission.`,
+          title: `${deleted.length} of ${plural(ids.length, 'paper')} removed`,
+          description: `The other ${missed} could not be removed. You may not have permission.`,
           severity: 'error',
           source: null,
         });
-      } else if (inVault) {
+      } else {
         showToast({
           title: papers.length === 1 ? 'Paper removed from vault' : `${plural(ids.length, 'paper')} removed from vault`,
           description: papers.length === 1
@@ -295,17 +276,15 @@ export function usePaperActions({
             : undefined,
           source: null,
         });
-      } else {
-        showToast({ title: papers.length === 1 ? 'Paper deleted' : `${plural(ids.length, 'paper')} deleted`, source: null });
       }
       return { deleted, failed: false };
     } catch (error) {
       const denied = (error as { code?: string }).code === '42501';
       showToast({
-        title: `Could not ${inVault ? 'remove' : 'delete'} ${noun}`,
+        title: `Could not remove ${noun}`,
         description: denied
-          ? `You do not have permission to ${inVault ? 'remove papers from this vault. Ask the vault owner for editor access.' : 'delete this paper.'}`
-          : (error as Error).message || `refhub could not ${inVault ? 'remove' : 'delete'} the selected ${noun}. Refresh and try again.`,
+          ? 'You do not have permission to remove papers from this vault. Ask the vault owner for editor access.'
+          : (error as Error).message || `refhub could not remove the selected ${noun}. Refresh and try again.`,
         severity: 'error',
         source: null,
       });

@@ -6,12 +6,12 @@ import { handleError } from '@/lib/toast';
 import { fetchLibraryPage, fetchLibraryTagCounts, type LibraryPage } from '@/lib/libraryPaging';
 import { DEFAULT_VAULT_QUERY, sameVaultQuery, type PagedListSource, type VaultCursor, type VaultQuery } from '@/lib/vaultPaging';
 
-type EntryMaps = Pick<LibraryPage, 'tagsMap' | 'vaultsMap' | 'copiesMap' | 'relationCounts' | 'pdfAssetsMap'>;
-const NO_MAPS: EntryMaps = { tagsMap: {}, vaultsMap: {}, copiesMap: {}, relationCounts: {}, pdfAssetsMap: {} };
+type EntryMaps = Pick<LibraryPage, 'tagsMap' | 'vaultsMap' | 'copiesMap' | 'rowsMap' | 'relationCounts' | 'pdfAssetsMap'>;
+const NO_MAPS: EntryMaps = { tagsMap: {}, vaultsMap: {}, copiesMap: {}, rowsMap: {}, relationCounts: {}, pdfAssetsMap: {} };
 
 /** Only a page's maps: a whole page in state would carry its papers along. */
 function pageMaps(page: LibraryPage): EntryMaps {
-  return { tagsMap: page.tagsMap, vaultsMap: page.vaultsMap, copiesMap: page.copiesMap, relationCounts: page.relationCounts, pdfAssetsMap: page.pdfAssetsMap };
+  return { tagsMap: page.tagsMap, vaultsMap: page.vaultsMap, copiesMap: page.copiesMap, rowsMap: page.rowsMap, relationCounts: page.relationCounts, pdfAssetsMap: page.pdfAssetsMap };
 }
 
 function mergeMaps(a: EntryMaps, b: EntryMaps): EntryMaps {
@@ -19,6 +19,7 @@ function mergeMaps(a: EntryMaps, b: EntryMaps): EntryMaps {
     tagsMap: { ...a.tagsMap, ...b.tagsMap },
     vaultsMap: { ...a.vaultsMap, ...b.vaultsMap },
     copiesMap: { ...a.copiesMap, ...b.copiesMap },
+    rowsMap: { ...a.rowsMap, ...b.rowsMap },
     relationCounts: { ...a.relationCounts, ...b.relationCounts },
     pdfAssetsMap: { ...a.pdfAssetsMap, ...b.pdfAssetsMap },
   };

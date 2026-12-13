@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { fetchWholeLibrary } from './libraryPaging';
+import { fetchLibraryPage, fetchWholeLibrary } from './libraryPaging';
 
 // Two pages of entries: p-1 (a library paper with a copy c-1 in vault v-1) and s-2 (a stand-in,
 // itself a copy in v-2, with a second copy c-3 in v-3). Relations reference copies, as they do
@@ -73,5 +73,16 @@ describe('fetchWholeLibrary (#295)', () => {
     const whole = await fetchWholeLibrary(supabase);
     expect(whole.publicationTags.map((t) => `${t.publication_id}:${t.tag_id}`).sort()).toEqual(['p-1:t-1', 's-2:t-1', 's-2:t-2']);
     expect(whole.links.map((l) => `${l.id}@${l.vault_id}`).sort()).toEqual(['c-1@v-1', 'c-3@v-3', 's-2@v-2']);
+  });
+});
+
+describe('fetchLibraryPage', () => {
+  it('keeps which row each entry is: a library paper, or a vault copy and the paper behind it', async () => {
+    const { supabase } = fakeSupabase();
+    const first = await fetchLibraryPage(supabase, { search: '', filters: [], sortBy: 'created', sortDirection: 'desc' });
+    const second = await fetchLibraryPage(supabase, { search: '', filters: [], sortBy: 'created', sortDirection: 'desc' }, first.nextCursor);
+    expect(first.rowsMap).toEqual({ 'p-1': { vaultCopy: false, originalId: null } });
+    expect(second.rowsMap).toEqual({ 's-2': { vaultCopy: true, originalId: 'hidden' } });
+    expect(second.papers[0]).not.toHaveProperty('is_library_record');
   });
 });

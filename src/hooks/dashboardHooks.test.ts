@@ -6,21 +6,20 @@ const m = vi.hoisted(() => ({
   fetchWholeLibrary: vi.fn(),
   handleError: vi.fn(),
   showToast: vi.fn(),
-  findPaperRow: vi.fn(),
   replacePaperTags: vi.fn(),
   updatePublication: vi.fn(),
   updateVaultPublication: vi.fn(),
   syncDrivePdfAsset: vi.fn(),
   updatePublicationReadingState: vi.fn(),
   fetchCopyLinks: vi.fn(),
-  vaultCopyLookup: { data: null as unknown },
 }));
 vi.mock('@/integrations/supabase/client', () => ({
-  supabase: { from: () => { const b: Record<string, unknown> = {}; b.select = () => b; b.eq = () => b; b.maybeSingle = () => Promise.resolve({ data: m.vaultCopyLookup.data, error: null }); return b; } },
+  // No query of its own: which table a paper is in comes from the list, not a lookup.
+  supabase: { from: (table: string) => { throw new Error(`unexpected query on ${table}`); } },
 }));
 vi.mock('@/lib/libraryPaging', () => ({ fetchWholeLibrary: m.fetchWholeLibrary, fetchCopyLinks: m.fetchCopyLinks }));
 vi.mock('@/lib/toast', () => ({ handleError: m.handleError, showToast: m.showToast }));
-vi.mock('@/lib/paperRows', () => ({ findPaperRow: m.findPaperRow, replacePaperTags: m.replacePaperTags }));
+vi.mock('@/lib/paperRows', () => ({ replacePaperTags: m.replacePaperTags }));
 vi.mock('@/lib/paperWrites', () => ({ updatePublication: m.updatePublication, updateVaultPublication: m.updateVaultPublication }));
 vi.mock('@/lib/pdfAssets', () => ({ syncDrivePdfAsset: m.syncDrivePdfAsset }));
 vi.mock('@/lib/publicationReadingState', () => ({ updatePublicationReadingState: m.updatePublicationReadingState }));
@@ -33,7 +32,6 @@ const pub = (id: string, extra: Partial<Publication> = {}) => ({ id, title: id, 
 
 beforeEach(() => {
   Object.values(m).forEach((fn) => { if (typeof fn === 'function') (fn as ReturnType<typeof vi.fn>).mockReset(); });
-  m.vaultCopyLookup.data = null;
 });
 
 describe('useWholeLibrary', () => {
@@ -67,14 +65,15 @@ describe('useWholeLibrary', () => {
 });
 
 describe('useLibraryPaperWrites', () => {
-  const papers = () => ({ patchPaper: vi.fn(), setPaperTags: vi.fn(), setPaperPdf: vi.fn() });
+  // As the list says: 'lib' is a library paper, 'copy' a vault copy of 'orig'.
+  const rowsMap = { lib: { vaultCopy: false, originalId: null }, copy: { vaultCopy: true, originalId: 'orig' } };
+  const papers = () => ({ rowsMap, patchPaper: vi.fn(), setPaperTags: vi.fn(), setPaperPdf: vi.fn() });
   const setup = (loaded = papers(), onPapersChanged = vi.fn()) => ({
     loaded, onPapersChanged,
     ...renderHook(() => useLibraryPaperWrites({ userId: 'u1', papers: loaded, onPapersChanged })),
   });
 
   it("writes a library paper's fields to its record, a vault copy's to the copy", async () => {
-    m.findPaperRow.mockResolvedValueOnce({ vaultCopy: false }).mockResolvedValueOnce({ vaultCopy: true, originalId: 'orig' });
     m.updatePublication.mockResolvedValue({ title: 'T1' });
     m.updateVaultPublication.mockResolvedValue({ title: 'T2' });
     const { result, loaded } = setup();
@@ -86,7 +85,6 @@ describe('useLibraryPaperWrites', () => {
   });
 
   it("writes tags and the Drive link through the paper's row, and says the library changed", async () => {
-    m.findPaperRow.mockResolvedValue({ vaultCopy: true, originalId: 'orig' });
     const { result, loaded, onPapersChanged } = setup();
     await act(async () => { await result.current.paperWriter.tags(pub('copy'), ['t1']); });
     await act(async () => { await result.current.paperWriter.pdf(pub('copy'), 'https://drive/x'); });
@@ -94,25 +92,33 @@ describe('useLibraryPaperWrites', () => {
     expect(loaded.setPaperTags).toHaveBeenCalledWith('copy', ['t1']);
     expect(onPapersChanged).toHaveBeenCalled();
     expect(m.syncDrivePdfAsset).toHaveBeenCalledWith(expect.anything(), { userId: 'u1', publicationId: 'orig', storedPdfUrl: 'https://drive/x', originVaultPublicationId: 'copy' });
-    expect(m.findPaperRow).toHaveBeenCalledTimes(1);
   });
 
-  it('writes a sync to the row its id names', async () => {
+  it('writes a sync to the row the list says the paper is', async () => {
     const { result } = setup();
     await act(async () => { await result.current.writeSyncPatch('lib', { year: 2020 }); });
-    m.vaultCopyLookup.data = { id: 'copy' };
     await act(async () => { await result.current.writeSyncPatch('copy', { year: 2021 }); });
     expect(m.updatePublication).toHaveBeenCalledWith(expect.anything(), 'lib', { year: 2020 });
     expect(m.updateVaultPublication).toHaveBeenCalledWith(expect.anything(), 'copy', { year: 2021 });
   });
 
-  it('shows a reading state at once, and undoes it if the write fails', async () => {
+  it('shows a reading state at once, writes it to the paper\'s row, and undoes it if the write fails', async () => {
     m.updatePublicationReadingState.mockResolvedValue({ error: { message: 'denied' } });
     const { result, loaded } = setup();
-    await act(async () => { await result.current.updateReadingState(pub('a'), { reading_state: 'read' }); });
-    expect(loaded.patchPaper).toHaveBeenNthCalledWith(1, 'a', { reading_state: 'read' });
-    expect(loaded.patchPaper).toHaveBeenNthCalledWith(2, 'a', { reading_state: 'unread', important: false });
+    await act(async () => { await result.current.updateReadingState(pub('copy'), { reading_state: 'read' }); });
+    expect(m.updatePublicationReadingState).toHaveBeenCalledWith(expect.anything(), { id: 'copy', vaultCopy: true }, { reading_state: 'read' });
+    expect(loaded.patchPaper).toHaveBeenNthCalledWith(1, 'copy', { reading_state: 'read' });
+    expect(loaded.patchPaper).toHaveBeenNthCalledWith(2, 'copy', { reading_state: 'unread', important: false });
     expect(m.showToast).toHaveBeenCalledWith(expect.objectContaining({ title: 'error_updating_paper', severity: 'error' }));
+  });
+
+  it("refuses a paper the list doesn't hold, instead of guessing its table", async () => {
+    const { result, loaded } = setup();
+    await expect(result.current.paperWriter.fields(pub('unknown'), { title: 'x' })).rejects.toThrow(/no longer in the list/);
+    await act(async () => { await result.current.updateReadingState(pub('unknown'), { reading_state: 'read' }); });
+    expect(m.updatePublicationReadingState).not.toHaveBeenCalled();
+    expect(loaded.patchPaper).toHaveBeenLastCalledWith('unknown', { reading_state: 'unread', important: false });
+    expect(m.updatePublication).not.toHaveBeenCalled();
   });
 });
 

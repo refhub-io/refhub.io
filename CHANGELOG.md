@@ -6,6 +6,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.19.30] - 2026-12-13
+
+### Changed
+- **Writes no longer guess which table a paper id is in** (#266). "All papers" lists a paper under its library record, or under a vault copy when the user can't read the record; the server says which with every entry (`is_library_record`), but the client dropped that and asked the database again before each edit, tag change, Drive link, sync and reading-state change. The list now keeps each entry's row (`rowsMap`), and the writes go straight to it.
+  - `updatePublicationReadingState` takes the paper's row instead of looking it up; `findPaperRow` is gone.
+  - `deletePapers` only removes a vault's copies (on a vault page), in one delete that names the vault, without a lookup first; "all papers" has deleted through `deletePlanned` since #338, so its library branch was unused.
+  - The vault page's "last updated by" name looks the profile up by the account's id only. Its second guess, by the profile's own id, could never match: that id is a random key.
+
 ## [2.19.29] - 2026-12-13
 
 ### Changed

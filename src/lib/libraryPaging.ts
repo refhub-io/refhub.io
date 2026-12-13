@@ -9,6 +9,7 @@ import type { PublicationFilter } from '@/types/filters';
 import type { Json } from '@/integrations/supabase/types';
 import { formatLibraryCopy, type RawVaultPublicationRow, type VaultPublicationLink } from '@/lib/publicationAggregate';
 import { fetchAllRowsForIds } from '@/lib/fetchAllRows';
+import type { PaperRow } from '@/lib/paperRows';
 import { findDuplicate } from '@/lib/dupeDetection';
 import { completeFilters, DEFAULT_VAULT_QUERY, fetchRelationsForPapers, VAULT_PAGE_SIZE, type VaultCursor, type VaultQuery } from '@/lib/vaultPaging';
 
@@ -19,6 +20,8 @@ export interface LibraryPage {
   tagsMap: Record<string, string[]>;
   vaultsMap: Record<string, string[]>;
   copiesMap: Record<string, string[]>;
+  /** Entry id to the row it is: a library paper, or a vault copy (and the library paper behind it). */
+  rowsMap: Record<string, PaperRow>;
   /** Entry id to how many relations it, or any of its copies, has. */
   relationCounts: Record<string, number>;
   /** Entry id to its stored Drive PDF. */
@@ -37,6 +40,13 @@ interface RawLibraryPage {
   pdf_assets?: { publication_id: string | null; vault_publication_id: string | null; stored_pdf_url: string | null }[];
   total: number;
   next_cursor: VaultCursor | null;
+}
+
+/** Which row each entry is, as the server says (is_library_record), so no write has to ask. */
+function toRowsMap(rows: RawLibraryPage['papers']): Record<string, PaperRow> {
+  return Object.fromEntries(rows.map((row) => [row.id, row.is_library_record
+    ? { vaultCopy: false, originalId: null }
+    : { vaultCopy: true, originalId: (row.original_publication_id as string | null | undefined) ?? null }]));
 }
 
 /** An entry as the list shows it: a library paper's row as it is, a vault copy shaped by formatLibraryCopy. */
@@ -80,6 +90,7 @@ export async function fetchLibraryPage(
     tagsMap: raw.tags ?? {},
     vaultsMap: raw.vaults ?? {},
     copiesMap: raw.copies ?? {},
+    rowsMap: toRowsMap(raw.papers ?? []),
     relationCounts: raw.relation_counts ?? {},
     pdfAssetsMap: toPdfAssetsMap(raw.pdf_assets),
     total: raw.total ?? 0,
