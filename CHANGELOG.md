@@ -6,6 +6,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.19.25] - 2026-12-13
+
+### Changed
+- **The paper dialog's form state is a hook of its own** (#266, fifth and last slice of splitting `PublicationDialog`). `usePublicationForm` holds the form's fields, the comma-separated lists as typed, the chosen tags and which fields the user has edited; takes a change made elsewhere into every field not edited here; and asks before leaving the page with edits. `src/lib/publicationForm.ts` has the pure parts: the empty form, a paper's form, merging a change from elsewhere, and splitting the lists.
+  - The 33 form fields were written out three times (the empty form, the reset to a paper, and one `if` per field for changes from elsewhere), and the list splitting three times; each is written once now.
+  - Saving, closing and the unsaved-changes and pending-suggestions prompts stay in the dialog. Its open/switch reset stays after the relationship suggestions hook, so their effects keep running in the same order.
+  - Removed two refs that were written but never read (`isInitialLoadRef`, `publicationRef`).
+  - `PublicationDialog` goes from 1,227 to 926 lines; from 1,833 before this split.
+
 ## [2.19.24] - 2026-12-13
 
 ### Fixed
