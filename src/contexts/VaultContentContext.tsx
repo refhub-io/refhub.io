@@ -113,9 +113,11 @@ const VaultContentActionsContext = createContext<VaultContentActions | undefined
 
 interface VaultContentProviderProps {
   children: ReactNode;
+  /** The vault the page opens on, so its cached content shows on the first render. */
+  vaultId?: string;
 }
 
-export function VaultContentProvider({ children }: VaultContentProviderProps) {
+export function VaultContentProvider({ children, vaultId: initialVaultId }: VaultContentProviderProps) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   // The user's id, read when a fetch runs. Fetches start on visits (visitNonce), not on every new
@@ -133,7 +135,7 @@ export function VaultContentProvider({ children }: VaultContentProviderProps) {
   const [isRealtimeConnected, setIsRealtimeConnected] = useState(false);
   const [lastActivity, setLastActivity] = useState<LastActivityInfo | null>(null);
 
-  const [currentVaultId, setCurrentVaultIdState] = useState<string | null>(null);
+  const [currentVaultId, setCurrentVaultIdState] = useState<string | null>(initialVaultId ?? null);
   // Bumped on every setCurrentVaultId call, including revisits to the same
   // vault. currentVaultId alone doesn't change value on a revisit (React
   // bails out of the state update when the new value === the old one), so
@@ -149,7 +151,7 @@ export function VaultContentProvider({ children }: VaultContentProviderProps) {
   // right before committing its result, so a slower, older fetch (e.g. from
   // rapidly switching vault A -> B) can't win a race and overwrite newer
   // state with vault A's data after vault B is already selected.
-  const latestRequestedVaultIdRef = useRef<string | null>(null);
+  const latestRequestedVaultIdRef = useRef<string | null>(initialVaultId ?? null);
 
   // The content lives in the React Query cache (#265), per user and vault: loads, realtime
   // events and edits all write there, so there's no second copy to keep in step, and a return
@@ -562,10 +564,11 @@ export function VaultContentProvider({ children }: VaultContentProviderProps) {
 
   // Fetch vault content when vaultId changes, or on every revisit of the
   // same vault (visitNonce) -- see the comment on visitNonce above. A
-  // change of user is a revisit too: see userIdRef.
+  // change of user is a revisit too: see userIdRef. Only once the page has asked for the vault
+  // (visitNonce > 0): the vault the provider opens on is read from the cache until then.
   useEffect(() => {
     debug('VaultContentContext', 'Effect triggered', { currentVaultId, hasUser: !!userIdRef.current });
-    if (!currentVaultId || !userIdRef.current) {
+    if (!currentVaultId || !userIdRef.current || visitNonce === 0) {
       return;
     }
     fetchVaultContent();
