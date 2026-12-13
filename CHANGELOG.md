@@ -6,6 +6,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.19.18] - 2026-12-12
+
+### Changed
+- **The vault page's content lives in the React Query cache** (#265, #266). `VaultContentContext` kept the vault, its loaded papers, tags, tag links, paging, shares and stored PDFs in its own state, and saved a copy to the query cache for return visits. They're now one thing: the content is read from the cache, per user and vault, and every change (loads, realtime events, edits and their rollbacks) is written to it.
+  - Switching vaults no longer restores or clears a copy: each vault has its own entry, and a vault with none starts empty. A load, or a realtime event, for one vault can only change that vault's content.
+  - Removing papers no longer drops the vault's cached content: it's the live content now, and the removal already updates it.
+  - What the page shows and does is unchanged; return visits and reloads still show the vault at once.
+
 ## [2.19.17] - 2026-12-12
 
 ### Changed

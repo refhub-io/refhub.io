@@ -81,13 +81,14 @@ describe('useVaultPaperHandlers (#266)', () => {
     expect(toasts.at(-1)?.title).toBe('1 publication updated');
   });
 
-  it('removing papers drops them and the vault snapshot; a failure reloads', async () => {
+  it('removing papers drops them from the content, which stays cached; a failure reloads', async () => {
     setVaultContentSnapshot(client, 'v-1', { any: 1 }, 'u-1');
     deletePapers.mockResolvedValue({ deleted: ['p-1'], failed: false });
     const handlers = render().current;
     await act(() => handlers.removePapers([paper('p-1')]));
     expect(content.removePublications).toHaveBeenCalledWith(['p-1']);
-    expect(hasVaultContentSnapshot(client, 'v-1', 'u-1')).toBe(false);
+    // The cached content is the vault's live state now: dropping it would blank the vault.
+    expect(hasVaultContentSnapshot(client, 'v-1', 'u-1')).toBe(true);
     expect(content.updateLastActivity).toHaveBeenCalledWith('publication_removed', 'u-1');
     expect(onRemoveFailed).not.toHaveBeenCalled();
     deletePapers.mockResolvedValue({ deleted: [], failed: true });

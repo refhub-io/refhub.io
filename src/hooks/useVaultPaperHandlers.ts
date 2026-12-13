@@ -1,10 +1,8 @@
 import { useCallback, useMemo } from 'react';
 import type { User } from '@supabase/supabase-js';
-import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import type { Publication, Tag } from '@/types/database';
 import { generateBibtexKey } from '@/lib/bibtex';
-import { clearVaultContentSnapshot } from '@/lib/vaultContentCache';
 import type { SSPaper } from '@/lib/semanticScholar';
 import type { RelationshipSuggestion } from '@/lib/relationshipSuggestions';
 import { showToast } from '@/lib/toast';
@@ -36,7 +34,6 @@ interface UseVaultPaperHandlersOptions {
 export function useVaultPaperHandlers({
   user, vaultId, canEdit, editingPublication, setEditingPublication, paperActions, onRemoveFailed,
 }: UseVaultPaperHandlersOptions) {
-  const queryClient = useQueryClient();
   const { publications, tags, publicationTags, pdfAssetsMap } = useVaultContent();
   const contentActions = useVaultContentActions();
   const { updateLastActivity, updatePdfAsset, removePublications, addTags } = contentActions;
@@ -230,14 +227,13 @@ export function useVaultPaperHandlers({
   const afterPapersRemoved = ({ deleted, failed }: DeletePapersResult) => {
     if (deleted.length > 0) {
       removePublications(deleted);
-      if (vaultId) clearVaultContentSnapshot(queryClient, vaultId);
       updateLastActivity('publication_removed', user?.id || null);
     }
     if (failed) onRemoveFailed();
   };
 
 
-  /** Removes papers from this vault, then drops them from the page (or reloads it if some failed). */
+  /** Removes papers from this vault, then drops them from the page's cached content (or reloads it if some failed). */
   const removePapers = async (papers: Publication[]) => {
     afterPapersRemoved(await paperActions.deletePapers(papers));
   };

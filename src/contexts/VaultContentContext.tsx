@@ -4,8 +4,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { Publication, Vault, Tag, PublicationTag, VaultShare } from '@/types/database';
 import { handleError } from '@/lib/toast';
 import { debug, warn, error as logError } from '@/lib/logger';
-import { useQueryClient } from '@tanstack/react-query';
-import { clearVaultContentSnapshot, getVaultContentSnapshot, setVaultContentSnapshot } from '@/lib/vaultContentCache';
+import { skipToken, useQuery, useQueryClient } from '@tanstack/react-query';
+import { clearVaultContentSnapshot, hasVaultContentSnapshot, setVaultContentSnapshot, vaultContentKey } from '@/lib/vaultContentCache';
 import { syncDrivePdfAsset } from '@/lib/pdfAssets';
 import { formatVaultPublication, type VaultPublicationInput } from '@/lib/formatVaultPublication';
 import {
@@ -29,7 +29,7 @@ export interface LastActivityInfo {
   type: ActivityType;
 }
 
-// Cache structure for vault content
+// The vault's content, as the React Query cache holds it, per user and vault (#265).
 interface VaultContentCache {
   currentVault: Vault | null;
   /** The loaded pages of the current query, not the whole vault (#295). */
@@ -126,19 +126,12 @@ export function VaultContentProvider({ children }: VaultContentProviderProps) {
   const userIdRef = useRef(user?.id);
   userIdRef.current = user?.id;
   const userId = user?.id;
-  const [currentVault, setCurrentVault] = useState<Vault | null>(null);
-  const [publications, setPublications] = useState<Publication[]>([]);
-  const [tags, setTags] = useState<Tag[]>([]);
-  const [publicationTags, setPublicationTags] = useState<PublicationTag[]>([]);
-  const [paging, setPaging] = useState<VaultPaging>(() => ({ ...EMPTY_PAGING, query: persistedVaultQuery() }));
   const [loadingMore, setLoadingMore] = useState(false);
   const [wholeVault, setWholeVault] = useState<WholeVault | null>(null);
-  const [vaultShares, setVaultShares] = useState<VaultShare[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isRealtimeConnected, setIsRealtimeConnected] = useState(false);
   const [lastActivity, setLastActivity] = useState<LastActivityInfo | null>(null);
-  const [pdfAssetsMap, setPdfAssetsMap] = useState<Record<string, string | null>>({});
 
   const [currentVaultId, setCurrentVaultIdState] = useState<string | null>(null);
   // Bumped on every setCurrentVaultId call, including revisits to the same
@@ -149,6 +142,64 @@ export function VaultContentProvider({ children }: VaultContentProviderProps) {
   // stale relative to edits made elsewhere (e.g. from the All Papers view)
   // while the vault page wasn't mounted.
   const [visitNonce, setVisitNonce] = useState(0);
+
+  // Always holds the vault id most recently requested via setCurrentVaultId,
+  // updated synchronously (unlike currentVaultId state, which only takes
+  // effect on the next render). fetchVaultContent compares against this
+  // right before committing its result, so a slower, older fetch (e.g. from
+  // rapidly switching vault A -> B) can't win a race and overwrite newer
+  // state with vault A's data after vault B is already selected.
+  const latestRequestedVaultIdRef = useRef<string | null>(null);
+
+  // The content lives in the React Query cache (#265), per user and vault: loads, realtime
+  // events and edits all write there, so there's no second copy to keep in step, and a return
+  // visit (or a reload, through the persisted cache) shows the vault at once while it refreshes.
+  // Never another vault's content while this one loads: no placeholder.
+  const { data: cachedContent } = useQuery<VaultContentCache>({
+    queryKey: vaultContentKey(userId, currentVaultId ?? ''),
+    queryFn: skipToken,
+    placeholderData: () => undefined,
+    // Kept for the session: a vault left a while ago still shows at once when revisited.
+    gcTime: Infinity,
+  });
+  // A vault with nothing cached yet shows nothing, with the list's last query (search, filters, sort).
+  const lastQueryRef = useRef<VaultQuery>(persistedVaultQuery());
+  const emptyContent = useCallback((): VaultContentCache => ({
+    currentVault: null, publications: [], tags: [], publicationTags: [],
+    paging: { ...EMPTY_PAGING, query: lastQueryRef.current }, vaultShares: [], pdfAssetsMap: {},
+  }), []);
+  // One empty object per vault and user, so an empty vault doesn't re-render its readers each time.
+  const emptyRef = useRef<{ key: string; value: VaultContentCache } | null>(null);
+  const emptyKey = `${userId ?? ''}:${currentVaultId ?? ''}`;
+  if (emptyRef.current?.key !== emptyKey) emptyRef.current = { key: emptyKey, value: emptyContent() };
+  const empty = emptyRef.current.value;
+  const content = cachedContent ?? empty;
+  const { currentVault, publications, tags, publicationTags, paging, vaultShares, pdfAssetsMap } = content;
+  lastQueryRef.current = paging.query;
+
+  /** Changes one field of a vault's cached content. */
+  const writeContent = useCallback(<K extends keyof VaultContentCache>(
+    vaultId: string | null,
+    field: K,
+    update: VaultContentCache[K] | ((prev: VaultContentCache[K]) => VaultContentCache[K]),
+  ) => {
+    if (!vaultId) return;
+    setVaultContentSnapshot<VaultContentCache>(queryClient, vaultId, (prev) => {
+      const base = prev ?? emptyContent();
+      const next = typeof update === 'function'
+        ? (update as (value: VaultContentCache[K]) => VaultContentCache[K])(base[field])
+        : update;
+      return prev && next === base[field] ? prev : { ...base, [field]: next };
+    }, userIdRef.current);
+  }, [queryClient, emptyContent]);
+  // The current vault's fields, like React's setters.
+  type Setter<K extends keyof VaultContentCache> = (update: VaultContentCache[K] | ((prev: VaultContentCache[K]) => VaultContentCache[K])) => void;
+  const setter = useCallback(<K extends keyof VaultContentCache>(field: K): Setter<K> =>
+    (update) => writeContent(latestRequestedVaultIdRef.current, field, update), [writeContent]);
+  const [setCurrentVault, setPublications, setTags, setPublicationTags, setPaging, setPdfAssetsMap] = useMemo(() => [
+    setter('currentVault'), setter('publications'), setter('tags'), setter('publicationTags'),
+    setter('paging'), setter('pdfAssetsMap'),
+  ] as const, [setter]);
 
   // The latest state, read by actions when they run, so they keep one identity across updates.
   const latest = useRef({ currentVaultId, currentVault, publications, tags, publicationTags, paging, vaultShares, pdfAssetsMap });
@@ -169,36 +220,10 @@ export function VaultContentProvider({ children }: VaultContentProviderProps) {
   // Track if we have cached data for the current vault (to skip loading state)
   const hasCachedContentRef = useRef(false);
 
-  // Always holds the vault id most recently requested via setCurrentVaultId,
-  // updated synchronously (unlike currentVaultId state, which only takes
-  // effect on the next render). fetchVaultContent compares against this
-  // right before committing its result, so a slower, older fetch (e.g. from
-  // rapidly switching vault A -> B) can't win a race and overwrite newer
-  // state with vault A's data after vault B is already selected.
-  const latestRequestedVaultIdRef = useRef<string | null>(null);
-
+  // The vault's own row changed here (settings saved, archived): the cached content follows.
   const updateCurrentVault = useCallback((vault: Vault) => {
     setCurrentVault(vault);
-
-    const now = latest.current;
-    if (!now.currentVaultId) return;
-
-    const owner = userIdRef.current;
-    const cached = getVaultContentSnapshot<VaultContentCache>(queryClient, now.currentVaultId, owner);
-    // Once this vault's content has loaded, current state is the freshest copy (realtime and
-    // recent fetches update it), so it wins; the cached arrays are only a fallback before then.
-    // Preferring the cache used to put older rows back into it after every vault settings edit.
-    const preferState = now.currentVault?.id === now.currentVaultId || !cached;
-    setVaultContentSnapshot<VaultContentCache>(queryClient, now.currentVaultId, {
-      currentVault: vault,
-      publications: preferState ? now.publications : cached.publications,
-      tags: preferState ? now.tags : cached.tags,
-      publicationTags: preferState ? now.publicationTags : cached.publicationTags,
-      paging: preferState ? now.paging : cached.paging,
-      vaultShares: preferState ? now.vaultShares : cached.vaultShares,
-      pdfAssetsMap: preferState ? now.pdfAssetsMap : cached.pdfAssetsMap,
-    }, owner);
-  }, [queryClient]);
+  }, [setCurrentVault]);
   
   // Helper to get user display name (with caching)
   const getUserDisplayName = useCallback(async (userId: string): Promise<string | null> => {
@@ -301,7 +326,7 @@ export function VaultContentProvider({ children }: VaultContentProviderProps) {
       setPdfAssetsMap(prev => ({ ...prev, [vaultPublicationId]: previousUrl ?? null }));
       throw error;
     }
-  }, []);
+  }, [setPdfAssetsMap]);
 
   // Named edits over the content: optimistic updates, their rollbacks, local follow-ups.
   // An edit changes what the counts and the whole-vault copy hold: both refresh (#295). Through a ref,
@@ -311,7 +336,7 @@ export function VaultContentProvider({ children }: VaultContentProviderProps) {
     publications: (update) => { setPublications(update); afterEditRef.current(true); },
     tags: (update) => { setTags(update); afterEditRef.current(true); },
     publicationTags: (update) => { setPublicationTags(update); afterEditRef.current(true); },
-  }), []);
+  }), [setPublications, setTags, setPublicationTags]);
 
   // Fetch vault content - extracted as a reusable function
   const fetchVaultContent = useCallback(async () => {
@@ -356,14 +381,7 @@ export function VaultContentProvider({ children }: VaultContentProviderProps) {
       if (!meta.vault) {
         // The user can't read this vault, or it's gone: nothing to show or keep.
         clearVaultContentSnapshot(queryClient, requestedVaultId);
-        setCurrentVault(null);
-        setPublications([]);
-        setTags([]);
-        setPublicationTags([]);
-        setPaging((prev) => ({ ...EMPTY_PAGING, query: prev.query }));
         setWholeVault(null);
-        setVaultShares([]);
-        setPdfAssetsMap({});
         return;
       }
 
@@ -376,17 +394,7 @@ export function VaultContentProvider({ children }: VaultContentProviderProps) {
         tagCounts,
       };
 
-      // Batch state updates to reduce re-renders
-      setCurrentVault(meta.vault);
-      setPublications(page.papers);
-      setPdfAssetsMap(page.pdfAssetsMap);
-      setTags(meta.tags);
-      setPublicationTags(page.tagLinks);
-      setPaging(nextPaging);
-      setWholeVault(null);
-      setVaultShares(meta.vaultShares);
-
-      // Save to cache for instant restore when switching back
+      // The vault and its first page, as one change to the cache.
       setVaultContentSnapshot<VaultContentCache>(queryClient, requestedVaultId, {
         currentVault: meta.vault,
         publications: page.papers,
@@ -396,6 +404,7 @@ export function VaultContentProvider({ children }: VaultContentProviderProps) {
         vaultShares: meta.vaultShares,
         pdfAssetsMap: page.pdfAssetsMap,
       }, userId);
+      setWholeVault(null);
 
       // The vault's latest change, as the last activity, unless there's a more recent local one.
       const mostRecentActivity = meta.lastUpdate
@@ -457,7 +466,7 @@ export function VaultContentProvider({ children }: VaultContentProviderProps) {
       setPdfAssetsMap((prev) => ({ ...prev, ...page.pdfAssetsMap }));
       setPaging((prev) => ({ ...prev, query, total: page.total, nextCursor: page.nextCursor, relationCounts: page.relationCounts }));
     }, (err) => handleError(err, 'loading papers'));
-  }, []);
+  }, [setPaging, setPdfAssetsMap, setPublicationTags, setPublications]);
 
   const loadMoreRef = useRef<Promise<void> | null>(null);
   const loadPage = useCallback((limit?: number): Promise<void> => {
@@ -482,7 +491,7 @@ export function VaultContentProvider({ children }: VaultContentProviderProps) {
     });
     loadMoreRef.current = run;
     return run;
-  }, []);
+  }, [setPaging, setPdfAssetsMap, setPublicationTags, setPublications]);
   const loadMore = useCallback(() => loadPage(), [loadPage]);
   const loadAll = useCallback(async () => {
     // Pages of 500 until the end: select all needs every match.
@@ -535,7 +544,7 @@ export function VaultContentProvider({ children }: VaultContentProviderProps) {
         setPaging((prev) => ({ ...prev, vaultPaperCount: meta.paperCount, tagCounts, total: sameVaultQuery(prev.query, now.query) ? first.total : prev.total }));
       }, () => {});
     }, 500);
-  }, []);
+  }, [setPaging]);
   useEffect(() => () => { if (countsTimerRef.current) clearTimeout(countsTimerRef.current); }, []);
   afterEditRef.current = (counts) => {
     invalidateWholeVault();
@@ -568,31 +577,8 @@ export function VaultContentProvider({ children }: VaultContentProviderProps) {
     // (via its isStale() check) rather than only after this render commits.
     latestRequestedVaultIdRef.current = vaultId;
 
-    // Check cache first for instant restore
-    const cached = getVaultContentSnapshot<VaultContentCache>(queryClient, vaultId, user?.id);
-
-    if (cached) {
-      debug('VaultContentContext', 'Restoring vault content from cache:', vaultId);
-      hasCachedContentRef.current = true;
-      setCurrentVault(cached.currentVault);
-      setPublications(cached.publications);
-      setTags(cached.tags);
-      setPublicationTags(cached.publicationTags);
-      setPaging(cached.paging);
-      setVaultShares(cached.vaultShares);
-      setPdfAssetsMap(cached.pdfAssetsMap);
-      // Don't set loading - we have cached data
-    } else {
-      // No cache - clear old data to prevent showing stale content
-      hasCachedContentRef.current = false;
-      setCurrentVault(null);
-      setPublications([]);
-      setTags([]);
-      setPublicationTags([]);
-      setPaging((prev) => ({ ...EMPTY_PAGING, query: prev.query }));
-      setVaultShares([]);
-      setPdfAssetsMap({});
-    }
+    // The cached content shows at once (the query reads it); only a vault with none shows the loader.
+    hasCachedContentRef.current = hasVaultContentSnapshot(queryClient, vaultId, user?.id);
     // A new page of results is coming for this vault; an answer for the last one is dropped.
     pageRequestRef.current += 1;
     wholeVaultRef.current = null;
@@ -616,6 +602,15 @@ export function VaultContentProvider({ children }: VaultContentProviderProps) {
 
     debug('VaultContentContext', 'Setting up unified real-time subscription for vault', currentVaultId);
     let joined = false;
+    // This channel's events are about this vault: they go to its content, even if the page has
+    // just moved on to another one.
+    const bound = <K extends keyof VaultContentCache>(field: K) =>
+      (update: VaultContentCache[K] | ((prev: VaultContentCache[K]) => VaultContentCache[K])) => writeContent(currentVaultId, field, update);
+    const setPublications = bound('publications');
+    const setPublicationTags = bound('publicationTags');
+    const setTags = bound('tags');
+    const setPaging = bound('paging');
+    const setVaultShares = bound('vaultShares');
 
     // A tag link added, changed or removed, sent to this vault's topic.
     const applyPublicationTagChange = (eventType: string, newRecordIn: unknown, oldRecordIn: unknown) => {
@@ -933,7 +928,7 @@ export function VaultContentProvider({ children }: VaultContentProviderProps) {
       supabase.removeChannel(channel);
       supabase.removeChannel(vaultChannel);
     };
-  }, [currentVaultId, userId, updateLastActivity, invalidateWholeVault, scheduleCountsRefresh]);
+  }, [currentVaultId, userId, updateLastActivity, invalidateWholeVault, scheduleCountsRefresh, writeContent]);
 
   const state = useMemo<VaultContentState>(() => ({
     currentVault, publications, tags, publicationTags, paging, loadingMore, wholeVault, loading, error, lastActivity, pdfAssetsMap,
