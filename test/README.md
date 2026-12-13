@@ -167,6 +167,9 @@ not exist`). `setup-local-db.sh` works around this by staging `schema.sql`
 as a single synthetic earliest migration and temporarily moving the real
 migration files aside for the duration of the bootstrap, then restoring
 `supabase/migrations/` exactly — so your real migration history is never
-modified or committed to. See the comment at the top of that script for the
-full breakdown. This environment is also what surfaced issues #231, #232,
+modified or committed to. It then records the local database's migration
+history as the repo's (every migration file applied, no synthetic entry), so a
+new migration can be applied to an existing local database with
+`npx supabase migration up`, without bootstrapping again. See the comment at the
+top of that script for the full breakdown. This environment is also what surfaced issues #231, #232,
 #233 and #242, all fixed (see `CHANGELOG.md`).

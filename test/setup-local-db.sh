@@ -24,7 +24,11 @@
 #      but leaves the POST_DUMP_MIGRATIONS below in place so they apply on top,
 #      in order, right after schema.sql
 #   3. runs `supabase start` (or `db reset` if already running) against just that
-#   4. restores supabase/migrations to exactly what it was before, always,
+#   4. records the local database's migration history as the repo's: every
+#      migration file applied (the baked-in ones are, through the dump) and no
+#      synthetic base entry, so `supabase migration up` applies new migrations
+#      to this database later without another bootstrap
+#   5. restores supabase/migrations to exactly what it was before, always,
 #      even on failure (trap on EXIT) - your real migration history is never
 #      touched or committed to.
 #
@@ -138,6 +142,19 @@ if npx --yes supabase status >/dev/null 2>&1; then
   npx --yes supabase db reset
 else
   npx --yes supabase start
+fi
+
+# The history now lists the synthetic base migration, whose file goes away on exit, and not the
+# baked-in migrations moved aside. `supabase migration up` then refused to run ("Remote migration
+# versions not found in local migrations directory"), and without the base entry it would replay
+# the baked-in migrations. Record it as the repo's instead, once the files are back (repair reads
+# them). Local only: repair targets the linked project only with --remote.
+echo "==> recording the migration history as the repo's"
+mapfile -t baked_in < <(find "$HOLD_DIR" -maxdepth 1 -name '*.sql' -printf '%f\n' | sed -E 's/_.*//' | sort)
+cleanup
+npx --yes supabase migration repair --status reverted 00000000000000 >/dev/null
+if (( ${#baked_in[@]} )); then
+  npx --yes supabase migration repair --status applied "${baked_in[@]}" >/dev/null
 fi
 
 echo ""

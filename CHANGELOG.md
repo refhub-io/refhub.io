@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.19.20] - 2026-12-13
+
+### Fixed
+- **`supabase migration up` works on a local database set up by `test/setup-local-db.sh`.** The script loads `schema.sql` as a synthetic `00000000000000` migration and moves the migrations baked into it aside, but left the database's migration history that way: an entry with no file once the script finished, and the baked-in migrations not recorded. `migration up` then refused to run, so a new migration could only reach a local database by hand or by bootstrapping again (which wipes the seeded data). The script now records the history as the repo's once the files are back: every migration file applied, no synthetic entry. Local only; nothing in production changes.
+
 ## [2.19.19] - 2026-12-13
 
 ### Fixed
