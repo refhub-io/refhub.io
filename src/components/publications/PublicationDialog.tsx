@@ -36,6 +36,7 @@ import { DrivePdfField } from '@/components/publications/DrivePdfField';
 import { OpenLinkButton } from '@/components/publications/OpenLinkButton';
 import { useGoogleDriveStatus } from '@/hooks/useGoogleDriveStatus';
 import { useRelationshipSuggestions } from '@/hooks/useRelationshipSuggestions';
+import { usePublicationForm } from '@/hooks/usePublicationForm';
 import { FullscreenNotesEditor, type NotesTab } from '@/components/publications/FullscreenNotesEditor';
 
 
@@ -99,41 +100,14 @@ export function PublicationDialog({
     removeRelation,
   } = usePublicationRelations(publication?.id || null, user?.id || null);
 
-  const [formData, setFormData] = useState<Partial<Publication>>({
-    title: '',
-    authors: [],
-    year: undefined,
-    journal: '',
-    volume: '',
-    issue: '',
-    pages: '',
-    doi: '',
-    url: '',
-    abstract: '',
-    pdf_url: '',
-    bibtex_key: '',
-    publication_type: 'article',
-    notes: '',
-    // Additional BibTeX fields
-    booktitle: '',
-    chapter: '',
-    edition: '',
-    editor: [],
-    howpublished: '',
-    institution: '',
-    number: '',
-    organization: '',
-    publisher: '',
-    school: '',
-    series: '',
-    type: '',
-    eid: '',
-    isbn: '',
-    issn: '',
-    keywords: [],
-    reading_state: 'unread',
-    important: false,
-  });
+  // The form: its fields, the comma-separated lists as typed, the tags, and what the user edited.
+  const {
+    formData, setFormData, formDataRef,
+    authorsInput, setAuthorsInput, editorInput, setEditorInput, keywordsInput, setKeywordsInput,
+    selectedTags, selectedTagsRef, toggleTag,
+    isDirty, trackFieldModification, markSaved, forgetModification,
+    shouldReset, resetFrom, saveData, saveDataFromRefs,
+  } = usePublicationForm(open, publication);
   // Citation relationships suggested between this paper and the vault's other papers.
   const {
     suggestions: pendingSuggestions,
@@ -145,10 +119,6 @@ export function PublicationDialog({
     clear: clearSuggestions,
     reset: resetSuggestions,
   } = useRelationshipSuggestions({ open, publication, vaultPublications, relations, addRelation, newPaperDoi: formData.doi });
-  const [selectedTags, setSelectedTags] = useState<string[]>([]);
-  const [authorsInput, setAuthorsInput] = useState('');
-  const [editorInput, setEditorInput] = useState('');
-  const [keywordsInput, setKeywordsInput] = useState('');
   const [saving, setSaving] = useState(false);
   const [notesTab, setNotesTab] = useState<NotesTab>('write');
   const [notesFullscreen, setNotesFullscreen] = useState(false);
@@ -158,51 +128,19 @@ export function PublicationDialog({
   const [pendingExitFullscreen, setPendingExitFullscreen] = useState(false);
   const [drivePdfInput, setDrivePdfInput] = useState<string>(driveUrl ?? '');
   const fullscreenCleanNotesRef = useRef<string>(''); // snapshot of notes when entering fullscreen
-  const isInitialLoadRef = useRef(true);
-  const publicationRef = useRef(publication);
-  const openRef = useRef(open);
-  const formDataRef = useRef(formData);
-  const authorsInputRef = useRef(authorsInput);
-  const editorInputRef2 = useRef(editorInput);
-  const keywordsInputRef2 = useRef(keywordsInput);
-  const selectedTagsRef = useRef(selectedTags);
-  const lastPublicationIdRef = useRef<string | null>(null);
   const autosaveQueueRef = useRef<Promise<void>>(Promise.resolve());
   const notesFullscreenRef = useRef(notesFullscreen);
 
   // ─── Keyboard context for dialog ────────────────────────────────────────────
   useDialogKeyboardContext(open, 'dialog');
 
-  const getCurrentFormDataForSave = useCallback(() => {
+  // The form as saved now, with the notes as typed in whichever notes box is showing.
+  const buildSaveDataFromRefs = useCallback(() => {
     const liveNotes = notesFullscreenRef.current
       ? fullscreenNotesTextareaRef.current?.value
       : notesTextareaRef.current?.value;
-    const currentData = { ...formDataRef.current };
-
-    if (liveNotes !== undefined) {
-      currentData.notes = liveNotes;
-    }
-
-    formDataRef.current = currentData;
-    return currentData;
-  }, []);
-
-  const buildSaveDataFromRefs = useCallback(() => {
-    const authors = authorsInputRef.current
-      .split(',')
-      .map((a) => a.trim())
-      .filter((a) => a.length > 0);
-    const editor = editorInputRef2.current
-      .split(',')
-      .map((e) => e.trim())
-      .filter((e) => e.length > 0);
-    const keywords = keywordsInputRef2.current
-      .split(',')
-      .map((k) => k.trim())
-      .filter((k) => k.length > 0);
-
-    return { ...getCurrentFormDataForSave(), authors, editor, keywords };
-  }, [getCurrentFormDataForSave]);
+    return saveDataFromRefs(liveNotes);
+  }, [saveDataFromRefs]);
 
   // Ctrl+S can come from anywhere in a long form: anchor its feedback to the save button only when
   // that's in view (on small screens the footer is sticky), and centre it otherwise.
@@ -228,7 +166,7 @@ export function PublicationDialog({
         undefined,
         feedbackSource,
       );
-      setModifiedFields(new Set());
+      markSaved();
       setLastSavedAt(new Date());
       if (notesFullscreenRef.current) {
         fullscreenCleanNotesRef.current = dataToSave.notes ?? '';
@@ -244,7 +182,7 @@ export function PublicationDialog({
 
     autosaveQueueRef.current = trackedSave;
     return trackedSave;
-  }, [buildSaveDataFromRefs, onSave]);
+  }, [buildSaveDataFromRefs, onSave, markSaved, selectedTagsRef]);
 
   // Ctrl+S save without closing
   useHotkeys(
@@ -266,11 +204,6 @@ export function PublicationDialog({
   );
 
   // Keep refs in sync for the hotkey handler
-  useEffect(() => { authorsInputRef.current = authorsInput; }, [authorsInput]);
-  useEffect(() => { editorInputRef2.current = editorInput; }, [editorInput]);
-  useEffect(() => { keywordsInputRef2.current = keywordsInput; }, [keywordsInput]);
-  useEffect(() => { formDataRef.current = formData; }, [formData]);
-  useEffect(() => { selectedTagsRef.current = selectedTags; }, [selectedTags]);
   useEffect(() => { notesFullscreenRef.current = notesFullscreen; }, [notesFullscreen]);
   useEffect(() => { setDrivePdfInput(driveUrl ?? ''); }, [driveUrl]);
 
@@ -325,234 +258,27 @@ export function PublicationDialog({
   );
 
 
+  // Opening the dialog, or moving to another paper, starts over: the form from the paper (or empty
+  // for a new one), and no relationship suggestions or prompts carried over from the last paper.
+  // Here, after useRelationshipSuggestions, so its effects run first in the same commit: a reset
+  // then always clears what they leave.
   useEffect(() => {
-    // Only reset form data if dialog is opening with a different publication or opening fresh
-    const publicationId = publication?.id || null;
-    const wasClosedBefore = !openRef.current;
-    const isNowOpening = open && wasClosedBefore;
-    const isSwitchingPublication = publicationId !== lastPublicationIdRef.current;
-
-    // Update the open ref
-    openRef.current = open;
-
-    // Only reset if opening fresh or switching publications, not on close or while staying open
-    if (!isNowOpening && !isSwitchingPublication) {
-      return;
-    }
-
-    isInitialLoadRef.current = true;
-    lastPublicationIdRef.current = publicationId;
-    
-    // Reset modified fields tracking when opening dialog or switching publications
-    // This allows realtime sync to work properly for the new publication
-    setModifiedFields(new Set());
-
-    // Defense-in-depth: clear any stale relationship-suggestion state from a
-    // previously-viewed publication so it can never leak across publications.
+    if (!shouldReset(open, publication?.id || null)) return;
+    resetFrom(publication, publicationTags);
     resetSuggestions();
     setShowPendingSuggestionsDialog(false);
-
-    if (publication) {
-      setFormData({
-        id: publication.id, // Include id for realtime sync tracking
-        title: publication.title,
-        authors: publication.authors,
-        year: publication.year,
-        journal: publication.journal || '',
-        volume: publication.volume || '',
-        issue: publication.issue || '',
-        pages: publication.pages || '',
-        doi: publication.doi || '',
-        url: publication.url || '',
-        abstract: publication.abstract || '',
-        pdf_url: publication.pdf_url || '',
-        bibtex_key: publication.bibtex_key || '',
-        publication_type: publication.publication_type || 'article',
-        notes: publication.notes || '',
-        // Additional BibTeX fields
-        booktitle: publication.booktitle || '',
-        chapter: publication.chapter || '',
-        edition: publication.edition || '',
-        editor: publication.editor || [],
-        howpublished: publication.howpublished || '',
-        institution: publication.institution || '',
-        number: publication.number || '',
-        organization: publication.organization || '',
-        publisher: publication.publisher || '',
-        school: publication.school || '',
-        series: publication.series || '',
-        type: publication.type || '',
-        eid: publication.eid || '',
-        isbn: publication.isbn || '',
-        issn: publication.issn || '',
-        keywords: publication.keywords || [],
-        reading_state: publication.reading_state,
-        important: publication.important,
-      });
-      setAuthorsInput(publication.authors.join(', '));
-      setEditorInput((publication.editor || []).join(', '));
-      setKeywordsInput((publication.keywords || []).join(', '));
-      setSelectedTags(publicationTags);
-    } else {
-      setFormData({
-        title: '',
-        authors: [],
-        year: undefined,
-        journal: '',
-        volume: '',
-        issue: '',
-        pages: '',
-        doi: '',
-        url: '',
-        abstract: '',
-        pdf_url: '',
-        bibtex_key: '',
-        publication_type: 'article',
-        notes: '',
-        // Additional BibTeX fields
-        booktitle: '',
-        chapter: '',
-        edition: '',
-        editor: [],
-        howpublished: '',
-        institution: '',
-        number: '',
-        organization: '',
-        publisher: '',
-        school: '',
-        series: '',
-        type: '',
-        eid: '',
-        isbn: '',
-        issn: '',
-        keywords: [],
-        reading_state: 'unread',
-        important: false,
-      });
-      setAuthorsInput('');
-      setEditorInput('');
-      setKeywordsInput('');
-      setSelectedTags([]);
-    }
-  }, [publication, publicationTags, open, currentVaultId, resetSuggestions]);
+  }, [publication, publicationTags, open, shouldReset, resetFrom, resetSuggestions]);
 
 
-  // Track which fields have been modified by the user
-  const [modifiedFields, setModifiedFields] = useState<Set<string>>(new Set());
-
-  // Sync with external publication changes when dialog is open, but only for fields not modified by user
-  // This enables realtime updates to notes/markdown preview when another client makes changes
-  useEffect(() => {
-    if (open && publication && lastPublicationIdRef.current === publication.id) {
-      setFormData(prev => {
-        const updatedData = { ...prev };
-
-        // Only update fields that haven't been modified by the user
-        if (!modifiedFields.has('title')) updatedData.title = publication.title;
-        if (!modifiedFields.has('authors')) {
-          updatedData.authors = publication.authors;
-          setAuthorsInput(publication.authors.join(', '));
-        }
-        if (!modifiedFields.has('year')) updatedData.year = publication.year;
-        if (!modifiedFields.has('journal')) updatedData.journal = publication.journal || '';
-        if (!modifiedFields.has('volume')) updatedData.volume = publication.volume || '';
-        if (!modifiedFields.has('issue')) updatedData.issue = publication.issue || '';
-        if (!modifiedFields.has('pages')) updatedData.pages = publication.pages || '';
-        if (!modifiedFields.has('doi')) updatedData.doi = publication.doi || '';
-        if (!modifiedFields.has('url')) updatedData.url = publication.url || '';
-        if (!modifiedFields.has('abstract')) updatedData.abstract = publication.abstract || '';
-        if (!modifiedFields.has('pdf_url')) updatedData.pdf_url = publication.pdf_url || '';
-        if (!modifiedFields.has('bibtex_key')) updatedData.bibtex_key = publication.bibtex_key || '';
-        if (!modifiedFields.has('publication_type')) updatedData.publication_type = publication.publication_type || 'article';
-        if (!modifiedFields.has('notes')) updatedData.notes = publication.notes || ''; // This is the key field for markdown preview
-        if (!modifiedFields.has('reading_state')) updatedData.reading_state = publication.reading_state;
-        if (!modifiedFields.has('important')) updatedData.important = publication.important;
-        if (!modifiedFields.has('booktitle')) updatedData.booktitle = publication.booktitle || '';
-        if (!modifiedFields.has('chapter')) updatedData.chapter = publication.chapter || '';
-        if (!modifiedFields.has('edition')) updatedData.edition = publication.edition || '';
-        if (!modifiedFields.has('editor')) {
-          updatedData.editor = publication.editor || [];
-          setEditorInput((publication.editor || []).join(', '));
-        }
-        if (!modifiedFields.has('howpublished')) updatedData.howpublished = publication.howpublished || '';
-        if (!modifiedFields.has('institution')) updatedData.institution = publication.institution || '';
-        if (!modifiedFields.has('number')) updatedData.number = publication.number || '';
-        if (!modifiedFields.has('organization')) updatedData.organization = publication.organization || '';
-        if (!modifiedFields.has('publisher')) updatedData.publisher = publication.publisher || '';
-        if (!modifiedFields.has('school')) updatedData.school = publication.school || '';
-        if (!modifiedFields.has('series')) updatedData.series = publication.series || '';
-        if (!modifiedFields.has('type')) updatedData.type = publication.type || '';
-        if (!modifiedFields.has('eid')) updatedData.eid = publication.eid || '';
-        if (!modifiedFields.has('isbn')) updatedData.isbn = publication.isbn || '';
-        if (!modifiedFields.has('issn')) updatedData.issn = publication.issn || '';
-        if (!modifiedFields.has('keywords')) {
-          updatedData.keywords = publication.keywords || [];
-          setKeywordsInput((publication.keywords || []).join(', '));
-        }
-
-        return updatedData;
-      });
-    }
-  }, [publication, open, modifiedFields]);
-
-  // Handler to track when a field is modified by the user
-  const trackFieldModification = (fieldName: string) => {
-    setModifiedFields(prev => new Set(prev).add(fieldName));
-  };
-
-  // Reset state when dialog opens
-  useEffect(() => {
-    publicationRef.current = publication;
-    openRef.current = open;
-    if (open) {
-      isInitialLoadRef.current = true;
-    }
-  }, [open, publication]);
-
-  // Update refs when form data changes
-  useEffect(() => {
-    formDataRef.current = formData;
-    authorsInputRef.current = authorsInput;
-    selectedTagsRef.current = selectedTags;
-  }, [formData, authorsInput, selectedTags]);
-
-  // Handle beforeunload when dialog is open and dirty
-  useEffect(() => {
-    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
-      if (open && modifiedFields.size > 0) {
-        e.preventDefault();
-        e.returnValue = 'You have unsaved changes. Are you sure you want to leave?';
-        return e.returnValue;
-      }
-    };
-
-    window.addEventListener('beforeunload', handleBeforeUnload);
-    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
-  }, [open, modifiedFields.size]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
 
-    const authors = authorsInput
-      .split(',')
-      .map((a) => a.trim())
-      .filter((a) => a.length > 0);
-
-    const editor = editorInput
-      .split(',')
-      .map((e) => e.trim())
-      .filter((e) => e.length > 0);
-
-    const keywords = keywordsInput
-      .split(',')
-      .map((k) => k.trim())
-      .filter((k) => k.length > 0);
-
     try {
       // Pass vaultIds only for new publications (when publication is null)
-      await onSave({ ...formData, authors, editor, keywords }, selectedTags, undefined, undefined, drivePdfInput || null, footerSaveFeedbackRef);
-      setModifiedFields(new Set()); // Clear dirty state
+      await onSave(saveData(), selectedTags, undefined, undefined, drivePdfInput || null, footerSaveFeedbackRef);
+      markSaved();
       setLastSavedAt(new Date());
       if (closeOnSave) {
         if (pendingSuggestions.length > 0) {
@@ -584,14 +310,14 @@ export function PublicationDialog({
     }
     
     // Dialog wants to close
-    if (modifiedFields.size > 0) {
+    if (isDirty) {
       setShowUnsavedDialog(true);
     } else if (pendingSuggestions.length > 0) {
       setShowPendingSuggestionsDialog(true);
     } else {
       onOpenChange(false);
     }
-  }, [modifiedFields.size, pendingSuggestions.length, onOpenChange, notesFullscreen]);
+  }, [isDirty, pendingSuggestions.length, onOpenChange, notesFullscreen]);
 
   // Handle discard changes
   const handleDiscardChanges = useCallback(() => {
@@ -599,46 +325,26 @@ export function PublicationDialog({
     if (pendingExitFullscreen) {
       // Just exit fullscreen, keep dialog open — revert notes to snapshot
       setFormData(prev => ({ ...prev, notes: fullscreenCleanNotesRef.current }));
-      // Remove 'notes' from modified if it was the only change
-      setModifiedFields(prev => {
-        const next = new Set(prev);
-        next.delete('notes');
-        return next;
-      });
+      forgetModification('notes');
       setPendingExitFullscreen(false);
       notesFullscreenRef.current = false;
       setNotesFullscreen(false);
     } else {
-      setModifiedFields(new Set());
+      markSaved();
       if (pendingSuggestions.length > 0) {
         setShowPendingSuggestionsDialog(true);
       } else {
         onOpenChange(false);
       }
     }
-  }, [onOpenChange, pendingExitFullscreen, pendingSuggestions.length]);
+  }, [onOpenChange, pendingExitFullscreen, pendingSuggestions.length, setFormData, forgetModification, markSaved]);
 
   // Handle save and close
   const handleSaveAndClose = useCallback(async () => {
     setSaving(true);
     try {
-      const authors = authorsInput
-        .split(',')
-        .map((a) => a.trim())
-        .filter((a) => a.length > 0);
-
-      const editor = editorInput
-        .split(',')
-        .map((e) => e.trim())
-        .filter((e) => e.length > 0);
-
-      const keywords = keywordsInput
-        .split(',')
-        .map((k) => k.trim())
-        .filter((k) => k.length > 0);
-
-      await onSave({ ...formData, authors, editor, keywords }, selectedTags, undefined, undefined, drivePdfInput || null, notesFullscreen ? fullscreenSaveFeedbackRef : footerSaveFeedbackRef);
-      setModifiedFields(new Set()); // Clear dirty state
+      await onSave(saveData(), selectedTags, undefined, undefined, drivePdfInput || null, notesFullscreen ? fullscreenSaveFeedbackRef : footerSaveFeedbackRef);
+      markSaved();
       setShowUnsavedDialog(false);
       setLastSavedAt(new Date());
       if (pendingExitFullscreen) {
@@ -659,15 +365,7 @@ export function PublicationDialog({
     } finally {
       setSaving(false);
     }
-  }, [authorsInput, editorInput, keywordsInput, formData, selectedTags, onSave, onOpenChange, pendingExitFullscreen, drivePdfInput, notesFullscreen, pendingSuggestions.length]);
-
-  const toggleTag = (tagId: string) => {
-    setSelectedTags(
-      selectedTags.includes(tagId)
-        ? selectedTags.filter((id) => id !== tagId)
-        : [...selectedTags, tagId]
-    );
-  };
+  }, [saveData, formData.notes, selectedTags, onSave, markSaved, onOpenChange, pendingExitFullscreen, drivePdfInput, notesFullscreen, pendingSuggestions.length]);
 
   return (
     <>
