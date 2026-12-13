@@ -29,19 +29,12 @@ import { VaultShareSection } from './VaultShareSection';
 import { VaultAccessRequestsSection } from './VaultAccessRequestsSection';
 import { useVaultShares } from '@/hooks/useVaultShares';
 import { useIncomingAccessRequests } from '@/hooks/useIncomingAccessRequests';
+import { useVaultRelationshipScan } from '@/hooks/useVaultRelationshipScan';
 import { useHotkeys, useDialogKeyboardContext } from '@/hooks/useKeyboardNavigation';
 import { Lock, Users, Globe, Trash2, Copy, Check, Link2, X, Save, Plus, Bell, ChevronDown, Archive, Settings, Layers } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { createVaultPublicSlugCandidate, normalizeVaultPublicSlug } from '@/lib/vaultSlug';
-import type { RelationshipSuggestion } from '@/lib/relationshipSuggestions';
-import { runVaultRelationshipScan } from '@/lib/vaultRelationshipScan';
-import { suggestionKey } from '@/lib/relationshipSuggestions';
-import type { SemanticScholarQueueProgress } from '@/lib/semanticScholar';
-import type { PublicationRelation } from '@/types/database';
-import { showError, showToast } from '@/lib/toast';
-import { formatVaultPublication } from '@/lib/formatVaultPublication';
-import { fetchAllRows } from '@/lib/fetchAllRows';
-import { fetchRelationsForPublicationIds } from '@/lib/fetchRelations';
+import { showToast } from '@/lib/toast';
 
 type VaultVisibility = 'private' | 'protected' | 'public';
 
@@ -109,29 +102,11 @@ export function VaultDialog({ open, onOpenChange, vault, initialRequestId, onSav
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [showUnsavedDialog, setShowUnsavedDialog] = useState(false);
   const [isForkedVault, setIsForkedVault] = useState(false);
-  const [relationshipSuggestions, setRelationshipSuggestions] = useState<RelationshipSuggestion[]>([]);
-  const [scanningRelationships, setScanningRelationships] = useState(false);
-  const [relationshipScanProgress, setRelationshipScanProgress] = useState<SemanticScholarQueueProgress | null>(null);
-  const [approvingRelationshipKey, setApprovingRelationshipKey] = useState<string | null>(null);
   const [showPendingRelationshipsDialog, setShowPendingRelationshipsDialog] = useState(false);
-  // Only meaningful once a plain scan has actually skipped something —
-  // offering "force" before that would bypass a cache that has nothing to
-  // bypass yet.
-  const [canForceRescan, setCanForceRescan] = useState(false);
-  // Failed + rate-limited count from the most recently completed scan. A
-  // failed/rate-limited paper's DOI is never written to the skip-cache (see
-  // vaultRelationshipScan.ts), so a plain rescan already retries exactly
-  // these papers first — this only tracks the count to surface a dedicated
-  // "rescan_failed" affordance instead of leaving the user to guess whether
-  // clicking "scan for relationships" again is worth it.
-  const [lastScanFailedCount, setLastScanFailedCount] = useState(0);
-  // Fetched by fetchVaultRelationshipData below, scoped to `vault.id` — never
-  // trust a caller-supplied publications/relations list here. A dialog opened
-  // for vault B from a page whose own state is scoped to vault A (e.g. the
-  // sidebar's per-vault settings gear on VaultDetail) would otherwise scan
-  // and label vault A's data as vault B's.
-  const [vaultPublications, setVaultPublications] = useState<Publication[]>([]);
-  const [vaultRelations, setVaultRelations] = useState<PublicationRelation[]>([]);
+  // The relationships tab: citation relationships between the vault's own papers.
+  const relationScan = useVaultRelationshipScan({
+    vaultId: vault?.id ?? null, open, userId: user?.id, readOnly: !!vault?.archived_at, toastSource: relationshipsPanelAnchorRef,
+  });
   const isArchived = !!vault?.archived_at;
   const slugCheckTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const isInitialLoadRef = useRef(true);
@@ -198,60 +173,6 @@ export function VaultDialog({ open, onOpenChange, vault, initialRequestId, onSav
     };
   }, [abstract, category, color, description, ensureUniquePublicSlug, isForkedVault, name, publicSlug, visibility]);
 
-  // Scoped strictly to `vaultId` — this is what makes the relationships tab
-  // safe to show regardless of which page renders VaultDialog, and immune to
-  // the caller passing (or not passing) publications data for a different vault.
-  const fetchVaultRelationshipData = useCallback(async (vaultId: string) => {
-    // .order('id') is a tiebreaker: .range() pagination isn't stable across
-    // pages without a fully deterministic sort, and created_at alone can tie.
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { data: vaultPubs, error: vaultPubsError } = await fetchAllRows<any>((from, to) =>
-      supabase
-        .from('vault_publications')
-        .select('*')
-        .eq('vault_id', vaultId)
-        .order('created_at', { ascending: false })
-        .order('id')
-        .range(from, to)
-    );
-
-    if (vaultPubsError) {
-      logger.error('VaultDialog', 'fetchVaultRelationshipData: vault_publications fetch failed', vaultPubsError);
-      return;
-    }
-
-    const rows = vaultPubs;
-    setVaultPublications(rows.map(formatVaultPublication));
-
-    const idsSet = new Set<string>([
-      ...rows.map((vp) => vp.id).filter(Boolean),
-      ...rows.map((vp) => vp.original_publication_id).filter(Boolean),
-    ]);
-
-    if (idsSet.size === 0) {
-      setVaultRelations([]);
-      return;
-    }
-
-    // Filtered server-side to this vault's own publication ids and paged (the shared helper
-    // the vault page, public vault and Codex use), in chunks so a large vault can't push the
-    // id list past URL length limits.
-    const { data: allRelations, error: relationsError } = await fetchRelationsForPublicationIds(supabase, Array.from(idsSet));
-
-    if (relationsError) {
-      logger.error('VaultDialog', 'fetchVaultRelationshipData: publication_relations fetch failed', relationsError);
-      return;
-    }
-
-    // Client-side filter kept as a defensive backstop against the server-side
-    // .or() scoping above, cheap since idsSet is already computed.
-    setVaultRelations(
-      (allRelations || []).filter(
-        (rel) => idsSet.has(rel.publication_id) || idsSet.has(rel.related_publication_id),
-      ),
-    );
-  }, []);
-
   useEffect(() => {
     isInitialLoadRef.current = true; // Reset on dialog open
     setHasUnsavedChanges(false); // Reset unsaved changes on dialog open
@@ -306,27 +227,6 @@ export function VaultDialog({ open, onOpenChange, vault, initialRequestId, onSav
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [vault?.id, open]);
-
-  // Relationship-scan data is intentionally on its own effect, separate from
-  // the settings-form reset above: it always resets on a vault switch (never
-  // carries stale suggestions from a previously-viewed vault into this one)
-  // and only fetches when there's an actual vault to scope the query to.
-  const scanVaultId = vault?.id ?? null;
-  useEffect(() => {
-    setRelationshipSuggestions([]);
-    setCanForceRescan(false);
-    setRelationshipScanProgress(null);
-    setApprovingRelationshipKey(null);
-    setLastScanFailedCount(0);
-    if (!scanVaultId || !open) {
-      setVaultPublications([]);
-      setVaultRelations([]);
-      return;
-    }
-    fetchVaultRelationshipData(scanVaultId).catch((err) => {
-      logger.error('VaultDialog', 'fetchVaultRelationshipData failed:', err);
-    });
-  }, [scanVaultId, open, fetchVaultRelationshipData]);
 
   useEffect(() => {
     if (!vault || !open) {
@@ -428,107 +328,6 @@ export function VaultDialog({ open, onOpenChange, vault, initialRequestId, onSav
     };
   }, [publicSlug, visibility, vault?.id]);
 
-  const handleScanRelationships = async (force = false) => {
-    if (isArchived) return;
-    setScanningRelationships(true);
-    setRelationshipScanProgress(null);
-    let finalProgress: SemanticScholarQueueProgress | null = null;
-    try {
-      const result = await runVaultRelationshipScan(
-        vaultPublications,
-        vaultRelations,
-        (progress) => {
-          finalProgress = progress;
-          setRelationshipScanProgress(progress);
-        },
-        force ? { skipRecentMs: 0 } : undefined,
-      );
-      setLastScanFailedCount(finalProgress ? finalProgress.failed + finalProgress.rateLimited : 0);
-      // Computed against the synchronously-known `relationshipSuggestions` closure
-      // value rather than mutated from inside the setState updater below: React
-      // doesn't guarantee that updater function runs before this line (it may run
-      // during a later render), so reading newCount/hadExistingSuggestions right
-      // after dispatching the update was reading stale (always-initial) values.
-      const hadExistingSuggestions = relationshipSuggestions.length > 0;
-      const existingKeys = new Set(relationshipSuggestions.map(suggestionKey));
-      const added = result.suggestions.filter((s) => !existingKeys.has(suggestionKey(s)));
-      const newCount = added.length;
-      setRelationshipSuggestions((prev) => [...prev, ...added]);
-      // Only meaningful to offer bypassing the skip-cache when this scan
-      // actually skipped something — a force-rescan (skipRecentMs: 0) can
-      // never itself have a nonzero skippedCount, so this self-clears once
-      // the user actually forces a check.
-      setCanForceRescan(result.skippedCount > 0);
-      // A scan can legitimately turn up nothing new because everything eligible
-      // was already checked recently (skip-cache) — without this, that looks
-      // identical to the scan silently doing nothing.
-      if (newCount === 0) {
-        if (result.skippedCount > 0) {
-          showToast({
-            title: 'No new suggestions',
-            description: `${result.skippedCount} paper${result.skippedCount === 1 ? '' : 's'} already checked in the last 24 hours — they'll be re-checked automatically after that, or use force_rescan to check them now.`,
-            severity: 'info',
-            source: relationshipsPanelAnchorRef,
-          });
-        } else if (hadExistingSuggestions) {
-          // Everything this scan found was already sitting in the list below
-          // (a rescan re-discovering the same suggestions) — "No relationships
-          // found" would flatly contradict the visible, non-empty list.
-          showToast({
-            title: 'No new relationships found',
-            description: "Scanned this vault's papers with a DOI — nothing beyond the suggestions already listed below.",
-            severity: 'info',
-            source: relationshipsPanelAnchorRef,
-          });
-        } else {
-          showToast({
-            title: 'No relationships found',
-            description: "Scanned this vault's papers with a DOI and found no citation relationships.",
-            severity: 'info',
-            source: relationshipsPanelAnchorRef,
-          });
-        }
-      }
-    } catch (error) {
-      showError('Could not scan for relationships', error instanceof Error ? error.message : 'Unknown error', { source: relationshipsPanelAnchorRef });
-    } finally {
-      setScanningRelationships(false);
-    }
-  };
-
-  const handleApproveRelationshipSuggestion = async (suggestion: RelationshipSuggestion) => {
-    if (!user || isArchived) return;
-    setApprovingRelationshipKey(suggestionKey(suggestion));
-    try {
-      const { error } = await supabase.from('publication_relations').insert({
-        publication_id: suggestion.sourcePublicationId,
-        related_publication_id: suggestion.targetPublicationId,
-        relation_type: 'cites',
-        created_by: user.id,
-      });
-
-      if (error) {
-        if (error.code === '23505') {
-          showError('Already linked', 'These papers are already linked.');
-        } else if (error.code === '42501' || error.message?.includes('row-level security')) {
-          showError('Permission denied', "You don't have permission to link papers in this vault.");
-        } else {
-          showError('Could not save relationship', error.message);
-        }
-        return;
-      }
-
-      setRelationshipSuggestions((prev) => prev.filter((s) => suggestionKey(s) !== suggestionKey(suggestion)));
-    } finally {
-      setApprovingRelationshipKey(null);
-    }
-  };
-
-  const handleDismissRelationshipSuggestion = (suggestion: RelationshipSuggestion) => {
-    setRelationshipSuggestions((prev) => prev.filter((s) => suggestionKey(s) !== suggestionKey(suggestion)));
-  };
-
-  // Handle dialog close with unsaved changes check
   const handleDialogClose = useCallback((newOpen: boolean) => {
     if (newOpen) {
       onOpenChange(true);
@@ -538,23 +337,23 @@ export function VaultDialog({ open, onOpenChange, vault, initialRequestId, onSav
     // Dialog wants to close - check for unsaved changes, then pending relationship suggestions
     if (hasUnsavedChanges) {
       setShowUnsavedDialog(true);
-    } else if (relationshipSuggestions.length > 0) {
+    } else if (relationScan.suggestions.length > 0) {
       setShowPendingRelationshipsDialog(true);
     } else {
       onOpenChange(false);
     }
-  }, [hasUnsavedChanges, relationshipSuggestions.length, onOpenChange]);
+  }, [hasUnsavedChanges, relationScan.suggestions.length, onOpenChange]);
 
   // Handle discard changes
   const handleDiscardChanges = useCallback(() => {
     setShowUnsavedDialog(false);
     setHasUnsavedChanges(false);
-    if (relationshipSuggestions.length > 0) {
+    if (relationScan.suggestions.length > 0) {
       setShowPendingRelationshipsDialog(true);
     } else {
       onOpenChange(false);
     }
-  }, [onOpenChange, relationshipSuggestions.length]);
+  }, [onOpenChange, relationScan.suggestions.length]);
 
   // Handle save and close
   const handleSaveAndClose = useCallback(async () => {
@@ -565,7 +364,7 @@ export function VaultDialog({ open, onOpenChange, vault, initialRequestId, onSav
       await onSave(await buildSavePayload());
       syncSavedValues();
       setShowUnsavedDialog(false);
-      if (relationshipSuggestions.length > 0) {
+      if (relationScan.suggestions.length > 0) {
         setShowPendingRelationshipsDialog(true);
       } else {
         onOpenChange(false);
@@ -575,7 +374,7 @@ export function VaultDialog({ open, onOpenChange, vault, initialRequestId, onSav
     } finally {
       setSaving(false);
     }
-  }, [buildSavePayload, name, onSave, onOpenChange, syncSavedValues, isArchived, relationshipSuggestions.length]);
+  }, [buildSavePayload, name, onSave, onOpenChange, syncSavedValues, isArchived, relationScan.suggestions.length]);
 
   const handleSubmit = useCallback(async () => {
     if (!open || saving || !name.trim() || !onSave || isArchived) return;
@@ -646,9 +445,9 @@ export function VaultDialog({ open, onOpenChange, vault, initialRequestId, onSav
       <UnsavedChangesDialog
         open={showPendingRelationshipsDialog}
         title="Pending Relationship Suggestions"
-        description={`You have ${relationshipSuggestions.length} unreviewed relationship suggestion${relationshipSuggestions.length === 1 ? '' : 's'}. Review them now, or discard?`}
+        description={`You have ${relationScan.suggestions.length} unreviewed relationship suggestion${relationScan.suggestions.length === 1 ? '' : 's'}. Review them now, or discard?`}
         onDiscard={() => {
-          setRelationshipSuggestions([]);
+          relationScan.clear();
           setShowPendingRelationshipsDialog(false);
           onOpenChange(false);
         }}
@@ -697,7 +496,7 @@ export function VaultDialog({ open, onOpenChange, vault, initialRequestId, onSav
             }}
           >
             <div ref={sectionsHintAnchorRef}>
-              <TabsList className={`grid h-auto w-full ${!vault ? 'grid-cols-1' : vaultPublications.length > 0 ? 'grid-cols-3' : 'grid-cols-2'} gap-1 rounded-2xl border border-border/70 bg-muted/60 p-1 font-mono dark:border-white/8 dark:bg-[#1a1722]`}>
+              <TabsList className={`grid h-auto w-full ${!vault ? 'grid-cols-1' : relationScan.publications.length > 0 ? 'grid-cols-3' : 'grid-cols-2'} gap-1 rounded-2xl border border-border/70 bg-muted/60 p-1 font-mono dark:border-white/8 dark:bg-[#1a1722]`}>
                 <TabsTrigger
                   value="settings"
                   aria-label="Vault settings"
@@ -719,7 +518,7 @@ export function VaultDialog({ open, onOpenChange, vault, initialRequestId, onSav
                     <span className="truncate">sections</span>
                   </TabsTrigger>
                 )}
-                {vault && vaultPublications.length > 0 && (
+                {vault && relationScan.publications.length > 0 && (
                   <TabsTrigger
                     value="relationships"
                     aria-label="Relationship suggestions"
@@ -739,18 +538,18 @@ export function VaultDialog({ open, onOpenChange, vault, initialRequestId, onSav
                 />
               </TabsContent>
             )}
-            {vault && vaultPublications.length > 0 && (
+            {vault && relationScan.publications.length > 0 && (
               <TabsContent value="relationships" ref={relationshipsPanelAnchorRef}>
                 <VaultRelationshipsPanel
-                  suggestions={relationshipSuggestions}
-                  scanning={scanningRelationships}
-                  progress={relationshipScanProgress}
-                  approvingKey={approvingRelationshipKey}
-                  canForceRescan={canForceRescan}
-                  lastScanFailedCount={lastScanFailedCount}
-                  onScan={handleScanRelationships}
-                  onApprove={handleApproveRelationshipSuggestion}
-                  onDismiss={handleDismissRelationshipSuggestion}
+                  suggestions={relationScan.suggestions}
+                  scanning={relationScan.scanning}
+                  progress={relationScan.progress}
+                  approvingKey={relationScan.approvingKey}
+                  canForceRescan={relationScan.canForceRescan}
+                  lastScanFailedCount={relationScan.lastScanFailedCount}
+                  onScan={relationScan.scan}
+                  onApprove={relationScan.approve}
+                  onDismiss={relationScan.dismiss}
                   disabled={isArchived}
                 />
               </TabsContent>
