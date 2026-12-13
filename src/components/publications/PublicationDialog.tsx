@@ -7,7 +7,7 @@ import { LazyMarkdownRenderer as MarkdownRenderer } from '@/components/ui/LazyMa
 import { useHotkeys, useDialogKeyboardContext } from '@/hooks/useKeyboardNavigation';
 import { KbdHint } from '@/components/ui/KbdHint';
 import { formatTimeAgo } from '@/lib/utils';
-import { Maximize, Minimize, Save, X, Loader2 as LoadingIcon, Upload, CheckCircle2, AlertCircle, ExternalLink } from 'lucide-react';
+import { Maximize, Minimize, Save, X, Loader2 as LoadingIcon } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -32,14 +32,14 @@ import { ReadingProgressControl, ImportantToggle } from './ReadingStateControl';
 import { HierarchicalTagSelector } from '@/components/tags/HierarchicalTagSelector';
 import { usePublicationRelations } from '@/hooks/usePublicationRelations';
 import { useAuth } from '@/hooks/useAuth';
-import { uploadPublicationDrivePdf, uploadVaultPublicationDrivePdf } from '@/lib/pdfUpload';
-import { fetchGoogleDriveStatus, GoogleDriveStatus } from '@/lib/googleDrive';
 import { fetchCitationGraph, buildSuggestionsFromCitationGraph, findRelationshipSuggestions, RelationshipSuggestion, CitationGraph } from '@/lib/relationshipSuggestions';
 import { suggestionKey, withoutExistingRelations } from '@/lib/relationshipSuggestions';
 import { formatSemanticScholarErrorMessage } from '@/lib/semanticScholar';
-import { getValidHttpUrl } from '@/lib/safeUrl';
 import { showToast } from '@/lib/toast';
 import { PublicationTypeFields } from '@/components/publications/PublicationTypeFields';
+import { DrivePdfField } from '@/components/publications/DrivePdfField';
+import { OpenLinkButton } from '@/components/publications/OpenLinkButton';
+import { useGoogleDriveStatus } from '@/hooks/useGoogleDriveStatus';
 
 
 interface PublicationDialogProps {
@@ -228,35 +228,6 @@ export function PublicationDialog({
   const [showPendingSuggestionsDialog, setShowPendingSuggestionsDialog] = useState(false);
   const [pendingExitFullscreen, setPendingExitFullscreen] = useState(false);
   const [drivePdfInput, setDrivePdfInput] = useState<string>(driveUrl ?? '');
-  const [driveUploadStatus, setDriveUploadStatus] = useState<'idle' | 'uploading' | 'success' | 'error'>('idle');
-  const [driveUploadError, setDriveUploadError] = useState('');
-  const [driveStatus, setDriveStatus] = useState<GoogleDriveStatus | null>(null);
-  const [driveStatusLoading, setDriveStatusLoading] = useState(false);
-
-  const renderOpenLinkButton = useCallback((value: string, label: string) => {
-    const href = getValidHttpUrl(value);
-
-    return (
-      <Button
-        type="button"
-        variant="outline"
-        size="icon"
-        disabled={!href}
-        aria-label={`Open ${label} in a new tab`}
-        title={href ? `Open ${label}` : `Enter a valid http(s) URL to open ${label}`}
-        onClick={() => {
-          if (!href) return;
-          window.open(href, '_blank', 'noopener,noreferrer');
-        }}
-        className="shrink-0"
-      >
-        <ExternalLink className="w-3.5 h-3.5" />
-      </Button>
-    );
-  }, []);
-  const [driveStatusError, setDriveStatusError] = useState('');
-  const drivePdfFileInputRef = useRef<HTMLInputElement | null>(null);
-  const driveUploadResetRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const fullscreenCleanNotesRef = useRef<string>(''); // snapshot of notes when entering fullscreen
   const isInitialLoadRef = useRef(true);
   const publicationRef = useRef(publication);
@@ -374,71 +345,8 @@ export function PublicationDialog({
   useEffect(() => { notesFullscreenRef.current = notesFullscreen; }, [notesFullscreen]);
   useEffect(() => { setDrivePdfInput(driveUrl ?? ''); }, [driveUrl]);
 
-  useEffect(() => {
-    if (!open || !session?.access_token) {
-      setDriveStatus(null);
-      setDriveStatusError('');
-      setDriveStatusLoading(false);
-      return;
-    }
-
-    let cancelled = false;
-    const loadDriveStatus = async () => {
-      setDriveStatusLoading(true);
-      setDriveStatusError('');
-      try {
-        const nextStatus = await fetchGoogleDriveStatus(session.access_token);
-        if (!cancelled) setDriveStatus(nextStatus);
-      } catch (err) {
-        if (!cancelled) {
-          setDriveStatus(null);
-          setDriveStatusError((err as Error).message);
-        }
-      } finally {
-        if (!cancelled) setDriveStatusLoading(false);
-      }
-    };
-
-    void loadDriveStatus();
-    return () => {
-      cancelled = true;
-    };
-  }, [open, session?.access_token]);
-
-  const isDriveUploadReady = Boolean(driveStatus?.linked && driveStatus.folderStatus === 'ready');
-  const driveUploadSetupHint = !session?.access_token
-    ? 'sign in again before uploading PDFs to Google Drive.'
-    : driveStatusLoading
-      ? 'checking Google Drive setup...'
-      : driveStatusError
-        ? 'could not verify Google Drive setup. Open settings > storage and reconnect Google Drive.'
-        : !driveStatus?.linked
-          ? 'connect Google Drive in profile settings > storage to upload PDFs.'
-          : driveStatus.folderStatus !== 'ready'
-            ? 'prepare the refhub Drive folder in profile settings > storage before uploading PDFs.'
-            : '';
-
-  const handleDrivePdfFileSelected = useCallback(async (file: File | null) => {
-    if (!file || !publication?.id || !isDriveUploadReady) return;
-
-    if (driveUploadResetRef.current) clearTimeout(driveUploadResetRef.current);
-    setDriveUploadStatus('uploading');
-    setDriveUploadError('');
-
-    try {
-      const result = driveUploadContext === 'vault' && currentVaultId
-        ? await uploadVaultPublicationDrivePdf(currentVaultId, publication.id, file)
-        : await uploadPublicationDrivePdf(publication.id, file);
-      setDrivePdfInput(result.driveUrl || '');
-      setDriveUploadStatus('success');
-      driveUploadResetRef.current = setTimeout(() => setDriveUploadStatus('idle'), 2500);
-    } catch (err) {
-      setDriveUploadError((err as Error).message);
-      setDriveUploadStatus('error');
-    } finally {
-      if (drivePdfFileInputRef.current) drivePdfFileInputRef.current.value = '';
-    }
-  }, [currentVaultId, driveUploadContext, isDriveUploadReady, publication?.id]);
+  // Whether PDFs can be uploaded to Google Drive, checked each time the dialog opens.
+  const drive = useGoogleDriveStatus(open, session?.access_token);
 
 
   // ─── Last-save indicator timer (fullscreen notes) ──────────────────────────
@@ -1273,7 +1181,7 @@ export function PublicationDialog({
                     placeholder="https://..."
                     className="font-mono text-xs sm:text-sm w-full break-all h-9 sm:h-10 box-border"
                   />
-                  {renderOpenLinkButton(formData.url, 'publication URL')}
+                  <OpenLinkButton value={formData.url} label="publication URL" />
                 </div>
               </div>
             </div>
@@ -1292,72 +1200,19 @@ export function PublicationDialog({
                   placeholder="link_to_pdf"
                   className="font-mono text-xs sm:text-sm w-full break-all h-9 sm:h-10 box-border"
                 />
-                {renderOpenLinkButton(formData.pdf_url, 'publisher PDF')}
+                <OpenLinkButton value={formData.pdf_url} label="publisher PDF" />
               </div>
             </div>
 
             {/* Drive PDF */}
-            <div className="space-y-1 sm:space-y-2 w-full box-border overflow-hidden">
-              <Label htmlFor="drive_pdf" className="font-semibold font-mono text-sm block">drive_pdf</Label>
-              <div className="flex gap-2">
-                <Input
-                  id="drive_pdf"
-                  value={drivePdfInput}
-                  onChange={(e) => setDrivePdfInput(e.target.value)}
-                  placeholder="https://drive.google.com/file/d/..."
-                  className={`font-mono text-xs sm:text-sm w-full break-all h-9 sm:h-10 box-border transition-colors ${
-                    driveUploadStatus === 'success' ? 'border-neon-green focus-visible:ring-neon-green' :
-                    driveUploadStatus === 'error' ? 'border-destructive focus-visible:ring-destructive' : ''
-                  }`}
-                />
-                <input
-                  ref={drivePdfFileInputRef}
-                  type="file"
-                  accept="application/pdf,.pdf"
-                  className="hidden"
-                  onChange={(e) => void handleDrivePdfFileSelected(e.target.files?.[0] ?? null)}
-                />
-                {renderOpenLinkButton(drivePdfInput, 'Google Drive PDF')}
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={!publication?.id || !isDriveUploadReady || driveUploadStatus === 'uploading'}
-                  aria-describedby={!isDriveUploadReady ? 'drive_pdf_setup_hint' : undefined}
-                  onClick={() => {
-                    if (!isDriveUploadReady) return;
-                    setDriveUploadStatus('idle');
-                    setDriveUploadError('');
-                    drivePdfFileInputRef.current?.click();
-                  }}
-                  className={`font-mono shrink-0 transition-all ${
-                    driveUploadStatus === 'uploading' ? 'border-primary text-primary' :
-                    driveUploadStatus === 'success' ? 'border-neon-green text-neon-green bg-neon-green/10' :
-                    driveUploadStatus === 'error' ? 'border-destructive text-destructive bg-destructive/10' : ''
-                  }`}
-                >
-                  {driveUploadStatus === 'uploading' && <LoadingIcon className="w-3.5 h-3.5 mr-1.5 animate-spin" />}
-                  {driveUploadStatus === 'success' && <CheckCircle2 className="w-3.5 h-3.5 mr-1.5" />}
-                  {driveUploadStatus === 'error' && <AlertCircle className="w-3.5 h-3.5 mr-1.5" />}
-                  {driveUploadStatus === 'idle' && (driveStatusLoading ? <LoadingIcon className="w-3.5 h-3.5 mr-1.5 animate-spin" /> : <Upload className="w-3.5 h-3.5 mr-1.5" />)}
-                  {driveUploadStatus === 'uploading' ? 'uploading…' :
-                   driveUploadStatus === 'success' ? 'uploaded!' :
-                   driveUploadStatus === 'error' ? 'retry' : 'upload_pdf'}
-                </Button>
-              </div>
-              {!isDriveUploadReady && driveUploadSetupHint && (
-                <p id="drive_pdf_setup_hint" className="text-xs font-mono text-muted-foreground flex items-start gap-1.5 pt-0.5">
-                  <AlertCircle className="w-3 h-3 shrink-0 mt-0.5 text-fuchsia-300" />
-                  {driveUploadSetupHint}
-                </p>
-              )}
-              {driveUploadStatus === 'error' && driveUploadError && (
-                <p className="text-xs font-mono text-destructive flex items-start gap-1.5 pt-0.5">
-                  <AlertCircle className="w-3 h-3 shrink-0 mt-0.5" />
-                  {driveUploadError}
-                </p>
-              )}
-            </div>
+            <DrivePdfField
+              value={drivePdfInput}
+              onChange={setDrivePdfInput}
+              publicationId={publication?.id}
+              vaultId={currentVaultId}
+              uploadContext={driveUploadContext}
+              drive={drive}
+            />
 
             {/* The BibTeX fields only some publication types have */}
             <PublicationTypeFields

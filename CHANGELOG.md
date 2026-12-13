@@ -6,6 +6,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.19.22] - 2026-12-13
+
+### Changed
+- **The paper dialog's Google Drive PDF field is a component of its own** (#266, second slice of splitting `PublicationDialog`). `DrivePdfField` holds the link input, the upload button and its progress, and the setup and error messages; `useGoogleDriveStatus` checks whether Drive is ready each time the dialog opens, as before (and not again when the fullscreen notes editor hands back to the dialog). The link stays in the dialog, which saves it with the paper. The link fields' open-in-new-tab button is `OpenLinkButton`.
+  - The upload's "uploaded!" reset timer is now cleared when the field goes away.
+  - `PublicationDialog` goes from 1,611 to 1,466 lines.
+
 ## [2.19.21] - 2026-12-13
 
 ### Changed
