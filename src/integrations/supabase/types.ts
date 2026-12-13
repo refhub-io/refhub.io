@@ -608,6 +608,9 @@ isOneToOne: true
 "doi_normalize":
 { Args: { "doi": string }; Returns: string
                            },
+"editable_vault_ids":
+{ Args: Record<PropertyKey, never>; Returns: (string)[]
+                           },
 "fill_display_fields":
 { Args: { "base": Json,"others": (Json)[] }; Returns: Json
                            },
@@ -676,6 +679,9 @@ isOneToOne: true
 "list_vault_papers":
 { Args: { "p_after"?: Json,"p_direction"?: string,"p_filters"?: Json,"p_limit"?: number,"p_query"?: string,"p_sort"?: string,"p_vault_id": string }; Returns: Json
                            },
+"member_vault_ids":
+{ Args: Record<PropertyKey, never>; Returns: (string)[]
+                           },
 "normalize_topic":
 { Args: { "value": string }; Returns: string
                            },
@@ -720,6 +726,9 @@ isOneToOne: true
       } },
 "rollup_paper_patch":
 { Args: { "p_except_copy_id": string,"p_original_id": string,"p_patch": Json }; Returns: undefined
+                           },
+"shared_vault_ids":
+{ Args: Record<PropertyKey, never>; Returns: (string)[]
                            },
 "tag_links_for_papers":
 { Args: { "p_publication_ids": (string)[],"p_vault_publication_ids": (string)[] }; Returns: {

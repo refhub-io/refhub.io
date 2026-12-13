@@ -190,5 +190,16 @@ production's latest applied migration. It refuses to write if production has a
 migration the repo doesn't, or if one was applied while it ran. Re-dump once the
 latest migrations are in production, then rebuild locally (`setup-local-db.sh`,
 `seed.sh`, `npm run test:sql`) to check the new dump.
+
+### regenerating the database types
+
+```bash
+npm run types:gen   # src/integrations/supabase/types.ts, from the local database
+```
+
+Run it after a migration (applied with `npx supabase migration up`) and commit
+the result with the migration. The SQL tests workflow regenerates the types from
+its own fresh database and fails if the committed file differs (whitespace
+aside), so a schema change can't land without them.
 This environment is also what surfaced issues #231, #232,
 #233 and #242, all fixed (see `CHANGELOG.md`).
