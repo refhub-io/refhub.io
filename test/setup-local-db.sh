@@ -75,7 +75,7 @@ fi
 
 if [[ ! -f supabase/config.jsonc && ! -f supabase/config.toml ]]; then
   echo "==> no supabase/config.jsonc found, running 'supabase init'"
-  npx --yes supabase init --with-vscode-settings=false
+  npx supabase init --with-vscode-settings=false
 fi
 
 echo "==> staging schema.sql + the migrations newer than it for this bootstrap"
@@ -107,10 +107,10 @@ DEFAULT_ROLES="anon, authenticated, service_role"
 } > "$BASE_MIGRATION"
 
 echo "==> starting local Supabase stack"
-if npx --yes supabase status >/dev/null 2>&1; then
-  npx --yes supabase db reset
+if npx supabase status >/dev/null 2>&1; then
+  npx supabase db reset
 else
-  npx --yes supabase start
+  npx supabase start
 fi
 
 # The history now lists the synthetic base migration, whose file goes away on exit, and not the
@@ -121,9 +121,9 @@ fi
 echo "==> recording the migration history as the repo's"
 mapfile -t baked_in < <(find "$HOLD_DIR" -maxdepth 1 -name '*.sql' -printf '%f\n' | sed -E 's/_.*//' | sort)
 cleanup
-npx --yes supabase migration repair --status reverted 00000000000000 >/dev/null
+npx supabase migration repair --status reverted 00000000000000 >/dev/null
 if (( ${#baked_in[@]} )); then
-  npx --yes supabase migration repair --status applied "${baked_in[@]}" >/dev/null
+  npx supabase migration repair --status applied "${baked_in[@]}" >/dev/null
 fi
 
 echo ""

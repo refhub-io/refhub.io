@@ -15,7 +15,7 @@ cd "$(dirname "$0")/.."       # repo root
 
 # Production's applied migrations, newest last, one version per line.
 remote_versions() {
-  npx --yes supabase migration list --remote --output-format json 2>/dev/null | node -e '
+  npx supabase migration list --remote --output-format json 2>/dev/null | node -e '
     let s = ""; process.stdin.on("data", (d) => (s += d)).on("end", () => {
       const j = JSON.parse(s.slice(s.indexOf("{")));
       const versions = j.migrations.map((m) => m.remote).filter(Boolean).sort();
@@ -38,7 +38,7 @@ fi
 tmp=$(mktemp)
 trap 'rm -f "$tmp"' EXIT
 echo "==> dumping production's schema (through migration $latest)"
-npx --yes supabase db dump --remote -f "$tmp"
+npx supabase db dump --remote -f "$tmp"
 
 # A migration applied while the dump ran would leave the first line wrong.
 if [[ "$(remote_versions)" != "$before" ]]; then

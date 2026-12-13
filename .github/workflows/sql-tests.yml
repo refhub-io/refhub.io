@@ -92,4 +92,4 @@ jobs:
 
       - name: Stop the stack
         if: always() && steps.changes.outputs.run == 'true'
-        run: npx --yes supabase stop --no-backup || true
+        run: npx supabase stop --no-backup || true

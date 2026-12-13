@@ -6,7 +6,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."       # repo root
 
-npx --yes supabase stop --no-backup 2>&1 || true
+npx supabase stop --no-backup 2>&1 || true
 rm -f supabase/config.jsonc supabase/.gitignore
 rmdir supabase/.temp 2>/dev/null || true
 
