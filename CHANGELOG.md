@@ -11,6 +11,15 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
 ### Changed
 - **The Supabase CLI is pinned** (#267): `supabase@3.6.0` is an exact devDependency, and every script (`test/setup-local-db.sh`, `test/teardown.sh`, `test/dump-schema.sh`, `npm run types:gen`) and the SQL tests workflow run that copy through `npx supabase`, instead of `npx --yes supabase` fetching the latest release. The local stack, the migration history it records and the generated types now come from one known version, locally and in CI.
 
+## [2.19.31] - 2026-12-13
+
+### Changed
+- **CI fails when the generated database types don't match the schema** (#267). The SQL tests workflow, which builds a fresh local database from `schema.sql` and the migrations, now regenerates `src/integrations/supabase/types.ts` from it (`npm run types:gen`) and fails if the committed file differs, whitespace aside. `CONTRIBUTING.md` and `test/README.md` say to regenerate the types with a migration.
+- **The SQL tests workflow runs for every pull request, so it can be a required check.** One that changes nothing under `supabase/`, `test/`, `types.ts` or the workflow finishes in seconds without starting the stack; the others run the stack, the SQL tests and the types check. (A path filter on the trigger would leave such a pull request waiting forever for a required check.) Pushes to main stay filtered.
+
+### Fixed
+- **`types.ts` lacked the three access helper functions from 2.19.7** (`shared_vault_ids`, `member_vault_ids`, `editable_vault_ids`): regenerated. The check above found it.
+
 ## [2.19.30] - 2026-12-13
 
 ### Changed

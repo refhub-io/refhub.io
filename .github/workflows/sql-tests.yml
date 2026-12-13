@@ -3,19 +3,23 @@ name: SQL permission tests
 # test/sql/ checks the database rules the vitest suite can't reach: who may create, edit and tag
 # papers, what an edit syncs to, who receives a vault's live updates (#306). It runs against a
 # throwaway local Supabase stack, built from supabase/schema.sql and the migrations, and seeded
-# with the demo data. Not a required check until its runtime and stability are known.
+# with the demo data.
+#
+# It also regenerates src/integrations/supabase/types.ts from that database and fails if the
+# committed file differs (#267): a migration that changes the schema must come with new types.
+#
+# A required check on main, so it runs for every pull request: one that changes none of the paths
+# below finishes in seconds, without starting the stack. (A path filter on the trigger would leave
+# such a pull request waiting forever for a required check that never starts.)
 on:
   pull_request:
     branches: [main]
-    paths:
-      - 'supabase/**'
-      - 'test/**'
-      - '.github/workflows/sql-tests.yml'
   push:
     branches: [main]
     paths:
       - 'supabase/**'
       - 'test/**'
+      - 'src/integrations/supabase/types.ts'
       - '.github/workflows/sql-tests.yml'
   workflow_dispatch:
 
@@ -30,25 +34,62 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # A pull request runs the tests only if it changes the schema, the tests or the types;
+      # pushes to main are filtered on the trigger, and a manual run always runs.
+      - name: Check for schema changes
+        id: changes
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ "${{ github.event_name }}" != "pull_request" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          changed=$(git diff --name-only "$BASE...$HEAD")
+          if echo "$changed" | grep -qE '^(supabase/|test/|src/integrations/supabase/types\.ts$|\.github/workflows/sql-tests\.yml$)'; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "No schema, test or type changes: nothing to check."
+          fi
 
       - name: Setup Node.js
+        if: steps.changes.outputs.run == 'true'
         uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
 
       - name: Install dependencies
+        if: steps.changes.outputs.run == 'true'
         run: npm ci
 
       - name: Start the local Supabase stack
+        if: steps.changes.outputs.run == 'true'
         run: bash test/setup-local-db.sh
 
       - name: Seed demo data
+        if: steps.changes.outputs.run == 'true'
         run: bash test/seed.sh
 
       - name: Run the SQL tests
+        if: steps.changes.outputs.run == 'true'
         run: npm run test:sql
 
+      # Whitespace is ignored: the generator's layout can change between CLI versions.
+      - name: Check the generated types match the database
+        if: steps.changes.outputs.run == 'true'
+        run: |
+          npm run types:gen
+          if ! git diff --exit-code --ignore-all-space --ignore-blank-lines -- src/integrations/supabase/types.ts; then
+            echo "::error file=src/integrations/supabase/types.ts::The generated types don't match the database. Run 'npm run types:gen' with the local stack up (test/setup-local-db.sh), and commit the result."
+            exit 1
+          fi
+
       - name: Stop the stack
-        if: always()
+        if: always() && steps.changes.outputs.run == 'true'
         run: npx supabase stop --no-backup || true

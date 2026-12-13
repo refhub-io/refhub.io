@@ -55,6 +55,8 @@ npx eslint <changed files>
 
 Use `npm run typecheck`, as CI does, not a bare `npx tsc --noEmit`: the root `tsconfig.json` only lists project references, so the bare command checks no files and always passes.
 
+For a migration, regenerate the database types too, with the local stack up (`bash test/setup-local-db.sh`, then `npx supabase migration up` for a new one): `npm run types:gen`, and commit `src/integrations/supabase/types.ts` with it. CI's SQL job fails when the committed types don't match the database.
+
 For UI changes, also exercise the change in a browser. Verify responsive layout for mobile-sized and desktop-sized viewports when layout is touched.
 
 ## Changelog and semver
