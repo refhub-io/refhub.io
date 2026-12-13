@@ -6,6 +6,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.19.28] - 2026-12-13
+
+### Changed
+- **The vault settings form is a hook of its own** (#266, third and last slice of splitting `VaultDialog`). `useVaultSettingsForm` holds the vault's name, category, tagline, abstract, color, visibility and public slug: it starts over from the vault (or empty, with a palette color, for a new one) each time the dialog opens, tracks whether anything is unsaved, checks the slug is free while typing, keeps a fork public, and builds what saving sends, with the next free slug for a public vault. `VaultVisibilityPicker` and `VaultPublicLinkField` are the visibility buttons and the public link. The dialog keeps the tabs, the save and close flow and its prompts.
+  - The "copied" tick's timer is now cleared when the link field goes away.
+  - `VaultDialog` goes from 823 to 488 lines; from 1,704 before this split.
+
 ## [2.19.27] - 2026-12-13
 
 ### Fixed
