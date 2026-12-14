@@ -16,6 +16,10 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
 - **An access request without a date no longer shows 1 January 1970** in vault settings; it shows no date.
 - **Leaving fullscreen notes compares notes consistently.** The snapshot taken after a save is a string while the form's notes can be null, so a paper with no notes could look edited; both sides now count no notes as empty.
 - The edit form's text fields get `''` rather than `null` for empty values, which React warns about, and null tag and vault colors are passed to styles as `undefined`. Nothing changes on screen.
+## [2.19.34] - 2026-12-14
+
+### Added
+- **Rate-limit counters for the API** (refhub-io/.netlify#70). `take_api_rate_limit(bucket, max, window_ms)` counts one request in a bucket's fixed window, in `api_rate_limit_state`, and returns whether it's within the limit, the retry delay, and the count; the API uses one bucket per API key or signed-in user and cost class. It's a single `INSERT … ON CONFLICT` statement, so concurrent first requests for a new bucket can't collide (checked with 40 at once). The table and function are the API's alone: RLS on with no policy, and no privileges or `EXECUTE` for `anon` or `authenticated` (`test/sql/api-rate-limit.sql`). The generated types include both.
 
 ## [2.19.33] - 2026-12-13
 
