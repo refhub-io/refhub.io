@@ -6,10 +6,11 @@ import { handleError } from '@/lib/toast';
 import { debug, warn, error as logError } from '@/lib/logger';
 import { skipToken, useQuery, useQueryClient } from '@tanstack/react-query';
 import { clearVaultContentSnapshot, hasVaultContentSnapshot, setVaultContentSnapshot, vaultContentKey } from '@/lib/vaultContentCache';
+import { fetchWholeVaultQuery, invalidateWholeVault as invalidateWholeVaultQuery, removeWholeVault, wholeVaultQueryOptions } from '@/lib/wholeVaultQuery';
 import { syncDrivePdfAsset } from '@/lib/pdfAssets';
 import { formatVaultPublication, type VaultPublicationInput } from '@/lib/formatVaultPublication';
 import {
-  DEFAULT_VAULT_QUERY, fetchVaultMeta, fetchVaultPage, fetchVaultTagCounts, fetchWholeVault, persistedVaultQuery, sameVaultQuery,
+  DEFAULT_VAULT_QUERY, fetchVaultMeta, fetchVaultPage, fetchVaultTagCounts, persistedVaultQuery, sameVaultQuery,
   type VaultCursor, type VaultQuery, type WholeVault,
 } from '@/lib/vaultPaging';
 import { createVaultContentEdits, type VaultContentEdits } from '@/lib/vaultContentEdits';
@@ -71,7 +72,10 @@ export interface VaultContentState {
   paging: VaultPaging;
   /** Loading the next page. */
   loadingMore: boolean;
-  /** The whole vault, once ensureWholeVault() has loaded it; null again after a change. */
+  /**
+   * The whole vault (#265): loaded by ensureWholeVault(), or while setWholeVaultWanted(true). After
+   * a change it's the last copy until the new one loads, which happens at once while it's wanted.
+   */
   wholeVault: WholeVault | null;
   loading: boolean;
   error: string | null;
@@ -102,8 +106,10 @@ export interface VaultContentActions extends VaultContentEdits {
   loadMore: () => Promise<void>;
   /** Loads every remaining page of the current query. */
   loadAll: () => Promise<void>;
-  /** The whole vault, for what needs every paper (analytics, health check, discovery); loads it once. */
+  /** The whole vault, for what needs every paper (analytics, health check, discovery): the cached copy while fresh, else loaded. */
   ensureWholeVault: () => Promise<WholeVault | null>;
+  /** Whether a page is showing something that needs the whole vault: while it is, a change loads it again. */
+  setWholeVaultWanted: (wanted: boolean) => void;
 }
 
 // Separate contexts, so a component re-renders only for what it reads.
@@ -129,7 +135,7 @@ export function VaultContentProvider({ children, vaultId: initialVaultId }: Vaul
   userIdRef.current = user?.id;
   const userId = user?.id;
   const [loadingMore, setLoadingMore] = useState(false);
-  const [wholeVault, setWholeVault] = useState<WholeVault | null>(null);
+  const [wholeVaultWanted, setWholeVaultWanted] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isRealtimeConnected, setIsRealtimeConnected] = useState(false);
@@ -372,7 +378,7 @@ export function VaultContentProvider({ children, vaultId: initialVaultId }: Vaul
       if (!meta.vault) {
         // The user can't read this vault, or it's gone: nothing to show or keep.
         clearVaultContentSnapshot(queryClient, requestedVaultId);
-        setWholeVault(null);
+        removeWholeVault(queryClient, userId, requestedVaultId);
         return;
       }
 
@@ -395,7 +401,7 @@ export function VaultContentProvider({ children, vaultId: initialVaultId }: Vaul
         vaultShares: meta.vaultShares,
         pdfAssetsMap: page.pdfAssetsMap,
       }, userId);
-      setWholeVault(null);
+      void invalidateWholeVaultQuery(queryClient, userId, requestedVaultId);
 
       // The vault's latest change, as the last activity, unless there's a more recent local one.
       const mostRecentActivity = meta.lastUpdate
@@ -492,30 +498,29 @@ export function VaultContentProvider({ children, vaultId: initialVaultId }: Vaul
     }
   }, [loadPage]);
 
-  // The whole vault, for what needs every paper; one load at a time, kept until something changes.
-  const wholeVaultRef = useRef<{ vaultId: string; promise: Promise<WholeVault | null> } | null>(null);
+  // The whole vault, for what needs every paper, in the React Query cache (#265): one load at a
+  // time (React Query shares it), marked stale by any change to the vault, and loaded again at once
+  // while a page wants it, showing the last copy meanwhile.
+  const wholeVaultQuery = useQuery({
+    ...wholeVaultQueryOptions(userId, currentVaultId ?? ''),
+    enabled: wholeVaultWanted && !!currentVaultId,
+  });
+  const wholeVault = currentVaultId ? wholeVaultQuery.data ?? null : null;
+  useEffect(() => {
+    if (wholeVaultQuery.error) handleError(wholeVaultQuery.error, 'loading the vault');
+  }, [wholeVaultQuery.error]);
   const invalidateWholeVault = useCallback(() => {
-    wholeVaultRef.current = null;
-    setWholeVault(null);
-  }, []);
+    const vaultId = latest.current.currentVaultId;
+    if (vaultId) void invalidateWholeVaultQuery(queryClient, userIdRef.current, vaultId);
+  }, [queryClient]);
   const ensureWholeVault = useCallback((): Promise<WholeVault | null> => {
     const vaultId = latest.current.currentVaultId;
     if (!vaultId) return Promise.resolve(null);
-    if (wholeVaultRef.current?.vaultId === vaultId) return wholeVaultRef.current.promise;
-    const entry = {
-      vaultId,
-      promise: fetchWholeVault(supabase, vaultId).then((whole) => {
-        if (wholeVaultRef.current === entry) setWholeVault(whole);
-        return whole;
-      }, (err) => {
-        if (wholeVaultRef.current === entry) wholeVaultRef.current = null;
-        handleError(err, 'loading the vault');
-        return null;
-      }),
-    };
-    wholeVaultRef.current = entry;
-    return entry.promise;
-  }, []);
+    return fetchWholeVaultQuery(queryClient, userIdRef.current, vaultId).catch((err) => {
+      handleError(err, 'loading the vault');
+      return null;
+    });
+  }, [queryClient]);
 
   // After papers or tag links change, the totals and tag counts come from the server again, a
   // moment later, rather than being worked out here.
@@ -573,8 +578,6 @@ export function VaultContentProvider({ children, vaultId: initialVaultId }: Vaul
     hasCachedContentRef.current = hasVaultContentSnapshot(queryClient, vaultId, user?.id);
     // A new page of results is coming for this vault; an answer for the last one is dropped.
     pageRequestRef.current += 1;
-    wholeVaultRef.current = null;
-    setWholeVault(null);
 
     setCurrentVaultIdState(vaultId);
     // Force the fetch effect to re-run even if vaultId is unchanged from
@@ -931,7 +934,7 @@ export function VaultContentProvider({ children, vaultId: initialVaultId }: Vaul
   );
   const actions = useMemo<VaultContentActions>(() => ({
     ...edits, setCurrentVaultId, refreshVaultContent, updateCurrentVault, updateLastActivity, updatePdfAsset,
-    setQuery, loadMore, loadAll, ensureWholeVault,
+    setQuery, loadMore, loadAll, ensureWholeVault, setWholeVaultWanted,
   }), [edits, setCurrentVaultId, refreshVaultContent, updateCurrentVault, updateLastActivity, updatePdfAsset, setQuery, loadMore, loadAll, ensureWholeVault]);
 
   return (

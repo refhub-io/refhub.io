@@ -110,7 +110,7 @@ function VaultDetailPage() {
     setQuery,
     loadMore,
     loadAll,
-    ensureWholeVault,
+    setWholeVaultWanted,
     updatePublications,
   } = contentActions;
   useReloadWhenAccessArrives({ vaultId, accessStatus, accessVaultId: vault?.id, reload: refreshVaultContent });
@@ -228,6 +228,7 @@ function VaultDetailPage() {
     publicationTags.forEach((pt) => {
       // Use vault_publication_id if available, otherwise fall back to publication_id
       const vaultPubId = pt.vault_publication_id || pt.publication_id;
+      if (!vaultPubId) return;
       if (!vaultPubTagsMap[vaultPubId]) vaultPubTagsMap[vaultPubId] = [];
       vaultPubTagsMap[vaultPubId].push(pt.tag_id);
     });
@@ -248,12 +249,13 @@ function VaultDetailPage() {
   // dialog) gets the whole vault, loaded when one of them opens (#295). A change drops that copy and
   // a fresh one loads; meanwhile the last one stands in, so an open dialog doesn't close mid-task.
   const needsWholeVault = isGraphOpen || isHealthCheckOpen || isAugmentDialogOpen || isPublicationDialogOpen;
+  // While something here needs the whole vault, the context keeps it loaded, and loads it again
+  // after a change while still showing the last copy (#265). Leaving the page stops that.
   useEffect(() => {
-    if (needsWholeVault && !wholeVault) void ensureWholeVault();
-  }, [needsWholeVault, wholeVault, ensureWholeVault]);
-  const lastWholeVaultRef = useRef<{ vaultId: string | undefined; whole: NonNullable<typeof wholeVault> } | null>(null);
-  if (wholeVault) lastWholeVaultRef.current = { vaultId, whole: wholeVault };
-  const wholeVaultReady = wholeVault ?? (lastWholeVaultRef.current?.vaultId === vaultId ? lastWholeVaultRef.current.whole : null);
+    setWholeVaultWanted(needsWholeVault);
+  }, [needsWholeVault, setWholeVaultWanted]);
+  useEffect(() => () => setWholeVaultWanted(false), [setWholeVaultWanted]);
+  const wholeVaultReady = wholeVault;
 
   // Each loaded paper's relation count, from the server with its page (#295).
   const relationsCountMap = paging.relationCounts;
@@ -763,8 +765,10 @@ function VaultDetailPage() {
         publicationVaults={editingPublication ? publicationVaultsMap[editingPublication.id] || [] : []} // Show which vaults this publication is already in
         currentVaultId={vaultId} // Pass current vault ID to pre-select when adding new paper
         driveUrl={editingPublication ? (pdfAssetsMap[editingPublication.id] ?? null) : null}
-        onSave={canEdit ? handleSavePublication : undefined}
-        onCreateTag={canEdit ? handleCreateTag : undefined}
+        // The dialog only opens for editors; if edit rights go while it's open, saving fails in
+        // the database, which refuses the write, rather than calling a missing handler.
+        onSave={handleSavePublication}
+        onCreateTag={handleCreateTag}
         onAddToVaults={canEdit ? handleAddToVaults : undefined}
         onCheckSync={canEdit ? handleCheckPublicationSync : undefined}
         headerExtra={isOwner && editingPublication ? (

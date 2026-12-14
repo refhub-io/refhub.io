@@ -39,6 +39,21 @@ import { ArrowLeft, ArrowUpDown, ChevronDown, ChevronRight, Scroll } from 'lucid
 import type { Publication, Vault, Tag } from '@/types/database';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 
+type PagedTopicList = ReturnType<typeof usePagedCodexTopic>;
+
+/** The loaded papers as matches, for "why these matched": each with its vault, when that vault is known. */
+function toTopicMatches(
+  papers: PagedTopicList['papers'],
+  signals: PagedTopicList['signals'],
+  vaultIds: PagedTopicList['vaultIds'],
+  vaultsById: Map<string, TopicMatch['vault']>,
+): TopicMatch[] {
+  return papers.flatMap((publication) => {
+    const vault = vaultsById.get(vaultIds[publication.id]);
+    return vault ? [{ publication, vault, signals: signals[publication.id] ?? [] }] : [];
+  });
+}
+
 export default function CodexTopic() {
   const { topicSlug } = useParams();
   const navigate = useNavigate();
@@ -93,16 +108,9 @@ export default function CodexTopic() {
   const vaultsById = useMemo(() => new Map((summary?.vaults ?? []).map((v) => [v.id, v])), [summary]);
   const vaultPopularity = useMemo(() => summary?.popularity ?? {}, [summary]);
   const curatorsByOwnerId = summary?.curatorsByOwnerId ?? {};
-  // The loaded papers as matches, for "why these matched".
-  const toMatches = (list: typeof directList): TopicMatch[] => list.papers.flatMap((publication) => {
-    const vault = vaultsById.get(list.vaultIds[publication.id]);
-    return vault ? [{ publication, vault, signals: list.signals[publication.id] ?? [] }] : [];
-  });
-  const directMatches = useMemo(() => toMatches(directList),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+  const directMatches = useMemo(() => toTopicMatches(directList.papers, directList.signals, directList.vaultIds, vaultsById),
     [directList.papers, directList.signals, directList.vaultIds, vaultsById]);
-  const citationOnlyMatches = useMemo(() => toMatches(relatedList),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+  const citationOnlyMatches = useMemo(() => toTopicMatches(relatedList.papers, relatedList.signals, relatedList.vaultIds, vaultsById),
     [relatedList.papers, relatedList.signals, relatedList.vaultIds, vaultsById]);
 
   // The topic's sort orders "why these matched", over the matches loaded so far.

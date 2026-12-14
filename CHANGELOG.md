@@ -6,6 +6,19 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.19.36] - 2026-12-14
+
+### Changed
+- **The whole app is strict TypeScript** (#269). `src/pages` joined the strict config (9 errors), after which everything in `src`, tests included, compiled under `"strict": true`; it's now set in `tsconfig.app.json`, `tsconfig.strict.json` is gone, and `npm run typecheck` is `tsc -b .`.
+- **No `exhaustive-deps` or `no-explicit-any` suppressions are left** (#269). The seven hook dependency lists that left something out now name it; each missing dependency was stable (a state setter or a `useCallback`), so nothing runs more often. `CodexTopic`'s match builder is a pure function, and the `d3-force-3d` declarations are typed rather than `any`.
+- **The whole vault lives in the React Query cache** (#265), the last piece of moving server state there. The vault page and the public vault page each kept the whole vault (every paper, for analytics, the health check, discovery, linking papers and exports) in component state with their own load promise, and the vault page kept a "last copy" to show while it reloaded. It's now one query per user and vault (`src/lib/wholeVaultQuery.ts`): a change to the vault marks it stale, and while something on the page needs it, it loads again with the last copy still showing. It isn't persisted to IndexedDB, being a second, complete copy of a vault.
+
+### Fixed
+- **A public vault without a color** had no colored border under its header, and its shadow was invalid CSS (`…24px -4px null66`), so the browser dropped it. It now uses the default vault color, as the sidebar does.
+- The vault page could file a tag link with no paper under the key `"null"`; such links are skipped.
+- Discovery's add handler took only the references, citations and related tabs while the dialog also sends topic results; it now takes every tab and links citations only for references and citations, as before (topic results carry no source papers).
+- The edit dialog always gets its save and create-tag handlers. It only opens for editors, but if edit rights went while it was open, saving would have called a missing handler instead of failing in the database.
+
 ## [2.19.35] - 2026-12-14
 
 ### Changed

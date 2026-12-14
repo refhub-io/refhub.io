@@ -490,6 +490,46 @@ describe('VaultContentContext re-renders', () => {
       await waitFor(() => expect(screen.getByTestId('whole').textContent).toBe('1'));
       expect(rpcCalls.some((call) => call.fn === 'relations_for_papers')).toBe(true);
     });
+
+    it('loads the whole vault again after a change while it is wanted, showing the last copy meanwhile (#265)', async () => {
+      function Whole() {
+        const { setWholeVaultWanted } = useVaultContentActions();
+        const { wholeVault } = useVaultContent();
+        return (
+          <>
+            <button onClick={() => setWholeVaultWanted(true)}>want</button>
+            <button onClick={() => setWholeVaultWanted(false)}>unwant</button>
+            <output data-testid="whole">{wholeVault ? wholeVault.publications.length : 'none'}</output>
+          </>
+        );
+      }
+      // Loading the whole vault reads its relations; nothing else on the page does.
+      const wholeLoads = () => rpcCalls.filter((call) => call.fn === 'relations_for_papers').length;
+      const settle = () => act(async () => { await new Promise((resolve) => setTimeout(resolve, 50)); });
+      render(<VaultContentProvider><OpenVault vaultId="vault-1" /><Whole /></VaultContentProvider>);
+      await waitFor(() => expect(shown().papers).toBe(1));
+      expect(screen.getByTestId('whole').textContent).toBe('none');
+      expect(wholeLoads()).toBe(0);
+
+      fireEvent.click(screen.getByRole('button', { name: 'want' }));
+      await waitFor(() => expect(screen.getByTestId('whole').textContent).toBe('1'));
+      const afterFirst = wholeLoads();
+      expect(afterFirst).toBeGreaterThan(0);
+
+      // The vault reloads: still wanted, so the whole vault loads again, the last copy showing meanwhile.
+      fireEvent.click(screen.getByRole('button', { name: 'refresh' }));
+      expect(screen.getByTestId('whole').textContent).toBe('1');
+      await waitFor(() => expect(wholeLoads()).toBeGreaterThan(afterFirst));
+      expect(screen.getByTestId('whole').textContent).toBe('1');
+      await settle();
+
+      // No longer wanted: a reload marks it stale but doesn't load it.
+      fireEvent.click(screen.getByRole('button', { name: 'unwant' }));
+      const afterSecond = wholeLoads();
+      fireEvent.click(screen.getByRole('button', { name: 'refresh' }));
+      await settle();
+      expect(wholeLoads()).toBe(afterSecond);
+    });
   });
 });
 

@@ -4,6 +4,7 @@ import { supabase } from '@/integrations/supabase/client';
 import type { Publication, Tag } from '@/types/database';
 import { generateBibtexKey } from '@/lib/bibtex';
 import type { SSPaper } from '@/lib/semanticScholar';
+import type { AugmentTab } from '@/components/publications/VaultAugmentDialog';
 import type { RelationshipSuggestion } from '@/lib/relationshipSuggestions';
 import { showToast } from '@/lib/toast';
 import { useVaultContent, useVaultContentActions } from '@/contexts/VaultContentContext';
@@ -107,7 +108,7 @@ export function useVaultPaperHandlers({
 
   const handleAddSSPaper = async (
     paper: SSPaper,
-    tab: 'references' | 'citations' | 'related',
+    tab: AugmentTab,
     sourcePublicationIds: string[]
   ) => {
     if (!canEdit || !user) return;
@@ -136,7 +137,8 @@ export function useVaultPaperHandlers({
     }
 
     // Auto-create citation links for references and citations tabs
-    if (tab !== 'related' && sourcePublicationIds.length > 0) {
+    // Only references and citations say which way a citation goes; related and topic results don't.
+    if ((tab === 'references' || tab === 'citations') && sourcePublicationIds.length > 0) {
       const newPubId = result.publication.id;
       const relations = sourcePublicationIds.map((sourceId) => ({
         // references tab: source paper cites the new paper (source → new)
