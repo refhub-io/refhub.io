@@ -86,12 +86,12 @@ export default function MatchProvenanceList({ matches, total, curatorsByOwnerId,
                     to={`/public/${match.vault.public_slug}`}
                     className="inline-flex items-center gap-1 text-[10px] font-mono text-muted-foreground hover:text-foreground transition-colors shrink-0"
                   >
-                    <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: match.vault.color }} />
+                    <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: match.vault.color ?? undefined }} />
                     {match.vault.name}
                   </Link>
                 ) : (
                   <span className="inline-flex items-center gap-1 text-[10px] font-mono text-muted-foreground/70 shrink-0">
-                    <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: match.vault.color }} />
+                    <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: match.vault.color ?? undefined }} />
                     {match.vault.name}
                   </span>
                 )}

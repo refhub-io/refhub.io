@@ -298,7 +298,7 @@ export function ExistingPaperSelector({
                 <div className="flex-1 min-w-0">
                   <p className="font-medium text-sm line-clamp-2">{selectedPublication.title}</p>
                   <p className="text-xs text-muted-foreground font-mono mt-1">
-                    {formatAuthors(selectedPublication.authors)} • {selectedPublication.year || 'n.d.'}
+                    {formatAuthors(selectedPublication.authors ?? [])} • {selectedPublication.year || 'n.d.'}
                   </p>
                 </div>
                 <Button
@@ -350,7 +350,7 @@ export function ExistingPaperSelector({
                         </div>
                         <div
                           className="w-4 h-4 rounded-md shrink-0"
-                          style={{ backgroundColor: vault.color }}
+                          style={{ backgroundColor: vault.color ?? undefined }}
                         />
                         <span className="flex-1 text-sm font-medium truncate">
                           {vault.name}

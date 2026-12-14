@@ -229,7 +229,8 @@ export function PublicationDialog({
   // ─── Exit fullscreen helper ────────────────────────────────────────────────
   const handleExitFullscreen = useCallback(() => {
     // Check if notes actually changed since entering fullscreen
-    const notesDirty = formData.notes !== fullscreenCleanNotesRef.current;
+    // No notes (null) and empty notes are the same: snapshots are always strings.
+    const notesDirty = (formData.notes ?? '') !== fullscreenCleanNotesRef.current;
     if (notesDirty) {
       setPendingExitFullscreen(true);
       setShowUnsavedDialog(true);
@@ -349,7 +350,7 @@ export function PublicationDialog({
       setLastSavedAt(new Date());
       if (pendingExitFullscreen) {
         // Save succeeded — update snapshot and exit fullscreen, keep dialog open
-        fullscreenCleanNotesRef.current = formData.notes;
+        fullscreenCleanNotesRef.current = formData.notes ?? '';
         setPendingExitFullscreen(false);
         notesFullscreenRef.current = false;
         setNotesFullscreen(false);
@@ -511,7 +512,7 @@ export function PublicationDialog({
               <div className="space-y-1 sm:space-y-2 w-full overflow-hidden">
                 <Label htmlFor="type" className="font-semibold font-mono">type</Label>
                 <Select
-                  value={formData.publication_type}
+                  value={formData.publication_type ?? undefined}
                   onValueChange={(value) => {
                     setFormData({ ...formData, publication_type: value });
                     trackFieldModification('publication_type');
@@ -560,7 +561,7 @@ export function PublicationDialog({
               <Label htmlFor="journal" className="font-semibold font-mono text-sm block">journal_/_conference</Label>
               <Input
                 id="journal"
-                value={formData.journal}
+                value={formData.journal ?? ''}
                 onChange={(e) => {
                   setFormData({ ...formData, journal: e.target.value });
                   trackFieldModification('journal');
@@ -575,7 +576,7 @@ export function PublicationDialog({
                 <Label htmlFor="volume" className="font-semibold text-sm font-mono block">volume</Label>
                 <Input
                   id="volume"
-                  value={formData.volume}
+                  value={formData.volume ?? ''}
                   onChange={(e) => {
                     setFormData({ ...formData, volume: e.target.value });
                     trackFieldModification('volume');
@@ -588,7 +589,7 @@ export function PublicationDialog({
                 <Label htmlFor="issue" className="font-semibold text-sm font-mono block">issue</Label>
                 <Input
                   id="issue"
-                  value={formData.issue}
+                  value={formData.issue ?? ''}
                   onChange={(e) => {
                     setFormData({ ...formData, issue: e.target.value });
                     trackFieldModification('issue');
@@ -601,7 +602,7 @@ export function PublicationDialog({
                 <Label htmlFor="pages" className="font-semibold text-sm font-mono block">pages</Label>
                 <Input
                   id="pages"
-                  value={formData.pages}
+                  value={formData.pages ?? ''}
                   onChange={(e) => {
                     setFormData({ ...formData, pages: e.target.value });
                     trackFieldModification('pages');
@@ -618,7 +619,7 @@ export function PublicationDialog({
                 <Label htmlFor="doi" className="font-semibold font-mono text-sm block">doi</Label>
                 <Input
                   id="doi"
-                  value={formData.doi}
+                  value={formData.doi ?? ''}
                   onChange={(e) => {
                     setFormData({ ...formData, doi: e.target.value });
                     trackFieldModification('doi');
@@ -632,7 +633,7 @@ export function PublicationDialog({
                 <div className="flex gap-2">
                   <Input
                     id="url"
-                    value={formData.url}
+                    value={formData.url ?? ''}
                     onChange={(e) => {
                       setFormData({ ...formData, url: e.target.value });
                       trackFieldModification('url');
@@ -651,7 +652,7 @@ export function PublicationDialog({
               <div className="flex gap-2">
                 <Input
                   id="pdf_url"
-                  value={formData.pdf_url}
+                  value={formData.pdf_url ?? ''}
                   onChange={(e) => {
                     setFormData({ ...formData, pdf_url: e.target.value });
                     trackFieldModification('pdf_url');
@@ -721,7 +722,7 @@ export function PublicationDialog({
                         >
                           <div
                             className="w-2 h-2 rounded-full"
-                            style={{ backgroundColor: vault.color }}
+                            style={{ backgroundColor: vault.color ?? undefined }}
                           />
                           {vault.name}
                         </div>
@@ -764,7 +765,7 @@ export function PublicationDialog({
                           <div className="flex items-center gap-2">
                             <div
                               className="w-3 h-3 rounded-md"
-                              style={{ backgroundColor: vault.color }}
+                              style={{ backgroundColor: vault.color ?? undefined }}
                             />
                             {vault.name}
                             {publicationVaults?.includes(vault.id) && (
@@ -792,7 +793,7 @@ export function PublicationDialog({
               <Label htmlFor="abstract" className="font-semibold font-mono">abstract</Label>
               <Textarea
                 id="abstract"
-                value={formData.abstract}
+                value={formData.abstract ?? ''}
                 onChange={(e) => {
                   setFormData({ ...formData, abstract: e.target.value });
                   trackFieldModification('abstract');
@@ -812,7 +813,7 @@ export function PublicationDialog({
                   variant="ghost"
                   size="sm"
                   onClick={() => {
-                    fullscreenCleanNotesRef.current = formData.notes; // snapshot for dirty check
+                    fullscreenCleanNotesRef.current = formData.notes ?? ''; // snapshot for dirty check
                     notesFullscreenRef.current = true;
                     setNotesFullscreen(true);
                   }}
@@ -831,7 +832,7 @@ export function PublicationDialog({
                   <Textarea
                     id="notes"
                     ref={notesTextareaRef}
-                    value={formData.notes}
+                    value={formData.notes ?? ''}
                     onChange={(e) => {
                       const notes = e.target.value;
                       setFormData(prev => {
@@ -863,7 +864,7 @@ export function PublicationDialog({
               <Label htmlFor="bibtex_key" className="font-semibold font-mono">bibtex_key <span className="text-muted-foreground font-mono text-xs">(auto-generated_if_empty)</span></Label>
               <Input
                 id="bibtex_key"
-                value={formData.bibtex_key}
+                value={formData.bibtex_key ?? ''}
                 onChange={(e) => {
                   setFormData({ ...formData, bibtex_key: e.target.value });
                   trackFieldModification('bibtex_key');

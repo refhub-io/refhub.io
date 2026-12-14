@@ -69,7 +69,7 @@ export function RelatedPapersSection({
 
   const filteredPublications = availablePublications.filter((pub) =>
     pub.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    pub.authors.some((a) => a.toLowerCase().includes(searchQuery.toLowerCase()))
+    (pub.authors ?? []).some((a) => a.toLowerCase().includes(searchQuery.toLowerCase()))
   );
 
 
@@ -222,7 +222,7 @@ export function RelatedPapersSection({
                     <div className="flex flex-col gap-0.5">
                       <span className="text-sm line-clamp-2 leading-snug">{pub.title}</span>
                       <span className="text-xs text-muted-foreground font-mono">
-                        {pub.authors[0] || 'Unknown'} {pub.year ? `• ${pub.year}` : ''}
+                        {pub.authors?.[0] || 'Unknown'} {pub.year ? `• ${pub.year}` : ''}
                       </span>
                     </div>
                   </div>

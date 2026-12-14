@@ -505,7 +505,7 @@ export function Sidebar({
                             )}
                             <div
                               className="w-3 h-3 rounded-md shrink-0 shadow-sm"
-                              style={{ backgroundColor: vault.color }}
+                              style={{ backgroundColor: vault.color ?? undefined }}
                             />
                             <span className="truncate font-medium flex-1 min-w-0 text-left">{vault.name}</span>
                             {vault.visibility === 'public' ? (

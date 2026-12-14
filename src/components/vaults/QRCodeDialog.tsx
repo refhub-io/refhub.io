@@ -153,8 +153,7 @@ export function QRCodeDialog({ vault, onVaultUpdate }: QRCodeDialogProps) {
     try {
       const { error } = await supabase
         .from('vaults')
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        .update({ visibility: 'protected' } as any)
+        .update({ visibility: 'protected' })
         .eq('id', vault.id);
 
       if (error) throw error;

@@ -6,6 +6,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.19.35] - 2026-12-14
+
+### Changed
+- **`src/components` compiles under strict TypeScript** (#269): it joins `tsconfig.strict.json`, after `src/lib`, `src/types`, `src/contexts` and `src/hooks`. The 53 errors were nearly all values the database allows to be null reaching code that assumed they weren't; `QRCodeDialog`'s `as any` cast on its vault update is gone too, now that the update type-checks.
+
+### Fixed
+- **A paper whose authors are null no longer crashes the dashboard.** The column defaults to an empty list but allows null; with one such paper in the library, the whole dashboard showed `// something_went_wrong`. Lists, cards, the table, related papers, the view dialog, search in sections and on public vaults, and the add-from-library picker now treat null authors as none.
+- **An access request without a date no longer shows 1 January 1970** in vault settings; it shows no date.
+- **Leaving fullscreen notes compares notes consistently.** The snapshot taken after a save is a string while the form's notes can be null, so a paper with no notes could look edited; both sides now count no notes as empty.
+- The edit form's text fields get `''` rather than `null` for empty values, which React warns about, and null tag and vault colors are passed to styles as `undefined`. Nothing changes on screen.
 ## [2.19.34] - 2026-12-14
 
 ### Added

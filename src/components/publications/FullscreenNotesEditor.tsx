@@ -19,10 +19,10 @@ interface FullscreenNotesEditorProps {
   /** Leaving asks about unsaved notes first: the dialog decides. */
   onExit: () => void;
   /** Where the save's feedback shows. */
-  saveFeedbackRef: RefObject<HTMLDivElement | null>;
-  saveButtonRef: RefObject<HTMLButtonElement | null>;
+  saveFeedbackRef: RefObject<HTMLDivElement>;
+  saveButtonRef: RefObject<HTMLButtonElement>;
   /** The dialog reads the live text from it when Ctrl+S saves. */
-  textareaRef: RefObject<HTMLTextAreaElement | null>;
+  textareaRef: RefObject<HTMLTextAreaElement>;
 }
 
 const PLACEHOLDER = `// your_personal_notes...

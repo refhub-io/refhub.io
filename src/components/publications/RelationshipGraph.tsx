@@ -1,5 +1,5 @@
 import { useRef, useEffect, useCallback, useMemo, useState, useLayoutEffect } from 'react';
-import ForceGraph2D, { ForceGraphMethods } from 'react-force-graph-2d';
+import ForceGraph2D, { ForceGraphMethods, LinkObject, NodeObject } from 'react-force-graph-2d';
 import { Publication, PublicationRelation, RELATION_TYPES } from '@/types/database';
 import { RELATION_COLORS, relationColor } from '@/lib/relationColors';
 import { GraphLayoutInput, LABEL_FONT_PX, screenRadius } from '@/lib/graphLayout';
@@ -58,7 +58,7 @@ export function RelationshipGraphPanel({
   relations,
   onSelectPublication,
 }: RelationshipGraphPanelProps) {
-  const graphRef = useRef<ForceGraphMethods>();
+  const graphRef = useRef<ForceGraphMethods<NodeObject<GraphNode>, LinkObject<GraphNode, GraphLink>>>();
   const containerRef = useRef<HTMLDivElement>(null);
   const hasZoomedRef = useRef(false);
 

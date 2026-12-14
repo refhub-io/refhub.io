@@ -73,7 +73,7 @@ export function CodexVaultCard({ vault, canAct, isOwn, favorite, forking, onFavo
           </div>
           <div 
             className="w-8 h-8 rounded-lg shrink-0 shadow-sm group-hover:scale-110 transition-transform flex items-center justify-center"
-            style={{ backgroundColor: vault.color }}
+            style={{ backgroundColor: vault.color ?? undefined }}
           >
             <BookOpen className="w-4 h-4 text-white/90" />
           </div>

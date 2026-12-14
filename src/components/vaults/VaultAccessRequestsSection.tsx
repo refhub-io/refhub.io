@@ -56,7 +56,7 @@ export function VaultAccessRequestsSection({ requests, roles, onRoleChange, sele
                   <div className="font-semibold">{r.display_name}</div>
                   <div className="text-xs text-muted-foreground">{r.requester_email || ''}</div>
                   <div className="text-xs text-muted-foreground font-mono">requested: {r.requested_role === 'editor' ? 'write (editor)' : 'read (viewer)'}</div>
-                  <div className="text-xs text-muted-foreground">{new Date(r.created_at).toLocaleString()}</div>
+                  <div className="text-xs text-muted-foreground">{r.created_at ? new Date(r.created_at).toLocaleString() : ''}</div>
                   {r.note && <div className="text-xs mt-1">{r.note}</div>}
                 </div>
               </div>

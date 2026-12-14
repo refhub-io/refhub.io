@@ -131,8 +131,8 @@ describe('VaultSectionsPanel', () => {
     });
 
     const callArgs = onPublicationsChange.mock.calls[onPublicationsChange.mock.calls.length - 1][0];
-    const swappedPub1 = callArgs.find((p) => p.id === 'p1');
-    const swappedPub2 = callArgs.find((p) => p.id === 'p2');
+    const swappedPub1 = callArgs.find((p: Publication) => p.id === 'p1');
+    const swappedPub2 = callArgs.find((p: Publication) => p.id === 'p2');
     expect(swappedPub1?.section_position).toBe(1);
     expect(swappedPub2?.section_position).toBe(0);
   });

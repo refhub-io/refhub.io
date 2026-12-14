@@ -436,7 +436,7 @@ const PublicationTableRow = memo(forwardRef<HTMLTableRowElement, PublicationTabl
 
       {visibleColumns.authors && (
         <TableCell className="text-muted-foreground text-sm font-mono max-w-[200px]">
-          {formatAuthors(pub.authors)}
+          {formatAuthors(pub.authors ?? [])}
         </TableCell>
       )}
 
@@ -489,7 +489,7 @@ const PublicationTableRow = memo(forwardRef<HTMLTableRowElement, PublicationTabl
                   >
                     <div
                       className="w-1.5 h-1.5 rounded-full"
-                      style={{ backgroundColor: vault.color }}
+                      style={{ backgroundColor: vault.color ?? undefined }}
                     />
                     {vault.name}
                   </span>
