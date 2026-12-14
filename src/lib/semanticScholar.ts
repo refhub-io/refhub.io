@@ -96,8 +96,9 @@ interface BackendPaper {
 // In-memory cache keyed by cache key
 const paperCache = new Map<string, SSPaper[]>();
 
+/** The API's discovery routes, for a signed-in session (#268); the root routes are retired. */
 function getSemanticScholarProxyUrl(path: string) {
-  return `${getBackendApiBaseUrl()}${path}`;
+  return `${getBackendApiBaseUrl()}/semantic-scholar${path}`;
 }
 
 function createSemanticScholarRequestError(

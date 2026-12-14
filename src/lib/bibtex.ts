@@ -587,157 +587,27 @@ function cleanDOI(doi: string): string {
   return stripDoiPrefix(doi);
 }
 
-async function fetchFromCrossRef(cleanDoi: string): Promise<DOIMetadata | null> {
-  try {
-    const response = await fetch(`https://api.crossref.org/works/${encodeURIComponent(cleanDoi)}`, {
-      headers: { 'Accept': 'application/json' },
-    });
-    
-    if (!response.ok) return null;
-    
-    const data = await response.json();
-    const work = data.message;
-    
-    const authors = (work.author || []).map((a: { given?: string; family?: string; name?: string }) => {
-      if (a.given && a.family) return `${a.given} ${a.family}`;
-      return a.name || 'Unknown Author';
-    });
-    
-    let year: number | undefined;
-    if (work['published-print']?.['date-parts']?.[0]?.[0]) {
-      year = work['published-print']['date-parts'][0][0];
-    } else if (work['published-online']?.['date-parts']?.[0]?.[0]) {
-      year = work['published-online']['date-parts'][0][0];
-    } else if (work['created']?.['date-parts']?.[0]?.[0]) {
-      year = work['created']['date-parts'][0][0];
-    }
-    
-    let publicationType = 'article';
-    if (work.type === 'book' || work.type === 'book-chapter') {
-      publicationType = 'book';
-    } else if (work.type === 'proceedings-article') {
-      publicationType = 'inproceedings';
-    } else if (work.type === 'dissertation') {
-      publicationType = 'thesis';
-    } else if (work.type === 'report') {
-      publicationType = 'report';
-    }
-    
-    return {
-      title: Array.isArray(work.title) ? work.title[0] : work.title || 'Untitled',
-      authors,
-      year,
-      journal: work['container-title']?.[0] || undefined,
-      volume: work.volume || undefined,
-      issue: work.issue || undefined,
-      pages: work.page || undefined,
-      doi: cleanDoi,
-      url: work.URL || `https://doi.org/${cleanDoi}`,
-      abstract: work.abstract?.replace(/<[^>]*>/g, '') || undefined,
-      type: publicationType,
-    };
-  } catch {
-    return null;
-  }
-}
-
-async function fetchFromOpenAlex(cleanDoi: string): Promise<DOIMetadata | null> {
-  try {
-    const response = await fetch(`https://api.openalex.org/works/doi:${encodeURIComponent(cleanDoi)}`, {
-      headers: { 'Accept': 'application/json' },
-    });
-    
-    if (!response.ok) return null;
-    
-    const work = await response.json();
-    
-    const authors = (work.authorships || []).map((a: { author?: { display_name?: string } }) => 
-      a.author?.display_name || 'Unknown Author'
-    );
-    
-    const year = work.publication_year || undefined;
-    
-    let publicationType = 'article';
-    const type = work.type?.toLowerCase() || '';
-    if (type.includes('book')) {
-      publicationType = 'book';
-    } else if (type.includes('proceedings') || type.includes('conference')) {
-      publicationType = 'inproceedings';
-    } else if (type.includes('dissertation') || type.includes('thesis')) {
-      publicationType = 'thesis';
-    } else if (type.includes('report')) {
-      publicationType = 'report';
-    }
-    
-    return {
-      title: work.title || 'Untitled',
-      authors,
-      year,
-      journal: work.primary_location?.source?.display_name || undefined,
-      volume: work.biblio?.volume || undefined,
-      issue: work.biblio?.issue || undefined,
-      pages: work.biblio?.first_page && work.biblio?.last_page 
-        ? `${work.biblio.first_page}-${work.biblio.last_page}` 
-        : work.biblio?.first_page || undefined,
-      doi: cleanDoi,
-      url: work.doi ? `https://doi.org/${cleanDoi}` : work.id || undefined,
-      abstract: work.abstract_inverted_index 
-        ? reconstructAbstract(work.abstract_inverted_index)
-        : undefined,
-      type: publicationType,
-    };
-  } catch {
-    return null;
-  }
-}
-
-// OpenAlex stores abstracts as inverted index - reconstruct it
-function reconstructAbstract(invertedIndex: Record<string, number[]>): string {
-  const words: [string, number][] = [];
-  for (const [word, positions] of Object.entries(invertedIndex)) {
-    for (const pos of positions) {
-      words.push([word, pos]);
-    }
-  }
-  words.sort((a, b) => a[1] - b[1]);
-  return words.map(w => w[0]).join(' ');
-}
-
-async function fetchFromSemanticScholar(cleanDoi: string): Promise<DOIMetadata | null> {
-  try {
-    const accessToken = await getAccessToken();
-    const response = await fetch(`${getBackendApiBaseUrl()}/doi-metadata`, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ doi: cleanDoi }),
-    });
-    
-    if (!response.ok) return null;
-    
-    const payload = await response.json();
-    return (payload?.data as DOIMetadata | null) ?? null;
-  } catch {
-    return null;
-  }
-}
-
+/**
+ * A DOI's metadata, through the API (#268): it asks CrossRef, then OpenAlex, then Semantic
+ * Scholar, and maps their records the way this file used to from the browser. Signed-in only, as
+ * every caller is.
+ */
 export async function fetchDOIMetadata(doi: string): Promise<DOIMetadata> {
   const cleanDoi = cleanDOI(doi);
-  
-  // Try CrossRef first
-  const crossRefResult = await fetchFromCrossRef(cleanDoi);
-  if (crossRefResult) return crossRefResult;
-  
-  // Fallback to OpenAlex
-  const openAlexResult = await fetchFromOpenAlex(cleanDoi);
-  if (openAlexResult) return openAlexResult;
-  
-  // Fallback to Semantic Scholar
-  const semanticScholarResult = await fetchFromSemanticScholar(cleanDoi);
-  if (semanticScholarResult) return semanticScholarResult;
-  
-  throw new Error('DOI not found in CrossRef, OpenAlex, or Semantic Scholar');
+  const accessToken = await getAccessToken();
+  const response = await fetch(`${getBackendApiBaseUrl()}/semantic-scholar/doi-metadata`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ doi: cleanDoi }),
+  });
+  const payload = await response.json().catch(() => null);
+  if (!response.ok) {
+    throw new Error(payload?.error?.message ?? `DOI lookup failed (${response.status})`);
+  }
+  const metadata = (payload?.data as DOIMetadata | null) ?? null;
+  if (!metadata) throw new Error('DOI not found in CrossRef, OpenAlex, or Semantic Scholar');
+  return metadata;
 }

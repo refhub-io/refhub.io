@@ -109,7 +109,7 @@ describe('semanticScholar', () => {
         externalIds: { DOI: '10.123/topic' },
       }),
     ]);
-    expect(fetch).toHaveBeenCalledWith('https://refhub.test/search', expect.objectContaining({
+    expect(fetch).toHaveBeenCalledWith('https://refhub.test/semantic-scholar/search', expect.objectContaining({
       method: 'POST',
       body: JSON.stringify({ query: 'visual analytics', limit: 10 }),
     }));
@@ -126,7 +126,7 @@ describe('semanticScholar', () => {
     const papers = await getRecommendationsForSet(['p1', 'p2', 'p1', 'p3']);
 
     expect(fetch).toHaveBeenCalledTimes(1);
-    expect(fetch).toHaveBeenCalledWith('https://refhub.test/recommendations', expect.objectContaining({
+    expect(fetch).toHaveBeenCalledWith('https://refhub.test/semantic-scholar/recommendations', expect.objectContaining({
       method: 'POST',
       body: JSON.stringify({ paper_ids: ['p1', 'p2', 'p3'], limit: 20 }),
     }));
@@ -143,7 +143,7 @@ describe('semanticScholar', () => {
 
     await getRecommendationsForSet(['p1', 'p2'], 10);
 
-    expect(fetch).toHaveBeenCalledWith('https://refhub.test/recommendations', expect.objectContaining({
+    expect(fetch).toHaveBeenCalledWith('https://refhub.test/semantic-scholar/recommendations', expect.objectContaining({
       method: 'POST',
       body: JSON.stringify({ paper_ids: ['p1', 'p2'], limit: 10 }),
     }));
@@ -221,7 +221,7 @@ describe('semanticScholar', () => {
 
     await getRecommendations('p1');
 
-    expect(fetch).toHaveBeenCalledWith('https://refhub.test/recommendations', expect.objectContaining({
+    expect(fetch).toHaveBeenCalledWith('https://refhub.test/semantic-scholar/recommendations', expect.objectContaining({
       method: 'POST',
       body: JSON.stringify({ paper_ids: ['p1'], limit: 20 }),
     }));
