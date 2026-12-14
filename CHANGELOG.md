@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.19.37] - 2026-12-14
+
+### Changed
+- **DOI lookups and discovery go through the API only** (#268). `fetchDOIMetadata` called CrossRef, then OpenAlex, from the browser, and only then the API; it's now one call to the API's `/semantic-scholar/doi-metadata`, which asks the same providers in the same order and maps their records the same way (refhub-io/.netlify 2.19.0), volume, issue and pages included. Discovery (lookup, search, recommendations, references, citations) calls `/semantic-scholar/*` instead of the API's legacy root routes, which the API can now retire. The browser no longer talks to CrossRef, OpenAlex or Semantic Scholar itself. Needs API 2.19.0.
+
 ## [2.19.36] - 2026-12-14
 
 ### Changed
