@@ -6,6 +6,9 @@ import { getCacheOwner, ownerTag } from '@/lib/cacheOwner';
 
 const PERSISTED_CACHE_KEY = 'refhub-query-cache';
 
+/** The whole-vault queries' key (wholeVaultQuery.ts): defined here so persistence can leave them out without importing them. */
+export const WHOLE_VAULT_KEY = 'whole-vault';
+
 /**
  * Custom IndexedDB persister for React Query
  * Uses idb-keyval for simple key-value storage in IndexedDB
@@ -93,9 +96,10 @@ export const queryPersistOptions = () => {
     maxAge: 24 * 60 * 60 * 1000,
     // Dehydrate options - what to persist
     dehydrateOptions: {
-      // Only persist successful queries with data
-      shouldDehydrateQuery: (query: { state: { status: string; data: unknown } }) =>
-        query.state.status === 'success' && query.state.data !== undefined,
+      // Only persist successful queries with data, and not the whole-vault copies: a second,
+      // complete copy of a vault, loaded only when something needs it (wholeVaultQuery.ts).
+      shouldDehydrateQuery: (query: { queryKey: readonly unknown[]; state: { status: string; data: unknown } }) =>
+        query.state.status === 'success' && query.state.data !== undefined && query.queryKey[0] !== WHOLE_VAULT_KEY,
     },
   };
 };

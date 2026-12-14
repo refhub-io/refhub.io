@@ -1,16 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import type { Publication, PublicationTag } from '@/types/database';
 import { handleError } from '@/lib/toast';
 import {
-  DEFAULT_VAULT_QUERY, fetchVaultPage, fetchVaultTagCounts, fetchWholeVault, sameVaultQuery,
+  DEFAULT_VAULT_QUERY, fetchVaultPage, fetchVaultTagCounts, sameVaultQuery,
   type PagedListSource, type VaultCursor, type VaultQuery, type WholeVault,
 } from '@/lib/vaultPaging';
+import { getCacheOwner } from '@/lib/cacheOwner';
+import { fetchWholeVaultQuery, invalidateWholeVault, wholeVaultQueryOptions } from '@/lib/wholeVaultQuery';
 
 /**
  * A vault's papers a page at a time (#295), for pages without the vault content context (the
  * public vault page): the same server functions and rules as the vault page. `whole` loads with
- * ensureWholeVault() for what needs every paper (analytics, citing the collection).
+ * ensureWholeVault() for what needs every paper (analytics, citing the collection), into the
+ * React Query cache (#265), shared with the vault page's.
  */
 export function usePagedVault(vaultId: string | null, initialQuery: VaultQuery = DEFAULT_VAULT_QUERY) {
   const [query, setQueryState] = useState<VaultQuery>(initialQuery);
@@ -23,7 +27,11 @@ export function usePagedVault(vaultId: string | null, initialQuery: VaultQuery =
   const [cursor, setCursor] = useState<VaultCursor | null>(null);
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
-  const [whole, setWhole] = useState<WholeVault | null>(null);
+  const queryClient = useQueryClient();
+  const owner = getCacheOwner();
+  // Read from the cache only: ensureWholeVault() is what loads it.
+  const wholeQuery = useQuery({ ...wholeVaultQueryOptions(owner, vaultId ?? ''), enabled: false });
+  const whole: WholeVault | null = vaultId ? wholeQuery.data ?? null : null;
 
   // Read by the callbacks when they run, so they keep one identity.
   const latest = useRef({ vaultId, query, cursor, papers });
@@ -52,12 +60,13 @@ export function usePagedVault(vaultId: string | null, initialQuery: VaultQuery =
 
   // A new vault: its first page and its tag counts.
   useEffect(() => {
-    setPapers([]); setTagLinks([]); setRelationCounts({}); setPdfAssetsMap({}); setTotal(0); setCursor(null); setWhole(null);
-    wholeRef.current = null;
+    setPapers([]); setTagLinks([]); setRelationCounts({}); setPdfAssetsMap({}); setTotal(0); setCursor(null);
+    // A fresh visit loads the whole vault again when next needed, as it starts the papers again.
+    if (vaultId) void invalidateWholeVault(queryClient, getCacheOwner(), vaultId);
     if (!vaultId) return;
     void loadFirst(vaultId, latest.current.query);
     void fetchVaultTagCounts(supabase, vaultId).then(setTagCounts, () => {});
-  }, [vaultId, loadFirst]);
+  }, [vaultId, loadFirst, queryClient]);
 
   const setQuery = useCallback((q: VaultQuery) => {
     if (sameVaultQuery(q, latest.current.query)) return;
@@ -97,22 +106,15 @@ export function usePagedVault(vaultId: string | null, initialQuery: VaultQuery =
     while (latest.current.cursor && guard++ < 1000) await loadPage(500);
   }, [loadPage]);
 
-  const wholeRef = useRef<Promise<WholeVault | null> | null>(null);
   const ensureWholeVault = useCallback((): Promise<WholeVault | null> => {
     const id = latest.current.vaultId;
     if (!id) return Promise.resolve(null);
-    if (wholeRef.current) return wholeRef.current;
-    const promise = fetchWholeVault(supabase, id).then((loaded) => {
-      if (latest.current.vaultId === id) setWhole(loaded);
-      return loaded;
-    }, (err) => {
-      wholeRef.current = null;
+    // React Query shares one load between callers, and keeps the result until the vault reloads.
+    return fetchWholeVaultQuery(queryClient, getCacheOwner(), id).catch((err) => {
       handleError(err, 'loading the vault');
       return null;
     });
-    wholeRef.current = promise;
-    return promise;
-  }, []);
+  }, [queryClient]);
 
   const source = useMemo<PagedListSource>(() => ({
     total, hasMore: cursor != null, loadingMore, loadMore, loadAll, onQueryChange: setQuery, tagCounts,

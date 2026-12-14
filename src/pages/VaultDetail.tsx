@@ -110,7 +110,7 @@ function VaultDetailPage() {
     setQuery,
     loadMore,
     loadAll,
-    ensureWholeVault,
+    setWholeVaultWanted,
     updatePublications,
   } = contentActions;
   useReloadWhenAccessArrives({ vaultId, accessStatus, accessVaultId: vault?.id, reload: refreshVaultContent });
@@ -249,13 +249,13 @@ function VaultDetailPage() {
   // dialog) gets the whole vault, loaded when one of them opens (#295). A change drops that copy and
   // a fresh one loads; meanwhile the last one stands in, so an open dialog doesn't close mid-task.
   const needsWholeVault = isGraphOpen || isHealthCheckOpen || isAugmentDialogOpen || isPublicationDialogOpen;
+  // While something here needs the whole vault, the context keeps it loaded, and loads it again
+  // after a change while still showing the last copy (#265). Leaving the page stops that.
   useEffect(() => {
-    if (needsWholeVault && !wholeVault) void ensureWholeVault();
-  }, [needsWholeVault, wholeVault, ensureWholeVault]);
-  const lastWholeVaultRef = useRef<{ vaultId: string | undefined; whole: NonNullable<typeof wholeVault> } | null>(null);
-  if (wholeVault) lastWholeVaultRef.current = { vaultId, whole: wholeVault };
-  const lastWholeVault = lastWholeVaultRef.current;
-  const wholeVaultReady = wholeVault ?? (lastWholeVault && lastWholeVault.vaultId === vaultId ? lastWholeVault.whole : null);
+    setWholeVaultWanted(needsWholeVault);
+  }, [needsWholeVault, setWholeVaultWanted]);
+  useEffect(() => () => setWholeVaultWanted(false), [setWholeVaultWanted]);
+  const wholeVaultReady = wholeVault;
 
   // Each loaded paper's relation count, from the server with its page (#295).
   const relationsCountMap = paging.relationCounts;
