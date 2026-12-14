@@ -40,12 +40,12 @@ export function InboxQueue({ items, duplicateTitles, vaults, tags, onAccept, onR
   const [selections, setSelections] = useState<Record<string, { vaultId: string | null; tagIds: string[] }>>({});
   const [viewMode, setViewMode] = useState<ViewMode>(readPersistedViewMode);
 
-  const kbCtx = useKeyboardContext();
+  // Stable callbacks, so the inbox's keyboard context is pushed once and popped on unmount.
+  const { pushContext, popContext } = useKeyboardContext();
   useEffect(() => {
-    kbCtx.pushContext('inbox');
-    return () => kbCtx.popContext();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    pushContext('inbox');
+    return () => popContext();
+  }, [pushContext, popContext]);
 
   useEffect(() => {
     try {

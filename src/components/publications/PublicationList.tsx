@@ -402,41 +402,40 @@ export function PublicationList({
   // kbNav.selectedIds is the single source of truth for selection.
   // Both keyboard (Space) and click-based selection update kbNav directly.
   const selectedIds = kbNav.selectedIds;
+  // A state setter and a useCallback: stable, so the callbacks below don't change with kbNav.
+  const { setSelectedIds, clearSelection } = kbNav;
 
   const toggleSelection = useCallback((id: string) => {
-    kbNav.setSelectedIds((prev) => {
+    setSelectedIds((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
       else next.add(id);
       return next;
     });
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [kbNav.setSelectedIds]);
+  }, [setSelectedIds]);
 
   // Paged: selecting all first loads every remaining page, then selects them all.
   const [selectAllWhenLoaded, setSelectAllWhenLoaded] = useState(false);
   useEffect(() => {
     if (!selectAllWhenLoaded || paged.hasMore) return;
     setSelectAllWhenLoaded(false);
-    kbNav.setSelectedIds(new Set(filteredPublications.map((p) => p.id)));
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectAllWhenLoaded, paged.hasMore, filteredPublications]);
+    setSelectedIds(new Set(filteredPublications.map((p) => p.id)));
+  }, [selectAllWhenLoaded, paged.hasMore, filteredPublications, setSelectedIds]);
 
   const selectAll = useCallback(() => {
     const allFilteredSelected =
       filteredPublications.length > 0 &&
       !paged.hasMore &&
-      filteredPublications.every((p) => kbNav.selectedIds.has(p.id));
+      filteredPublications.every((p) => selectedIds.has(p.id));
     if (allFilteredSelected) {
-      kbNav.clearSelection();
+      clearSelection();
     } else if (paged.hasMore) {
       setSelectAllWhenLoaded(true);
       void paged.loadAll();
     } else {
-      kbNav.setSelectedIds(new Set(filteredPublications.map((p) => p.id)));
+      setSelectedIds(new Set(filteredPublications.map((p) => p.id)));
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filteredPublications, kbNav.selectedIds, kbNav.clearSelection, kbNav.setSelectedIds, paged]);
+  }, [filteredPublications, selectedIds, clearSelection, setSelectedIds, paged]);
   selectAllRef.current = selectAll;
 
   const selectedPublications = filteredPublications.filter((p) => selectedIds.has(p.id));

@@ -114,8 +114,7 @@ export function Inbox() {
       toScore.forEach((item) => scoredItemIdsRef.current.delete(item.id));
       handleError(err, 'checking the inbox for duplicates');
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [items, scopeLoading, fileableVaults]);
+  }, [items, scopeLoading, fileableVaults, updateItemHints]);
 
   // useCallback here matters beyond the usual perf reasoning: InboxQueue
   // registers these as keyboard-shortcut handlers ('a'/'x'/'m'/'s') via
