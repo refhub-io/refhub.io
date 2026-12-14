@@ -49,7 +49,7 @@ function OAuthButton({
   disabled: boolean;
   loading: boolean;
   isLastUsed: boolean;
-  buttonRef?: React.RefObject<HTMLButtonElement | null>;
+  buttonRef?: React.RefObject<HTMLButtonElement>;
 }) {
   const Icon = provider === 'google' ? GoogleIcon : GitHubIcon;
 

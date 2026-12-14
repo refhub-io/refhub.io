@@ -16,10 +16,10 @@
     "jsx": "react-jsx",
 
     /* Linting */
-    "strict": false,
+    // The whole app is strict (#263, #269): a null or implicit-any bug fails `npm run typecheck`.
+    "strict": true,
     "noUnusedLocals": false,
     "noUnusedParameters": false,
-    "noImplicitAny": false,
     "noFallthroughCasesInSwitch": false,
 
     "baseUrl": ".",

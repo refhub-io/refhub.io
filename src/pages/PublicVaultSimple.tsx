@@ -428,7 +428,7 @@ export default function PublicVault() {
         {vault && (
           <div
             className="border-b-2 bg-card/50 backdrop-blur-xl sticky top-0 z-30"
-            style={{ borderBottomColor: vault.color, boxShadow: `0 1px 24px -4px ${vault.color}66` }}
+            style={{ borderBottomColor: vault.color || '#6366f1', boxShadow: `0 1px 24px -4px ${vault.color || '#6366f1'}66` }}
           >
             <div className="px-4 py-3">
               {/* flex-wrap: the action-button group (now up to 4 icons with

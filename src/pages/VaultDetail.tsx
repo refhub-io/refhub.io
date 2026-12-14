@@ -228,6 +228,7 @@ function VaultDetailPage() {
     publicationTags.forEach((pt) => {
       // Use vault_publication_id if available, otherwise fall back to publication_id
       const vaultPubId = pt.vault_publication_id || pt.publication_id;
+      if (!vaultPubId) return;
       if (!vaultPubTagsMap[vaultPubId]) vaultPubTagsMap[vaultPubId] = [];
       vaultPubTagsMap[vaultPubId].push(pt.tag_id);
     });
@@ -253,7 +254,8 @@ function VaultDetailPage() {
   }, [needsWholeVault, wholeVault, ensureWholeVault]);
   const lastWholeVaultRef = useRef<{ vaultId: string | undefined; whole: NonNullable<typeof wholeVault> } | null>(null);
   if (wholeVault) lastWholeVaultRef.current = { vaultId, whole: wholeVault };
-  const wholeVaultReady = wholeVault ?? (lastWholeVaultRef.current?.vaultId === vaultId ? lastWholeVaultRef.current.whole : null);
+  const lastWholeVault = lastWholeVaultRef.current;
+  const wholeVaultReady = wholeVault ?? (lastWholeVault && lastWholeVault.vaultId === vaultId ? lastWholeVault.whole : null);
 
   // Each loaded paper's relation count, from the server with its page (#295).
   const relationsCountMap = paging.relationCounts;
@@ -763,8 +765,10 @@ function VaultDetailPage() {
         publicationVaults={editingPublication ? publicationVaultsMap[editingPublication.id] || [] : []} // Show which vaults this publication is already in
         currentVaultId={vaultId} // Pass current vault ID to pre-select when adding new paper
         driveUrl={editingPublication ? (pdfAssetsMap[editingPublication.id] ?? null) : null}
-        onSave={canEdit ? handleSavePublication : undefined}
-        onCreateTag={canEdit ? handleCreateTag : undefined}
+        // The dialog only opens for editors; if edit rights go while it's open, saving fails in
+        // the database, which refuses the write, rather than calling a missing handler.
+        onSave={handleSavePublication}
+        onCreateTag={handleCreateTag}
         onAddToVaults={canEdit ? handleAddToVaults : undefined}
         onCheckSync={canEdit ? handleCheckPublicationSync : undefined}
         headerExtra={isOwner && editingPublication ? (
