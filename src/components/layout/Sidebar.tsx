@@ -477,7 +477,7 @@ export function Sidebar({
                     onMobileClose();
                   }}
                   data-onboarding-target="new-vault"
-                  className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm text-muted-foreground hover:text-sidebar-primary hover:bg-sidebar-accent/50 transition-all duration-200 border-2 border-dashed border-input hover:border-sidebar-primary"
+                  className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm text-muted-foreground hover:text-sidebar-primary hover:bg-sidebar-accent/50 transition-all duration-200 border-2 border-dashed border-sidebar-border hover:border-sidebar-primary/50"
                 >
                   <Plus className="w-4 h-4" />
                   <span className="font-mono">new_vault</span>

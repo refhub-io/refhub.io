@@ -33,7 +33,7 @@ const changelog: ChangelogEntry[] = [
         tag: 'improvement',
         title: 'a new look for your library',
         description:
-          'bibbi the octopus joins refhub. switch between dark purple and warm cream with the theme button in the sidebar. your saved theme, vaults, and keyboard shortcuts are unchanged.',
+          'bibbi the octopus joins refhub. switch between night purple and warm cream with the theme button in the sidebar. your saved theme, vaults, and keyboard shortcuts are unchanged.',
         href: '/about',
         linkLabel: 'meet bibbi',
       },
