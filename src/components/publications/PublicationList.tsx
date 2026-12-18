@@ -561,7 +561,7 @@ export function PublicationList({
   return (
     <div className="flex-1 flex flex-col min-h-0 overflow-x-clip lg:overflow-x-hidden">
       {/* Header */}
-      <header ref={headerRef} className="contents lg:block lg:bg-card/50 lg:backdrop-blur-xl lg:border-b-2 lg:border-border lg:px-8 lg:py-4 lg:shrink-0 lg:sticky lg:top-0 lg:z-10">
+      <header ref={headerRef} className="contents lg:block lg:bg-card/50 lg:shadow-md lg:shadow-black/5 dark:lg:shadow-black/20 lg:backdrop-blur-xl lg:border-b-2 lg:border-border lg:px-8 lg:py-4 lg:shrink-0 lg:sticky lg:top-0 lg:z-10">
         <div className="flex items-center gap-1 sm:gap-3 bg-card/95 px-3 sm:px-4 pt-2 lg:bg-transparent lg:p-0">
           <MobileMenuButton 
             onClick={onMobileMenuOpen}

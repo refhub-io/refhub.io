@@ -15,6 +15,7 @@ export default {
       },
     },
     extend: {
+      boxShadow: { panel: "var(--panel-shadow)" },
       fontFamily: {
         display: ["Plus Jakarta Sans", "system-ui", "sans-serif"],
         body: ["Plus Jakarta Sans", "system-ui", "sans-serif"],

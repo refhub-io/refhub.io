@@ -137,7 +137,7 @@ Bibbi is the purple octopus. Use the reading illustration on the landing page an
 ### Component Styling
 - Rounded corners: `rounded-lg` (0.875rem base radius).
 - Borders: 1px subtle borders, elevated cards use `border-2`.
-- Shadows: minimal — prefer border definition over drop shadows.
+- Use a fine upper highlight and a soft shadow on raised cards. In the frontend, pair `panel-surface` with `shadow-panel`. Keep borders and focus rings visible. Leave table rows and nested controls flat.
 - Glass effect: `bg-card/95 backdrop-blur-xl` for floating panels/dialogs.
 - Use `text-gradient` for violet headings and `bg-gradient-primary` for icon tiles. Reserve `bg-gradient-accent` for status and data.
 - Glow effects: `glow-purple`, `glow-green` for emphasis (sparingly).
