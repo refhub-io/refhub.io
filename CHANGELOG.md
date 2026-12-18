@@ -12,12 +12,13 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
 - Search pending inbox papers by title, author, year, DOI, or source. On mobile, search stays at the top as you scroll through the inbox, all papers, vaults, smart collections, and the Codex (#424).
 
 ### Fixed
+- Aligned the profile, theme, and help controls beside the account name in the sidebar and mobile drawer (#424).
 - Unified account settings across both themes. Mobile tabs have visible labels, long storage details wrap, and vault sharing sits beside the other vault actions. The fallback QR code uses dark ink on white for more reliable scanning (#424).
 - Improved field borders, shortcut labels, reading controls, and keyboard focus in both themes. Tag names stay legible regardless of tag color. Restored mobile zoom and added accessible names for paper and vault actions (#424).
 
 ### Changed
 - **Phone layouts** (#424). Search and filters stay visible above compact paper cards. Open view for sorting, layout, and fields. The navigation drawer scrolls through vaults, profile settings, and feedback without covering reading controls.
-- **refhub has a new look** (#424). Night purple and orchid carry the dark theme, with cream and blush in light mode. New visits start in dark mode and saved preferences still apply. The sidebar, page headers, buttons, and sign-in form share the new palette.
+- **refhub has a new look** (#424). Dark mode pairs a deep purple sidebar and orchid actions with graphite cards on night purple. Light mode keeps cream and blush. New visits start in dark mode and saved preferences still apply. The sidebar, page headers, buttons, and sign-in form share the new palette.
 - **Meet Bibbi**, the refhub octopus. The new mark appears in the app, browser and home screen icons, and link preview. Bibbi illustrates the landing page, sign-in screen, empty libraries, and searches with no matches. On a missing page, Bibbi points you back home or to the relevant section.
 
 ## [2.19.37] - 2026-12-14

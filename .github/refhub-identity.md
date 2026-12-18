@@ -110,11 +110,12 @@ Use the semantic Tailwind colors defined in `src/index.css` and `tailwind.config
 | Color | Hex | Role |
 |---|---|---|
 | Night purple | `#1F1137` | Dark background and text on orchid |
-| Deep refhub purple | `#402461` | Light theme ink |
+| Deep refhub purple | `#402461` | Light theme ink and dark sidebar |
+| Graphite | `#2B2A32` | Dark cards and reading surfaces |
 | Deep violet | `#653D82` | Light theme primary actions and links |
 | Violet | `#8C54A6` | Light focus rings and illustration accents |
 | Lilac | `#AE72BC` | Decorative strokes and ambient light |
-| Orchid | `#CD9BCE` | Dark theme primary actions, links and focus rings |
+| Orchid | `#CD9BCE` | Dark theme primary actions, current navigation, links and focus rings |
 | Blush | `#F7DEE6` | Mark background and soft highlights |
 | Cream | `#FFF7F0` | Light background and text on night purple |
 

@@ -274,6 +274,9 @@ export function Sidebar({
     ],
   );
 
+  const profileName = profile?.display_name || user?.email?.split('@')[0] || 'User';
+  const profileHandle = profile?.username ? `@${profile.username}` : user?.email;
+
   const content = (
     <>
         <div className="flex items-center p-4 lg:p-5 border-b border-sidebar-border">
@@ -474,7 +477,7 @@ export function Sidebar({
                     onMobileClose();
                   }}
                   data-onboarding-target="new-vault"
-                  className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm text-muted-foreground hover:text-sidebar-primary hover:bg-sidebar-accent/50 transition-all duration-200 border-2 border-dashed border-sidebar-border hover:border-sidebar-primary/50"
+                  className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm text-muted-foreground hover:text-sidebar-primary hover:bg-sidebar-accent/50 transition-all duration-200 border-2 border-dashed border-input hover:border-sidebar-primary"
                 >
                   <Plus className="w-4 h-4" />
                   <span className="font-mono">new_vault</span>
@@ -784,23 +787,17 @@ export function Sidebar({
         {/* User section */}
         <div className="shrink-0 border-t-2 border-sidebar-border">
           <div className="p-4">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 p-2 rounded-xl bg-sidebar-accent/50 mb-2" data-onboarding-target="user-controls">
-              <ProfileAvatar
-                name={profile?.display_name || user?.email?.split('@')[0] || 'User'}
-                avatarUrl={profile?.avatar_url}
-                size={40}
-              />
-              <div className="flex-1 min-w-0 basis-[calc(100%-3rem)]">
-                <p className="text-sm font-semibold truncate text-sidebar-foreground">
-                  {profile?.display_name || user?.email?.split('@')[0]}
+            <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-1.5 p-2 rounded-xl bg-sidebar-accent/50 mb-2" data-onboarding-target="user-controls">
+              <ProfileAvatar name={profileName} avatarUrl={profile?.avatar_url} size={36} />
+              <div>
+                <p className="text-sm font-semibold truncate text-sidebar-foreground" title={profileName}>
+                  {profileName}
                 </p>
-                {profile?.username ? (
-                  <p className="text-xs text-muted-foreground truncate font-mono">@{profile.username}</p>
-                ) : (
-                  <p className="text-xs text-muted-foreground truncate font-mono">{user?.email}</p>
-                )}
+                <p className="text-xs text-muted-foreground truncate font-mono" title={profileHandle}>
+                  {profileHandle}
+                </p>
               </div>
-              <div className="ml-auto flex items-center gap-1">
+              <div className="flex items-center [&>button]:size-9 lg:[&>button]:size-8">
                 <ThemeToggle />
                 <KeyboardShortcutsButton />
                 {onEditProfile && (

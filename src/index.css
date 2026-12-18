@@ -60,27 +60,27 @@
     color-scheme: dark;
     --background: var(--night);
     --foreground: var(--cream);
-    --card: 265 36% 21%;
-    --popover: 266 37% 22%;
+    --card: 252 9% 18%;
+    --popover: 265 23% 21%;
     --primary: var(--orchid);
     --primary-foreground: var(--night);
-    --secondary: 271 34% 28%;
+    --secondary: 274 26% 28%;
     --secondary-foreground: var(--blush);
-    --muted: 266 32% 24%;
-    --muted-foreground: 282 21% 76%;
+    --muted: 257 14% 23%;
+    --muted-foreground: 270 10% 78%;
     --accent: 155 57% 68%;
     --accent-foreground: var(--night);
     --destructive: 350 68% 47%;
-    --border: 271 23% 41%;
-    --input: 276 24% 61%;
+    --border: 259 10% 39%;
+    --input: 271 14% 61%;
     --ring: var(--orchid);
 
     --electric-purple: 277 72% 77%;
     --hot-pink: 325 73% 76%;
     --cyber-blue: 199 83% 70%;
     --sunset-orange: 25 96% 69%;
-    --sidebar-background: 263 53% 11%;
-    --sidebar-accent: 268 38% 25%;
+    --sidebar-background: var(--ink);
+    --sidebar-accent: var(--deep-violet);
   }
 }
 
@@ -107,7 +107,7 @@
 /* Search stays in the document scroll context while headings and summaries scroll away. */
 @media (max-width: 1023px) {
   .mobile-search-bar {
-    @apply sticky top-0 z-20 shrink-0 border-b border-border bg-card/95 py-2 backdrop-blur-xl;
+    @apply sticky top-0 z-20 shrink-0 border-b border-border bg-card/95 dark:bg-sidebar py-2 backdrop-blur-xl;
   }
 }
 
