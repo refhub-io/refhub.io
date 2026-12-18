@@ -31,7 +31,7 @@ import { ExportDialog } from '@/components/publications/ExportDialog';
 import { VaultDialog } from '@/components/vaults/VaultDialog';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { BrandMark } from '@/components/branding/BrandMark';
+import { Wordmark } from '@/components/branding/BrandMark';
 import {
   ArrowLeft,
   Globe,
@@ -409,11 +409,7 @@ export default function PublicVault() {
         <div className="fixed top-0 left-0 right-0 z-50 border-b-2 border-border bg-card/50 backdrop-blur-xl">
           <div className="px-4 py-4 flex items-center justify-between">
             <Link to="/" className="flex items-center gap-3 hover:opacity-80 transition-opacity">
-              <BrandMark className="h-10 w-10 shrink-0 rounded-xl shadow-lg" />
-              <span className="font-bold text-lg">
-                <span className="text-gradient">refhub</span>
-                <span className="text-foreground/60">.io</span>
-              </span>
+              <Wordmark className="text-xl" />
             </Link>
             <Badge variant="neon" className="gap-1 font-mono">
               <Globe className="w-3 h-3" />

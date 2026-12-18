@@ -111,7 +111,7 @@ export default function AuthCallback() {
   return (
     <div className="min-h-screen bg-background flex items-center justify-center">
       <div className="flex flex-col items-center gap-4 text-center">
-        <BrandMark className="h-16 w-16 rounded-2xl shadow-lg animate-glow-pulse" />
+        <BrandMark className="size-16 motion-safe:animate-glow-pulse" />
         <h1 className="text-2xl font-bold font-mono">
           {providerLabel ? `// ${providerLabel.toLowerCase()}_connected ✨` : '// auth_callback ✨'}
         </h1>

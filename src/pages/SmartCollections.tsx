@@ -151,22 +151,21 @@ export default function SmartCollections() {
           <MobileMenuButton onClick={() => setIsMobileSidebarOpen(true)} className="fixed top-4 left-4 z-50" />
         )}
 
-        {/* Hero: the codex/inbox treatment (#235), in the sidebar's purple→pink for smart collections. */}
-        <div className="w-full border-b-2 border-border bg-gradient-to-b from-purple-500/5 via-pink-500/5 to-background">
+        <div className="w-full border-b border-border bg-gradient-to-b from-primary/10 to-background">
           <div className="px-4 lg:px-8 py-10 sm:py-14 text-center">
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-gradient-to-r from-purple-500/10 to-pink-500/10 border border-purple-500/20 mb-4">
-              <Sparkles className="w-3.5 h-3.5 text-purple-500" />
-              <span className="text-xs font-medium text-purple-500 font-mono">saved_filters</span>
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 border border-primary/20 mb-4">
+              <Sparkles className="w-3.5 h-3.5 text-primary" />
+              <span className="text-xs font-medium text-primary font-mono">saved_filters</span>
             </div>
             <h1 className="text-3xl sm:text-4xl font-bold mb-3 font-mono">
-              <span className="bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent">smart_collections</span>
+              <span className="text-gradient">smart_collections</span>
             </h1>
             <p className="text-muted-foreground font-mono text-sm sm:text-base max-w-2xl mx-auto mb-6">
               // filter rules that stay current automatically
             </p>
             <div className="flex flex-wrap justify-center gap-4 text-sm font-mono mb-6">
               <span className="inline-flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-purple-500" />
+                <Sparkles className="w-3.5 h-3.5 text-primary" />
                 <strong>{loading ? '…' : collections.length}</strong> collection{loading || collections.length !== 1 ? 's' : ''}
               </span>
               <span className="inline-flex items-center gap-1.5 text-pink-500">
@@ -209,8 +208,8 @@ export default function SmartCollections() {
 
           {!loading && collections.length === 0 && (
             <div className="max-w-md mx-auto text-center py-16">
-              <div className="w-16 h-16 mx-auto mb-5 rounded-2xl bg-gradient-to-br from-purple-500/20 to-pink-500/20 border border-purple-500/20 flex items-center justify-center">
-                <Sparkles className="w-8 h-8 text-purple-500" />
+              <div className="w-16 h-16 mx-auto mb-5 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center">
+                <Sparkles className="w-8 h-8 text-primary" />
               </div>
               <p className="font-mono text-muted-foreground">// no_smart_collections_yet</p>
               <p className="text-sm text-muted-foreground mt-2 mb-6">

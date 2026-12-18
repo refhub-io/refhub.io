@@ -41,7 +41,6 @@ import {
   SortAsc,
   CheckSquare,
   Square,
-  Sparkles,
   BarChart3,
   Settings,
   MoreVertical,
@@ -891,16 +890,22 @@ export function PublicationList({
             <PageLoader message={loadingMessage} />
           ) : (
             <div className="flex flex-col items-center justify-center py-20 text-center">
-              <div className="w-20 h-20 rounded-3xl bg-gradient-primary flex items-center justify-center mb-6 shadow-lg glow-purple">
-                <Sparkles className="w-10 h-10 text-white" />
-              </div>
-              <h3 className="text-2xl font-bold mb-2 font-mono">
-                {searchQuery || filters.length > 0 ? 'no_results_found' : 'no_papers_yet'}
+              <img
+                src={searchQuery || filters.length > 0 ? '/bibbi/thinking.webp' : '/bibbi/curious.webp'}
+                width={144}
+                height={144}
+                alt=""
+                className="mb-6 rounded-[36%]"
+              />
+              <h3 className="mb-2 break-all font-mono text-xl font-bold sm:text-2xl">
+                {searchQuery || filters.length > 0 ? '// no_results_found' : '// no_papers_yet'}
               </h3>
-              <p className="text-muted-foreground max-w-sm mb-8 font-mono text-sm">
+              <p className="mb-8 max-w-sm text-sm text-muted-foreground">
                 {searchQuery || filters.length > 0
-                  ? '// try_adjusting_your_search_or_filters'
-                  : '// add_your_first_paper_to_start_building_your_library'}
+                  ? 'try a different search or adjust your filters.'
+                  : onAddPublication
+                    ? 'add your first paper to start building your library.'
+                    : 'no papers to display.'}
               </p>
               {!searchQuery && filters.length === 0 && (
                 <div className="flex flex-col sm:flex-row items-center gap-3">

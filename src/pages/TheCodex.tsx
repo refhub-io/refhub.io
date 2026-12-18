@@ -163,14 +163,14 @@ export default function TheCodex() {
             />
           )}
           {/* Hero */}
-          <div className="w-full border-b-2 border-border bg-gradient-to-b from-amber-500/5 via-orange-500/5 to-background">
+          <div className="w-full border-b border-border bg-gradient-to-b from-primary/10 to-background">
             <div className="px-4 lg:px-8 py-16 text-center">
-              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-amber-500/10 to-orange-500/10 border border-amber-500/20 mb-6">
-                <Library className="w-4 h-4 text-amber-500" />
-                <span className="text-sm font-medium text-amber-500 font-mono">public_research_marketplace</span>
+              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 border border-primary/20 mb-6">
+                <Library className="w-4 h-4 text-primary" />
+                <span className="text-sm font-medium text-primary font-mono">public_research_marketplace</span>
               </div>
               <h1 className="text-4xl md:text-6xl font-bold mb-4 font-mono">
-                <span className="bg-gradient-to-r from-amber-400 via-orange-400 to-red-500 bg-clip-text text-transparent">the_codex</span>
+                <span className="text-gradient">the_codex</span>
               </h1>
               <p className="text-muted-foreground font-mono max-w-2xl mx-auto text-lg mb-2">
                 discover curated literature collections from researchers worldwide

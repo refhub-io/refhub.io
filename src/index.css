@@ -4,106 +4,83 @@
 
 @layer base {
   :root {
-    /* Light mode - clean but still bold */
-    --background: 0 0% 98%;
-    --foreground: 240 10% 10%;
+    /* refhub 3.0 • HSL channels for Tailwind opacity modifiers */
+    --ink: 267.5 45.9% 26.1%;
+    --night: 262.1 52.8% 14.1%;
+    --deep-violet: 274.8 36.1% 37.5%;
+    --violet: 281.0 32.8% 49.0%;
+    --lilac: 288.6 35.6% 59.2%;
+    --orchid: 298.8 34.2% 70.8%;
+    --blush: 340.8 61.0% 92.0%;
+    --cream: 28.0 100.0% 97.1%;
 
-    --card: 0 0% 100%;
-    --card-foreground: 240 10% 10%;
-
-    --popover: 0 0% 100%;
-    --popover-foreground: 240 10% 10%;
-
-    --primary: 262 83% 58%;
-    --primary-foreground: 0 0% 100%;
-
-    --secondary: 240 5% 92%;
-    --secondary-foreground: 240 10% 20%;
-
-    --muted: 240 5% 92%;
-    --muted-foreground: 240 5% 45%;
-
-    --accent: 142 71% 45%;
+    color-scheme: light;
+    --background: var(--cream);
+    --foreground: var(--ink);
+    --card: 30 100% 99%;
+    --card-foreground: var(--foreground);
+    --popover: var(--card);
+    --popover-foreground: var(--foreground);
+    --primary: var(--deep-violet);
+    --primary-foreground: var(--cream);
+    --secondary: 320 45% 93%;
+    --secondary-foreground: var(--ink);
+    --muted: 312 27% 93%;
+    --muted-foreground: 274 15% 40%;
+    --accent: 153 60% 28%;
     --accent-foreground: 0 0% 100%;
-
-    --destructive: 0 84% 60%;
+    --destructive: 351 70% 43%;
     --destructive-foreground: 0 0% 100%;
+    --border: 302 22% 86%;
+    --input: 290 18% 74%;
+    --ring: var(--violet);
+    --radius: 0.875rem;
 
-    --border: 240 6% 90%;
-    --input: 240 6% 90%;
-    --ring: 262 83% 58%;
+    /* Data and status colors stay distinct from navigation. */
+    --neon-green: var(--accent);
+    --electric-purple: var(--violet);
+    --hot-pink: 327 50% 42%;
+    --cyber-blue: 202 70% 36%;
+    --sunset-orange: 23 85% 37%;
+    --glow-purple: 0 8px 36px hsl(var(--violet) / 0.2);
+    --glow-green: 0 0 36px hsl(var(--accent) / 0.2);
+    --glow-pink: 0 0 36px hsl(var(--hot-pink) / 0.2);
 
-    --radius: 0.75rem;
-
-    /* Extended palette */
-    --neon-green: 142 71% 45%;
-    --electric-purple: 262 83% 58%;
-    --hot-pink: 330 81% 60%;
-    --cyber-blue: 199 89% 48%;
-    --sunset-orange: 24 95% 53%;
-
-    --glow-purple: 0 0 40px hsl(262 83% 58% / 0.3);
-    --glow-green: 0 0 40px hsl(142 71% 45% / 0.3);
-    --glow-pink: 0 0 40px hsl(330 81% 60% / 0.3);
-
-    --sidebar-background: 0 0% 100%;
-    --sidebar-foreground: 240 10% 10%;
-    --sidebar-primary: 142 71% 45%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 240 5% 94%;
-    --sidebar-accent-foreground: 240 10% 10%;
-    --sidebar-border: 240 6% 90%;
-    --sidebar-ring: 262 83% 58%;
+    --sidebar-background: 328 52% 96%;
+    --sidebar-foreground: var(--foreground);
+    --sidebar-primary: var(--primary);
+    --sidebar-primary-foreground: var(--primary-foreground);
+    --sidebar-accent: var(--blush);
+    --sidebar-accent-foreground: var(--foreground);
+    --sidebar-border: var(--border);
+    --sidebar-ring: var(--ring);
   }
 
   .dark {
-    /* Bold dark mode - the default */
-    --background: 240 6% 6%;
-    --foreground: 0 0% 95%;
+    color-scheme: dark;
+    --background: var(--night);
+    --foreground: var(--cream);
+    --card: 265 43% 19%;
+    --popover: 266 40% 21%;
+    --primary: var(--orchid);
+    --primary-foreground: var(--night);
+    --secondary: 271 34% 28%;
+    --secondary-foreground: var(--blush);
+    --muted: 266 32% 24%;
+    --muted-foreground: 282 21% 76%;
+    --accent: 155 57% 68%;
+    --accent-foreground: var(--night);
+    --destructive: 350 68% 47%;
+    --border: 272 27% 31%;
+    --input: 276 23% 46%;
+    --ring: var(--orchid);
 
-    --card: 240 6% 9%;
-    --card-foreground: 0 0% 95%;
-
-    --popover: 240 6% 9%;
-    --popover-foreground: 0 0% 95%;
-
-    --primary: 262 83% 65%;
-    --primary-foreground: 0 0% 100%;
-
-    --secondary: 240 5% 15%;
-    --secondary-foreground: 0 0% 90%;
-
-    --muted: 240 5% 18%;
-    --muted-foreground: 240 5% 55%;
-
-    --accent: 142 71% 50%;
-    --accent-foreground: 0 0% 100%;
-
-    --destructive: 0 72% 51%;
-    --destructive-foreground: 0 0% 100%;
-
-    --border: 240 5% 18%;
-    --input: 240 5% 18%;
-    --ring: 262 83% 65%;
-
-    --neon-green: 142 76% 55%;
-    --electric-purple: 262 83% 65%;
-    --hot-pink: 330 81% 65%;
-    --cyber-blue: 199 89% 55%;
-    --sunset-orange: 24 95% 58%;
-
-    --glow-purple: 0 0 50px hsl(262 83% 65% / 0.35);
-    --glow-green: 0 0 50px hsl(142 76% 55% / 0.35);
-    --glow-pink: 0 0 50px hsl(330 81% 65% / 0.35);
-
-    --sidebar-background: 240 6% 4%;
-    --sidebar-foreground: 0 0% 92%;
-    --sidebar-primary: 142 71% 50%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 240 6% 12%;
-    --sidebar-accent-foreground: 0 0% 92%;
-    --sidebar-border: 240 6% 14%;
-    --sidebar-ring: 262 83% 65%;
+    --electric-purple: 277 72% 77%;
+    --hot-pink: 325 73% 76%;
+    --cyber-blue: 199 83% 70%;
+    --sunset-orange: 25 96% 69%;
+    --sidebar-background: 263 53% 11%;
+    --sidebar-accent: 268 38% 25%;
   }
 }
 
@@ -138,7 +115,7 @@
 
   .text-gradient {
     @apply bg-clip-text text-transparent;
-    background-image: linear-gradient(135deg, hsl(var(--electric-purple)), hsl(var(--hot-pink)), hsl(var(--cyber-blue)));
+    background-image: linear-gradient(135deg, hsl(var(--primary)), hsl(var(--electric-purple)));
   }
 
   .text-gradient-green {
@@ -147,7 +124,7 @@
   }
 
   .bg-gradient-primary {
-    background: linear-gradient(135deg, hsl(var(--electric-purple)), hsl(var(--hot-pink)));
+    background: linear-gradient(135deg, hsl(var(--deep-violet)), hsl(var(--violet)));
   }
 
   .bg-gradient-accent {
@@ -334,6 +311,26 @@
 }
 
 
+/* Keep the feedback control clear of the form and footer when there is no side margin. */
+@media (max-width: 1152px) {
+  #root:has(> .brand-page) {
+    position: relative;
+  }
+
+  .brand-page {
+    padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+  }
+
+  .bug-report:has(~ .brand-page) {
+    position: absolute;
+  }
+
+  .bug-report:has(~ .brand-page) > div {
+    flex-direction: row;
+    align-items: center;
+  }
+}
+
 /* Safe area insets for mobile devices (notches, home indicators) */
 .safe-area-inset {
   padding-top: env(safe-area-inset-top);
@@ -415,14 +412,6 @@
 .hljs-addition,
 .hljs-symbol,
 .hljs-bullet {
-  /* --accent (142 71% 45%) is only ~1.9:1 on light bg-muted; same hue darkened for AA */
-  color: hsl(142 71% 27%);
-}
-
-.dark .hljs-string,
-.dark .hljs-addition,
-.dark .hljs-symbol,
-.dark .hljs-bullet {
   color: hsl(var(--accent));
 }
 

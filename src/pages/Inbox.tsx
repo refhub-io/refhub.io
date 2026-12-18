@@ -181,21 +181,21 @@ export function Inbox() {
         {/* Overview header -- explains what the inbox is for (not obvious to
             everyone) and surfaces at-a-glance stats on what needs triage,
             same spirit as TheCodex's hero but scaled down for a utility page. */}
-        <div className="w-full border-b-2 border-border bg-gradient-to-b from-sky-500/5 via-cyan-500/5 to-background">
+        <div className="w-full border-b border-border bg-gradient-to-b from-primary/10 to-background">
           <div className="px-4 lg:px-8 py-10 sm:py-14 text-center">
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-gradient-to-r from-sky-500/10 to-cyan-500/10 border border-sky-500/20 mb-4">
-              <InboxIcon className="w-3.5 h-3.5 text-sky-500" />
-              <span className="text-xs font-medium text-sky-500 font-mono">staging_area</span>
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 border border-primary/20 mb-4">
+              <InboxIcon className="w-3.5 h-3.5 text-primary" />
+              <span className="text-xs font-medium text-primary font-mono">staging_area</span>
             </div>
             <h1 className="text-3xl sm:text-4xl font-bold mb-3 font-mono">
-              <span className="bg-gradient-to-r from-sky-400 to-cyan-400 bg-clip-text text-transparent">inbox</span>
+              <span className="text-gradient">inbox</span>
             </h1>
             <p className="text-muted-foreground font-mono text-sm sm:text-base max-w-2xl mx-auto mb-6">
               // capture a paper before you know where it belongs, then triage it here — pick a vault, add tags, and file it (or reject/merge if it turns out to be a duplicate).
             </p>
             <div className="flex flex-wrap justify-center gap-4 text-sm font-mono">
               <span className="inline-flex items-center gap-1.5">
-                <InboxIcon className="w-3.5 h-3.5 text-sky-500" />
+                <InboxIcon className="w-3.5 h-3.5 text-primary" />
                 <strong>{items.length}</strong> pending
               </span>
               <span className="inline-flex items-center gap-1.5 text-orange-600 dark:text-orange-400">

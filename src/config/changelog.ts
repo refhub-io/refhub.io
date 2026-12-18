@@ -25,6 +25,21 @@ export interface ChangelogEntry {
 
 const changelog: ChangelogEntry[] = [
   {
+    id: 29,
+    date: '2026-12-18',
+    title: 'refhub 3.0 • meet bibbi',
+    features: [
+      {
+        tag: 'improvement',
+        title: 'a new look for your library',
+        description:
+          'bibbi the octopus joins refhub. switch between night purple and warm cream with the theme button in the sidebar. your saved theme, vaults, and keyboard shortcuts are unchanged.',
+        href: '/about',
+        linkLabel: 'meet bibbi',
+      },
+    ],
+  },
+  {
     id: 28,
     date: '2026-12-05',
     title: 'refhub 2.5: smoother all round',

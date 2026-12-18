@@ -21,11 +21,11 @@ export function BugReportButton() {
   };
 
   return (
-    <div className="pointer-events-none fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] right-4 z-40 sm:bottom-6 sm:right-6">
+    <div className="bug-report pointer-events-none fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] right-4 z-40 sm:bottom-6 sm:right-6">
       <div className="flex flex-col items-end gap-2 pointer-events-auto">
         <Badge
           variant="outline"
-          className="gap-1 border-primary/30 bg-background/95 font-mono text-xs text-primary backdrop-blur-sm animate-pulse"
+          className="gap-1 border-primary/30 bg-background/95 font-mono text-xs text-primary backdrop-blur-sm"
         >
           <span className="text-[10px]">v{__APP_VERSION__}</span>
         </Badge>

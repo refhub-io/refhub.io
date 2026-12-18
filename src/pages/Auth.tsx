@@ -6,9 +6,10 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { LoadingSpinner } from '@/components/ui/loading';
 import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card';
 import { Mail, Lock, User, ArrowRight, Check, X, Eye, EyeOff, Github } from 'lucide-react';
-import { BrandMark } from '@/components/branding/BrandMark';
+import { AnimatedGradientBackdrop } from '@/components/layout/AnimatedGradientBackdrop';
+import { Wordmark } from '@/components/branding/BrandMark';
 import { ThemeToggle } from '@/components/layout/ThemeToggle';
 import { cn } from '@/lib/utils';
 import { supabase } from '@/integrations/supabase/client';
@@ -63,23 +64,19 @@ function OAuthButton({
         type="button"
         variant="outline"
         className={cn(
-          'h-12 w-full justify-between rounded-xl border font-mono shadow-sm transition-all hover:-translate-y-0.5',
-          'bg-white/85 text-slate-700 hover:bg-white hover:text-slate-950',
-          'dark:bg-[#17151f] dark:text-slate-100 dark:hover:bg-[#1d1a28]',
-          'border-slate-300/80 hover:border-slate-400 dark:border-white/10 dark:hover:border-fuchsia-300/35',
-          provider === 'google' && 'dark:bg-[#171722] dark:hover:bg-[#1b1d2a]',
-          isLastUsed && 'ring-1 ring-emerald-500/20 dark:ring-emerald-400/20'
+          'h-12 w-full justify-between rounded-xl bg-transparent px-3 font-mono text-xs hover:border-primary sm:text-sm',
+          isLastUsed && 'border-primary'
         )}
         onClick={onClick}
         disabled={disabled}
       >
         <span className="flex items-center gap-3">
-          <span className="flex h-7 w-7 items-center justify-center rounded-full border border-slate-300/70 bg-white text-slate-700 dark:border-white/10 dark:bg-white/5 dark:text-slate-100">
+          <span className="flex size-7 items-center justify-center rounded-full bg-primary/10 text-primary">
             <Icon />
           </span>
           {loading ? `connecting_${provider}...` : `continue_with_${provider}`}
         </span>
-        <ArrowRight className="h-4 w-4 text-slate-500 dark:text-slate-300" />
+        <ArrowRight className="h-4 w-4 text-muted-foreground" />
       </Button>
     </div>
   );
@@ -287,61 +284,37 @@ export default function Auth() {
   };
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center p-4 relative overflow-hidden">
-      {/* Theme toggle */}
-      <div className="absolute top-4 right-4 z-20">
-        <ThemeToggle />
-      </div>
-      
-      {/* Background effects */}
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-neon-purple/20 via-transparent to-transparent" />
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_bottom_right,_var(--tw-gradient-stops))] from-neon-green/10 via-transparent to-transparent" />
-      <div className="absolute top-1/4 -left-32 w-64 h-64 bg-neon-purple/30 rounded-full blur-[128px]" />
-      <div className="absolute bottom-1/4 -right-32 w-64 h-64 bg-neon-green/20 rounded-full blur-[128px]" />
-      
-      <div className="w-full max-w-md animate-fade-in relative z-10">
-        <div className="text-center mb-8">
-          <div className="inline-flex items-center gap-2 mb-4">
-            <BrandMark className="h-12 w-12 rounded-2xl shadow-lg" />
-          </div>
-          <h1 className="text-4xl font-bold">
-            <span className="text-gradient">refhub</span>
-            <span className="text-muted-foreground">.io</span>
-          </h1>
-          <p className="text-muted-foreground mt-2 font-mono text-sm">// your research, organized</p>
-          <Link to="/about" className="text-muted-foreground hover:text-foreground transition-colors text-xs font-mono mt-4 inline-block">
+    <div className="brand-page relative flex min-h-screen flex-col overflow-hidden bg-background px-4 sm:px-8">
+      <AnimatedGradientBackdrop />
+      <header className="relative mx-auto flex w-full max-w-[960px] items-center justify-between gap-3 py-5 sm:py-7">
+        <Link to="/" className="rounded-xl">
+          <Wordmark className="text-xl sm:text-2xl" />
+        </Link>
+        <div className="flex items-center gap-3 sm:gap-6">
+          <Link to="/about" className="text-xs font-medium text-muted-foreground hover:text-foreground sm:text-sm">
             what is refhub?
           </Link>
+          <ThemeToggle />
         </div>
+      </header>
 
-        <Card className="border-2 border-border/50 bg-card/80 backdrop-blur-xl">
-          <CardHeader className="space-y-1 pb-4">
-            <CardTitle className="text-2xl text-center font-mono">
-              {isSignUp ? 'create_account' : 'welcome_back'}
-            </CardTitle>
-            <CardDescription className="text-center font-mono text-xs">
-              {isSignUp
-                ? '// start organizing your papers today'
-                : '// sign in to access your library'}
+      <main className="relative mx-auto grid w-full max-w-[960px] flex-1 items-center gap-8 pb-10 pt-2 md:grid-cols-[1fr_1.15fr] lg:gap-20">
+        <div className="hidden text-center md:block">
+          <img src="/bibbi/laptop.webp" width={768} height={768} alt="" className="mx-auto w-5/6 rounded-[44%_44%_30%_30%]" />
+          <p className="mt-8 font-mono text-sm text-primary">// your_research_organized</p>
+        </div>
+        <Card className="mx-auto w-full max-w-md rounded-3xl bg-card/95 shadow-xl shadow-primary/5">
+          <CardHeader className="space-y-2 pb-5 text-center sm:pt-8">
+            <h1 className="text-3xl font-extrabold tracking-tight">
+              {isSignUp ? 'create account' : 'welcome back'}
+            </h1>
+            <CardDescription className="font-mono text-xs text-primary">
+              {isSignUp ? '// start_your_library' : '// sign_in_to_your_library'}
             </CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="px-4 sm:px-8">
             <form ref={authFormRef} onSubmit={handleSubmit} className="space-y-4">
-              <div className="space-y-3 rounded-2xl border border-white/10 bg-white/60 p-3 shadow-sm backdrop-blur-sm dark:border-white/8 dark:bg-[#121018]/85">
-                <div className="flex items-center justify-between px-1">
-                  <span className="text-[10px] font-mono lowercase tracking-[0.18em] text-muted-foreground">
-                    social login
-                  </span>
-                  {lastLoginProvider ? (
-                    <span className="text-[10px] font-mono lowercase tracking-[0.18em] text-slate-700 dark:text-slate-200">
-                      last_used_{lastLoginProvider}
-                    </span>
-                  ) : (
-                    <span className="text-[10px] font-mono lowercase tracking-[0.18em] text-slate-700 dark:text-slate-200">
-                      no last used yet
-                    </span>
-                  )}
-                </div>
+              <div className="space-y-3">
                 <OAuthButton
                   provider="google"
                   buttonRef={googleButtonRef}
@@ -358,16 +331,11 @@ export default function Auth() {
                   loading={oauthProviderLoading === 'github'}
                   isLastUsed={lastLoginProvider === 'github'}
                 />
-                <div className="px-1 pt-1">
-                  <p className="text-[11px] font-mono text-muted-foreground">
-                    // social login keeps email/password available below
-                  </p>
-                </div>
               </div>
 
               <div className="flex items-center gap-3 py-1">
                 <div className="h-px flex-1 bg-border/60" />
-                <span className="text-[10px] font-mono uppercase tracking-[0.28em] text-muted-foreground">
+                <span className="text-xs font-mono text-muted-foreground">
                   or_use_email
                 </span>
                 <div className="h-px flex-1 bg-border/60" />
@@ -389,7 +357,7 @@ export default function Auth() {
                   </div>
                 </div>
               )}
-              
+
               <div className="space-y-2">
                 <div className="flex items-center gap-2">
                   <Label htmlFor="email" className="text-sm font-semibold font-mono">email</Label>
@@ -441,7 +409,7 @@ export default function Auth() {
                   </button>
                   </div>
                 </div>
-                
+
                 {/* Password strength indicator for sign up */}
                 {isSignUp && password.length > 0 && (
                   <div className="space-y-3 pt-2">
@@ -451,10 +419,10 @@ export default function Auth() {
                         <span className="text-xs font-mono text-muted-foreground">strength:</span>
                         <span className={cn(
                           "text-xs font-mono font-semibold",
-                          passwordStrength.score === 1 && "text-red-500",
-                          passwordStrength.score === 2 && "text-orange-500",
-                          passwordStrength.score === 3 && "text-yellow-500",
-                          passwordStrength.score === 4 && "text-green-500"
+                          passwordStrength.score === 1 && "text-red-700 dark:text-red-300",
+                          passwordStrength.score === 2 && "text-neon-orange",
+                          passwordStrength.score === 3 && "text-yellow-800 dark:text-yellow-300",
+                          passwordStrength.score === 4 && "text-neon-green"
                         )}>
                           {passwordStrength.label}
                         </span>
@@ -478,65 +446,65 @@ export default function Auth() {
                     <div className="space-y-1.5 text-xs">
                       <div className="flex items-center gap-2">
                         {passwordStrength.checks.minLength ? (
-                          <Check className="w-3 h-3 text-green-500" />
+                          <Check className="w-3 h-3 text-neon-green" />
                         ) : (
                           <X className="w-3 h-3 text-muted-foreground" />
                         )}
                         <span className={cn(
                           "font-mono",
-                          passwordStrength.checks.minLength ? "text-green-500" : "text-muted-foreground"
+                          passwordStrength.checks.minLength ? "text-neon-green" : "text-muted-foreground"
                         )}>
                           at_least_8_characters
                         </span>
                       </div>
                       <div className="flex items-center gap-2">
                         {passwordStrength.checks.hasUpperCase ? (
-                          <Check className="w-3 h-3 text-green-500" />
+                          <Check className="w-3 h-3 text-neon-green" />
                         ) : (
                           <X className="w-3 h-3 text-muted-foreground" />
                         )}
                         <span className={cn(
                           "font-mono",
-                          passwordStrength.checks.hasUpperCase ? "text-green-500" : "text-muted-foreground"
+                          passwordStrength.checks.hasUpperCase ? "text-neon-green" : "text-muted-foreground"
                         )}>
                           uppercase_letter_(a-z)
                         </span>
                       </div>
                       <div className="flex items-center gap-2">
                         {passwordStrength.checks.hasLowerCase ? (
-                          <Check className="w-3 h-3 text-green-500" />
+                          <Check className="w-3 h-3 text-neon-green" />
                         ) : (
                           <X className="w-3 h-3 text-muted-foreground" />
                         )}
                         <span className={cn(
                           "font-mono",
-                          passwordStrength.checks.hasLowerCase ? "text-green-500" : "text-muted-foreground"
+                          passwordStrength.checks.hasLowerCase ? "text-neon-green" : "text-muted-foreground"
                         )}>
                           lowercase_letter_(a-z)
                         </span>
                       </div>
                       <div className="flex items-center gap-2">
                         {passwordStrength.checks.hasNumber ? (
-                          <Check className="w-3 h-3 text-green-500" />
+                          <Check className="w-3 h-3 text-neon-green" />
                         ) : (
                           <X className="w-3 h-3 text-muted-foreground" />
                         )}
                         <span className={cn(
                           "font-mono",
-                          passwordStrength.checks.hasNumber ? "text-green-500" : "text-muted-foreground"
+                          passwordStrength.checks.hasNumber ? "text-neon-green" : "text-muted-foreground"
                         )}>
                           number_(0-9)
                         </span>
                       </div>
                       <div className="flex items-center gap-2">
                         {passwordStrength.checks.hasSpecialChar ? (
-                          <Check className="w-3 h-3 text-green-500" />
+                          <Check className="w-3 h-3 text-neon-green" />
                         ) : (
                           <X className="w-3 h-3 text-muted-foreground" />
                         )}
                         <span className={cn(
                           "font-mono",
-                          passwordStrength.checks.hasSpecialChar ? "text-green-500" : "text-muted-foreground"
+                          passwordStrength.checks.hasSpecialChar ? "text-neon-green" : "text-muted-foreground"
                         )}>
                           special_character_(!@#$...)
                         </span>
@@ -549,7 +517,7 @@ export default function Auth() {
               <Button
                 type="submit"
                 variant="glow"
-                className="w-full font-mono"
+                className="h-11 w-full font-mono"
                 disabled={isBusy}
               >
                   {credentialLoading ? (
@@ -566,49 +534,45 @@ export default function Auth() {
               </Button>
 
             </form>
-            <div className="mt-6 text-center">
+            <div className="mt-5 text-center">
               <button
                 type="button"
                 onClick={() => setIsSignUp(!isSignUp)}
-                className="text-sm text-muted-foreground hover:text-primary transition-colors font-mono"
+                className="text-sm text-muted-foreground hover:text-primary transition-colors"
                 disabled={isBusy}
               >
                 {isSignUp
-                  ? '// already have an account? sign_in'
-                  : "// don't have an account? sign_up"}
+                  ? 'already have an account? sign in'
+                  : "don't have an account? sign up"}
               </button>
             </div>
-            <div className="mt-4 text-center">
+            <div className="mt-3 text-center">
               <button
                 type="button"
                 className="text-xs text-muted-foreground hover:text-primary transition-colors font-mono font-bold bg-transparent border-0 p-0 cursor-pointer"
                 onClick={() => navigate('/reset-password')}
                 disabled={isBusy}
               >
-                forgot_my_password();
+                forgot_password
               </button>
             </div>
 
             <div className="mt-5 border-t border-border/60 pt-4 text-center">
-              <p className="text-[11px] font-mono text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 by continuing, you agree to the{' '}
                 <Link to="/tos" className="text-primary transition-colors hover:text-primary/80 hover:underline">
-                  terms_of_service
+                  terms of service
                 </Link>{' '}
                 and{' '}
                 <Link to="/privacy" className="text-primary transition-colors hover:text-primary/80 hover:underline">
-                  privacy_policy
+                  privacy policy
                 </Link>
                 .
               </p>
             </div>
           </CardContent>
         </Card>
-
-        <p className="text-center text-xs text-muted-foreground mt-6 font-mono">
-          built for researchers, by researchers ✨
-        </p>
-      </div>
+      </main>
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import { Link, useLocation } from 'react-router-dom';
 import { ArrowRight, BookOpen, Network, FileDown, Bot } from 'lucide-react';
 import { AnimatedGradientBackdrop } from '@/components/layout/AnimatedGradientBackdrop';
-import { BrandMark } from '@/components/branding/BrandMark';
+import { Wordmark } from '@/components/branding/BrandMark';
 import { ThemeToggle } from '@/components/layout/ThemeToggle';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
@@ -19,25 +19,25 @@ const FEATURES = [
     icon: BookOpen,
     title: 'vaults',
     label: 'vaults',
-    body: 'organize papers into vaults — private, shared with collaborators, or public — and keep large libraries navigable with hierarchical tags.',
+    body: 'group papers with hierarchical tags. keep a vault private, invite collaborators, or make it public.',
   },
   {
     icon: Network,
     title: 'citation graphs',
     label: 'citation_graphs',
-    body: 'link related work, visualize how papers connect, and annotate the connections with markdown notes.',
+    body: 'link related papers, trace citations, and add markdown notes to explain each connection.',
   },
   {
     icon: FileDown,
     title: 'bibtex, apa & csv export',
     label: 'export',
-    body: 'cite with confidence — export selections as bibtex, apa, or csv, whichever your writing tool or spreadsheet expects.',
+    body: 'export selections as bibtex, apa, or csv for your next paper or spreadsheet.',
   },
   {
     icon: Bot,
     title: 'agentic workflows',
     label: 'agentic_workflows',
-    body: 'built for agents too — claude skills for the refhub cli and drafting papers let agents read, write, and cite alongside you.',
+    body: 'use claude skills for the refhub cli and drafting papers to find and cite work in your vaults.',
   },
 ];
 
@@ -54,58 +54,84 @@ export default function Landing() {
   const promoFormat = isMobile ? 'vertical' : 'wide';
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-background text-foreground">
+    <div className="brand-page relative min-h-screen overflow-hidden bg-background text-foreground">
       <AnimatedGradientBackdrop lively />
-
-      <div className="relative z-10 mx-auto flex min-h-screen w-full max-w-5xl flex-col px-4 py-6 sm:px-6 lg:px-8">
-        <header className="mb-8 flex items-center justify-between gap-4">
-          <Link
-            to="/"
-            className="inline-flex items-center gap-3 rounded-full border border-border/60 bg-card/70 px-4 py-2 text-sm font-medium text-foreground/90 backdrop-blur transition-colors hover:border-primary/40 hover:text-white"
-          >
-            <BrandMark className="h-9 w-9 shrink-0 rounded-2xl shadow-lg" />
-            <span>
-              <span className="text-gradient">refhub</span>
-              <span className="text-muted-foreground">.io</span>
-            </span>
+      <div className="relative mx-auto max-w-[1216px] px-5 sm:px-10 lg:px-14">
+        <header className="flex items-center justify-between gap-3 py-5 sm:py-7">
+          <Link to="/" className="rounded-xl">
+            <Wordmark className="text-xl sm:text-2xl" />
           </Link>
-          <div className="flex items-center gap-3">
-            <Link to={user ? '/' : '/auth'} className="text-sm text-muted-foreground transition-colors hover:text-foreground">
-              {user ? 'dashboard' : 'sign in'}
-            </Link>
+          <nav className="flex items-center gap-3 text-sm font-semibold sm:gap-7">
+            <a href="#demo" className="hidden text-muted-foreground hover:text-foreground sm:block">watch demo</a>
+            <Link to="/codex" className="hidden text-muted-foreground hover:text-foreground sm:block">the codex</Link>
             <ThemeToggle />
-          </div>
+            <Button asChild variant="outline" className="rounded-full bg-card/60 px-5">
+              <Link to={user ? '/' : '/auth'}>{user ? 'dashboard' : 'sign in'}</Link>
+            </Button>
+          </nav>
         </header>
 
-        <main className="flex-1 flex flex-col justify-center gap-10 py-10">
-          <div className="space-y-6 max-w-3xl">
-            <div className="inline-flex max-w-full items-center gap-3 rounded-full border border-primary/20 bg-primary/10 px-4 py-2 text-center text-[10px] font-mono uppercase tracking-[0.12em] text-primary break-words sm:text-xs sm:tracking-[0.24em]">
-              // reference_manager_for_the_command_line_generation
+        <main>
+          <section className="grid items-center gap-10 pb-14 pt-8 md:grid-cols-[1.15fr_1fr] md:gap-8 md:py-16 lg:gap-16 lg:pb-24">
+            <div className="min-w-0">
+              <p className="max-w-full break-words font-mono text-[11px] font-medium text-primary sm:text-xs">
+                // reference_manager_for_<wbr />the_command_line_generation
+              </p>
+              <h1 className="mb-9 mt-5 text-[clamp(2.5rem,11.3vw,4.75rem)] font-extrabold leading-[1.08] tracking-[-0.05em] md:text-[5.65vw] xl:text-[4.5rem]">
+                your research,<br />
+                <span className="relative inline-block text-primary">
+                  organized.
+                  <svg aria-hidden="true" className="absolute -bottom-[0.32em] left-0 w-full text-[hsl(var(--lilac))]" viewBox="0 0 360 23" fill="currentColor">
+                    <path d="M4 17Q135 -8 332 8Q356 10 356 16Q355 19 339 17Q163 4 9 22Q-3 23 4 17Z" />
+                  </svg>
+                </span>
+              </h1>
+              <p className="max-w-[29rem] pt-2 text-base leading-relaxed text-muted-foreground lg:text-lg lg:leading-8">
+                collect papers in vaults, map citations, and share your findings. export clean bibtex, apa, or csv when it’s time to write.
+              </p>
+              <div className="mt-8 flex flex-wrap items-center gap-3 max-[375px]:grid">
+                <Button asChild variant="glow" size="lg" className="rounded-full px-5 font-mono lg:px-6">
+                  <Link to={user ? '/' : '/auth'}>
+                    {user ? 'go_to_dashboard' : 'get_started'}
+                    <ArrowRight />
+                  </Link>
+                </Button>
+                <Button asChild variant="outline" size="lg" className="rounded-full bg-transparent px-4 lg:px-6">
+                  <Link to="/codex">explore the codex</Link>
+                </Button>
+              </div>
             </div>
-            <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">
-              organize research. build citation networks. share what you find.
-            </h1>
-            <p className="max-w-2xl text-base leading-7 text-muted-foreground sm:text-lg">
-              refhub is a modern reference manager for researchers who live in the terminal.
-              collect papers into vaults, tag and cross-link them, and export clean bibtex, apa,
-              or csv when it's time to write.
-            </p>
-            <div className="flex flex-wrap items-center gap-3 pt-2">
-              <Button asChild variant="glow" size="lg" className="font-mono gap-2">
-                <Link to={user ? '/' : '/auth'}>
-                  {user ? 'go_to_dashboard' : 'get_started'}
-                  <ArrowRight className="w-4 h-4" />
-                </Link>
-              </Button>
-              <Button asChild variant="outline" size="lg" className="font-mono">
-                <Link to="/codex">explore the codex</Link>
-              </Button>
-            </div>
-          </div>
 
-          <div className="space-y-3">
-            <p className="font-mono text-xs font-semibold text-muted-foreground">// see_it_in_action</p>
-            <div className="overflow-hidden rounded-lg border-2 border-border shadow-xl">
+            <div className="relative mx-auto w-[94%] max-w-[29rem] md:w-full">
+              <div aria-hidden="true" className="absolute -inset-2 rotate-[5deg] rounded-[36%_46%_26%_32%] border border-primary/40" />
+              <img
+                src="/bibbi/reading.webp"
+                width={1024}
+                height={1024}
+                className="relative w-full rounded-[36%_46%_26%_32%] shadow-xl shadow-[hsl(var(--violet)/0.15)]"
+                alt="bibbi the refhub octopus taking notes beside a laptop"
+              />
+              <svg aria-hidden="true" viewBox="0 0 56 60" fill="currentColor" className="absolute -right-1 top-[3%] w-[13%] text-primary">
+                <path d="M21 0Q24 21 42 23Q24 26 21 46Q18 26 0 23Q18 21 21 0M45 35Q46 46 56 47Q46 48 45 60Q43 48 34 47Q43 46 45 35" />
+              </svg>
+            </div>
+          </section>
+
+          <section aria-label="features" className="grid gap-8 border-y border-border py-10 sm:grid-cols-2 lg:grid-cols-4 lg:py-12">
+            {FEATURES.map(({ icon: Icon, title, label, body }) => (
+              <div key={title}>
+                <span className="mb-4 inline-flex size-11 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                  <Icon className="size-[22px]" />
+                </span>
+                <h2 className="break-words font-mono text-sm font-semibold">// {label}</h2>
+                <p className="mt-2 text-sm leading-6 text-muted-foreground">{body}</p>
+              </div>
+            ))}
+          </section>
+
+          <section id="demo" className="mx-auto max-w-4xl space-y-5 py-14 sm:py-20">
+            <h2 className="font-mono text-sm text-primary">// see_it_in_action</h2>
+            <div className="overflow-hidden rounded-3xl border border-border shadow-xl shadow-primary/10">
               <PromoVideoPlayer
                 key={`${promoBase}-${promoFormat}`}
                 poster={`${promoBase}/${promoFormat}-poster.jpg`}
@@ -113,23 +139,10 @@ export default function Landing() {
                 className="aspect-[9/16] w-full md:aspect-video"
               />
             </div>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {FEATURES.map(({ icon: Icon, title, label, body }) => (
-              <div
-                key={title}
-                className="rounded-lg border-2 border-border bg-card/80 p-5 backdrop-blur-xl"
-              >
-                <Icon className="mb-3 h-5 w-5 text-primary" />
-                <p className="font-mono text-sm font-semibold break-words">// {label}</p>
-                <p className="mt-2 text-sm leading-6 text-muted-foreground">{body}</p>
-              </div>
-            ))}
-          </div>
+          </section>
         </main>
 
-        <footer className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-border/60 px-1 pt-5 text-sm text-muted-foreground">
+        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-border/60 py-6 text-sm text-muted-foreground">
           <p>&copy; 2026 refhub.io</p>
           <div className="flex items-center gap-4">
             <Link to="/privacy" className="transition-colors hover:text-foreground">privacy</Link>

@@ -26,7 +26,7 @@ import {
 import { SortableContext, verticalListSortingStrategy, sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import { DndContext, DragOverlay, PointerSensor, KeyboardSensor, useSensor, useSensors, DragStartEvent, DragEndEvent } from '@dnd-kit/core';
 import { snapCenterToCursor } from '@dnd-kit/modifiers';
-import { BrandMark } from '@/components/branding/BrandMark';
+import { Wordmark } from '@/components/branding/BrandMark';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
@@ -134,6 +134,7 @@ export function Sidebar({
     ],
   );
 
+  const navigationLink = "flex items-center gap-3 rounded-xl border border-transparent px-4 py-3 text-sm font-semibold text-sidebar-foreground/80 transition-colors hover:bg-sidebar-accent aria-[current=page]:border-primary/20 aria-[current=page]:bg-primary/10 aria-[current=page]:text-sidebar-primary";
   const isCodexActive = location.pathname === '/codex';
   const isUsersActive = location.pathname === '/users';
   const isInboxActive = location.pathname === '/inbox';
@@ -293,21 +294,13 @@ export function Sidebar({
 
       <aside 
         className={cn(
-          "fixed inset-y-0 left-0 z-50 lg:z-0 w-72 bg-sidebar border-r-2 border-sidebar-border flex flex-col h-screen transition-transform duration-300 lg:translate-x-0",
+          "fixed inset-y-0 left-0 z-50 lg:z-0 w-72 bg-sidebar border-r border-sidebar-border flex flex-col h-screen transition-transform duration-300 lg:translate-x-0",
           isMobileOpen ? "translate-x-0" : "-translate-x-full"
         )}
       >
         {/* Header */}
-        <div className="flex items-center justify-between p-5 border-b-2 border-sidebar-border">
-          <div className="flex items-center gap-3">
-            <BrandMark className="h-10 w-10 shrink-0 rounded-xl shadow-lg" />
-            <div>
-              <span className="font-bold text-lg">
-                <span className="text-gradient">refhub</span>
-                <span className="text-sidebar-foreground/60">.io</span>
-              </span>
-            </div>
-          </div>
+        <div className="flex items-center justify-between p-5 border-b border-sidebar-border">
+          <Wordmark />
           <Button
             variant="ghost"
             size="icon"
@@ -324,21 +317,10 @@ export function Sidebar({
           <Link
             to="/inbox"
             onClick={onMobileClose}
-            className={cn(
-              "w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all duration-200 border-2",
-              isInboxActive
-                ? "bg-gradient-to-br from-sky-500/10 to-cyan-500/10 text-sky-500 border-sky-500/30"
-                : "hover:bg-sidebar-accent/50 text-sidebar-foreground/80 border-transparent"
-            )}
+            aria-current={isInboxActive ? 'page' : undefined}
+            className={navigationLink}
           >
-            <div className={cn(
-              "w-8 h-8 rounded-lg flex items-center justify-center",
-              isInboxActive
-                ? "bg-gradient-to-br from-sky-500/30 to-cyan-500/30"
-                : "bg-gradient-to-br from-sky-500/20 to-cyan-500/20"
-            )}>
-              <InboxIcon className={cn("w-4 h-4", isInboxActive ? "text-sky-400" : "text-sky-500")} />
-            </div>
+            <InboxIcon className="size-[18px] shrink-0" />
             <span className="font-mono flex-1">inbox</span>
             {pendingInboxItems.length > 0 && (
               <span className="min-w-5 h-5 px-1 rounded-full bg-primary text-[10px] font-bold flex items-center justify-center text-primary-foreground">
@@ -353,42 +335,20 @@ export function Sidebar({
               onSelectVault(null);
               onMobileClose();
             }}
-            className={cn(
-              "w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all duration-200 border-2",
-              isDashboardActive && !isCodexActive && !isUsersActive
-                ? "bg-gradient-to-br from-emerald-500/10 to-green-500/10 text-emerald-500 border-emerald-500/30"
-                : "hover:bg-sidebar-accent/50 text-sidebar-foreground/80 border-transparent"
-            )}
+            aria-current={isDashboardActive ? 'page' : undefined}
+            className={navigationLink}
           >
-            <div className={cn(
-              "w-8 h-8 rounded-lg flex items-center justify-center",
-              isDashboardActive && !isCodexActive && !isUsersActive
-                ? "bg-gradient-to-br from-emerald-500/30 to-green-500/30"
-                : "bg-gradient-to-br from-emerald-500/20 to-green-500/20"
-            )}>
-              <Zap className={cn("w-4 h-4", isDashboardActive && !isCodexActive && !isUsersActive ? "text-emerald-400" : "text-emerald-500")} />
-            </div>
+            <Zap className="size-[18px] shrink-0" />
             <span className="font-mono">all_papers</span>
           </Link>
 
           <Link
             to="/collections"
             onClick={onMobileClose}
-            className={cn(
-              "w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all duration-200 border-2",
-              isCollectionsActive
-                ? "bg-gradient-to-br from-[#A855F7]/10 to-[#EC4899]/10 text-primary border-primary/30"
-                : "hover:bg-sidebar-accent/50 text-sidebar-foreground/80 border-transparent"
-            )}
+            aria-current={isCollectionsActive ? 'page' : undefined}
+            className={navigationLink}
           >
-            <div className={cn(
-              "w-8 h-8 rounded-lg flex items-center justify-center",
-              isCollectionsActive
-                ? "bg-gradient-to-br from-[#A855F7]/30 to-[#EC4899]/30"
-                : "bg-gradient-to-br from-[#A855F7]/20 to-[#EC4899]/20"
-            )}>
-              <Sparkles className="w-4 h-4 text-primary" />
-            </div>
+            <Sparkles className="size-[18px] shrink-0" />
             <span className="font-mono">smart_collections</span>
           </Link>
 
@@ -396,19 +356,10 @@ export function Sidebar({
             to="/codex"
             onClick={onMobileClose}
             data-onboarding-target="codex-link"
-            className={cn(
-              "w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all duration-200 border-2",
-              isCodexActive
-                ? "bg-gradient-to-br from-amber-500/10 to-orange-500/10 text-amber-500 border-amber-500/30"
-                : "hover:bg-sidebar-accent/50 text-sidebar-foreground/80 border-transparent"
-            )}
+            aria-current={isCodexActive ? 'page' : undefined}
+            className={navigationLink}
           >
-            <div className={cn(
-              "w-8 h-8 rounded-lg flex items-center justify-center",
-              isCodexActive ? "bg-gradient-to-br from-amber-500/30 to-orange-500/30" : "bg-gradient-to-br from-amber-500/20 to-orange-500/20"
-            )}>
-              <Scroll className={cn("w-4 h-4", isCodexActive ? "text-amber-400" : "text-amber-500")} />
-            </div>
+            <Scroll className="size-[18px] shrink-0" />
             <span className="font-mono">the_codex</span>
           </Link>
 
@@ -416,21 +367,10 @@ export function Sidebar({
             to="/users"
             onClick={onMobileClose}
             data-onboarding-target="researchers-link"
-            className={cn(
-              "w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all duration-200 border-2",
-              location.pathname === '/users'
-                ? "bg-gradient-to-br from-rose-500/10 to-pink-500/10 text-rose-500 border-rose-500/30"
-                : "hover:bg-sidebar-accent/50 text-sidebar-foreground/80 border-transparent"
-            )}
+            aria-current={isUsersActive ? 'page' : undefined}
+            className={navigationLink}
           >
-            <div className={cn(
-              "w-8 h-8 rounded-lg flex items-center justify-center",
-              location.pathname === '/users' 
-                ? "bg-gradient-to-br from-rose-500/30 to-pink-500/30" 
-                : "bg-gradient-to-br from-rose-500/20 to-pink-500/20"
-            )}>
-              <Users className={cn("w-4 h-4", location.pathname === '/users' ? "text-rose-400" : "text-rose-500")} />
-            </div>
+            <Users className="size-[18px] shrink-0" />
             <span className="font-mono">researchers</span>
           </Link>
 
@@ -438,7 +378,7 @@ export function Sidebar({
             <button
               onClick={() => toggleSidebarSection('vaultsExpanded')}
               data-onboarding-target="vaults-section"
-              className="w-full flex items-center justify-between px-4 py-2 text-xs font-bold uppercase tracking-widest text-sidebar-foreground/40 hover:text-sidebar-foreground/60 transition-colors font-mono"
+              className="w-full flex items-center justify-between px-4 py-2 text-xs font-bold tracking-wide text-muted-foreground hover:text-foreground transition-colors font-mono"
             >
               <span className="flex items-center gap-2">
                 <FolderOpen className="w-3.5 h-3.5" />
@@ -467,7 +407,7 @@ export function Sidebar({
                           className={cn(
                             "w-full flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm transition-all duration-200 group",
                             activeVaultId === vault.id
-                              ? "bg-gradient-to-br from-primary/15 to-violet-500/10 text-primary border-2 border-primary/30"
+                              ? "bg-primary/10 text-primary border-2 border-primary/30"
                               : "hover:bg-sidebar-accent/50 text-sidebar-foreground/70 border-2 border-transparent",
                             vaultKb.isFocused(index) && "ring-2 ring-[hsl(var(--cyber-blue))]/50 ring-offset-1 ring-offset-background",
                             // Only highlight as a drop target for incoming papers — during a
@@ -478,7 +418,7 @@ export function Sidebar({
                             // active-vault border above — otherwise only a vault you also
                             // happen to be viewing would visibly indicate it's being dragged.
                             // Matches the drag ghost's purple treatment (bg + text + border).
-                            isDragging && "opacity-40 bg-gradient-to-br from-primary/15 to-violet-500/10 text-primary border-primary/40"
+                            isDragging && "opacity-40 bg-primary/10 text-primary border-primary/40"
                           )}
                         >
                           <button
@@ -539,7 +479,7 @@ export function Sidebar({
                 {hiddenOwnedVaultCount > 0 && (
                   <button
                     onClick={() => setShowAllOwnedVaults((prev) => !prev)}
-                    className="w-full flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-mono text-sidebar-foreground/40 hover:text-sidebar-foreground/70 hover:bg-sidebar-accent/50 transition-all duration-200"
+                    className="w-full flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-mono text-muted-foreground hover:text-foreground hover:bg-sidebar-accent/50 transition-all duration-200"
                   >
                     {showAllOwnedVaults ? (
                       <>
@@ -561,7 +501,7 @@ export function Sidebar({
                     onMobileClose();
                   }}
                   data-onboarding-target="new-vault"
-                  className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm text-sidebar-foreground/50 hover:text-sidebar-primary hover:bg-sidebar-accent/50 transition-all duration-200 border-2 border-dashed border-sidebar-border hover:border-sidebar-primary/50"
+                  className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm text-muted-foreground hover:text-sidebar-primary hover:bg-sidebar-accent/50 transition-all duration-200 border-2 border-dashed border-sidebar-border hover:border-sidebar-primary/50"
                 >
                   <Plus className="w-4 h-4" />
                   <span className="font-mono">new_vault</span>
@@ -575,7 +515,7 @@ export function Sidebar({
             <div className="pt-2">
               <button
                 onClick={() => toggleSidebarSection('sharedExpanded')}
-                className="w-full flex items-center justify-between px-4 py-2 text-xs font-bold uppercase tracking-widest text-sidebar-foreground/40 hover:text-sidebar-foreground/60 transition-colors font-mono"
+                className="w-full flex items-center justify-between px-4 py-2 text-xs font-bold tracking-wide text-muted-foreground hover:text-foreground transition-colors font-mono"
               >
                 <span className="flex items-center gap-2">
                   <Share2 className="w-3.5 h-3.5" />
@@ -643,7 +583,7 @@ export function Sidebar({
                   {hiddenSharedVaultCount > 0 && (
                     <button
                       onClick={() => setShowAllSharedVaults((prev) => !prev)}
-                      className="w-full flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-mono text-sidebar-foreground/40 hover:text-sidebar-foreground/70 hover:bg-sidebar-accent/50 transition-all duration-200"
+                      className="w-full flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-mono text-muted-foreground hover:text-foreground hover:bg-sidebar-accent/50 transition-all duration-200"
                     >
                       {showAllSharedVaults ? (
                         <>
@@ -668,7 +608,7 @@ export function Sidebar({
             <div className="pt-2">
               <button
                 onClick={() => toggleSidebarSection('favoritesExpanded')}
-                className="w-full flex items-center justify-between px-4 py-2 text-xs font-bold uppercase tracking-widest text-sidebar-foreground/40 hover:text-sidebar-foreground/60 transition-colors font-mono"
+                className="w-full flex items-center justify-between px-4 py-2 text-xs font-bold tracking-wide text-muted-foreground hover:text-foreground transition-colors font-mono"
               >
                 <span className="flex items-center gap-2">
                   <Heart className="w-3.5 h-3.5" />
@@ -702,7 +642,7 @@ export function Sidebar({
                                 style={style}
                                 className={cn(
                                   "w-full flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm transition-all duration-200 group hover:bg-sidebar-accent/50 text-sidebar-foreground/70 border-2 border-transparent",
-                                  isDragging && "opacity-40 bg-gradient-to-br from-primary/15 to-violet-500/10 text-primary border-primary/40"
+                                  isDragging && "opacity-40 bg-primary/10 text-primary border-primary/40"
                                 )}
                               >
                                 <button
@@ -743,7 +683,7 @@ export function Sidebar({
                   {hiddenFavoriteVaultCount > 0 && (
                     <button
                       onClick={() => setShowAllFavoriteVaults((prev) => !prev)}
-                      className="w-full flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-mono text-sidebar-foreground/40 hover:text-sidebar-foreground/70 hover:bg-sidebar-accent/50 transition-all duration-200"
+                      className="w-full flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-mono text-muted-foreground hover:text-foreground hover:bg-sidebar-accent/50 transition-all duration-200"
                     >
                       {showAllFavoriteVaults ? (
                         <>
@@ -768,7 +708,7 @@ export function Sidebar({
             <div className="pt-2">
               <button
                 onClick={() => toggleSidebarSection('archivedExpanded')}
-                className="w-full flex items-center justify-between px-4 py-2 text-xs font-bold uppercase tracking-widest text-sidebar-foreground/40 hover:text-sidebar-foreground/60 transition-colors font-mono"
+                className="w-full flex items-center justify-between px-4 py-2 text-xs font-bold tracking-wide text-muted-foreground hover:text-foreground transition-colors font-mono"
               >
                 <span className="flex items-center gap-2">
                   <Archive className="w-3.5 h-3.5" />
@@ -790,7 +730,7 @@ export function Sidebar({
                         className={cn(
                           "w-full flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm transition-all duration-200 group",
                           activeVaultId === vault.id
-                            ? "bg-gradient-to-br from-primary/15 to-violet-500/10 text-primary border-2 border-primary/30"
+                            ? "bg-primary/10 text-primary border-2 border-primary/30"
                             : "hover:bg-sidebar-accent/50 text-sidebar-foreground/70 border-2 border-transparent"
                         )}
                       >
@@ -843,7 +783,7 @@ export function Sidebar({
                   {hiddenArchivedVaultCount > 0 && (
                     <button
                       onClick={() => setShowAllArchivedVaults((prev) => !prev)}
-                      className="w-full flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-mono text-sidebar-foreground/40 hover:text-sidebar-foreground/70 hover:bg-sidebar-accent/50 transition-all duration-200"
+                      className="w-full flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-mono text-muted-foreground hover:text-foreground hover:bg-sidebar-accent/50 transition-all duration-200"
                     >
                       {showAllArchivedVaults ? (
                         <>
@@ -900,7 +840,7 @@ export function Sidebar({
               variant="ghost"
               size="sm"
               onClick={openWhatsNew}
-              className="w-full justify-start text-sidebar-foreground/50 hover:text-sidebar-foreground hover:bg-sidebar-accent font-mono text-xs relative mb-1"
+              className="w-full justify-start text-muted-foreground hover:text-sidebar-foreground hover:bg-sidebar-accent font-mono text-xs relative mb-1"
             >
               <Sparkles className="w-4 h-4 mr-2" />
               whats_new()
@@ -912,7 +852,7 @@ export function Sidebar({
               variant="ghost"
               size="sm"
               onClick={handleSignOut}
-              className="w-full justify-start text-sidebar-foreground/50 hover:text-sidebar-foreground hover:bg-sidebar-accent font-mono text-xs"
+              className="w-full justify-start text-muted-foreground hover:text-sidebar-foreground hover:bg-sidebar-accent font-mono text-xs"
             >
               <LogOut className="w-4 h-4 mr-2" />
               sign_out()
