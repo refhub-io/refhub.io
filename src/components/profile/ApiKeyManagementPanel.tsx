@@ -371,7 +371,7 @@ export function ApiKeyManagementPanel({ userId, userEmail, accessToken }: ApiKey
       {createdSecret && (
         <Alert className="border-primary/40 bg-primary/5">
           <KeyRound className="h-4 w-4 text-primary" />
-          <AlertTitle className="font-mono">new_key_visible_once</AlertTitle>
+          <AlertTitle className="font-mono text-sm text-foreground">new_key_visible_once</AlertTitle>
           <AlertDescription className="space-y-3 font-mono">
             <p>
               Save the full secret for <span className="text-foreground">{createdSecret.label}</span> now. After you
@@ -393,15 +393,15 @@ export function ApiKeyManagementPanel({ userId, userEmail, accessToken }: ApiKey
         </Alert>
       )}
 
-      <div className="grid gap-6 xl:grid-cols-[1.1fr_0.9fr]">
-        <Card className="border-2 border-border">
-          <CardHeader>
-            <CardTitle className="font-mono text-xl">create_api_key</CardTitle>
+      <div className="grid items-start gap-4 sm:gap-6 xl:grid-cols-[1.1fr_0.9fr]">
+        <Card className="min-w-0 rounded-xl border-2">
+          <CardHeader className="p-4 sm:p-6">
+            <CardTitle className="font-mono text-base sm:text-xl">create_api_key</CardTitle>
             <CardDescription className="font-mono">
               Generate a scoped key for scripts or integrations. Start narrow and add access only where needed.
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-6">
+          <CardContent className="px-4 pb-4 sm:px-6 sm:pb-6 space-y-6">
             <div className="space-y-2">
               <Label htmlFor="apiKeyLabel" className="font-mono">
                 label
@@ -434,6 +434,7 @@ export function ApiKeyManagementPanel({ userId, userEmail, accessToken }: ApiKey
                 {API_KEY_SCOPES.map((scope) => (
                   <label key={scope.value} className="flex items-start gap-3">
                     <Checkbox
+                      className="size-6"
                       checked={scope.value === REQUIRED_SCOPE || selectedScopes[scope.value]}
                       disabled={scope.value === REQUIRED_SCOPE}
                       onCheckedChange={(checked) => handleScopeToggle(scope.value, checked === true)}
@@ -450,11 +451,11 @@ export function ApiKeyManagementPanel({ userId, userEmail, accessToken }: ApiKey
               </div>
             </div>
 
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-4 md:grid-cols-[1fr_2fr]">
               <div className="space-y-2">
-                <Label className="font-mono">expiration</Label>
+                <Label htmlFor="apiKeyExpiration" className="font-mono">expiration</Label>
                 <Select value={expirationDays} onValueChange={(value) => setExpirationDays(value as typeof expirationDays)}>
-                  <SelectTrigger className="font-mono">
+                  <SelectTrigger id="apiKeyExpiration" className="font-mono">
                     <SelectValue placeholder="Select expiration" />
                   </SelectTrigger>
                   <SelectContent>
@@ -471,10 +472,11 @@ export function ApiKeyManagementPanel({ userId, userEmail, accessToken }: ApiKey
                 <Label className="font-mono">vault_access</Label>
                 <button
                   type="button"
-                  className="flex w-full flex-wrap items-center justify-between gap-2 rounded-md border border-input bg-background px-3 py-2 text-left text-sm font-mono transition-colors hover:border-primary/50"
+                  aria-pressed={restrictToVaults}
+                  className="flex w-full flex-wrap items-center justify-between gap-2 rounded-md border border-input bg-background px-3 py-2 text-left text-sm font-mono transition-colors hover:border-primary"
                   onClick={() => setRestrictToVaults((current) => !current)}
                 >
-                  <span className="min-w-0 flex-1 break-words">{restrictToVaults ? 'selected_vaults_only' : 'all_accessible_vaults'}</span>
+                  <span className="min-w-0 break-words">{restrictToVaults ? 'selected_vaults_only' : 'all_accessible_vaults'}</span>
                   <Badge variant={restrictToVaults ? 'secondary' : 'outline'} className="shrink-0">
                     {restrictToVaults ? `${selectedVaultIds.length}_selected` : 'unrestricted'}
                   </Badge>
@@ -484,7 +486,7 @@ export function ApiKeyManagementPanel({ userId, userEmail, accessToken }: ApiKey
 
             {restrictToVaults && (
               <div className="space-y-3 rounded-xl border border-border p-4">
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <p className="font-mono text-sm text-foreground">allowed_vaults</p>
                     <p className="text-sm text-muted-foreground">Only these vaults will be reachable with the new key.</p>
@@ -502,9 +504,9 @@ export function ApiKeyManagementPanel({ userId, userEmail, accessToken }: ApiKey
                 )}
 
                 {!loadingVaults && vaultLoadError && (
-                  <Alert variant="destructive">
+                  <Alert variant="destructive" className="dark:text-rose-300 dark:[&>svg]:text-rose-300">
                     <AlertCircle className="h-4 w-4" />
-                    <AlertTitle className="font-mono">vault_load_failed</AlertTitle>
+                    <AlertTitle className="font-mono text-sm text-foreground">vault_load_failed</AlertTitle>
                     <AlertDescription className="font-mono text-xs sm:text-sm">{vaultLoadError}</AlertDescription>
                   </Alert>
                 )}
@@ -520,10 +522,11 @@ export function ApiKeyManagementPanel({ userId, userEmail, accessToken }: ApiKey
                     {vaults.map((vault) => (
                       <label
                         key={vault.id}
-                        className="flex items-start justify-between gap-3 rounded-lg border border-border px-3 py-3"
+                        className="flex flex-wrap items-start justify-between gap-3 rounded-lg border border-border px-3 py-3"
                       >
                         <div className="flex items-start gap-3">
                           <Checkbox
+                            className="size-6"
                             checked={selectedVaultIds.includes(vault.id)}
                             onCheckedChange={(checked) => handleVaultToggle(vault.id, checked === true)}
                           />
@@ -544,7 +547,7 @@ export function ApiKeyManagementPanel({ userId, userEmail, accessToken }: ApiKey
 
             <Alert>
               <CheckCircle2 className="h-4 w-4" />
-              <AlertTitle className="font-mono">safe_defaults</AlertTitle>
+              <AlertTitle className="font-mono text-sm text-foreground">safe_defaults</AlertTitle>
               <AlertDescription className="font-mono text-xs sm:text-sm">
                 Newly generated secrets are shown once. Store them immediately. refhub only retains the prefix and a
                 server-side hash after creation.
@@ -555,7 +558,7 @@ export function ApiKeyManagementPanel({ userId, userEmail, accessToken }: ApiKey
               <Button
                 type="button"
                 variant="glow"
-                className="w-full font-mono"
+                className="w-full min-h-11 font-mono"
                 onClick={handleCreateApiKey}
                 disabled={isCreating || loadingVaults || !accessToken}
               >
@@ -566,11 +569,11 @@ export function ApiKeyManagementPanel({ userId, userEmail, accessToken }: ApiKey
           </CardContent>
         </Card>
 
-        <Card className="border-2 border-border">
-          <CardHeader className="space-y-3">
-            <div className="flex items-center justify-between gap-3">
+        <Card className="min-w-0 rounded-xl border-2">
+          <CardHeader className="space-y-3 p-4 sm:p-6">
+            <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
               <div>
-                <CardTitle className="font-mono text-xl">active_keys</CardTitle>
+                <CardTitle className="font-mono text-base sm:text-xl">active_keys</CardTitle>
                 <CardDescription className="font-mono">
                   Review prefixes, scopes, last use, and revoke credentials you no longer trust.
                 </CardDescription>
@@ -582,7 +585,7 @@ export function ApiKeyManagementPanel({ userId, userEmail, accessToken }: ApiKey
             </div>
             <Separator />
           </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent className="px-4 pb-4 sm:px-6 sm:pb-6 space-y-4">
             {/* toasts insert next to their anchor: keep it inside the padded content, not the card */}
             <div ref={keyListFeedbackRef} data-quoterm-anchor="account-api-list" />
             {loadingKeys && (
@@ -593,9 +596,9 @@ export function ApiKeyManagementPanel({ userId, userEmail, accessToken }: ApiKey
             )}
 
             {!loadingKeys && keyLoadError && (
-              <Alert variant="destructive">
+              <Alert variant="destructive" className="dark:text-rose-300 dark:[&>svg]:text-rose-300">
                 <AlertCircle className="h-4 w-4" />
-                <AlertTitle className="font-mono">
+                <AlertTitle className="font-mono text-sm text-foreground">
                   api_key_load_failed
                 </AlertTitle>
                 <AlertDescription className="space-y-3 font-mono text-xs sm:text-sm">
@@ -624,7 +627,7 @@ export function ApiKeyManagementPanel({ userId, userEmail, accessToken }: ApiKey
 
                 return (
                   <div key={apiKey.id} className="space-y-4 rounded-xl border border-border p-4">
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                    <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between xl:flex-col">
                       <div className="space-y-2">
                         <div className="flex flex-wrap items-center gap-2">
                           <h3 className="font-mono text-sm text-foreground">{apiKey.label}</h3>
@@ -659,13 +662,13 @@ export function ApiKeyManagementPanel({ userId, userEmail, accessToken }: ApiKey
                         </div>
                       </div>
 
-                      <div className="flex gap-2">
+                      <div className="flex flex-wrap gap-2">
                         {!isRevoked && (
                           <Button
                             type="button"
                             variant="outline"
                             size="sm"
-                            className="font-mono text-destructive border-destructive/30 hover:bg-destructive/10 hover:text-destructive"
+                            className="font-mono border-input text-destructive dark:text-rose-300 hover:bg-destructive/10 hover:text-destructive dark:hover:text-rose-200"
                             onClick={() => setRevokeTarget(apiKey)}
                           >
                             <ShieldOff className="h-4 w-4" />
@@ -676,7 +679,7 @@ export function ApiKeyManagementPanel({ userId, userEmail, accessToken }: ApiKey
                           type="button"
                           variant="outline"
                           size="sm"
-                          className="font-mono text-destructive border-destructive/30 hover:bg-destructive/10 hover:text-destructive"
+                          className="font-mono border-input text-destructive dark:text-rose-300 hover:bg-destructive/10 hover:text-destructive dark:hover:text-rose-200"
                           onClick={() => setDeleteTarget(apiKey)}
                         >
                           <Trash2 className="h-4 w-4" />
@@ -711,7 +714,7 @@ export function ApiKeyManagementPanel({ userId, userEmail, accessToken }: ApiKey
       <AlertDialog open={Boolean(revokeTarget)} onOpenChange={(open) => !open && setRevokeTarget(null)}>
         <AlertDialogContent className="border-2 bg-card/95 backdrop-blur-xl">
           <AlertDialogHeader>
-            <AlertDialogTitle className="font-mono text-xl text-destructive">revoke_api_key?</AlertDialogTitle>
+            <AlertDialogTitle className="font-mono text-xl text-destructive dark:text-rose-300">revoke_api_key?</AlertDialogTitle>
             <AlertDialogDescription asChild>
               <div className="space-y-3 font-mono text-sm text-muted-foreground">
                 <p>
@@ -739,7 +742,7 @@ export function ApiKeyManagementPanel({ userId, userEmail, accessToken }: ApiKey
       <AlertDialog open={Boolean(deleteTarget)} onOpenChange={(open) => !open && setDeleteTarget(null)}>
         <AlertDialogContent className="border-2 bg-card/95 backdrop-blur-xl">
           <AlertDialogHeader>
-            <AlertDialogTitle className="font-mono text-xl text-destructive">delete_api_key?</AlertDialogTitle>
+            <AlertDialogTitle className="font-mono text-xl text-destructive dark:text-rose-300">delete_api_key?</AlertDialogTitle>
             <AlertDialogDescription asChild>
               <div className="space-y-3 font-mono text-sm text-muted-foreground">
                 <p>

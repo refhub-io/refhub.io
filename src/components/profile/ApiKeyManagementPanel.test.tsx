@@ -31,6 +31,15 @@ describe('ApiKeyManagementPanel scopes', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
+  it('names the expiration selector and announces the vault restriction', async () => {
+    const user = userEvent.setup();
+    render(<ApiKeyManagementPanel userId="u1" userEmail="u@example.com" accessToken="session-token" />);
+    expect(await screen.findByRole('combobox', { name: 'expiration' })).toBeVisible();
+    const access = screen.getByRole('button', { name: /all_accessible_vaults/, pressed: false });
+    await user.click(access);
+    expect(screen.getByRole('button', { name: /selected_vaults_only/, pressed: true })).toBe(access);
+  });
+
   it('keeps vaults:read checked and locked: every key can read', async () => {
     const user = userEvent.setup();
     render(<ApiKeyManagementPanel userId="u1" userEmail="u@example.com" accessToken="session-token" />);

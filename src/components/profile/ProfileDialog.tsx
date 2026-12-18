@@ -302,8 +302,8 @@ export function ProfileDialog({ open, onOpenChange }: ProfileDialogProps) {
 
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="flex-1 flex flex-col min-h-0">
-            <div className="flex-1 overflow-y-auto overflow-x-hidden px-6">
-            <div className="space-y-5 py-6">
+            <div className="flex-1 overflow-y-auto overflow-x-hidden px-4 sm:px-6">
+            <div className="space-y-5 py-3 sm:py-6 [overflow-wrap:anywhere]">
             {/* Avatar Section */}
             <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
               <ProfileAvatar
@@ -316,7 +316,7 @@ export function ProfileDialog({ open, onOpenChange }: ProfileDialogProps) {
                 control={form.control}
                 name="avatar_url"
                 render={({ field }) => (
-                  <FormItem className="flex-1">
+                  <FormItem className="w-full min-w-0 flex-1">
                     <FormLabel className="flex items-center gap-2 font-mono">
                       <Camera className="w-4 h-4" />
                       avatar_url
@@ -369,31 +369,29 @@ export function ProfileDialog({ open, onOpenChange }: ProfileDialogProps) {
                     <AtSign className="w-4 h-4" />
                     username
                   </FormLabel>
-                  <FormControl>
-                    <div className="relative">
-                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">
-                        @
-                      </span>
+                  <div className="relative">
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">@</span>
+                    <FormControl>
                       <Input
                         placeholder="username"
                         {...field}
-                        className="border-2 focus:border-primary pl-8"
+                        className="border-2 focus:border-primary pl-8 pr-24 font-mono"
                       />
-                      {usernameStatus !== 'idle' && (
-                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-mono">
-                          {usernameStatus === 'checking' && (
-                            <span className="text-muted-foreground">checking...</span>
-                          )}
-                          {usernameStatus === 'available' && (
-                            <span className="text-green-500">available</span>
-                          )}
-                          {usernameStatus === 'taken' && (
-                            <span className="text-destructive">taken</span>
-                          )}
-                        </span>
-                      )}
-                    </div>
-                  </FormControl>
+                    </FormControl>
+                    {usernameStatus !== 'idle' && (
+                      <span role="status" className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-mono">
+                        {usernameStatus === 'checking' && (
+                          <span className="text-muted-foreground">checking...</span>
+                        )}
+                        {usernameStatus === 'available' && (
+                          <span className="text-neon-green">available</span>
+                        )}
+                        {usernameStatus === 'taken' && (
+                          <span className="text-destructive dark:text-rose-300">taken</span>
+                        )}
+                      </span>
+                    )}
+                  </div>
                   <FormDescription className="text-xs font-mono">
                     // letters, numbers, underscores only
                   </FormDescription>
@@ -499,43 +497,44 @@ export function ProfileDialog({ open, onOpenChange }: ProfileDialogProps) {
 
             {/* Feedback anchors to the whole footer, so a toast gets the full width above it: inline
                 toasts are inserted next to their anchor, and the button group alone left them one word wide. */}
-            <div ref={footerFeedbackRef} data-quoterm-anchor="profile-dialog-save" className="shrink-0 flex items-center justify-between gap-2 pt-3 pb-[max(env(safe-area-inset-bottom),0.75rem)] sm:py-3 px-6 border-t border-border">
+            <div ref={footerFeedbackRef} data-quoterm-anchor="profile-dialog-save" className="shrink-0 flex items-center justify-between gap-2 pt-3 pb-[max(env(safe-area-inset-bottom),0.75rem)] sm:py-3 px-4 sm:px-6 border-t border-border">
               <div className="flex items-center gap-1">
                 <Button
                   type="button"
                   variant="ghost"
                   size="sm"
                   onClick={() => setShowDeleteConfirm(true)}
-                  className="text-destructive hover:text-destructive hover:bg-destructive/10 font-mono"
+                  className="h-10 text-destructive dark:text-rose-300 hover:text-destructive dark:hover:text-rose-200 hover:bg-destructive/10 font-mono"
                 >
                   <Trash2 className="w-4 h-4 shrink-0" />
-                  <span className="hidden sm:inline ml-1.5">delete_account</span>
+                  <span className="sr-only sm:not-sr-only sm:ml-1.5">delete_account</span>
                 </Button>
-                <Link to="/profile-edit" onClick={() => onOpenChange(false)}>
-                  <Button type="button" variant="ghost" size="sm" className="font-mono">
+                <Button asChild variant="outline" size="sm" className="h-10 font-mono">
+                  <Link to="/profile-edit" onClick={() => onOpenChange(false)}>
                     <Settings className="w-4 h-4 shrink-0" />
-                    <span className="hidden sm:inline ml-1.5">account_settings</span>
-                  </Button>
-                </Link>
+                    <span className="sm:hidden">settings</span>
+                    <span className="hidden sm:inline">account_settings</span>
+                  </Link>
+                </Button>
               </div>
               <div className="flex items-center gap-2">
                 <Button
                   type="button"
                   variant="outline"
                   onClick={() => handleDialogClose(false)}
-                  className="border-2 font-mono"
+                  className="px-3 sm:px-4 font-mono"
                 >
                   <X className="w-4 h-4 sm:hidden" />
-                  <span className="hidden sm:inline">cancel</span>
+                  <span className="sr-only sm:not-sr-only">cancel</span>
                 </Button>
                 <Button
                   type="submit"
                   variant="glow"
                   disabled={isSubmitting || usernameStatus === 'taken'}
-                  className="font-mono"
+                  className="px-3 sm:px-4 font-mono"
                 >
                   <Check className="w-4 h-4 sm:hidden" />
-                  <span className="hidden sm:inline">{isSubmitting ? 'saving...' : 'save_profile'}</span>
+                  <span className="sr-only sm:not-sr-only">{isSubmitting ? 'saving...' : 'save_profile'}</span>
                 </Button>
               </div>
             </div>
@@ -546,7 +545,7 @@ export function ProfileDialog({ open, onOpenChange }: ProfileDialogProps) {
       <AlertDialog open={showDeleteConfirm} onOpenChange={(open) => { setShowDeleteConfirm(open); if (!open) setDeleteAccountInput(''); }}>
         <AlertDialogContent className="border-2 bg-card/95 backdrop-blur-xl">
           <AlertDialogHeader className="overflow-visible">
-            <AlertDialogTitle className="text-xl font-bold text-destructive">
+            <AlertDialogTitle className="text-xl font-bold text-destructive dark:text-rose-300">
               delete account?
             </AlertDialogTitle>
             <AlertDialogDescription asChild>
@@ -557,7 +556,7 @@ export function ProfileDialog({ open, onOpenChange }: ProfileDialogProps) {
                 <p>
                   Shared vault access and pending requests connected to your account will also be removed.
                 </p>
-                <p className="text-destructive font-semibold">
+                <p className="text-destructive dark:text-rose-300 font-semibold">
                   This action cannot be undone.
                 </p>
                 <div className="space-y-1 pt-1">
@@ -569,7 +568,7 @@ export function ProfileDialog({ open, onOpenChange }: ProfileDialogProps) {
                     value={deleteAccountInput}
                     onChange={(e) => setDeleteAccountInput(e.target.value)}
                     placeholder="delete my account"
-                    className="h-10 w-full rounded-md border border-destructive/50 bg-background px-3 py-2 text-sm font-mono outline-none overflow-hidden transition-colors placeholder:text-muted-foreground/50 hover:border-destructive/50 focus:border-destructive focus:ring-2 focus:ring-destructive/20 focus:ring-offset-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive/20 focus-visible:ring-offset-0"
+                    className="h-10 w-full rounded-md border border-destructive/50 bg-background px-3 py-2 text-sm font-mono outline-none overflow-hidden transition-colors placeholder:text-muted-foreground hover:border-destructive/50 focus:border-destructive focus:ring-2 focus:ring-destructive/20 focus:ring-offset-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive/20 focus-visible:ring-offset-0"
                   />
                 </div>
               </div>

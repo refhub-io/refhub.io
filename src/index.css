@@ -327,19 +327,19 @@
 
 /* Keep the feedback control clear of the form and footer when there is no side margin. */
 @media (max-width: 1152px) {
-  #root:has(> .brand-page) {
+  #root:has(> :is(.brand-page, .feedback-footer)) {
     position: relative;
   }
 
-  .brand-page {
+  :is(.brand-page, .feedback-footer) {
     padding-bottom: calc(6rem + env(safe-area-inset-bottom));
   }
 
-  .bug-report:has(~ .brand-page) {
+  .bug-report:has(~ :is(.brand-page, .feedback-footer)) {
     position: absolute;
   }
 
-  .bug-report:has(~ .brand-page) > div {
+  .bug-report:has(~ :is(.brand-page, .feedback-footer)) > div {
     flex-direction: row;
     align-items: center;
   }
