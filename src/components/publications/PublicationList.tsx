@@ -13,7 +13,6 @@ import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useViewSettingsPersistence } from '@/hooks/useViewSettingsPersistence';
 import type { SortField, SortDirection } from '@/types/sorting';
 import { SORT_FIELD_OPTIONS } from '@/lib/publicationSort';
-import { QRCodeDialog } from '@/components/vaults/QRCodeDialog';
 import { TagManager } from '@/components/tags/TagManager';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -92,7 +91,6 @@ interface PublicationListProps {
   onMobileMenuOpen: () => void;
   onOpenGraph?: () => void;
   onEditVault?: (vault: Vault) => void;
-  onVaultUpdate?: () => void;
   // Tag management props (optional - only shown if canEdit is true)
   canEditTags?: boolean;
   onUpdateTag?: (tagId: string, updates: Partial<Tag>) => Promise<Tag | null>;
@@ -149,7 +147,6 @@ export function PublicationList({
   onMobileMenuOpen,
   onOpenGraph,
   onEditVault,
-  onVaultUpdate,
   canEditTags,
   onUpdateTag,
   onDeleteTag,
@@ -571,15 +568,15 @@ export function PublicationList({
             className="shrink-0"
           />
 
-          <div className="grid flex-1 min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center sm:block">
-            <div className="contents sm:flex sm:items-center sm:gap-2">
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-2">
               {selectedVault && (
                 <div 
                   className="hidden sm:block w-4 h-4 rounded-md shrink-0 shadow-sm"
                   style={{ backgroundColor: selectedVault.color ?? undefined }}
                 />
               )}
-              <h1 className="col-span-2 text-sm min-[360px]:text-base sm:text-xl lg:text-2xl font-bold line-clamp-2 [overflow-wrap:anywhere] sm:line-clamp-none sm:truncate font-mono leading-tight">
+              <h1 className="text-sm min-[360px]:text-base sm:text-xl lg:text-2xl font-bold line-clamp-2 [overflow-wrap:anywhere] sm:line-clamp-none sm:truncate font-mono leading-tight">
                 {selectedVault ? selectedVault.name : listTitle ? (
                   <span className="text-gradient">{listTitle}</span>
                 ) : (
@@ -588,11 +585,8 @@ export function PublicationList({
                   </>
                 )}
               </h1>
-              {selectedVault && (
-                <QRCodeDialog vault={selectedVault} onVaultUpdate={onVaultUpdate} />
-              )}
             </div>
-            <p className="col-start-1 row-start-2 text-xs text-muted-foreground mt-0.5 sm:mt-1 font-mono sm:truncate [overflow-wrap:anywhere] leading-tight">
+            <p className="text-xs text-muted-foreground mt-0.5 sm:mt-1 font-mono sm:truncate [overflow-wrap:anywhere] leading-tight">
               {vaultOwnerName && (
                 <span>by {vaultOwnerName} • </span>
               )}

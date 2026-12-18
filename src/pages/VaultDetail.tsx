@@ -1,3 +1,4 @@
+import { QRCodeDialog } from '@/components/vaults/QRCodeDialog';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { Link, useParams, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
@@ -585,7 +586,7 @@ function VaultDetailPage() {
                     edit_request_pending
                   </Badge>
                 )}
-                <span className="flex items-center gap-1 text-xs text-muted-foreground font-mono">
+                <span className="hidden min-[380px]:flex items-center gap-1 text-xs text-muted-foreground font-mono">
                   <Clock className="w-3.5 h-3.5 shrink-0" />
                   <span className="truncate">
                     {/* Mobile: just the timeago, dropping the command-style prefix to save space */}
@@ -609,7 +610,7 @@ function VaultDetailPage() {
                 </span>
               </div>
 
-              <div className="flex items-center gap-2 flex-wrap shrink-0">
+              <div className="flex flex-wrap items-center gap-2">
                 {/* Stats for owners */}
                 {isOwner && currentVault && (
                   <>
@@ -623,6 +624,8 @@ function VaultDetailPage() {
                     </div>
                   </>
                 )}
+
+                {currentVault && <QRCodeDialog vault={currentVault} onVaultUpdate={refetchVault} />}
 
                 {/* Health check for anyone with edit access to this vault */}
                 {canEdit && currentVault && (
@@ -731,7 +734,6 @@ function VaultDetailPage() {
             setEditingVault(vault);
             setIsVaultDialogOpen(true);
           } : undefined}
-          onVaultUpdate={refetchVault}
           canEditTags={canEdit}
           onUpdateTag={canEdit ? handleUpdateTag : undefined}
           onDeleteTag={canEdit ? handleDeleteTag : undefined}

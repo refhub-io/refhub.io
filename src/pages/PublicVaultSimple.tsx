@@ -1,3 +1,4 @@
+import { QRCodeDialog } from '@/components/vaults/QRCodeDialog';
 import { NotFoundMessage } from '@/components/layout/NotFoundMessage';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { PageLoader } from '@/components/ui/loading';
@@ -372,7 +373,7 @@ export default function PublicVault() {
   }
 
   return (
-    <div className="min-h-screen bg-background flex flex-col lg:flex-row">
+    <div className={`min-h-screen bg-background flex flex-col lg:flex-row ${user ? '' : 'feedback-footer'}`}>
       {user ? (
         <SidebarDndBoundary
           vaults={userVaults}
@@ -467,7 +468,8 @@ export default function PublicVault() {
                   </span>
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <QRCodeDialog vault={vault} />
                   {/* Cite/export the whole collection — visible to every visitor,
                       signed in or not, unlike favorite/fork/collaborate below.
                       Opens the same ExportDialog used for per-paper/selection
@@ -627,7 +629,6 @@ export default function PublicVault() {
             onExportBibtex={(pub) => setExportPublications([pub])}
             onOpenGraph={() => setIsGraphOpen(true)}
             onMobileMenuOpen={() => setIsMobileSidebarOpen(true)}
-            onVaultUpdate={() => {}}
           />
         )}
 
@@ -651,7 +652,6 @@ export default function PublicVault() {
               }
             }}
             onMobileMenuOpen={() => setIsMobileSidebarOpen(true)}
-            onVaultUpdate={() => {}}
             filterableFields={PUBLIC_FILTERABLE_FIELDS}
             columns={publicColumns}
           />

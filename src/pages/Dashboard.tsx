@@ -154,8 +154,6 @@ export default function Dashboard() {
     }
   }, [searchParams, navigate]);
 
-  const refetchVaults = () => { void invalidateVaults(); };
-
   // Writes to the listed papers: each to its library record or the vault copy it's listed under.
   const { paperWriter, writeSyncPatch, showSyncPatch, updateReadingState: handleUpdateReadingState } = useLibraryPaperWrites({
     userId: user?.id, papers: paged, onPapersChanged: invalidateLibrary,
@@ -319,7 +317,6 @@ export default function Dashboard() {
           setEditingVault(vault);
           setIsVaultDialogOpen(true);
         }}
-        onVaultUpdate={refetchVaults}
         driveUrlsMap={pdfAssetsMap}
         driveLoading={pdfAssetsLoading}
         syncDiffCounts={syncDiffCounts}

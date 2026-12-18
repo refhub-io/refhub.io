@@ -12,6 +12,7 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
 - Search pending inbox papers by title, author, year, DOI, or source. On mobile, search stays at the top as you scroll through the inbox, all papers, vaults, smart collections, and the Codex (#424).
 
 ### Fixed
+- Unified account settings across both themes. Mobile tabs have visible labels, long storage details wrap, and vault sharing sits beside the other vault actions. The fallback QR code uses dark ink on white for more reliable scanning (#424).
 - Improved field borders, shortcut labels, reading controls, and keyboard focus in both themes. Tag names stay legible regardless of tag color. Restored mobile zoom and added accessible names for paper and vault actions (#424).
 
 ### Changed

@@ -28,7 +28,8 @@ const CUSTOM_QR_ENDPOINT = 'https://refhub-qr.netlify.app/api/generate-qr';
 const CUSTOM_QR_FREEDOM = 0;
 const QR_DOWNLOAD_BACKGROUND = '#0d0d0f';
 const QR_DOWNLOAD_SIZE = 2048;
-const QR_DARK_BACKGROUND = '#0d0d0f';
+// The standard code needs a stable light background and a clear quiet zone in either theme.
+const QR_INK = '#402461';
 
 interface QRCodeDialogProps {
   vault: Vault;
@@ -40,7 +41,6 @@ export function QRCodeDialog({ vault, onVaultUpdate }: QRCodeDialogProps) {
   const [open, setOpen] = useState(false);
   const [showUpgradeDialog, setShowUpgradeDialog] = useState(false);
   const [upgrading, setUpgrading] = useState(false);
-  const [gradientColor, setGradientColor] = useState('#8b5cf6');
   const [customQrSvg, setCustomQrSvg] = useState<string | null>(null);
   const [customQrLoading, setCustomQrLoading] = useState(false);
   const [customQrError, setCustomQrError] = useState<string | null>(null);
@@ -57,14 +57,6 @@ export function QRCodeDialog({ vault, onVaultUpdate }: QRCodeDialogProps) {
   // is frozen), so the "upgrade to share" prompt would be a dead end that fails
   // against the DB's immutability trigger -- disable the trigger entirely instead.
   const isStuckPrivate = isPrivate && isArchived;
-
-  // Generate random aesthetic gradient color for the fallback QR.
-  const generateRandomColor = () => {
-    const hue = Math.random() * 360;
-    const saturation = 70 + Math.random() * 20; // 70-90%
-    const lightness = 55 + Math.random() * 15; // 55-70%
-    return `hsl(${hue}, ${saturation}%, ${lightness}%)`;
-  };
 
   // Only use public slug URL for public vaults, always use /vault/{id} for protected
   const shareUrl = vault.visibility === 'public' && vault.public_slug
@@ -141,10 +133,6 @@ export function QRCodeDialog({ vault, onVaultUpdate }: QRCodeDialogProps) {
       setShowUpgradeDialog(true);
     } else {
       setOpen(newOpen);
-      if (newOpen) {
-        // Generate new random color each time dialog opens
-        setGradientColor(generateRandomColor());
-      }
     }
   };
 
@@ -246,10 +234,10 @@ export function QRCodeDialog({ vault, onVaultUpdate }: QRCodeDialogProps) {
         <DialogTrigger asChild>
           <Button
             ref={qrTriggerRef}
-            variant="ghost"
+            variant="outline"
             size="icon"
             disabled={isStuckPrivate}
-            className="col-start-2 row-start-2 size-8 shrink-0 text-muted-foreground hover:text-primary"
+            className="size-10 sm:h-8 shrink-0"
             title={isStuckPrivate ? "archived vaults can't change visibility to enable sharing" : isPrivate ? "upgrade vault to share" : "share via qr code"}
           >
             {isPrivate ? (
@@ -267,20 +255,19 @@ export function QRCodeDialog({ vault, onVaultUpdate }: QRCodeDialogProps) {
               </DialogTitle>
             </DialogHeader>
             <div className="flex min-h-[calc(100dvh-9rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] flex-col items-center justify-center gap-3 py-2 sm:min-h-0 sm:gap-6 sm:py-5">
-              <div className="mx-auto w-full max-w-[276px] self-center rounded-2xl bg-white p-0 shadow-xl glow-purple dark:bg-[#0d0d0f] sm:max-w-[456px] sm:rounded-3xl">
-                <div className="relative overflow-hidden rounded-xl bg-white p-0 dark:bg-[#0d0d0f] sm:rounded-2xl">
+              <div className="mx-auto w-full max-w-[276px] self-center rounded-2xl bg-white p-0 shadow-xl glow-purple sm:max-w-[456px] sm:rounded-3xl">
+                <div className="relative overflow-hidden rounded-xl bg-white p-0 sm:rounded-2xl">
                   <div 
                     ref={qrRef}
                     className={cn(
-                      "relative flex items-center justify-center rounded-xl bg-white dark:bg-[#0d0d0f] sm:rounded-2xl",
+                      "relative flex items-center justify-center rounded-xl sm:rounded-2xl",
+                      customQrError ? "bg-white" : "bg-white dark:bg-[#0d0d0f]",
                       customQrLoading && !customQrError && "min-h-[220px] sm:min-h-[360px]"
                     )}
-                    style={{
-                      filter: customQrError ? `drop-shadow(0 0 8px ${gradientColor}40)` : undefined,
-                    }}
                   >
                     {customQrSvg ? (
                       <div
+                        role="img"
                         aria-label={`QR code for ${vault.name || 'vault'}`}
                         className="qr-code mx-auto block h-auto w-full max-w-[236px] object-contain sm:max-w-[390px]"
                         dangerouslySetInnerHTML={{ __html: customQrSvg }}
@@ -296,12 +283,13 @@ export function QRCodeDialog({ vault, onVaultUpdate }: QRCodeDialogProps) {
                       </div>
                     ) : (
                       <QRCodeCanvas
+                        aria-label={`QR code for ${vault.name || 'vault'}`}
                         value={shareUrl}
                         size={fallbackQrSize}
                         level="H"
-                        marginSize={2}
-                        bgColor={QR_DARK_BACKGROUND}
-                        fgColor={gradientColor}
+                        marginSize={4}
+                        bgColor="#ffffff"
+                        fgColor={QR_INK}
                       />
                     )}
                   </div>
@@ -309,7 +297,7 @@ export function QRCodeDialog({ vault, onVaultUpdate }: QRCodeDialogProps) {
               </div>
               {customQrError && (
                 <p className="-mt-2 text-center text-[11px] text-muted-foreground font-mono">
-                  // custom_qr_unavailable_using_fallback
+                  // custom qr unavailable, using standard code
                 </p>
               )}
               
@@ -366,39 +354,41 @@ export function QRCodeDialog({ vault, onVaultUpdate }: QRCodeDialogProps) {
         <AlertDialogContent className="overflow-x-hidden rounded-lg sm:max-w-sm">
           <AlertDialogHeader>
             <AlertDialogTitle className="flex items-center gap-2 font-mono">
-              <AlertTriangle className="w-5 h-5 text-yellow-500" />
+              <AlertTriangle className="w-5 h-5 text-neon-orange" />
               private_vault
             </AlertDialogTitle>
-            <AlertDialogDescription className="space-y-3 font-mono text-sm break-all">
-              <p>
-                // qr_code_sharing_requires_vault_to_be_protected_or_public
-              </p>
-              <div className="space-y-2 pt-2">
-                <div className="flex items-start gap-3 p-3 bg-sidebar-accent rounded-lg">
-                  <Lock className="w-4 h-4 text-muted-foreground mt-0.5" />
-                  <div className="space-y-1">
-                    <p className="font-semibold text-foreground">private</p>
-                    <p className="text-xs text-muted-foreground">only_you_can_access</p>
+            <AlertDialogDescription asChild>
+              <div className="space-y-3 font-mono text-sm [overflow-wrap:anywhere]">
+                <p>
+                  // qr sharing requires a protected or public vault
+                </p>
+                <div className="space-y-2 pt-2">
+                  <div className="flex items-start gap-3 p-3 bg-sidebar-accent rounded-lg">
+                    <Lock className="w-4 h-4 text-muted-foreground mt-0.5" />
+                    <div className="space-y-1">
+                      <p className="font-semibold text-foreground">private</p>
+                      <p className="text-xs text-muted-foreground">only you can access this vault</p>
+                    </div>
+                  </div>
+                  <div className="flex items-start gap-3 p-3 bg-neon-purple/10 border border-neon-purple/30 rounded-lg">
+                    <Users className="w-4 h-4 text-neon-purple mt-0.5" />
+                    <div className="space-y-1">
+                      <p className="font-semibold text-foreground">protected</p>
+                      <p className="text-xs text-muted-foreground">share with specific people</p>
+                    </div>
+                  </div>
+                  <div className="flex items-start gap-3 p-3 bg-neon-green/10 border border-neon-green/30 rounded-lg">
+                    <Globe className="w-4 h-4 text-neon-green mt-0.5" />
+                    <div className="space-y-1">
+                      <p className="font-semibold text-foreground">public</p>
+                      <p className="text-xs text-muted-foreground">listed in the codex</p>
+                    </div>
                   </div>
                 </div>
-                <div className="flex items-start gap-3 p-3 bg-neon-purple/10 border border-neon-purple/30 rounded-lg">
-                  <Users className="w-4 h-4 text-neon-purple mt-0.5" />
-                  <div className="space-y-1">
-                    <p className="font-semibold text-foreground">protected</p>
-                    <p className="text-xs text-muted-foreground">share_with_specific_people</p>
-                  </div>
-                </div>
-                <div className="flex items-start gap-3 p-3 bg-neon-green/10 border border-neon-green/30 rounded-lg">
-                  <Globe className="w-4 h-4 text-neon-green mt-0.5" />
-                  <div className="space-y-1">
-                    <p className="font-semibold text-foreground">public</p>
-                    <p className="text-xs text-muted-foreground">listed_in_the_codex</p>
-                  </div>
-                </div>
+                <p className="text-xs pt-2">
+                  // switch to protected to enable qr sharing
+                </p>
               </div>
-              <p className="text-xs pt-2">
-                // upgrade_to_protected_to_enable_qr_sharing
-              </p>
             </AlertDialogDescription>
           </AlertDialogHeader>
           <div ref={upgradeActionGroupRef} className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-0 sm:space-x-2 dialog-mobile-safe-footer shrink-0">

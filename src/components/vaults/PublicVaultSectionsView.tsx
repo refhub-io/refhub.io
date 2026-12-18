@@ -8,7 +8,6 @@ import { cn } from '@/lib/utils';
 import { CuratedSectionsBody } from '@/components/vaults/CuratedSectionsBody';
 import { MobileMenuButton } from '@/components/layout/MobileMenuButton';
 import { NotificationDropdown } from '@/components/notifications/NotificationDropdown';
-import { QRCodeDialog } from '@/components/vaults/QRCodeDialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -33,14 +32,13 @@ interface PublicVaultSectionsViewProps {
   onExportBibtex?: (pub: Publication) => void;
   onOpenGraph?: () => void;
   onMobileMenuOpen?: () => void;
-  onVaultUpdate?: () => void;
 }
 
 // sections/loading are fetched once by the parent (which already needs them
 // to decide whether to show the curated/all_papers tabs at all) and passed
 // down here — fetching them again on every mount was causing a loading flash
 // each time a visitor switched from all_papers back to curated.
-export function PublicVaultSectionsView({ vault, sections, publications, tags, publicationTagsMap, columns, vaultOwnerName, onOpenPublication, onExportBibtex, onOpenGraph, onMobileMenuOpen, onVaultUpdate }: PublicVaultSectionsViewProps) {
+export function PublicVaultSectionsView({ vault, sections, publications, tags, publicationTagsMap, columns, vaultOwnerName, onOpenPublication, onExportBibtex, onOpenGraph, onMobileMenuOpen }: PublicVaultSectionsViewProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const searchInputRef = useRef<HTMLInputElement>(null);
   useFocusSearchShortcut(searchInputRef);
@@ -79,7 +77,6 @@ export function PublicVaultSectionsView({ vault, sections, publications, tags, p
             <div className="flex items-center gap-2">
               <div className="w-4 h-4 rounded-md shrink-0 shadow-sm" style={{ backgroundColor: vault.color ?? undefined }} />
               <h1 className="text-lg sm:text-xl lg:text-2xl font-bold truncate font-mono leading-none">{vault.name}</h1>
-              <QRCodeDialog vault={vault} onVaultUpdate={onVaultUpdate ?? (() => {})} />
             </div>
             <p className="text-xs text-muted-foreground mt-1 font-mono truncate leading-none">
               {vaultOwnerName && <span>by {vaultOwnerName} • </span>}
