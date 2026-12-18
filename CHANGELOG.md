@@ -19,7 +19,7 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
 
 ### Changed
 - **Phone layouts** (#424). Search and filters stay visible above compact paper cards. Open view for sorting, layout, and fields. The navigation drawer scrolls through vaults, profile settings, and feedback without covering reading controls.
-- **refhub has a new look** (#424). Dark mode pairs a deep purple sidebar and orchid actions with graphite cards on night purple. Light mode keeps cream and blush. New visits start in dark mode and saved preferences still apply. The sidebar, page headers, buttons, and sign-in form share the new palette.
+- **refhub has a new look** (#424). Dark mode pairs a deep purple sidebar and orchid actions with violet cards on a darker aubergine background. Light mode keeps cream and blush. New visits start in dark mode and saved preferences still apply. The sidebar, page headers, buttons, and sign-in form share the new palette.
 - **Meet Bibbi**, the refhub octopus. The new mark appears in the app, browser and home screen icons, and link preview. Bibbi illustrates the landing page, sign-in screen, empty libraries, and searches with no matches. On a missing page, Bibbi points you back home or to the relevant section.
 
 ## [2.19.37] - 2026-12-14

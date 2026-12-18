@@ -58,20 +58,20 @@
 
   .dark {
     color-scheme: dark;
-    --background: var(--night);
+    --background: 260 25% 9%;
     --foreground: var(--cream);
-    --card: 252 9% 18%;
-    --popover: 265 23% 21%;
+    --card: 265 36% 21%;
+    --popover: 266 37% 22%;
     --primary: var(--orchid);
     --primary-foreground: var(--night);
-    --secondary: 274 26% 28%;
+    --secondary: 271 34% 28%;
     --secondary-foreground: var(--blush);
-    --muted: 257 14% 23%;
+    --muted: 266 25% 24%;
     --muted-foreground: 270 10% 78%;
     --accent: 155 57% 68%;
     --accent-foreground: var(--night);
     --destructive: 350 68% 47%;
-    --border: 259 10% 39%;
+    --border: 271 22% 43%;
     --input: 271 14% 61%;
     --ring: var(--orchid);
 
