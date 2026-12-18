@@ -8,6 +8,9 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
 
 ## [3.0.0] - 2026-12-18
 
+### Added
+- Search pending inbox papers by title, author, year, DOI, or source. On mobile, search stays at the top as you scroll through the inbox, all papers, vaults, smart collections, and the Codex (#424).
+
 ### Fixed
 - Improved field borders, shortcut labels, reading controls, and keyboard focus in both themes. Tag names stay legible regardless of tag color. Restored mobile zoom and added accessible names for paper and vault actions (#424).
 

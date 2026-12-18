@@ -372,7 +372,7 @@ export default function PublicVault() {
   }
 
   return (
-    <div className="min-h-screen bg-background flex">
+    <div className="min-h-screen bg-background flex flex-col lg:flex-row">
       {user ? (
         <SidebarDndBoundary
           vaults={userVaults}
@@ -397,7 +397,7 @@ export default function PublicVault() {
         />
       ) : (
         // Show logo only for non-logged in users
-        <div className="fixed top-0 left-0 right-0 z-50 border-b-2 border-border bg-card/50 backdrop-blur-xl">
+        <div className="lg:fixed top-0 left-0 right-0 lg:z-50 border-b-2 border-border bg-card/50 backdrop-blur-xl">
           <div className="px-4 py-4 flex items-center justify-between">
             <Link to="/" className="flex items-center gap-3 hover:opacity-80 transition-opacity">
               <Wordmark className="text-xl" />
@@ -410,11 +410,11 @@ export default function PublicVault() {
         </div>
       )}
 
-      <div className={`flex-1 ${user ? 'lg:pl-72' : 'pt-20'} min-w-0`}>
+      <div className={`flex-1 ${user ? 'lg:pl-72' : 'lg:pt-20'} min-w-0`}>
         {/* Header with vault info and actions */}
         {vault && (
           <div
-            className="border-b-2 bg-card/50 backdrop-blur-xl sticky top-0 z-30"
+            className="border-b-2 bg-card/50 backdrop-blur-xl lg:sticky lg:top-0 lg:z-30"
             style={{ borderBottomColor: vault.color || '#6366f1', boxShadow: `0 1px 24px -4px ${vault.color || '#6366f1'}66` }}
           >
             <div className="px-4 py-3">
@@ -478,10 +478,10 @@ export default function PublicVault() {
                       size="sm"
                       // Every paper, not only the loaded ones: the whole vault loads first.
                       onClick={() => { void ensureWholeVault().then((loaded) => { if (loaded) setExportPublications(loaded.publications); }); }}
-                      className="font-mono h-8"
+                      className="font-mono h-10 sm:h-8"
                     >
                       <Quote className="w-4 h-4" />
-                      <span className="ml-2 hidden md:inline">cite_collection</span>
+                      <span className="sr-only md:not-sr-only md:ml-2">cite_collection</span>
                     </Button>
                   )}
 
@@ -505,20 +505,20 @@ export default function PublicVault() {
                         variant="outline"
                         size="sm"
                         onClick={handleFavorite}
-                        className={`font-mono h-8 ${vault && isFavorite(vault.id) ? 'text-rose-500 border-rose-500/30' : ''}`}
+                        className={`font-mono h-10 sm:h-8 ${vault && isFavorite(vault.id) ? 'text-rose-500 border-rose-500/30' : ''}`}
                       >
                         <Heart className={`w-4 h-4 ${vault && isFavorite(vault.id) ? 'fill-rose-500' : ''}`} />
-                        <span className="ml-2 hidden md:inline">{vault && isFavorite(vault.id) ? 'favorited' : 'favorite'}</span>
+                        <span className="sr-only md:not-sr-only md:ml-2">{vault && isFavorite(vault.id) ? 'favorited' : 'favorite'}</span>
                       </Button>
                       <Button
                         variant="outline"
                         size="sm"
                         onClick={handleFork}
                         disabled={forking}
-                        className="font-mono h-8"
+                        className="font-mono h-10 sm:h-8"
                       >
                         <GitFork className="w-4 h-4" />
-                        <span className="ml-2 hidden md:inline">
+                        <span className="sr-only md:not-sr-only md:ml-2">
                           {forking ? 'forking...' : 'fork'}
                         </span>
                       </Button>
@@ -527,7 +527,7 @@ export default function PublicVault() {
                           variant="outline"
                           size="sm"
                           disabled={hasPendingRequest && pendingRequestRole === 'editor'}
-                          className="font-mono h-8"
+                          className="font-mono h-10 sm:h-8"
                           title="Collaborate on this vault"
                           onClick={async () => {
                             try {
@@ -578,7 +578,7 @@ export default function PublicVault() {
                           }}
                         >
                           <PencilLine className="w-4 h-4" />
-                          <span className="ml-2 hidden md:inline">
+                          <span className="sr-only md:not-sr-only md:ml-2">
                             {hasPendingRequest && pendingRequestRole === 'editor' ? 'collab requested' : 'collaborate'}
                           </span>
                         </Button>

@@ -186,14 +186,15 @@ export default function SmartCollections() {
 
         {/* Search */}
         {collections.length > 0 && (
-          <div className="w-full border-b border-border bg-card/30 sticky top-0 z-10 backdrop-blur-xl">
-            <div className="px-4 lg:px-8 py-4">
+          <div className="mobile-search-bar w-full lg:border-b lg:border-border lg:bg-card/30 lg:sticky lg:top-0 lg:z-10 lg:backdrop-blur-xl">
+            <div className="px-4 lg:px-8 lg:py-4">
               <div className="relative max-w-3xl mx-auto">
                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <Input
                   ref={searchInputRef}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
+                  aria-label="search collections"
                   placeholder="search_collections..."
                   className={cn("pl-11 font-mono", !searchQuery && "md:pr-16")}
                 />

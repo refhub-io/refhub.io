@@ -104,6 +104,13 @@
   }
 }
 
+/* Search stays in the document scroll context while headings and summaries scroll away. */
+@media (max-width: 1023px) {
+  .mobile-search-bar {
+    @apply sticky top-0 z-20 shrink-0 border-b border-border bg-card/95 py-2 backdrop-blur-xl;
+  }
+}
+
 @layer utilities {
   .font-display {
     font-family: 'Plus Jakarta Sans', system-ui, sans-serif;

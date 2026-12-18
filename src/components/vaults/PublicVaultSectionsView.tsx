@@ -69,8 +69,8 @@ export function PublicVaultSectionsView({ vault, sections, publications, tags, p
 
   return (
     <div className="flex-1 flex flex-col min-h-0">
-      <header className="bg-card/50 backdrop-blur-xl border-b-2 border-border px-3 sm:px-4 lg:px-8 py-3 sm:py-4 shrink-0 sticky top-0 z-10">
-        <div className="flex items-center gap-2 sm:gap-3">
+      <header className="contents lg:block lg:bg-card/50 lg:backdrop-blur-xl lg:border-b-2 lg:border-border lg:px-8 lg:py-4 lg:shrink-0 lg:sticky lg:top-0 lg:z-10">
+        <div className="flex items-center gap-2 sm:gap-3 bg-card/95 px-3 sm:px-4 pt-2 lg:bg-transparent lg:p-0">
           {onMobileMenuOpen && (
             <MobileMenuButton onClick={onMobileMenuOpen} className="shrink-0" />
           )}
@@ -115,16 +115,17 @@ export function PublicVaultSectionsView({ vault, sections, publications, tags, p
           </div>
         </div>
 
-        <div className="mt-4 sm:mt-5 flex flex-row flex-wrap gap-2 sm:gap-3 items-center">
-          <div className="relative w-full sm:flex-1 sm:min-w-[220px]">
+        <div className="mobile-search-bar px-3 sm:px-4 lg:px-0 lg:mt-5 flex gap-2 sm:gap-3 items-center">
+          <div className="relative flex-1 min-w-0">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input
               ref={searchInputRef}
               type="text"
+              aria-label="search papers"
               placeholder="search_papers..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className={cn("pl-10 h-9 font-mono", !searchQuery && "md:pr-16")}
+              className={cn("pl-10 h-10 sm:h-9 font-mono placeholder:text-xs sm:placeholder:text-sm", !searchQuery && "md:pr-16")}
             />
             <SearchKbdHint hidden={!!searchQuery} />
           </div>

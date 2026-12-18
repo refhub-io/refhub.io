@@ -536,7 +536,7 @@ function VaultDetailPage() {
 
       <div className="flex-1 lg:pl-72 min-w-0 flex flex-col min-h-screen">
         {/* Vault Header */}
-        <div className="border-b border-border bg-card/50 backdrop-blur-xl sm:sticky sm:top-0 sm:z-30 shrink-0">
+        <div className="border-b border-border bg-card/50 backdrop-blur-xl lg:sticky lg:top-0 lg:z-30 shrink-0">
           <div className="px-3 sm:px-4 py-1.5 sm:py-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-1 sm:gap-2 min-w-0 flex-wrap">

@@ -282,6 +282,7 @@ export function PublicationList({
   const scrollToIndexRef = useRef<((index: number) => void) | null>(null);
   const cardsRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLElement>(null);
+  const searchBarRef = useRef<HTMLDivElement>(null);
   // Where the cards start in the document, and the height of the sticky header over them.
   const [cardsOffset, setCardsOffset] = useState(0);
   const [stickyHeaderHeight, setStickyHeaderHeight] = useState(0);
@@ -309,13 +310,15 @@ export function PublicationList({
     // window; both resize the body.
     const measure = () => {
       setCardsOffset(cards.getBoundingClientRect().top + window.scrollY);
-      setStickyHeaderHeight(headerRef.current?.getBoundingClientRect().height ?? 0);
+      // Below lg the header uses display: contents and only the search row sticks.
+      setStickyHeaderHeight(headerRef.current?.offsetHeight || searchBarRef.current?.offsetHeight || 0);
     };
     measure();
     if (typeof ResizeObserver === 'undefined') return;
     const observer = new ResizeObserver(measure);
     observer.observe(document.body);
     if (headerRef.current) observer.observe(headerRef.current);
+    if (searchBarRef.current) observer.observe(searchBarRef.current);
     return () => observer.disconnect();
   }, [hasCards]);
   useEffect(() => {
@@ -559,10 +562,10 @@ export function PublicationList({
   );
 
   return (
-    <div className="flex-1 flex flex-col min-h-0 overflow-x-hidden">
+    <div className="flex-1 flex flex-col min-h-0 overflow-x-clip lg:overflow-x-hidden">
       {/* Header */}
-      <header ref={headerRef} className="bg-card/50 backdrop-blur-xl border-b-2 border-border px-3 sm:px-4 lg:px-8 py-2 sm:py-4 shrink-0 sticky top-0 z-10">
-        <div className="flex items-center gap-1 sm:gap-3">
+      <header ref={headerRef} className="contents lg:block lg:bg-card/50 lg:backdrop-blur-xl lg:border-b-2 lg:border-border lg:px-8 lg:py-4 lg:shrink-0 lg:sticky lg:top-0 lg:z-10">
+        <div className="flex items-center gap-1 sm:gap-3 bg-card/95 px-3 sm:px-4 pt-2 lg:bg-transparent lg:p-0">
           <MobileMenuButton 
             onClick={onMobileMenuOpen}
             className="shrink-0"
@@ -718,7 +721,7 @@ export function PublicationList({
         </div>
 
         {/* Search, filters and view settings */}
-        <div className="mt-2 sm:mt-5 flex flex-wrap gap-1.5 sm:gap-3 items-center">
+        <div ref={searchBarRef} className="mobile-search-bar px-3 sm:px-4 lg:px-0 lg:mt-5 flex flex-wrap gap-1.5 sm:gap-3 items-center">
           {/* Search input — left side, grows to fill available space */}
           <div className="relative flex-1 min-w-0 sm:min-w-[220px]">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />

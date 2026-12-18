@@ -182,25 +182,30 @@ export default function TheCodex() {
           </div>
 
           {/* Filters */}
-          <div className="w-full border-b border-border bg-card/30">
-            <div className="px-4 lg:px-8 py-4">
-              <div className="flex flex-col sm:flex-row gap-4 items-center justify-center">
-                <div className="relative flex-1 max-w-2xl w-full">
+          <div className="contents lg:block lg:w-full lg:border-b lg:border-border lg:bg-card/30">
+            <div className="contents lg:block lg:px-8 lg:py-4">
+              <div className="mobile-search-bar px-4 lg:px-0 flex gap-2 sm:gap-4 items-center justify-center">
+                <div className="relative min-w-0 flex-1 max-w-2xl w-full">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                   <Input
                     ref={searchInputRef}
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
+                    aria-label="search collections"
                     placeholder="search_collections..."
-                    className={cn("pl-10 font-mono", !searchQuery && "md:pr-16")}
+                    className={cn("pl-10 font-mono placeholder:text-xs sm:placeholder:text-sm", !searchQuery && "md:pr-16")}
                   />
                   <SearchKbdHint hidden={!!searchQuery} />
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
-                  <Filter className="w-4 h-4 text-muted-foreground" />
+                  <Filter className="hidden sm:block w-4 h-4 text-muted-foreground" />
                   <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-                    <SelectTrigger aria-label="category" className="w-[180px]">
-                    <SelectValue placeholder="all_categories" />
+                    <SelectTrigger
+                      aria-label={`category, ${categoryFilter === 'all' ? 'all_categories' : categoryFilter}`}
+                      className={cn("w-12 px-2 sm:w-[180px] sm:px-3", categoryFilter !== 'all' && "border-primary bg-secondary")}
+                    >
+                      <Filter className="size-4 sm:hidden" />
+                      <span className="max-sm:!hidden"><SelectValue placeholder="all_categories" /></span>
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="all">all_categories</SelectItem>
@@ -219,7 +224,7 @@ export default function TheCodex() {
                 </div>
               )}
               {topicSuggestions.length > 0 && (
-                <div className="flex flex-wrap gap-2 mt-3 w-full justify-center">
+                <div className="flex flex-wrap gap-2 mt-3 w-full justify-center px-4 lg:px-0">
                   {topicSuggestions
                     .filter((t) => !searchQuery || t.includes(searchQuery.toLowerCase()))
                     .slice(0, 12)
