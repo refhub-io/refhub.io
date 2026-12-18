@@ -20,13 +20,18 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { failureMatters, pageFile, renderProblem, withPageMeta, withRenderedRoot } from './prerender-html.mjs';
 
 // /tos and /privacy are hand-written pages in public/, served as /tos/ and /privacy/ already.
-const PAGES = ['/about', '/codex'];
+const PAGES = ['/about', '/bibbi', '/codex'];
 // Each prerendered page's own head, in place of the shell's (#319).
 const PAGE_META = {
   '/about': {
     title: 'about | refhub.io',
     description: 'refhub is a reference manager for researchers: organize papers into vaults, tag and annotate them, map how they cite each other, and share curated collections.',
     url: 'https://refhub.io/about',
+  },
+  '/bibbi': {
+    title: 'meet bibbi | refhub.io',
+    description: 'Meet Bibbi, the little octopus behind refhub’s planned research agent. Preview paper searches, writing help and CLI commands using your own model API key.',
+    url: 'https://refhub.io/bibbi',
   },
   '/codex': {
     title: 'the codex | refhub.io',
@@ -163,7 +168,10 @@ try {
       warn(`${page} was not prerendered, so it keeps the 404 fallback: ${problem}`);
       continue;
     }
-    writeFileSync(join(dist, pageFile(page)), withRenderedRoot(withPageMeta(template, PAGE_META[page]), result.html));
+    const html = withRenderedRoot(withPageMeta(template, PAGE_META[page]), result.html);
+    writeFileSync(join(dist, pageFile(page)), html);
+    // The existing /bibbi artwork directory can make a static host redirect to /bibbi/.
+    if (page === '/bibbi') writeFileSync(join(dist, 'bibbi/index.html'), html);
     console.log(`prerendered ${page} -> ${pageFile(page)} (${Math.round(result.html.length / 1024)} KB)`);
   }
 } finally {

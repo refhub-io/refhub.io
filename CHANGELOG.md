@@ -9,6 +9,7 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
 ## [3.0.0] - 2026-12-18
 
 ### Added
+- Meet Bibbi at `/bibbi`. Three sample conversations preview the planned research agent for finding papers, drafting sections and using the refhub CLI. No API key is needed for the preview (#424).
 - Search pending inbox papers by title, author, year, DOI, or source. On mobile, search stays at the top as you scroll through the inbox, all papers, vaults, smart collections, and the Codex (#424).
 
 ### Fixed
