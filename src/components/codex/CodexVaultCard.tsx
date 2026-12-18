@@ -40,8 +40,7 @@ export function CodexVaultCard({ vault, canAct, isOwn, favorite, forking, onFavo
   return (
     <div className="group relative">
       <article
-        className={`h-full p-6 rounded-2xl border-2 bg-card/50 hover:shadow-lg hover:shadow-primary/5 transition-all duration-300 flex flex-col ${vault.is_fork ? 'bg-amber-500/[0.03]' : ''}`}
-        style={{ borderColor: `${vault.color}40` }}
+        className={`h-full p-4 sm:p-6 rounded-2xl border-2 bg-card/50 hover:shadow-lg hover:shadow-primary/5 transition-all duration-300 flex flex-col ${vault.is_fork ? 'bg-amber-500/[0.03]' : ''}`}
       >
         {/* Header with owner info */}
         <div className="flex items-start gap-3 mb-4">
@@ -70,11 +69,9 @@ export function CodexVaultCard({ vault, canAct, isOwn, favorite, forking, onFavo
               </Link>
             </h2>
           </div>
-          <div 
-            className="pointer-events-none w-8 h-8 rounded-lg shrink-0 shadow-sm group-hover:scale-110 transition-transform flex items-center justify-center"
-            style={{ backgroundColor: vault.color ?? undefined }}
-          >
-            <BookOpen className="w-4 h-4 text-white/90" />
+          <div className="pointer-events-none relative grid size-8 place-items-center rounded-lg border bg-muted text-foreground shrink-0">
+            <BookOpen className="size-4" />
+            <span className="absolute -right-1 -top-1 size-3 rounded-full ring-1 ring-foreground/30" style={{ backgroundColor: vault.color ?? undefined }} />
           </div>
         </div>
 

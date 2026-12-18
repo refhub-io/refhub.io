@@ -2,7 +2,7 @@ import { Bug } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 
-export function BugReportButton() {
+export function BugReportButton({ inline = false }: { inline?: boolean }) {
   const handleBugReport = () => {
     const issueUrl = new URL('https://github.com/velitchko/refhub.io/issues/new');
     issueUrl.searchParams.set('template', 'bug_report.md');
@@ -19,6 +19,16 @@ export function BugReportButton() {
 
     window.open(issueUrl.toString(), '_blank', 'noopener,noreferrer');
   };
+
+  if (inline) {
+    return (
+      <Button variant="ghost" onClick={handleBugReport} className="w-full justify-start px-3 font-mono text-xs text-muted-foreground">
+        <Bug className="mr-2 size-4" />
+        report_bug
+        <span className="ml-auto">v{__APP_VERSION__}</span>
+      </Button>
+    );
+  }
 
   return (
     <div className="bug-report pointer-events-none fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] right-4 z-40 sm:bottom-6 sm:right-6">

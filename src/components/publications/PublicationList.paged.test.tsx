@@ -46,6 +46,21 @@ describe('PublicationList, paged (#295)', () => {
     expect(screen.getByRole('button', { name: 'actions for Zeta Paper' })).toBeInTheDocument();
   });
 
+  it('can collapse view settings without losing access to selection actions', () => {
+    renderPaged({});
+    const view = screen.getByRole('button', { name: 'view', expanded: false });
+    fireEvent.click(view);
+    expect(view).toHaveAttribute('aria-expanded', 'true');
+    const options = document.getElementById(view.getAttribute('aria-controls')!);
+    expect(options).toContainElement(screen.getByTitle('Table view'));
+    fireEvent.click(view);
+    expect(view).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(screen.getByRole('checkbox', { name: 'select Alpha Paper' }));
+    expect(screen.getByRole('button', { name: 'export(1)' })).toBeEnabled();
+    fireEvent.click(screen.getByRole('button', { name: 'clear 1 selected' }));
+    expect(screen.getByRole('checkbox', { name: 'select Alpha Paper' })).not.toBeChecked();
+  });
+
   it("shows the server's total and keeps the server's order", () => {
     renderPaged({});
     expect(screen.getByText(/899 items/)).toBeInTheDocument();

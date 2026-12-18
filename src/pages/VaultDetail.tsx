@@ -537,9 +537,9 @@ function VaultDetailPage() {
       <div className="flex-1 lg:pl-72 min-w-0 flex flex-col min-h-screen">
         {/* Vault Header */}
         <div className="border-b border-border bg-card/50 backdrop-blur-xl sm:sticky sm:top-0 sm:z-30 shrink-0">
-          <div className="px-3 sm:px-4 py-3">
+          <div className="px-3 sm:px-4 py-1.5 sm:py-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2 min-w-0 flex-wrap">
+              <div className="flex items-center gap-1 sm:gap-2 min-w-0 flex-wrap">
                 {visibilityBadge}
                 {isArchived && (
                   <Badge variant="outline" className="font-mono text-xs gap-1 shrink-0 text-muted-foreground">
@@ -580,7 +580,7 @@ function VaultDetailPage() {
                   </Badge>
                 )}
                 {!isOwner && vault.visibility === 'public' && userRole === 'viewer' && hasPendingRequest && pendingRequestRole === 'editor' && (
-                  <Badge variant="outline" className="font-mono text-xs gap-1 shrink-0 text-yellow-600 border-yellow-500/30">
+                  <Badge variant="outline" className="font-mono text-xs gap-1 shrink-0 text-neon-orange border-neon-orange">
                     <Clock className="w-3 h-3" />
                     edit_request_pending
                   </Badge>
@@ -630,7 +630,7 @@ function VaultDetailPage() {
                     variant="outline"
                     size="sm"
                     onClick={() => setIsHealthCheckOpen(true)}
-                    className="font-mono h-8"
+                    className="font-mono size-10 sm:w-auto sm:h-8"
                     title="Run vault health check"
                     aria-label="Run vault health check"
                   >
@@ -646,7 +646,7 @@ function VaultDetailPage() {
                       variant="outline"
                       size="sm"
                       onClick={handleFavorite}
-                      className={`font-mono h-8 ${isFavorite(currentVault.id) ? 'text-rose-500 border-rose-500/30' : ''}`}
+                      className={`font-mono size-10 sm:w-auto sm:h-8 ${isFavorite(currentVault.id) ? 'text-rose-500 border-rose-500/30' : ''}`}
                       title={isFavorite(currentVault.id) ? 'Remove from favorites' : 'Add to favorites'}
                     >
                       <Heart className={`w-4 h-4 ${isFavorite(currentVault.id) ? 'fill-rose-500' : ''}`} />
@@ -657,7 +657,7 @@ function VaultDetailPage() {
                       size="sm"
                       onClick={handleFork}
                       disabled={forking}
-                      className="font-mono h-8"
+                      className="font-mono size-10 sm:w-auto sm:h-8"
                       title="Fork vault"
                     >
                       <GitFork className="w-4 h-4" />
@@ -669,7 +669,7 @@ function VaultDetailPage() {
                         size="sm"
                         onClick={() => (user ? void requestAccess('editor') : signInToRequest())}
                         disabled={hasPendingRequest && pendingRequestRole === 'editor'}
-                        className="font-mono h-8"
+                        className="font-mono size-10 sm:w-auto sm:h-8"
                         title="Request edit access"
                       >
                         <PencilLine className="w-4 h-4" />

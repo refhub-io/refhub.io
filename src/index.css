@@ -311,6 +311,13 @@
 }
 
 
+/* Mobile workspaces have a feedback action in the drawer. Keep cards unobstructed. */
+@media (max-width: 1023px) {
+  body:has(.workspace-sidebar) :is(.bug-report, .scroll-to-top) {
+    display: none;
+  }
+}
+
 /* Keep the feedback control clear of the form and footer when there is no side margin. */
 @media (max-width: 1152px) {
   #root:has(> .brand-page) {

@@ -249,12 +249,7 @@ export function QRCodeDialog({ vault, onVaultUpdate }: QRCodeDialogProps) {
             variant="ghost"
             size="icon"
             disabled={isStuckPrivate}
-            className={cn(
-              "h-8 w-8 shrink-0",
-              isPrivate
-                ? "text-muted-foreground/50 hover:text-muted-foreground"
-                : "text-muted-foreground hover:text-primary"
-            )}
+            className="col-start-2 row-start-2 size-8 shrink-0 text-muted-foreground hover:text-primary"
             title={isStuckPrivate ? "archived vaults can't change visibility to enable sharing" : isPrivate ? "upgrade vault to share" : "share via qr code"}
           >
             {isPrivate ? (

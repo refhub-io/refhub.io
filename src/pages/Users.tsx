@@ -106,25 +106,25 @@ export default function Users() {
 
       <div className={`flex-1 ${user ? 'lg:pl-72' : ''}`}>
         <div className="min-h-screen flex flex-col">
-          {/* Mobile menu button - fixed position, as on the codex */}
+          {/* Mobile menu button, as on the codex */}
           {user && !isMobileSidebarOpen && (
-            <MobileMenuButton onClick={() => setIsMobileSidebarOpen(true)} className="fixed top-4 left-4 z-50" />
+            <MobileMenuButton onClick={() => setIsMobileSidebarOpen(true)} className="absolute top-2 left-2 z-10 sm:top-4 sm:left-4" />
           )}
 
           {/* Hero: the codex/inbox treatment (#235), in the sidebar's rose→pink for researchers. */}
           <div className="w-full border-b border-border bg-gradient-to-b from-primary/10 to-background">
-            <div className="px-4 lg:px-8 py-10 sm:py-14 text-center">
-              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 border border-primary/20 mb-4">
+            <div className="px-4 lg:px-8 py-4 sm:py-14 text-center">
+              <div className="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 border border-primary/20 mb-4">
                 <UsersIcon className="w-3.5 h-3.5 text-primary" />
                 <span className="text-xs font-medium text-primary font-mono">research_community</span>
               </div>
-              <h1 className="text-3xl sm:text-4xl font-bold mb-3 font-mono">
+              <h1 className="px-9 sm:px-0 text-xl sm:text-4xl font-bold mb-2 sm:mb-3 font-mono [overflow-wrap:anywhere]">
                 <span className="text-gradient">researchers</span>
               </h1>
-              <p className="text-muted-foreground font-mono text-sm sm:text-base max-w-2xl mx-auto mb-6">
+              <p className="text-muted-foreground font-mono text-sm sm:text-base max-w-2xl mx-auto mb-3 sm:mb-6">
                 // find people • browse their public vaults
               </p>
-              <div className="flex flex-wrap justify-center gap-4 text-sm font-mono">
+              <div className="flex flex-wrap justify-center gap-2 sm:gap-4 text-xs sm:text-sm font-mono">
                 <span className="inline-flex items-center gap-1.5">
                   <UsersIcon className="w-3.5 h-3.5 text-primary" />
                   <strong>{total}</strong> researcher{total !== 1 ? 's' : ''}

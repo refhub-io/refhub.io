@@ -618,13 +618,13 @@ const PublicationTableRow = memo(forwardRef<HTMLTableRowElement, PublicationTabl
       )}
 
       <TableCell onClick={(e) => e.stopPropagation()}>
-        <DropdownMenu>
+        <DropdownMenu modal={false}>
           <DropdownMenuTrigger asChild>
             <Button aria-label={`actions for ${pub.title}`} variant="ghost" size="icon" className="h-8 w-8">
               <MoreVertical className="w-4 h-4" />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-40">
+          <DropdownMenuContent align="end" className="w-48 max-sm:[&_[role=menuitem]]:min-h-10">
             {onOpen && (
               <DropdownMenuItem onClick={() => onOpen(pub)}>
                 <Edit className="w-4 h-4 mr-2" />
@@ -646,7 +646,7 @@ const PublicationTableRow = memo(forwardRef<HTMLTableRowElement, PublicationTabl
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
                   onClick={() => onDelete(pub)}
-                  className="text-destructive focus:text-destructive"
+                  className="text-destructive dark:text-rose-300 focus:bg-destructive focus:text-destructive-foreground dark:focus:text-destructive-foreground"
                 >
                   <Trash2 className="w-4 h-4 mr-2" />
                   {isVaultContext ? 'remove from vault' : 'delete'}

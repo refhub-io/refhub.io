@@ -37,6 +37,12 @@ const changelog: ChangelogEntry[] = [
         href: '/about',
         linkLabel: 'meet bibbi',
       },
+      {
+        tag: 'improvement',
+        title: 'more room for papers on your phone',
+        description:
+          'search and filters stay in reach. tap view to sort papers, switch layouts, or pick fields. open the menu to reach your vaults, account, and feedback.',
+      },
     ],
   },
   {

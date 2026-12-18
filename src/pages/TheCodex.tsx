@@ -155,27 +155,27 @@ export default function TheCodex() {
       {/* Main content */}
       <div className={`flex-1 ${user ? 'lg:pl-72' : ''}`}>
         <div className="min-h-screen flex flex-col">
-          {/* Mobile menu button - fixed position */}
+          {/* Mobile menu button */}
           {user && !isMobileSidebarOpen && (
             <MobileMenuButton 
               onClick={() => setIsMobileSidebarOpen(true)}
-              className="fixed top-4 left-4 z-50"
+              className="absolute top-2 left-2 z-10 sm:top-4 sm:left-4"
             />
           )}
           {/* Hero */}
           <div className="w-full border-b border-border bg-gradient-to-b from-primary/10 to-background">
-            <div className="px-4 lg:px-8 py-16 text-center">
-              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 border border-primary/20 mb-6">
+            <div className="px-4 lg:px-8 py-4 sm:py-16 text-center">
+              <div className="hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 border border-primary/20 mb-6">
                 <Library className="w-4 h-4 text-primary" />
                 <span className="text-sm font-medium text-primary font-mono">public_research_marketplace</span>
               </div>
-              <h1 className="text-4xl md:text-6xl font-bold mb-4 font-mono">
+              <h1 className="text-xl sm:text-4xl md:text-6xl font-bold mb-2 sm:mb-4 font-mono">
                 <span className="text-gradient">the_codex</span>
               </h1>
-              <p className="text-muted-foreground font-mono max-w-2xl mx-auto text-lg mb-2">
+              <p className="text-muted-foreground font-mono max-w-2xl mx-auto text-sm sm:text-lg sm:mb-2">
                 discover curated literature collections from researchers worldwide
               </p>
-              <p className="text-muted-foreground font-mono text-sm">
+              <p className="hidden sm:block text-muted-foreground font-mono text-sm">
                 // browse • learn • cite
               </p>
             </div>

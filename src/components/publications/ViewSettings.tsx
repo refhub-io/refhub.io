@@ -144,7 +144,7 @@ export function ViewSettings({
           variant="ghost"
           size="sm"
           className={cn(
-            'h-9 w-9 rounded-none border-0',
+            'size-10 sm:size-9 rounded-none border-0',
             currentViewMode === 'cards' && 'bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground'
           )}
           onClick={() => handleViewModeChange('cards')}
@@ -158,7 +158,7 @@ export function ViewSettings({
           variant="ghost"
           size="sm"
           className={cn(
-            'h-9 w-9 rounded-none border-0',
+            'size-10 sm:size-9 rounded-none border-0',
             currentViewMode === 'table' && 'bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground'
           )}
           onClick={() => handleViewModeChange('table')}
@@ -180,13 +180,14 @@ export function ViewSettings({
             variant="outline"
             size="sm"
             className={cn(
-              "h-9 gap-2 font-mono text-xs relative",
+              "h-10 sm:h-9 px-2 sm:px-3 gap-1 sm:gap-2 font-mono text-xs relative",
               isVisibleColumnsChanged && 'bg-primary/10 border-primary'
             )}
             data-properties-trigger
           >
             <Settings2 className="w-3.5 h-3.5" />
-            <span className="sr-only sm:not-sr-only">Properties</span>
+            <span className="sm:hidden">fields</span>
+            <span className="hidden sm:inline">Properties</span>
             <span className={cn(
               "hidden sm:inline bg-muted text-muted-foreground rounded px-1.5 py-0.5 text-[10px]",
               isVisibleColumnsChanged && "bg-primary text-primary-foreground font-bold"
