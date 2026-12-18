@@ -80,7 +80,11 @@ export function QRCodeDialog({ vault, onVaultUpdate }: QRCodeDialogProps) {
         const response = await fetch(CUSTOM_QR_ENDPOINT, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ url: shareUrl, freedom: CUSTOM_QR_FREEDOM }),
+          body: JSON.stringify({
+            url: shareUrl,
+            freedom: CUSTOM_QR_FREEDOM,
+            theme: document.documentElement.classList.contains('dark') ? 'dark' : 'light',
+          }),
           signal: controller.signal,
         });
 
@@ -159,6 +163,8 @@ export function QRCodeDialog({ vault, onVaultUpdate }: QRCodeDialogProps) {
   };
 
   const getDownloadableSvg = (svg: string) => {
+    // Themed codes include their scan background. Older generators return a transparent SVG.
+    if (svg.includes('data-qr-theme=')) return svg;
     const viewBoxMatch = svg.match(/<svg[^>]*viewBox="([^"]+)"/);
     const [, , width = '1024', height = '1024'] = viewBoxMatch?.[1]?.split(/\s+/) ?? [];
     const background = `<rect width="${width}" height="${height}" fill="${QR_DOWNLOAD_BACKGROUND}"/>`;
@@ -262,7 +268,7 @@ export function QRCodeDialog({ vault, onVaultUpdate }: QRCodeDialogProps) {
                 <div
                   role="img"
                   aria-label={`QR code for ${vault.name}`}
-                  className="qr-code w-full bg-white p-3 dark:bg-[#0d0d0f]"
+                  className="qr-code w-full"
                   dangerouslySetInnerHTML={{ __html: customQrSvg }}
                 />
               ) : (
