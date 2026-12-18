@@ -1,5 +1,6 @@
 // The screens the vault page shows instead of a vault (#266, from VaultDetail): the access check
 // failed, the vault isn't there (or is private), a request is pending, or the vault is protected.
+import { NotFoundMessage } from '@/components/layout/NotFoundMessage';
 import type { ReactNode } from 'react';
 import { Clock, Lock, RefreshCw, Shield } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -50,15 +51,13 @@ export function VaultAccessErrorScreen({ signedIn, onBack, onRetry }: BackProps 
 /** The vault doesn't exist, or is private and not yours. */
 export function VaultNotFoundScreen({ signedIn, onBack }: BackProps) {
   return (
-    <AccessScreen icon={primaryTile(<Lock className="w-10 h-10 text-white" />)}>
-      <h1 className="text-2xl font-bold mb-2 font-mono">vault_not_found</h1>
-      <p className="text-muted-foreground font-mono text-sm mb-4">
-        // this_vault_doesnt_exist_or_was_removed
-      </p>
-      <Button onClick={onBack} className="font-mono">
-        {backLabel(signedIn)}
-      </Button>
-    </AccessScreen>
+    <main className="flex min-h-screen items-center bg-background">
+      <NotFoundMessage subject="vault">
+        <Button onClick={onBack} className="rounded-full font-mono">
+          {backLabel(signedIn)}
+        </Button>
+      </NotFoundMessage>
+    </main>
   );
 }
 

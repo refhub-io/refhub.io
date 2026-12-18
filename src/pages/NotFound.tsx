@@ -1,23 +1,28 @@
-import { useLocation } from "react-router-dom";
-import { useEffect } from "react";
+import { ArrowLeft } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Wordmark } from '@/components/branding/BrandMark';
+import { AnimatedGradientBackdrop } from '@/components/layout/AnimatedGradientBackdrop';
+import { NotFoundMessage } from '@/components/layout/NotFoundMessage';
+import { ThemeToggle } from '@/components/layout/ThemeToggle';
+import { Button } from '@/components/ui/button';
 
-const NotFound = () => {
-  const location = useLocation();
-
-  useEffect(() => {
-  }, [location.pathname]);
-
+export default function NotFound() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-muted">
-      <div className="text-center">
-        <h1 className="mb-4 text-4xl font-bold font-mono">404</h1>
-        <p className="mb-4 text-xl text-muted-foreground font-mono">// page_not_found</p>
-        <a href="/" className="text-primary underline hover:text-primary/90 font-mono">
-          go_home
-        </a>
-      </div>
+    <div className="brand-page relative flex min-h-screen flex-col overflow-hidden bg-background">
+      <AnimatedGradientBackdrop />
+      <header className="relative mx-auto flex w-full max-w-5xl items-center justify-between px-5 py-5 sm:px-8 sm:py-7">
+        <Link to="/" className="rounded-xl">
+          <Wordmark className="text-xl sm:text-2xl" />
+        </Link>
+        <ThemeToggle />
+      </header>
+      <main className="relative flex flex-1 items-center sm:pb-20">
+        <NotFoundMessage subject="page">
+          <Button asChild size="lg" className="rounded-full font-mono">
+            <Link to="/"><ArrowLeft /> go_home</Link>
+          </Button>
+        </NotFoundMessage>
+      </main>
     </div>
   );
-};
-
-export default NotFound;
+}

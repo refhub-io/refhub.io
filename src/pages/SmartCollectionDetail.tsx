@@ -1,3 +1,4 @@
+import { NotFoundMessage } from '@/components/layout/NotFoundMessage';
 import { useState, useMemo, useEffect } from 'react';
 import { PageLoader } from '@/components/ui/loading';
 import { PageLoadingShell } from '@/components/layout/PageLoadingShell';
@@ -146,9 +147,13 @@ export default function SmartCollectionDetail() {
 
   if (!loading && !collection) {
     return (
-      <div className="flex min-h-screen bg-background items-center justify-center">
-        <p className="font-mono text-muted-foreground">// smart_collection_not_found</p>
-      </div>
+      <main className="flex min-h-screen items-center bg-background">
+        <NotFoundMessage subject="smart collection">
+          <Button onClick={() => navigate('/collections')} className="rounded-full font-mono">
+            <ArrowLeft /> back_to_collections
+          </Button>
+        </NotFoundMessage>
+      </main>
     );
   }
 

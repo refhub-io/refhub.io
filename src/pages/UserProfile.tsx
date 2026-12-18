@@ -1,3 +1,4 @@
+import { NotFoundMessage } from '@/components/layout/NotFoundMessage';
 import { useState, useEffect, useCallback } from 'react';
 import { PageLoader } from '@/components/ui/loading';
 import { PageLoadingShell } from '@/components/layout/PageLoadingShell';
@@ -217,15 +218,11 @@ export default function UserProfile() {
             {loading ? (
               <PageLoader message="loading_profile" />
             ) : notFound ? (
-              <div className="text-center py-24">
-                <p className="text-muted-foreground font-mono text-lg mb-4">
-                  // researcher_not_found
-                </p>
-                <Button variant="outline" onClick={() => navigate('/users')} className="font-mono">
-                  <ArrowLeft className="w-4 h-4 mr-2" />
-                  back_to_researchers
+              <NotFoundMessage subject="researcher">
+                <Button onClick={() => navigate('/users')} className="rounded-full font-mono">
+                  <ArrowLeft /> back_to_researchers
                 </Button>
-              </div>
+              </NotFoundMessage>
             ) : researcherProfile && (
               <div className="max-w-4xl mx-auto space-y-8">
 

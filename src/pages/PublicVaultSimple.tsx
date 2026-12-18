@@ -1,3 +1,4 @@
+import { NotFoundMessage } from '@/components/layout/NotFoundMessage';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { PageLoader } from '@/components/ui/loading';
 import { useParams, Link, useNavigate } from 'react-router-dom';
@@ -360,21 +361,11 @@ export default function PublicVault() {
         )}
         
         <div className={`flex-1 ${user ? 'lg:pl-72' : ''} min-w-0 flex items-center justify-center`}>
-          <div className="text-center space-y-6 p-8">
-            <div className="w-20 h-20 rounded-2xl bg-gradient-primary flex items-center justify-center mx-auto shadow-lg">
-              <Globe className="w-10 h-10 text-white" />
-            </div>
-            <div>
-              <h1 className="text-2xl font-bold mb-2 font-mono">vault_not_found</h1>
-              <p className="text-muted-foreground font-mono text-sm">// no_public_vault_matches_this_slug</p>
-            </div>
-            <Link to="/">
-              <Button variant="outline" className="font-mono mt-4">
-                <ArrowLeft className="w-4 h-4 mr-2" />
-                back_to_home
-              </Button>
-            </Link>
-          </div>
+          <NotFoundMessage subject="vault">
+            <Button asChild className="rounded-full font-mono">
+              <Link to="/"><ArrowLeft /> back_to_home</Link>
+            </Button>
+          </NotFoundMessage>
         </div>
       </div>
     );
