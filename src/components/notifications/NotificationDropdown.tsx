@@ -95,7 +95,8 @@ export function NotificationDropdown() {
     <Button
       variant="ghost"
       size="icon"
-      className="relative h-9 w-9 text-muted-foreground hover:text-foreground hover:bg-accent"
+      aria-label={`notifications, ${unreadCount} unread`}
+      className="relative h-9 w-9 text-muted-foreground hover:text-foreground hover:bg-secondary"
     >
       <Bell className="w-5 h-5" />
       {unreadCount > 0 && (

@@ -37,6 +37,15 @@ function renderPaged(paged: Partial<PagedListSource>, publications = [paper('a',
 describe('PublicationList, paged (#295)', () => {
   beforeEach(() => localStorage.clear());
 
+  it('names the controls for each paper and exposes its selection', () => {
+    renderPaged({});
+    const checkbox = screen.getByRole('checkbox', { name: 'select Zeta Paper' });
+    fireEvent.click(checkbox);
+    expect(checkbox).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'select Alpha Paper' })).not.toBeChecked();
+    expect(screen.getByRole('button', { name: 'actions for Zeta Paper' })).toBeInTheDocument();
+  });
+
   it("shows the server's total and keeps the server's order", () => {
     renderPaged({});
     expect(screen.getByText(/899 items/)).toBeInTheDocument();

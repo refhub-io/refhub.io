@@ -125,9 +125,9 @@ export function PublicationCard({
         "group transition-all duration-300 border-2",
         onOpen && "cursor-pointer",
         isSelected 
-          ? "border-primary/50 bg-primary/5 shadow-lg glow-purple" 
-          : "border-border hover:border-primary/30",
-        isFocused && "ring-2 ring-[hsl(var(--cyber-blue))]/50 ring-offset-1 ring-offset-background"
+          ? "border-primary bg-primary/5 shadow-lg glow-purple"
+          : "border-border hover:border-primary",
+        isFocused && "ring-2 ring-neon-blue ring-offset-1 ring-offset-background"
       )}
       onClick={onOpen}
     >
@@ -142,8 +142,9 @@ export function PublicationCard({
               }}
             >
               <Checkbox
+                aria-label={`select ${publication.title}`}
                 checked={isSelected}
-                className="data-[state=checked]:bg-primary data-[state=checked]:border-primary h-5 w-5 rounded-md"
+                className="data-[state=checked]:bg-primary data-[state=checked]:border-primary size-6 rounded-md"
               />
             </div>
           )}
@@ -162,7 +163,7 @@ export function PublicationCard({
                       <span className="text-neon-green">{show.authors ? ' • ' : ''}{publication.year}</span>
                     )}
                     {show.type && publication.publication_type && (
-                      <span className="text-cyber-blue">{(show.authors || show.year) ? ' • ' : ''}{publication.publication_type}</span>
+                      <span className="text-neon-blue">{(show.authors || show.year) ? ' • ' : ''}{publication.publication_type}</span>
                     )}
                   </p>
                 )}
@@ -172,7 +173,7 @@ export function PublicationCard({
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={(e) => e.stopPropagation()}
-                    className="text-xs font-mono text-muted-foreground/70 hover:text-foreground transition-colors mt-1 inline-block"
+                    className="text-xs font-mono text-muted-foreground hover:text-foreground transition-colors mt-1 inline-block"
                   >
                     {publication.doi}
                   </a>
@@ -228,7 +229,8 @@ export function PublicationCard({
                     <Button 
                       variant="ghost" 
                       size="icon" 
-                      className="shrink-0 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity h-9 w-9"
+                      aria-label={`actions for ${publication.title}`}
+                      className="size-9 shrink-0 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100 sm:data-[state=open]:opacity-100"
                     >
                       <MoreVertical className="w-4 h-4" />
                     </Button>

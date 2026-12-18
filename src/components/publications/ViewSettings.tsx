@@ -137,17 +137,18 @@ export function ViewSettings({
       {/* View Mode Toggle */}
       {showViewMode && viewHint}
       {showViewMode && <div className={cn(
-        "flex items-center border border-border rounded-lg overflow-visible relative",
-        (isViewModeChanged || isVisibleColumnsChanged) && 'bg-primary/10 border-primary/30'
+        "flex items-center border border-input rounded-lg overflow-visible relative",
+        (isViewModeChanged || isVisibleColumnsChanged) && 'bg-primary/10 border-primary'
       )}>
         <Button
           variant="ghost"
           size="sm"
           className={cn(
             'h-9 w-9 rounded-none border-0',
-            currentViewMode === 'cards' && 'bg-primary/20 text-primary'
+            currentViewMode === 'cards' && 'bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground'
           )}
           onClick={() => handleViewModeChange('cards')}
+          aria-pressed={currentViewMode === 'cards'}
           title="Card view"
         >
           <LayoutGrid className="w-4 h-4" />
@@ -158,9 +159,10 @@ export function ViewSettings({
           size="sm"
           className={cn(
             'h-9 w-9 rounded-none border-0',
-            currentViewMode === 'table' && 'bg-primary/20 text-primary'
+            currentViewMode === 'table' && 'bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground'
           )}
           onClick={() => handleViewModeChange('table')}
+          aria-pressed={currentViewMode === 'table'}
           title="Table view"
         >
           <List className="w-4 h-4" />
@@ -179,15 +181,15 @@ export function ViewSettings({
             size="sm"
             className={cn(
               "h-9 gap-2 font-mono text-xs relative",
-              isVisibleColumnsChanged && 'bg-primary/10 border-primary/30'
+              isVisibleColumnsChanged && 'bg-primary/10 border-primary'
             )}
             data-properties-trigger
           >
             <Settings2 className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Properties</span>
+            <span className="sr-only sm:not-sr-only">Properties</span>
             <span className={cn(
               "hidden sm:inline bg-muted text-muted-foreground rounded px-1.5 py-0.5 text-[10px]",
-              isVisibleColumnsChanged && "bg-white text-primary font-bold"
+              isVisibleColumnsChanged && "bg-primary text-primary-foreground font-bold"
             )}>
               {activeColumnCount}
             </span>

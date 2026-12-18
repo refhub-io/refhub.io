@@ -702,7 +702,7 @@ export function PublicationList({
             )}
 
             {onAddPublication && (
-              <Button onClick={onAddPublication} variant="glow" data-onboarding-target="add-paper" className="h-9 w-9 sm:w-auto sm:px-3 font-mono">
+              <Button onClick={onAddPublication} variant="glow" data-onboarding-target="add-paper" aria-label="add_paper" className="h-9 w-9 sm:w-auto sm:px-3 font-mono">
                 <Plus className="w-4 h-4 sm:mr-2" />
                 <span className="hidden sm:inline">add_paper</span>
               </Button>
@@ -718,6 +718,7 @@ export function PublicationList({
             <Input
               ref={searchInputRef}
               type="text"
+              aria-label="search papers"
               placeholder="search_papers..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -823,6 +824,7 @@ export function PublicationList({
               <Button
                 variant="outline"
                 size="icon"
+                aria-label="discover_related"
                 onClick={() => onDiscoverRelated(selectedPublications)}
                 className="h-9 w-9 sm:w-auto sm:px-3 font-mono"
               >
@@ -861,6 +863,7 @@ export function PublicationList({
               <Button
                 variant="accent"
                 size="icon"
+                aria-label={`export(${selectedIds.size})`}
                 onClick={() => onExportBibtex(selectedPublications)}
                 className="h-9 w-9 lg:w-auto lg:px-3 font-mono"
               >
@@ -883,7 +886,8 @@ export function PublicationList({
         ref={listContainerRef}
         className="flex-1 overflow-y-auto scrollbar-thin overflow-x-hidden p-3 sm:p-4 lg:p-8 pb-[calc(1rem+env(safe-area-inset-bottom))] outline-none"
         data-onboarding-target="publication-content"
-        {...kbNav.containerProps}
+        role="region"
+        aria-label="papers"
       >
         {filteredPublications.length === 0 ? (
           isLoadingPublications ? (
@@ -1053,7 +1057,7 @@ interface PublicationCardRowProps extends Omit<PublicationDragHandle, 'ref'> {
   syncCooldownSeconds: number;
   onCheckPublicationSync?: (pub: Publication) => void;
   onUpdateReadingState?: (pub: Publication, patch: Partial<Pick<Publication, 'reading_state' | 'important'>>) => void;
-  kbItemProps: (index: number, id: string) => Record<string, unknown>;
+  kbItemProps: (index: number) => Record<string, unknown>;
 }
 
 // Memoized for the same reason as PublicationTableRow — dnd-kit re-renders
@@ -1099,7 +1103,9 @@ const PublicationCardRow = memo(forwardRef<HTMLDivElement, PublicationCardRowPro
       {...attributes}
       className={cn(index < 10 && "animate-slide-up", isDragging && "opacity-40")}
       style={index < 10 ? { animationDelay: `${index * 50}ms` } : undefined}
-      {...kbItemProps(index, pub.id)}
+      {...kbItemProps(index)}
+      role="group"
+      aria-label={pub.title}
     >
       <PublicationCard
         publication={pub}

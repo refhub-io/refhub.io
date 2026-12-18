@@ -175,7 +175,7 @@ export default function TheCodex() {
               <p className="text-muted-foreground font-mono max-w-2xl mx-auto text-lg mb-2">
                 discover curated literature collections from researchers worldwide
               </p>
-              <p className="text-muted-foreground/70 font-mono text-sm">
+              <p className="text-muted-foreground font-mono text-sm">
                 // browse • learn • cite
               </p>
             </div>
@@ -199,7 +199,7 @@ export default function TheCodex() {
                 <div className="flex items-center gap-2 shrink-0">
                   <Filter className="w-4 h-4 text-muted-foreground" />
                   <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-                    <SelectTrigger className="w-[180px]">
+                    <SelectTrigger aria-label="category" className="w-[180px]">
                     <SelectValue placeholder="all_categories" />
                     </SelectTrigger>
                     <SelectContent>
@@ -246,7 +246,7 @@ export default function TheCodex() {
                 ? '// no collections match your search' 
                 : '// the codex awaits its first entry'}
             </p>
-            <p className="text-muted-foreground/60 text-sm font-mono">
+            <p className="text-muted-foreground text-sm font-mono">
               publish your vault to share it with the world
             </p>
           </div>

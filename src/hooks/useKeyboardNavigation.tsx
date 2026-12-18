@@ -131,16 +131,9 @@ export interface UseKeyboardNavigationReturn {
   isFocused: (index: number) => boolean;
   /** Whether a specific ID is selected. */
   isSelected: (id: string) => boolean;
-  /** Props to spread onto the list container element. */
-  containerProps: {
-    role: string;
-    'aria-activedescendant': string | undefined;
-  };
   /** Generate props for each list item. */
-  itemProps: (index: number, id: string) => {
+  itemProps: (index: number) => {
     id: string;
-    role: string;
-    'aria-selected': boolean;
     tabIndex: number;
     'data-focused': boolean;
     onClick: (e: React.MouseEvent) => void;
@@ -599,10 +592,8 @@ export function useKeyboardNavigation(
 
   // Item props generator
   const itemProps = useCallback(
-    (index: number, id: string) => ({
+    (index: number) => ({
       id: `kb-item-${context}-${index}`,
-      role: 'option' as const,
-      'aria-selected': localSelectedIds.has(id),
       tabIndex: index === localFocusedIndex ? 0 : -1,
       'data-focused': index === localFocusedIndex,
       onClick: (e: React.MouseEvent) => {
@@ -624,23 +615,14 @@ export function useKeyboardNavigation(
         if (itemId && onOpen) onOpen(itemId, index);
       },
     }),
-    [context, kbActiveContext, setActiveContext, localFocusedIndex, localSelectedIds, toggleSelection, doRangeSelect, onOpen],
+    [context, kbActiveContext, setActiveContext, localFocusedIndex, toggleSelection, doRangeSelect, onOpen],
   );
-
-  const activeDescendant =
-    itemIds.length > 0 ? `kb-item-${context}-${localFocusedIndex}` : undefined;
-
-  const containerProps = {
-    role: 'listbox',
-    'aria-activedescendant': activeDescendant,
-  };
 
   return {
     focusedIndex: localFocusedIndex,
     selectedIds: localSelectedIds,
     isFocused: (index: number) => kbActiveContext === context && index === localFocusedIndex,
     isSelected: (id: string) => localSelectedIds.has(id),
-    containerProps,
     itemProps,
     setFocusedIndex: setLocalFocusedIndex,
     setSelectedIds: setLocalSelectedIds,

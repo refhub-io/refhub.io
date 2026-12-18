@@ -31,8 +31,8 @@
     --accent-foreground: 0 0% 100%;
     --destructive: 351 70% 43%;
     --destructive-foreground: 0 0% 100%;
-    --border: 302 22% 86%;
-    --input: 290 18% 74%;
+    --border: 282 18% 76%;
+    --input: 276 14% 48%;
     --ring: var(--violet);
     --radius: 0.875rem;
 
@@ -60,8 +60,8 @@
     color-scheme: dark;
     --background: var(--night);
     --foreground: var(--cream);
-    --card: 265 43% 19%;
-    --popover: 266 40% 21%;
+    --card: 265 36% 21%;
+    --popover: 266 37% 22%;
     --primary: var(--orchid);
     --primary-foreground: var(--night);
     --secondary: 271 34% 28%;
@@ -71,8 +71,8 @@
     --accent: 155 57% 68%;
     --accent-foreground: var(--night);
     --destructive: 350 68% 47%;
-    --border: 272 27% 31%;
-    --input: 276 23% 46%;
+    --border: 271 23% 41%;
+    --input: 276 24% 61%;
     --ring: var(--orchid);
 
     --electric-purple: 277 72% 77%;
@@ -287,7 +287,7 @@
 
 /* Notion-style focus */
 *:focus-visible {
-  @apply outline-none ring-2 ring-primary/50 ring-offset-2 ring-offset-background;
+  @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
 }
 
 /* Custom selection */

@@ -384,7 +384,7 @@ export function FilterBuilder({ filters, onFiltersChange, tags, vaults, open: co
       data-filter-trigger
     >
       <Filter className="w-3.5 h-3.5" />
-      <span className="hidden sm:inline">Filter</span>
+      <span className="sr-only sm:not-sr-only">Filter</span>
       {filters.length > 0 && (
         <span className="bg-primary text-primary-foreground rounded-full px-1.5 py-0.5 text-[10px] font-bold">
           {filters.length}

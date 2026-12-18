@@ -77,7 +77,7 @@ interface PublicationTableProps {
   onSort: (field: SortField) => void;
   // Keyboard navigation props
   focusedIndex?: number;
-  kbItemProps?: (index: number, id: string) => {
+  kbItemProps?: (index: number) => {
     onClick?: (e: React.MouseEvent) => void;
     onDoubleClick?: (e: React.MouseEvent) => void;
   } & Record<string, unknown>;
@@ -334,7 +334,7 @@ interface PublicationTableRowProps extends Omit<PublicationDragHandle, 'ref'> {
   syncCooldown: number;
   onCheckSync?: (pub: Publication) => void;
   onUpdateReadingState?: (pub: Publication, patch: Partial<Pick<Publication, 'reading_state' | 'important'>>) => void;
-  kbItemProps?: (index: number, id: string) => {
+  kbItemProps?: (index: number) => {
     onClick?: (e: React.MouseEvent) => void;
     onDoubleClick?: (e: React.MouseEvent) => void;
   } & Record<string, unknown>;
@@ -381,7 +381,7 @@ const PublicationTableRow = memo(forwardRef<HTMLTableRowElement, PublicationTabl
   const pdfHref = getValidHttpUrl(pub.pdf_url);
   const driveHref = getValidHttpUrl(driveUrl);
   const pubTags = tags.filter((t) => tagIds.includes(t.id));
-  const kbProps = kbItemProps ? kbItemProps(index, pub.id) : {};
+  const kbProps = kbItemProps ? kbItemProps(index) : {};
   const {
     onClick: kbOnClick,
     onDoubleClick: kbOnDoubleClick,
@@ -398,7 +398,7 @@ const PublicationTableRow = memo(forwardRef<HTMLTableRowElement, PublicationTabl
         'transition-colors',
         onOpen && 'cursor-pointer',
         isSelected && 'bg-primary/5',
-        isFocused && 'ring-2 ring-inset ring-[hsl(var(--cyber-blue))]/50',
+        isFocused && 'ring-2 ring-inset ring-neon-blue',
         isDragging && 'opacity-40'
       )}
       onClick={(e) => {
@@ -411,12 +411,15 @@ const PublicationTableRow = memo(forwardRef<HTMLTableRowElement, PublicationTabl
         kbOnDoubleClick?.(e);
       }}
       {...rowKbProps}
+      role="row"
+      aria-selected={isSelected}
     >
       <TableCell onClick={(e) => e.stopPropagation()}>
         <Checkbox
+          aria-label={`select ${pub.title}`}
           checked={isSelected}
           onCheckedChange={() => onToggleSelect(pub.id)}
-          className="data-[state=checked]:bg-primary data-[state=checked]:border-primary"
+          className="size-6 data-[state=checked]:bg-primary data-[state=checked]:border-primary"
         />
       </TableCell>
 
@@ -617,7 +620,7 @@ const PublicationTableRow = memo(forwardRef<HTMLTableRowElement, PublicationTabl
       <TableCell onClick={(e) => e.stopPropagation()}>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" className="h-8 w-8">
+            <Button aria-label={`actions for ${pub.title}`} variant="ghost" size="icon" className="h-8 w-8">
               <MoreVertical className="w-4 h-4" />
             </Button>
           </DropdownMenuTrigger>
