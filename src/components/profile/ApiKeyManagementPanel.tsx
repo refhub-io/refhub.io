@@ -424,7 +424,7 @@ export function ApiKeyManagementPanel({ userId, userEmail, accessToken }: ApiKey
                 value={description}
                 onChange={(event) => setDescription(event.target.value)}
                 placeholder="Used by local scripts that sync a private vault."
-                className="min-h-24 font-mono"
+                className="min-h-24 font-mono text-base md:text-sm"
               />
             </div>
 
@@ -470,17 +470,18 @@ export function ApiKeyManagementPanel({ userId, userEmail, accessToken }: ApiKey
 
               <div className="space-y-2">
                 <Label className="font-mono">vault_access</Label>
-                <button
+                <Button
                   type="button"
+                  variant="outline"
                   aria-pressed={restrictToVaults}
-                  className="flex w-full flex-wrap items-center justify-between gap-2 rounded-md border border-input bg-background px-3 py-2 text-left text-sm font-mono transition-colors hover:border-primary"
+                  className="h-auto min-h-10 w-full flex-wrap justify-between whitespace-normal px-3 text-left font-mono"
                   onClick={() => setRestrictToVaults((current) => !current)}
                 >
                   <span className="min-w-0 break-words">{restrictToVaults ? 'selected_vaults_only' : 'all_accessible_vaults'}</span>
                   <Badge variant={restrictToVaults ? 'secondary' : 'outline'} className="shrink-0">
                     {restrictToVaults ? `${selectedVaultIds.length}_selected` : 'unrestricted'}
                   </Badge>
-                </button>
+                </Button>
               </div>
             </div>
 

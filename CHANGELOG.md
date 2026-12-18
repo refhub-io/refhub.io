@@ -14,7 +14,7 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
 ### Fixed
 - Replaced the full-screen vault QR dialog with a compact panel. It requests a code in the active theme, explains who can open the vault and keeps the code beside its controls on landscape phones (#424).
 - Aligned the profile, theme, and help controls beside the account name in the sidebar and mobile drawer (#424).
-- Unified account settings across both themes. Mobile tabs have visible labels, long storage details wrap, and vault sharing sits beside the other vault actions. The fallback QR code uses dark ink on white for more reliable scanning (#424).
+- Matched profile fields, buttons and account settings panels to the shared controls and raised cards in both themes. Mobile tabs have visible labels, long storage details wrap, and vault sharing sits beside the other vault actions. The fallback QR code uses dark ink on white for more reliable scanning (#424).
 - Improved field borders, shortcut labels, reading controls, and keyboard focus in both themes. Tag names stay legible regardless of tag color. Restored mobile zoom and added accessible names for paper and vault actions (#424).
 
 ### Changed

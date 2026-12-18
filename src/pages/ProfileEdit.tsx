@@ -2,6 +2,7 @@ import { useProfile } from '@/hooks/useProfile';
 import { useAuth } from '@/hooks/useAuth';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
@@ -289,7 +290,7 @@ export default function ProfileEdit() {
 
           {/* Profile Tab */}
           <TabsContent value="profile" className="space-y-6">
-            <div className="bg-card border-2 border-border rounded-xl p-4 sm:p-6 space-y-4">
+            <Card className="min-w-0 rounded-xl border-2 p-4 sm:p-6 space-y-4">
               <div>
                 <Label htmlFor="displayName" className="font-mono">display_name</Label>
                 <Input
@@ -331,7 +332,7 @@ export default function ProfileEdit() {
               <div ref={profileFeedbackRef} data-quoterm-anchor="account-profile" className="flex flex-col gap-2">
                 <Button
                   variant="glow"
-                  className="w-full min-h-11 font-mono text-xs sm:text-sm"
+                  className="w-full min-h-11 font-mono"
                   onClick={handleSaveProfile}
                   disabled={saving}
                 >
@@ -339,12 +340,12 @@ export default function ProfileEdit() {
                   save_profile
                 </Button>
               </div>
-            </div>
+            </Card>
           </TabsContent>
 
           {/* Password Tab */}
           <TabsContent value="password" className="space-y-6">
-            <div className="bg-card border-2 border-border rounded-xl p-4 sm:p-6 space-y-4">
+            <Card className="min-w-0 rounded-xl border-2 p-4 sm:p-6 space-y-4">
               {canUsePasswordSecurity ? (
                 <>
                   <p className="text-sm text-muted-foreground font-mono mb-4">
@@ -394,7 +395,7 @@ export default function ProfileEdit() {
                   <div ref={passwordFeedbackRef} data-quoterm-anchor="account-password" className="flex flex-col gap-2">
                     <Button
                       variant="glow"
-                      className="w-full min-h-11 font-mono text-xs sm:text-sm"
+                      className="w-full min-h-11 font-mono"
                       onClick={handleChangePassword}
                       disabled={changingPassword}
                     >
@@ -411,13 +412,13 @@ export default function ProfileEdit() {
                   </p>
                 </div>
               )}
-            </div>
+            </Card>
           </TabsContent>
 
           {/* Email Tab */}
           <TabsContent value="email" className="space-y-6">
-            <div className="bg-card border-2 border-border rounded-xl p-4 sm:p-6 space-y-4">
-              <div className="p-3 bg-muted/50 rounded-lg">
+            <Card className="min-w-0 rounded-xl border-2 p-4 sm:p-6 space-y-4">
+              <div className="rounded-xl border border-border bg-muted/50 p-4">
                 <p className="text-sm font-mono">
                   <span className="text-muted-foreground">current_email:</span>{' '}
                   <span className="text-foreground">{currentEmail || user?.email}</span>
@@ -459,7 +460,7 @@ export default function ProfileEdit() {
                   <div ref={emailFeedbackRef} data-quoterm-anchor="account-email" className="flex flex-col gap-2">
                     <Button
                       variant="glow"
-                      className="w-full min-h-11 font-mono text-xs sm:text-sm"
+                      className="w-full min-h-11 font-mono"
                       onClick={handleChangeEmail}
                       disabled={changingEmail}
                     >
@@ -476,7 +477,7 @@ export default function ProfileEdit() {
                   </p>
                 </div>
               )}
-            </div>
+            </Card>
           </TabsContent>
 
           <TabsContent value="api-keys" className="space-y-6">

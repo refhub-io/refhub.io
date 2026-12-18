@@ -325,7 +325,7 @@ export function ProfileDialog({ open, onOpenChange }: ProfileDialogProps) {
                       <Input
                         placeholder="https://example.com/avatar.jpg"
                         {...field}
-                        className="border-2 focus:border-primary font-mono"
+                        className="font-mono"
                       />
                     </FormControl>
                     <FormDescription className="text-xs font-mono">
@@ -351,7 +351,7 @@ export function ProfileDialog({ open, onOpenChange }: ProfileDialogProps) {
                     <Input
                       placeholder="your_name"
                       {...field}
-                      className="border-2 focus:border-primary font-mono"
+                      className="font-mono"
                     />
                   </FormControl>
                   <FormMessage />
@@ -370,12 +370,12 @@ export function ProfileDialog({ open, onOpenChange }: ProfileDialogProps) {
                     username
                   </FormLabel>
                   <div className="relative">
-                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">@</span>
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground font-mono">@</span>
                     <FormControl>
                       <Input
                         placeholder="username"
                         {...field}
-                        className="border-2 focus:border-primary pl-8 pr-24 font-mono"
+                        className="pl-7 pr-24 font-mono"
                       />
                     </FormControl>
                     {usernameStatus !== 'idle' && (
@@ -414,7 +414,7 @@ export function ProfileDialog({ open, onOpenChange }: ProfileDialogProps) {
                     <Textarea
                       placeholder="few_words_about_yourself..."
                       {...field}
-                      className="border-2 focus:border-primary resize-none font-mono"
+                      className="resize-none font-mono text-base md:text-sm"
                       rows={3}
                     />
                   </FormControl>
@@ -425,8 +425,8 @@ export function ProfileDialog({ open, onOpenChange }: ProfileDialogProps) {
 
             {/* Social Links */}
             <div className="space-y-4">
-              <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider font-mono">
-                socials
+              <h3 className="text-sm font-semibold text-muted-foreground font-mono">
+                // socials
               </h3>
 
               <FormField
@@ -442,7 +442,7 @@ export function ProfileDialog({ open, onOpenChange }: ProfileDialogProps) {
                       <Input
                         placeholder="https://github.com/username"
                         {...field}
-                        className="border-2 focus:border-primary text-sm"
+                        className="font-mono"
                       />
                     </FormControl>
                     <FormMessage />
@@ -463,7 +463,7 @@ export function ProfileDialog({ open, onOpenChange }: ProfileDialogProps) {
                       <Input
                         placeholder="https://linkedin.com/in/username"
                         {...field}
-                        className="border-2 focus:border-primary text-sm"
+                        className="font-mono"
                       />
                     </FormControl>
                     <FormMessage />
@@ -484,7 +484,7 @@ export function ProfileDialog({ open, onOpenChange }: ProfileDialogProps) {
                       <Input
                         placeholder="https://bsky.app/profile/username"
                         {...field}
-                        className="border-2 focus:border-primary text-sm"
+                        className="font-mono"
                       />
                     </FormControl>
                     <FormMessage />
@@ -509,11 +509,11 @@ export function ProfileDialog({ open, onOpenChange }: ProfileDialogProps) {
                   <Trash2 className="w-4 h-4 shrink-0" />
                   <span className="sr-only sm:not-sr-only sm:ml-1.5">delete_account</span>
                 </Button>
-                <Button asChild variant="outline" size="sm" className="h-10 font-mono">
+                <Button asChild variant="outline" className="px-3 sm:px-4 font-mono">
                   <Link to="/profile-edit" onClick={() => onOpenChange(false)}>
                     <Settings className="w-4 h-4 shrink-0" />
-                    <span className="sm:hidden">settings</span>
-                    <span className="hidden sm:inline">account_settings</span>
+                    <span className="md:hidden">settings</span>
+                    <span className="hidden md:inline">account_settings</span>
                   </Link>
                 </Button>
               </div>
@@ -563,12 +563,13 @@ export function ProfileDialog({ open, onOpenChange }: ProfileDialogProps) {
                   <p className="text-muted-foreground">
                     Type <span className="text-foreground font-semibold font-mono">delete my account</span> to confirm.
                   </p>
-                  <input
+                  <Input
                     type="text"
+                    aria-label="confirm account deletion"
                     value={deleteAccountInput}
                     onChange={(e) => setDeleteAccountInput(e.target.value)}
                     placeholder="delete my account"
-                    className="h-10 w-full rounded-md border border-destructive/50 bg-background px-3 py-2 text-sm font-mono outline-none overflow-hidden transition-colors placeholder:text-muted-foreground hover:border-destructive/50 focus:border-destructive focus:ring-2 focus:ring-destructive/20 focus:ring-offset-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive/20 focus-visible:ring-offset-0"
+                    className="font-mono"
                   />
                 </div>
               </div>
