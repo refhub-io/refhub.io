@@ -144,11 +144,11 @@ export function ViewSettings({
           variant="ghost"
           size="sm"
           className={cn(
-            'h-9 w-9 rounded-none border-0',
+            'h-9 w-9 rounded-none rounded-l-[calc(var(--radius)-1px)] border-0',
             currentViewMode === 'cards' && 'bg-primary/20 text-primary'
           )}
           onClick={() => handleViewModeChange('cards')}
-          title="Card view"
+          title="card view"
         >
           <LayoutGrid className="w-4 h-4" />
         </Button>
@@ -157,11 +157,11 @@ export function ViewSettings({
           variant="ghost"
           size="sm"
           className={cn(
-            'h-9 w-9 rounded-none border-0',
+            'h-9 w-9 rounded-none rounded-r-[calc(var(--radius)-1px)] border-0',
             currentViewMode === 'table' && 'bg-primary/20 text-primary'
           )}
           onClick={() => handleViewModeChange('table')}
-          title="Table view"
+          title="table view"
         >
           <List className="w-4 h-4" />
         </Button>

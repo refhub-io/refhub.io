@@ -547,19 +547,19 @@ export function AddImportDialog({
                     <Link className="w-4 h-4" />
                     <span className="hidden sm:inline">doi</span>
                   </TabsTrigger>
-                </TooltipTrigger><TooltipContent>Lookup paper by DOI</TooltipContent></Tooltip>
+                </TooltipTrigger><TooltipContent className="font-mono">lookup_paper_by_doi</TooltipContent></Tooltip>
                 <Tooltip><TooltipTrigger asChild>
                   <TabsTrigger value="bibtex" className={cn("gap-2 text-xs sm:text-sm font-mono", activeTab === 'bibtex' && "bg-primary text-primary-foreground shadow-md")}>
                     <FileText className="w-4 h-4" />
                     <span className="hidden sm:inline">bibtex</span>
                   </TabsTrigger>
-                </TooltipTrigger><TooltipContent>Paste or upload BibTeX</TooltipContent></Tooltip>
+                </TooltipTrigger><TooltipContent className="font-mono">paste_or_upload_bibtex</TooltipContent></Tooltip>
                 <Tooltip><TooltipTrigger asChild>
                   <TabsTrigger value="manual" className={cn("gap-2 text-xs sm:text-sm font-mono", activeTab === 'manual' && "bg-primary text-primary-foreground shadow-md")}>
                     <PenLine className="w-4 h-4" />
                     <span className="hidden sm:inline">manual</span>
                   </TabsTrigger>
-                </TooltipTrigger><TooltipContent>Create entry by hand</TooltipContent></Tooltip>
+                </TooltipTrigger><TooltipContent className="font-mono">create_entry_by_hand</TooltipContent></Tooltip>
               </TooltipProvider>
             </TabsList>
 
@@ -686,7 +686,7 @@ export function AddImportDialog({
                         onKeyDown={(e) => { if (e.key === 'Enter' && manualForm.doi?.trim()) { e.preventDefault(); void handleManualFillFromDoi(); } }}
                         aria-label="manual doi" placeholder="10.xxxx/..." className="font-mono text-sm" />
                       <Button ref={manualDoiFillRef} type="button" variant="outline" onClick={() => void handleManualFillFromDoi()}
-                        disabled={manualDoiFilling || !manualForm.doi?.trim()} title="Fill the empty fields from this DOI" className="font-mono text-xs shrink-0">
+                        disabled={manualDoiFilling || !manualForm.doi?.trim()} title="fill the empty fields from this doi" className="font-mono text-xs shrink-0">
                         {manualDoiFilling ? 'filling...' : 'fill_from_doi'}
                       </Button>
                     </div>

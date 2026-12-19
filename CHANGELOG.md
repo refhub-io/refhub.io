@@ -6,6 +6,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.20.1] - 2026-12-19
+
+### Fixed
+- **The add dialog's `doi`, `bibtex` and `manual` tabs no longer start halfway down the dialog,** on desktop and mobile. The hidden `library` panel still took up half the dialog's height, and pushed the other tabs' content to the bottom: its `flex` class overrode the browser's `hidden` styling. Inactive tab panels are now hidden whatever their layout classes, everywhere tabs are used.
+- **The cards/table toggle's active fill no longer pokes past its rounded corners,** and the filter button's active fill matches its corners.
+- **The dots marking a changed view, sort, filter or column setting are no longer clipped** in the toolbar's scrolling row on small screens.
+- **The add dialog's tab tooltips are lowercase,** like the rest of the chrome (`lookup_paper_by_doi`, `paste_or_upload_bibtex`, `create_entry_by_hand`), as are the toolbar's.
+
 ## [2.20.0] - 2026-12-19
 
 ### Added
