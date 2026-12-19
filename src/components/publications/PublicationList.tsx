@@ -665,7 +665,7 @@ export function PublicationList({
             {(onOpenGraph || (selectedVault && onEditVault) || (canEditTags && onUpdateTag && onDeleteTag) || onFindDuplicates) && (
               <DropdownMenu modal={false}>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="outline" size="icon" className="size-10 sm:size-9 lg:hidden" title="More actions">
+                  <Button variant="outline" size="icon" className="size-10 sm:size-9 lg:hidden" title="more actions">
                     <MoreVertical className="w-4 h-4" />
                   </Button>
                 </DropdownMenuTrigger>
@@ -736,7 +736,7 @@ export function PublicationList({
             <KbdHint shortcut="f" size="xs" className="hidden md:inline-flex mr-1" />
             <div className={cn(
               "relative overflow-visible",
-              persistedFilters.length > 0 && 'bg-primary/10 border-primary rounded-md'
+              persistedFilters.length > 0 && 'bg-primary/10 border-primary rounded-xl'
             )}>
               <PersistentFilterBuilder
                 tags={tags}
@@ -780,7 +780,7 @@ export function PublicationList({
                         "h-10 w-auto px-2 gap-1 font-mono text-xs sm:size-9 sm:px-0 relative overflow-visible",
                         sortBy !== 'created' && 'bg-primary/10 border-primary'
                       )}
-                      title={`Sorting by: ${sortBy.replace('_', ' ')}`}
+                      title={`sorting by: ${sortBy.replace('_', ' ')}`}
                     >
                       <SortAsc className="w-4 h-4" />
                       <span className="sm:hidden">sort</span>

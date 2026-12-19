@@ -297,7 +297,7 @@ export default function ProfileEdit() {
                   id="displayName"
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
-                  placeholder="Your Name"
+                  placeholder="your name"
                   className="mt-1 font-mono"
                 />
               </div>

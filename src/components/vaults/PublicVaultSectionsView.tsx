@@ -97,7 +97,7 @@ export function PublicVaultSectionsView({ vault, sections, publications, tags, p
             {onOpenGraph && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="outline" size="icon" className="h-9 w-9 lg:hidden" title="More actions">
+                  <Button variant="outline" size="icon" className="h-9 w-9 lg:hidden" title="more actions">
                     <MoreVertical className="w-4 h-4" />
                   </Button>
                 </DropdownMenuTrigger>

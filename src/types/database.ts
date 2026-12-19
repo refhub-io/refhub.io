@@ -103,13 +103,13 @@ export type InboxItem = Omit<Tables<'inbox_items'>, 'status' | 'source_type' | '
 // `label` reads from the paper the relation starts at ("A cites B"); `inverseLabel` from the
 // other end ("B is cited by A").
 export const RELATION_TYPES = [
-  { value: 'cites', label: 'Cites', inverseLabel: 'Cited by' },
-  { value: 'extends', label: 'Extends', inverseLabel: 'Extended by' },
-  { value: 'builds_on', label: 'Builds On', inverseLabel: 'Built on by' },
-  { value: 'contradicts', label: 'Contradicts', inverseLabel: 'Contradicted by' },
-  { value: 'reviews', label: 'Reviews', inverseLabel: 'Reviewed by' },
+  { value: 'cites', label: 'cites', inverseLabel: 'cited by' },
+  { value: 'extends', label: 'extends', inverseLabel: 'extended by' },
+  { value: 'builds_on', label: 'builds on', inverseLabel: 'built on by' },
+  { value: 'contradicts', label: 'contradicts', inverseLabel: 'contradicted by' },
+  { value: 'reviews', label: 'reviews', inverseLabel: 'reviewed by' },
   // The column default, and what API/CLI-created relations use when no type is given.
-  { value: 'related', label: 'Related', inverseLabel: 'Related' },
+  { value: 'related', label: 'related', inverseLabel: 'related' },
 ] as const;
 
 export type RelationType = typeof RELATION_TYPES[number]['value'];
@@ -141,18 +141,18 @@ export type PublicationType =
   | 'unpublished';
 
 export const PUBLICATION_TYPES: { value: PublicationType; label: string }[] = [
-  { value: 'article', label: 'Article' },
-  { value: 'book', label: 'Book' },
-  { value: 'booklet', label: 'Booklet' },
-  { value: 'conference', label: 'Conference' },
-  { value: 'inbook', label: 'In Book' },
-  { value: 'incollection', label: 'In Collection' },
-  { value: 'inproceedings', label: 'In Proceedings' },
-  { value: 'manual', label: 'Manual' },
-  { value: 'mastersthesis', label: 'Master\'s Thesis' },
-  { value: 'misc', label: 'Miscellaneous' },
-  { value: 'phdthesis', label: 'PhD Thesis' },
-  { value: 'proceedings', label: 'Proceedings' },
-  { value: 'techreport', label: 'Technical Report' },
-  { value: 'unpublished', label: 'Unpublished' },
+  { value: 'article', label: 'article' },
+  { value: 'book', label: 'book' },
+  { value: 'booklet', label: 'booklet' },
+  { value: 'conference', label: 'conference' },
+  { value: 'inbook', label: 'in book' },
+  { value: 'incollection', label: 'in collection' },
+  { value: 'inproceedings', label: 'in proceedings' },
+  { value: 'manual', label: 'manual' },
+  { value: 'mastersthesis', label: 'master\'s thesis' },
+  { value: 'misc', label: 'miscellaneous' },
+  { value: 'phdthesis', label: 'phd thesis' },
+  { value: 'proceedings', label: 'proceedings' },
+  { value: 'techreport', label: 'technical report' },
+  { value: 'unpublished', label: 'unpublished' },
 ];

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Publication, Vault } from '@/types/database';
 import type { RelationshipSuggestion } from '@/lib/relationshipSuggestions';
@@ -25,10 +25,13 @@ vi.mock('@/hooks/usePagedLibrary', () => ({
   },
 }));
 
+// The scan fetches the paper's citation graph once, then matches it against each vault (#222).
+const mockFetchCitationGraph = vi.fn();
 const mockFindRelationshipSuggestions = vi.fn();
 vi.mock('@/lib/relationshipSuggestions', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/relationshipSuggestions')>()),
-  findRelationshipSuggestions: (...args: unknown[]) => mockFindRelationshipSuggestions(...args),
+  fetchCitationGraph: (...args: unknown[]) => mockFetchCitationGraph(...args),
+  buildSuggestionsFromCitationGraph: (...args: unknown[]) => mockFindRelationshipSuggestions(...args),
 }));
 
 function makeQueryBuilder(resolve: (calls: { method: string; args: unknown[] }[]) => { data: unknown; error: unknown }) {
@@ -54,8 +57,9 @@ vi.mock('@/integrations/supabase/client', () => ({
       if (table === 'vault_publications') {
         return makeQueryBuilder((calls) => {
           if (calls.some((c) => c.method === 'eq' && c.args[0] === 'original_publication_id')) {
-            // Resolving the newly-created vault_publications copy's id.
-            return { data: { id: 'new-copy-id' }, error: null };
+            // Resolving the newly-created vault_publications copy's id, one per vault.
+            const vaultId = calls.find((c) => c.method === 'eq' && c.args[0] === 'vault_id')?.args[1];
+            return { data: { id: vaultId === 'vault-2' ? 'new-copy-id-2' : 'new-copy-id' }, error: null };
           }
           // Fetching the target vault's full publication list (scan, and
           // the post-add copy-id resolution's own eventual re-fetch).
@@ -138,12 +142,12 @@ const mockSuggestion: RelationshipSuggestion = {
   discoveredVia: 'references',
 };
 
-const renderSelector = (overrides: Partial<Publication> = {}, onAddToVaults = vi.fn().mockResolvedValue(undefined), onDone = vi.fn()) => {
+const renderSelector = (overrides: Partial<Publication> = {}, onAddToVaults = vi.fn().mockResolvedValue(undefined), onDone = vi.fn(), vaults: Vault[] = [mockVault]) => {
   const publication = { ...basePublication, ...overrides };
   libraryPapers = [publication];
   const { rerender } = render(
     <ExistingPaperSelector
-      vaults={[mockVault]}
+      vaults={vaults}
       currentVaultId={null}
       onAddToVaults={onAddToVaults}
       onDone={onDone}
@@ -152,7 +156,7 @@ const renderSelector = (overrides: Partial<Publication> = {}, onAddToVaults = vi
   );
   const setOpen = (open: boolean) => rerender(
     <ExistingPaperSelector
-      vaults={[mockVault]}
+      vaults={vaults}
       currentVaultId={null}
       onAddToVaults={onAddToVaults}
       onDone={onDone}
@@ -175,6 +179,8 @@ describe('ExistingPaperSelector — pre-add relationship scan (ephemeral, single
     mockLoadMore.mockReset();
     pagedFor.length = 0;
     mockFindRelationshipSuggestions.mockReset();
+    mockFetchCitationGraph.mockReset();
+    mockFetchCitationGraph.mockResolvedValue({ references: [], citations: [] });
     mockInsert.mockReset();
     mockInsert.mockResolvedValue({ data: null, error: null });
   });
@@ -187,15 +193,17 @@ describe('ExistingPaperSelector — pre-add relationship scan (ephemeral, single
   });
 
   it('scanning finds suggestions; approving stages them without writing to the DB yet', async () => {
-    mockFindRelationshipSuggestions.mockResolvedValue([mockSuggestion]);
+    mockFindRelationshipSuggestions.mockReturnValue([mockSuggestion]);
     renderSelector();
     await selectPaperAndVault();
 
     fireEvent.click(screen.getByRole('button', { name: /^scan$/i }));
 
     await screen.findByText('Other Paper In Vault');
+    expect(mockFetchCitationGraph).toHaveBeenCalledWith('10.1/selected');
     expect(mockFindRelationshipSuggestions).toHaveBeenCalledWith(
-      { id: 'lib-pub-1', doi: '10.1/selected', title: 'Selected Paper' },
+      { id: 'lib-pub-1', title: 'Selected Paper' },
+      { references: [], citations: [] },
       expect.any(Array),
       [],
     );
@@ -207,7 +215,7 @@ describe('ExistingPaperSelector — pre-add relationship scan (ephemeral, single
   });
 
   it('committing a staged suggestion on add reconciles the placeholder id to the real vault copy id', async () => {
-    mockFindRelationshipSuggestions.mockResolvedValue([mockSuggestion]);
+    mockFindRelationshipSuggestions.mockReturnValue([mockSuggestion]);
     const { onDone } = renderSelector();
     await selectPaperAndVault();
 
@@ -229,7 +237,7 @@ describe('ExistingPaperSelector — pre-add relationship scan (ephemeral, single
   });
 
   it('dismissing a suggestion never stages or commits it', async () => {
-    mockFindRelationshipSuggestions.mockResolvedValue([mockSuggestion]);
+    mockFindRelationshipSuggestions.mockReturnValue([mockSuggestion]);
     renderSelector();
     await selectPaperAndVault();
 
@@ -251,7 +259,7 @@ describe('ExistingPaperSelector — pre-add relationship scan (ephemeral, single
   });
 
   it('resets scan/staged state when the host dialog closes via a non-add path (X/Escape/outside-click)', async () => {
-    mockFindRelationshipSuggestions.mockResolvedValue([mockSuggestion]);
+    mockFindRelationshipSuggestions.mockReturnValue([mockSuggestion]);
     const { setOpen } = renderSelector();
     await selectPaperAndVault();
     fireEvent.click(screen.getByRole('button', { name: /^scan$/i }));
@@ -270,7 +278,7 @@ describe('ExistingPaperSelector — pre-add relationship scan (ephemeral, single
   });
 
   it('shows the search UI again after a successful add, not stale scan state', async () => {
-    mockFindRelationshipSuggestions.mockResolvedValue([mockSuggestion]);
+    mockFindRelationshipSuggestions.mockReturnValue([mockSuggestion]);
     const { onDone } = renderSelector();
     await selectPaperAndVault();
     fireEvent.click(screen.getByRole('button', { name: /^scan$/i }));
@@ -319,5 +327,66 @@ describe('ExistingPaperSelector — your papers a page at a time (#295)', () => 
     renderSelector();
     fireEvent.click(await screen.findByText('Selected Paper'));
     expect(screen.getByRole('button', { name: /Target Vault.*\(current\)/ })).toBeDisabled();
+  });
+});
+
+describe('ExistingPaperSelector — scan across several vaults (#222)', () => {
+  const secondVault: Vault = { ...mockVault, id: 'vault-2', name: 'Second Vault', color: '#22c55e' };
+  const suggestionIn2: RelationshipSuggestion = { ...mockSuggestion, targetPublicationId: 'other-pub-in-2', targetTitle: 'Paper Only In Second' };
+  beforeEach(() => {
+    libraryVaults = {};
+    mockFindRelationshipSuggestions.mockReset();
+    mockFetchCitationGraph.mockReset();
+    mockFetchCitationGraph.mockResolvedValue({ references: [], citations: [] });
+    mockInsert.mockReset();
+    mockInsert.mockResolvedValue({ data: null, error: null });
+    // Each vault's papers are matched in turn: vault-1 finds the first paper, vault-2 the second.
+    mockFindRelationshipSuggestions.mockReturnValueOnce([mockSuggestion]).mockReturnValueOnce([suggestionIn2]);
+  });
+  const selectBoth = async (onAddToVaults = vi.fn().mockResolvedValue(undefined)) => {
+    const rendered = renderSelector({}, onAddToVaults, vi.fn(), [mockVault, secondVault]);
+    fireEvent.click(await screen.findByText('Selected Paper'));
+    fireEvent.click(await screen.findByText('Target Vault'));
+    fireEvent.click(await screen.findByText('Second Vault'));
+    return rendered;
+  };
+
+  it("offers one scan for every selected vault, fetching the paper's graph once", async () => {
+    await selectBoth();
+    fireEvent.click(screen.getByRole('button', { name: 'scan_2_vaults' }));
+    expect(await screen.findByText('Paper Only In Second')).toBeInTheDocument();
+    expect(mockFetchCitationGraph).toHaveBeenCalledTimes(1);
+    expect(mockFindRelationshipSuggestions).toHaveBeenCalledTimes(2);
+    expect(screen.getByTestId('pre-add-scan-vault-1').textContent).toContain('Other Paper In Vault');
+    expect(screen.getByTestId('pre-add-scan-vault-2').textContent).toContain('Paper Only In Second');
+    expect(screen.getByTestId('pre-add-scan-vault-2').textContent).toContain('Second Vault');
+  });
+
+  it("commits each vault's approvals against that vault's own new copy", async () => {
+    const { onDone } = await selectBoth();
+    fireEvent.click(screen.getByRole('button', { name: 'scan_2_vaults' }));
+    await screen.findByText('Paper Only In Second');
+    for (const button of screen.getAllByRole('button', { name: 'approve' })) fireEvent.click(button);
+    expect(await screen.findByText(/2 staged/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /add_to_2_vaults/ }));
+    await waitFor(() => expect(mockInsert).toHaveBeenCalledTimes(2));
+    const rows = mockInsert.mock.calls.map(([r]) => r[0]);
+    expect(rows).toEqual(expect.arrayContaining([
+      { publication_id: 'new-copy-id', related_publication_id: 'other-pub-id', relation_type: 'cites', created_by: 'user-1' },
+      { publication_id: 'new-copy-id-2', related_publication_id: 'other-pub-in-2', relation_type: 'cites', created_by: 'user-1' },
+    ]));
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+  });
+
+  it("deselecting a vault drops only its results; the other vault's approvals stay", async () => {
+    await selectBoth();
+    fireEvent.click(screen.getByRole('button', { name: 'scan_2_vaults' }));
+    await screen.findByText('Paper Only In Second');
+    fireEvent.click(within(screen.getByTestId('pre-add-scan-vault-1')).getByRole('button', { name: 'approve' }));
+    fireEvent.click(screen.getByRole('button', { name: /Second Vault/ }));
+    expect(screen.queryByText('Paper Only In Second')).toBeNull();
+    expect(screen.getByText(/1 staged/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'scan' })).toBeInTheDocument();
   });
 });

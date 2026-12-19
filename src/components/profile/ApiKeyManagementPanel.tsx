@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { formatDistanceToNowStrict } from 'date-fns';
-import { AlertCircle, CheckCircle2, Copy, KeyRound, Loader2 as LoadingIcon, RefreshCw, ShieldOff, Trash2 } from 'lucide-react';
+import { Activity, AlertCircle, CheckCircle2, Copy, KeyRound, Loader2 as LoadingIcon, RefreshCw, ShieldOff, Trash2 } from 'lucide-react';
+import { ApiKeyActivity } from '@/components/profile/ApiKeyActivity';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -97,6 +98,16 @@ export function ApiKeyManagementPanel({ userId, userEmail, accessToken }: ApiKey
   const [deleteTarget, setDeleteTarget] = useState<ApiKeyRecord | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [createdSecret, setCreatedSecret] = useState<{ label: string; secret: string } | null>(null);
+  // Keys whose recent requests are open (#271); each loads only when opened.
+  const [openActivityKeyIds, setOpenActivityKeyIds] = useState<Set<string>>(() => new Set());
+  const toggleActivity = useCallback((keyId: string) => {
+    setOpenActivityKeyIds((current) => {
+      const next = new Set(current);
+      if (next.has(keyId)) next.delete(keyId);
+      else next.add(keyId);
+      return next;
+    });
+  }, []);
   const createKeyFeedbackRef = useRef<HTMLDivElement>(null);
   const secretFeedbackRef = useRef<HTMLDivElement>(null);
   const keyListFeedbackRef = useRef<HTMLDivElement>(null);
@@ -423,7 +434,7 @@ export function ApiKeyManagementPanel({ userId, userEmail, accessToken }: ApiKey
                 id="apiKeyDescription"
                 value={description}
                 onChange={(event) => setDescription(event.target.value)}
-                placeholder="Used by local scripts that sync a private vault."
+                placeholder="used by local scripts that sync a private vault."
                 className="min-h-24 font-mono text-base md:text-sm"
               />
             </div>
@@ -456,7 +467,7 @@ export function ApiKeyManagementPanel({ userId, userEmail, accessToken }: ApiKey
                 <Label htmlFor="apiKeyExpiration" className="font-mono">expiration</Label>
                 <Select value={expirationDays} onValueChange={(value) => setExpirationDays(value as typeof expirationDays)}>
                   <SelectTrigger id="apiKeyExpiration" className="font-mono">
-                    <SelectValue placeholder="Select expiration" />
+                    <SelectValue placeholder="select expiration" />
                   </SelectTrigger>
                   <SelectContent>
                     {EXPIRATION_OPTIONS.map((option) => (
@@ -705,6 +716,21 @@ export function ApiKeyManagementPanel({ userId, userEmail, accessToken }: ApiKey
                         {apiKey.vaultIds.length === 0 ? 'all accessible' : `${apiKey.vaultIds.length} restricted`}
                       </p>
                     </div>
+
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 px-2 font-mono text-xs"
+                      aria-expanded={openActivityKeyIds.has(apiKey.id)}
+                      onClick={() => toggleActivity(apiKey.id)}
+                    >
+                      <Activity className="h-3 w-3" />
+                      {openActivityKeyIds.has(apiKey.id) ? 'hide_recent_activity' : 'recent_activity'}
+                    </Button>
+                    {openActivityKeyIds.has(apiKey.id) && userId && accessToken && (
+                      <ApiKeyActivity keyId={apiKey.id} userId={userId} accessToken={accessToken} />
+                    )}
                   </div>
                 );
               })}

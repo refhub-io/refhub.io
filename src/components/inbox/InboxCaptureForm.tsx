@@ -170,7 +170,7 @@ export function InboxCaptureForm({ onCreated }: InboxCaptureFormProps) {
         <Input
           value={manualTitle}
           onChange={(e) => setManualTitle(e.target.value)}
-          placeholder="Paper title"
+          placeholder="paper title"
           className="font-mono text-sm"
         />
         <div ref={manualActionRef} className="flex justify-end">

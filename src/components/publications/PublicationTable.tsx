@@ -195,52 +195,52 @@ export function PublicationTable({
         <thead ref={headRef} className="[&_tr]:border-b sticky top-0 z-10 bg-background/95 backdrop-blur-sm">
           <TableRow className="bg-muted/30 hover:bg-muted/30">
             <TableHead className="w-10">
-              <span className="sr-only">Select</span>
+              <span className="sr-only">select</span>
             </TableHead>
             {visibleColumns.title && (
-              <SortableHead field="title">Title</SortableHead>
+              <SortableHead field="title">title</SortableHead>
             )}
             {visibleColumns.authors && (
-              <SortableHead field="authors">Authors</SortableHead>
+              <SortableHead field="authors">authors</SortableHead>
             )}
             {visibleColumns.year && (
-              <SortableHead field="year" className="w-16">Year</SortableHead>
+              <SortableHead field="year" className="w-16">year</SortableHead>
             )}
             {visibleColumns.journal && (
-              <SortableHead field="journal">Journal</SortableHead>
+              <SortableHead field="journal">journal</SortableHead>
             )}
             {visibleColumns.tags && (
-              <TableHead className="font-mono text-xs">Tags</TableHead>
+              <TableHead className="font-mono text-xs">tags</TableHead>
             )}
             {visibleColumns.vault && (
-              <TableHead className="font-mono text-xs">Vault</TableHead>
+              <TableHead className="font-mono text-xs">vault</TableHead>
             )}
             {visibleColumns.type && (
-              <SortableHead field="type" className="w-24">Type</SortableHead>
+              <SortableHead field="type" className="w-24">type</SortableHead>
             )}
             {visibleColumns.reading_state && (
-              <SortableHead field="reading_state" className="w-28">State</SortableHead>
+              <SortableHead field="reading_state" className="w-28">state</SortableHead>
             )}
             {visibleColumns.important && (
               <SortableHead field="important" className="w-12 text-center">★</SortableHead>
             )}
             {visibleColumns.relations && (
-              <TableHead className="font-mono text-xs w-16 text-center">Links</TableHead>
+              <TableHead className="font-mono text-xs w-16 text-center">links</TableHead>
             )}
             {visibleColumns.doi && (
-              <TableHead className="font-mono text-xs w-16 text-center">DOI</TableHead>
+              <TableHead className="font-mono text-xs w-16 text-center">doi</TableHead>
             )}
             {visibleColumns.pdf && (
               <TableHead className="font-mono text-xs w-24 text-center">pdf</TableHead>
             )}
             {visibleColumns.notes && (
-              <TableHead className="font-mono text-xs w-16 text-center">Notes</TableHead>
+              <TableHead className="font-mono text-xs w-16 text-center">notes</TableHead>
             )}
             {visibleColumns.abstract && (
-              <TableHead className="font-mono text-xs max-w-xs">Abstract</TableHead>
+              <TableHead className="font-mono text-xs max-w-xs">abstract</TableHead>
             )}
             <TableHead className="w-10">
-              <span className="sr-only">Actions</span>
+              <span className="sr-only">actions</span>
             </TableHead>
           </TableRow>
         </thead>
@@ -511,7 +511,7 @@ const PublicationTableRow = memo(forwardRef<HTMLTableRowElement, PublicationTabl
       )}
 
       {visibleColumns.type && (
-        <TableCell className="text-xs font-mono text-muted-foreground capitalize">
+        <TableCell className="text-xs font-mono text-muted-foreground">
           {pub.publication_type || '—'}
         </TableCell>
       )}
@@ -602,7 +602,7 @@ const PublicationTableRow = memo(forwardRef<HTMLTableRowElement, PublicationTabl
       {visibleColumns.notes && (
         <TableCell className="text-center">
           {pub.notes ? (
-            <div title="Has notes">
+            <div title="has notes">
               <StickyNote className="w-4 h-4 mx-auto text-neon-orange" />
             </div>
           ) : (

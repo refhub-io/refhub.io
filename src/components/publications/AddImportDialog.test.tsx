@@ -26,6 +26,12 @@ vi.mock('@/lib/bibtex', () => ({
   generateBibtexKey: vi.fn().mockReturnValue('resolved2021'),
 }));
 
+const mockSearchPapersByTopic = vi.fn();
+vi.mock('@/lib/semanticScholar', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/semanticScholar')>()),
+  searchPapersByTopic: (...args: unknown[]) => mockSearchPapersByTopic(...args),
+}));
+
 // The library tab lists your papers a page at a time (#295); not exercised here.
 vi.mock('@/hooks/usePagedLibrary', () => ({
   usePagedLibrary: () => ({
@@ -258,14 +264,69 @@ describe('manual tab: fill_from_doi (#308)', () => {
     renderDialog();
     fireEvent.mouseDown(screen.getByRole('tab', { name: /manual/i }));
     fireEvent.click(screen.getByRole('tab', { name: /manual/i }));
-    const title = await screen.findByPlaceholderText('Paper title');
+    const title = await screen.findByPlaceholderText('paper title');
     fireEvent.change(title, { target: { value: 'My Own Title' } });
     fireEvent.change(screen.getByLabelText('manual doi'), { target: { value: '10.1/resolved' } });
     fireEvent.click(screen.getByRole('button', { name: 'fill_from_doi' }));
-    await waitFor(() => expect(screen.getByPlaceholderText('Journal name')).toHaveValue('Journal X'));
+    await waitFor(() => expect(screen.getByPlaceholderText('journal name')).toHaveValue('Journal X'));
     expect(title).toHaveValue('My Own Title');
-    expect(screen.getByPlaceholderText('Author 1, Author 2, ...')).toHaveValue('Author One');
+    expect(screen.getByPlaceholderText('author 1, author 2, ...')).toHaveValue('Author One');
     expect(screen.getByPlaceholderText('2024')).toHaveValue(2021);
+  });
+});
+
+describe('manual tab: find_by_title (#308)', () => {
+  const match = {
+    paperId: 'ss-1', title: 'Resolved Paper: The Full Title', authors: [{ name: 'Ada Match' }, { name: 'Bo Match' }],
+    year: 2019, venue: 'Match Venue', citationCount: 3, externalIds: { DOI: '10.1/resolved' }, abstract: 'An abstract.', url: 'https://ss.test/p', openAccessPdfUrl: null,
+  };
+  const openManual = async () => {
+    renderDialog();
+    fireEvent.mouseDown(screen.getByRole('tab', { name: /manual/i }));
+    fireEvent.click(screen.getByRole('tab', { name: /manual/i }));
+    return screen.findByPlaceholderText('paper title');
+  };
+  beforeEach(() => { mockSearchPapersByTopic.mockReset(); mockShowToast.mockReset(); });
+
+  it('searches once, on the button, not while typing', async () => {
+    mockSearchPapersByTopic.mockResolvedValue([match]);
+    const title = await openManual();
+    fireEvent.change(title, { target: { value: 'resolved pa' } });
+    fireEvent.change(title, { target: { value: 'resolved paper' } });
+    expect(mockSearchPapersByTopic).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'find_by_title' }));
+    expect(await screen.findByText('Resolved Paper: The Full Title')).toBeInTheDocument();
+    expect(mockSearchPapersByTopic).toHaveBeenCalledTimes(1);
+    expect(mockSearchPapersByTopic).toHaveBeenCalledWith('resolved paper', 5);
+    expect(screen.getByText(/Ada Match et al\. • 2019 • Match Venue • doi:10\.1\/resolved/)).toBeInTheDocument();
+  });
+
+  it("picking a match takes its title, fills the empty fields, completes the rest from its DOI, and keeps what was typed", async () => {
+    mockSearchPapersByTopic.mockResolvedValue([match]);
+    const title = await openManual();
+    fireEvent.change(title, { target: { value: 'resolved paper' } });
+    fireEvent.change(screen.getByPlaceholderText('2024'), { target: { value: '2018' } });
+    fireEvent.keyDown(title, { key: 'Enter' });
+    fireEvent.click(await screen.findByText('Resolved Paper: The Full Title'));
+
+    await waitFor(() => expect(screen.getByPlaceholderText('1-10')).toHaveValue('1-10'));
+    expect(title).toHaveValue('Resolved Paper: The Full Title');
+    expect(screen.getByLabelText('manual doi')).toHaveValue('10.1/resolved');
+    expect(screen.getByPlaceholderText('journal name')).toHaveValue('Match Venue');
+    expect(screen.getByPlaceholderText('author 1, author 2, ...')).toHaveValue('Ada Match, Bo Match');
+    expect(screen.getByPlaceholderText('2024')).toHaveValue(2018);
+    expect(screen.queryByTestId('manual-title-matches')).toBeNull();
+    await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith(expect.objectContaining({ title: expect.stringMatching(/^Filled \d+ fields from the match$/) })));
+  });
+
+  it('says so when nothing matches, and when the search fails', async () => {
+    mockSearchPapersByTopic.mockResolvedValueOnce([]).mockRejectedValueOnce(new Error('upstream down'));
+    const title = await openManual();
+    fireEvent.change(title, { target: { value: 'no such paper' } });
+    fireEvent.click(screen.getByRole('button', { name: 'find_by_title' }));
+    expect(await screen.findByText('// no matches found')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'find_by_title' }));
+    expect(await screen.findByText(/\/\/ search failed: upstream down/)).toBeInTheDocument();
   });
 });
 

@@ -23,6 +23,37 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
 - **refhub has a new look** (#424). Night purple and orchid carry the dark theme, with cream and blush in light mode. New visits start in dark mode and saved preferences still apply. Soft highlights and shadows separate the sidebar, paper cards, and sticky header.
 - **Meet Bibbi**, the refhub octopus. The new mark appears in the app, browser and home screen icons, and link preview. Bibbi illustrates the landing page, sign-in screen, empty libraries, and searches with no matches. On a missing page, Bibbi points you back home or to the relevant section.
 
+## [2.22.0] - 2026-12-19
+
+### Added
+- **The add dialog's relationship scan works when a paper goes into several vaults at once** (#222). In the `library` tab, selecting two or more vaults now offers `scan_N_vaults`. It checks the paper against each vault's papers, and lists each vault's suggestions under its name, with how many were found and staged. Approvals are staged per vault, and on add each vault's links are written against the paper's new copy in that vault. Deselecting a vault drops only its results; what you approved for the others stays. The paper's references and citations are fetched once for all the vaults, so scanning three costs the API what one did.
+## [2.21.0] - 2026-12-19
+
+### Added
+- **Find a paper by its title in the add dialog's manual tab** (#308). `find_by_title` beside the title (or Enter in it) searches Semantic Scholar, with OpenAlex as the API's fallback, and lists the top five matches: title, first author, year, venue and DOI. Picking one takes its title, fills the other empty fields (authors, year, venue, DOI, link, abstract), then completes volume, issue and pages from its DOI, like `fill_from_doi`, with the same duplicate warning. Whatever you've typed into another field is kept. It searches once per click, never while you type, so typing a title costs the API nothing.
+
+## [2.20.1] - 2026-12-19
+
+### Fixed
+- **The add dialog's `doi`, `bibtex` and `manual` tabs no longer start halfway down the dialog,** on desktop and mobile. The hidden `library` panel still took up half the dialog's height, and pushed the other tabs' content to the bottom: its `flex` class overrode the browser's `hidden` styling. Inactive tab panels are now hidden whatever their layout classes, everywhere tabs are used.
+- **The cards/table toggle's active fill no longer pokes past its rounded corners,** and the filter button's active fill matches its corners.
+- **The dots marking a changed view, sort, filter or column setting are no longer clipped** in the toolbar's scrolling row on small screens.
+- **No more title case in the interface: everything is lowercase.** That covers:
+  - the add dialog's tab tooltips (`lookup_paper_by_doi`, `paste_or_upload_bibtex`, `create_entry_by_hand`) and its labels and placeholders;
+  - the paper table's and the inbox's column headers;
+  - the filter and properties menus, with their field names;
+  - paper types (`article`, `phd thesis`) and relation types (`cites`, `cited by`);
+  - the keyboard hint bar and the shortcut groups;
+  - export options;
+  - every tooltip (`run vault health check`, `fork vault`).
+
+  Toasts keep sentence case, as the style guide says.
+
+## [2.20.0] - 2026-12-19
+
+### Added
+- **Each API key's recent requests, in the key panel** (#271). Under every key, `recent_activity` opens its latest 20 requests: method, path, response status (green for success, orange for client errors, red for server errors) and time, with how many the log holds and a refresh. It shows whether a key is in use, and any traffic you don't expect, before you revoke it. Nothing loads until a key is opened, so the panel adds no load on the API by default. Reads the API's request log for that key (`GET /api/v1/audit?key_id=`, refhub-io/.netlify 3.1.0).
+
 ## [2.19.37] - 2026-12-14
 
 ### Changed

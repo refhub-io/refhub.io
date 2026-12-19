@@ -64,23 +64,23 @@ export function KbdFooterHint({ className }: { className?: string }) {
       aria-label="Keyboard navigation hints"
     >
       <span className="inline-flex items-center gap-1">
-        Navigate: <KbdHint shortcut={['j', 'k']} size="sm" />
+        navigate: <KbdHint shortcut={['j', 'k']} size="sm" />
       </span>
       <span className="text-muted-foreground/30">•</span>
       <span className="inline-flex items-center gap-1">
-        Select: <KbdHint shortcut="Space" size="sm" />
+        select: <KbdHint shortcut="Space" size="sm" />
       </span>
       <span className="text-muted-foreground/30">•</span>
       <span className="inline-flex items-center gap-1">
-        Open: <KbdHint shortcut="Enter" size="sm" />
+        open: <KbdHint shortcut="Enter" size="sm" />
       </span>
       <span className="text-muted-foreground/30">•</span>
       <span className="inline-flex items-center gap-1">
-        Delete: <KbdHint shortcut="Del" size="sm" />
+        delete: <KbdHint shortcut="Del" size="sm" />
       </span>
       <span className="text-muted-foreground/30">•</span>
       <span className="inline-flex items-center gap-1">
-        Help: <KbdHint shortcut="?" size="sm" />
+        help: <KbdHint shortcut="?" size="sm" />
       </span>
     </div>
   );

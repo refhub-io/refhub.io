@@ -207,7 +207,7 @@ export function PublicationCard({
                   <Badge
                     variant="outline"
                     className="font-mono text-[10px] text-muted-foreground"
-                    title="A detached copy: edits no longer sync with the shared paper it came from"
+                    title="a detached copy: edits no longer sync with the shared paper it came from"
                   >
                     detached {publication.detached_at.slice(0, 10)}
                   </Badge>

@@ -3,10 +3,10 @@ import { RELATION_TYPES, relationLabel } from './database';
 
 describe('relationLabel', () => {
   it('reads a relation from either end', () => {
-    expect(relationLabel('cites', 'outgoing')).toBe('Cites');
-    expect(relationLabel('cites', 'incoming')).toBe('Cited by');
-    expect(relationLabel('builds_on', 'incoming')).toBe('Built on by');
-    expect(relationLabel('related', 'incoming')).toBe('Related');
+    expect(relationLabel('cites', 'outgoing')).toBe('cites');
+    expect(relationLabel('cites', 'incoming')).toBe('cited by');
+    expect(relationLabel('builds_on', 'incoming')).toBe('built on by');
+    expect(relationLabel('related', 'incoming')).toBe('related');
   });
 
   it('has a reading from the other end for every type, never "is … by"', () => {

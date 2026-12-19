@@ -1,6 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Publication, Vault } from '@/types/database';
-import { supabase } from '@/integrations/supabase/client';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
@@ -12,11 +11,8 @@ import { useAuth } from '@/hooks/useAuth';
 import { usePagedLibrary } from '@/hooks/usePagedLibrary';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { showError } from '@/lib/toast';
-import { logger } from '@/lib/logger';
-import { formatVaultPublication } from '@/lib/formatVaultPublication';
-import { findRelationshipSuggestions, type RelationshipSuggestion } from '@/lib/relationshipSuggestions';
-import { RelationshipSuggestionsList } from './RelationshipSuggestionsList';
-import { suggestionKey } from '@/lib/relationshipSuggestions';
+import { usePreAddRelationshipScan, commitStagedRelations } from '@/hooks/usePreAddRelationshipScan';
+import { PreAddRelationshipScanPanel } from './PreAddRelationshipScanPanel';
 
 interface ExistingPaperSelectorProps {
   vaults: Vault[];
@@ -54,22 +50,10 @@ export function ExistingPaperSelector({
     onLibraryQueryChange({ search: debouncedSearch, filters: [], sortBy: 'created', sortDirection: 'desc' });
   }, [debouncedSearch, onLibraryQueryChange]);
 
-  // Pre-add relationship scan (Library tab): check the selected-but-not-yet-added
-  // paper against a chosen vault's existing papers, before ever committing the
-  // add. Replaces the old post-add auto-trigger (which silently did nothing
-  // whenever the underlying copy insert failed to leave a resolvable row,
-  // among other flow issues) with an explicit, user-initiated action available
-  // the moment paper + vault are both known.
-  //
-  // The paper's own canonical `publications.id` is already real and stable
-  // pre-add (unlike a not-yet-imported DOI paper), so it doubles as the
-  // suggestion's placeholder id directly — no separate placeholder scheme
-  // needed. Approved suggestions are staged locally, not persisted; handleAdd
-  // reconciles the placeholder to the real vault_publications id once the add
-  // actually completes, then inserts them for real.
-  const [ephemeralSuggestions, setEphemeralSuggestions] = useState<RelationshipSuggestion[]>([]);
-  const [stagedRelations, setStagedRelations] = useState<RelationshipSuggestion[]>([]);
-  const [scanningEphemeral, setScanningEphemeral] = useState(false);
+  // Pre-add relationship scan (Library tab), against every vault the paper is about to be added
+  // to (#222): see usePreAddRelationshipScan.
+  const selectedVaultIdList = useMemo(() => Array.from(selectedVaultIds), [selectedVaultIds]);
+  const relationScan = usePreAddRelationshipScan(selectedPublication, selectedVaultIdList, open);
 
   const handleSelectPublication = (pub: Publication) => {
     setSelectedPublication(pub);
@@ -90,65 +74,12 @@ export function ExistingPaperSelector({
     setSelectedVaultIds(newSet);
   };
 
-  // AddImportDialog keeps this component mounted across opens (its Radix
-  // TabsContent only unmounts when the tab itself goes inactive), so leftover
-  // ephemeral scan state from a previous session would otherwise leak into
-  // the next one. Reset explicitly before starting a new cycle.
-  const resetEphemeralRelationships = () => {
-    setEphemeralSuggestions([]);
-    setStagedRelations([]);
-    setScanningEphemeral(false);
-  };
-
-  // Covers close paths that skip an explicit reset entirely (X, Escape,
-  // outside click) — those close the host dialog directly.
-  useEffect(() => {
-    if (!open) resetEphemeralRelationships();
-  }, [open]);
-
-  // A scan is only meaningful for THIS specific paper+vault pairing -- once
-  // either changes, stale suggestions/staged approvals no longer apply.
-  const selectedVaultIdsKey = Array.from(selectedVaultIds).sort().join(',');
-  useEffect(() => {
-    resetEphemeralRelationships();
-  }, [selectedPublication?.id, selectedVaultIdsKey]);
-
-  const handleScanEphemeralRelationships = async () => {
-    const doi = selectedPublication?.doi?.trim();
-    if (!doi || selectedVaultIds.size !== 1) return;
-    const vaultId = Array.from(selectedVaultIds)[0];
-    setScanningEphemeral(true);
+  const handleScanRelationships = async () => {
     try {
-      const { data: vaultPubsData, error } = await supabase
-        .from('vault_publications')
-        .select('*')
-        .eq('vault_id', vaultId);
-      if (error) throw error;
-      const vaultPublications = (vaultPubsData || []).map(formatVaultPublication);
-      const found = await findRelationshipSuggestions(
-        { id: selectedPublication!.id, doi, title: selectedPublication!.title },
-        vaultPublications,
-        [],
-      );
-      setEphemeralSuggestions(found);
+      await relationScan.scan();
     } catch (error) {
       showError('Could not check relationships', error instanceof Error ? error.message : 'Unknown error');
-    } finally {
-      setScanningEphemeral(false);
     }
-  };
-
-  // Approving here only stages the suggestion locally -- there's no real
-  // vault_publications row for this paper yet to reference, so nothing is
-  // written to publication_relations until handleAdd resolves the real copy
-  // id after the paper is actually added.
-  const handleApproveEphemeralSuggestion = (suggestion: RelationshipSuggestion) => {
-    setStagedRelations((prev) => [...prev, suggestion]);
-    setEphemeralSuggestions((prev) => prev.filter((s) => suggestionKey(s) !== suggestionKey(suggestion)));
-  };
-
-  const handleDismissEphemeralSuggestion = (suggestion: RelationshipSuggestion) => {
-    setEphemeralSuggestions((prev) => prev.filter((s) => suggestionKey(s) !== suggestionKey(suggestion)));
   };
 
   const handleAdd = async () => {
@@ -156,7 +87,7 @@ export function ExistingPaperSelector({
 
     const addedPublication = selectedPublication;
     const vaultIds = Array.from(selectedVaultIds);
-    const pendingStagedRelations = stagedRelations;
+    const pendingScans = relationScan.scans;
 
     setIsAdding(true);
     try {
@@ -164,49 +95,19 @@ export function ExistingPaperSelector({
       setSelectedPublication(null);
       setSelectedVaultIds(new Set());
 
-      // Commit any relationship suggestions staged during the pre-add scan
-      // (see handleScanEphemeralRelationships above) — only meaningful for
-      // the same single-vault pairing the scan itself was restricted to.
-      if (vaultIds.length === 1 && pendingStagedRelations.length > 0 && user) {
-        const vaultId = vaultIds[0];
-        try {
-          // publication_relations references vault_publications.id, not the
-          // canonical publications.id we were given — resolve the copy that
-          // onAddToVaults just created in this vault before linking anything.
-          const { data: newCopy, error: newCopyError } = await supabase
-            .from('vault_publications')
-            .select('id')
-            .eq('vault_id', vaultId)
-            .eq('original_publication_id', addedPublication.id)
-            .maybeSingle();
-
-          if (newCopyError) throw newCopyError;
-
-          if (!newCopy) {
-            logger.error('ExistingPaperSelector', 'Could not resolve the vault_publications copy to commit staged relationships', {
-              vaultId,
-              originalPublicationId: addedPublication.id,
-            });
-            showError('Paper added, but could not save its relationships', "Couldn't find its new vault copy to link against.");
-          } else {
-            const rows = pendingStagedRelations.map((s) => ({
-              publication_id: s.sourcePublicationId === addedPublication.id ? newCopy.id : s.sourcePublicationId,
-              related_publication_id: s.targetPublicationId === addedPublication.id ? newCopy.id : s.targetPublicationId,
-              relation_type: 'cites' as const,
-              created_by: user.id,
-            }));
-            const { error: insertError } = await supabase.from('publication_relations').insert(rows);
-            if (insertError) {
-              logger.error('ExistingPaperSelector', 'Failed to commit staged relationship suggestions after add', insertError);
-              showError('Paper added, but could not save its relationships', insertError.message);
-            }
-          }
-        } catch (error) {
-          showError('Paper added, but could not save its relationships', error instanceof Error ? error.message : 'Unknown error');
+      // Write the relations approved during the scan, per vault, now that each has its copy.
+      if (relationScan.stagedCount > 0 && user) {
+        const failed = await commitStagedRelations(addedPublication.id, pendingScans, user.id);
+        if (failed.length > 0) {
+          const names = failed.map((f) => vaults.find((v) => v.id === f.vaultId)?.name ?? f.vaultId);
+          showError(
+            'Paper added, but could not save its relationships',
+            failed.length === 1 && vaultIds.length === 1 ? failed[0].message : `In ${names.join(', ')}: ${failed[0].message}`,
+          );
         }
       }
 
-      resetEphemeralRelationships();
+      relationScan.reset();
       onDone();
     } finally {
       setIsAdding(false);
@@ -225,13 +126,13 @@ export function ExistingPaperSelector({
       {!selectedPublication ? (
         <>
           <div className="space-y-2 shrink-0">
-            <Label className="font-semibold">Search Your Papers</Label>
+            <Label className="font-semibold">search your papers</Label>
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <Input
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search by title or author..."
+                placeholder="search by title or author..."
                 className="pl-10 font-mono text-sm"
               />
             </div>
@@ -292,7 +193,7 @@ export function ExistingPaperSelector({
         <>
           {/* Selected Paper */}
           <div className="space-y-2">
-            <Label className="font-semibold">Selected Paper</Label>
+            <Label className="font-semibold">selected paper</Label>
             <div className="p-4 border-2 rounded-lg bg-primary/5 border-primary/30">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex-1 min-w-0">
@@ -368,42 +269,17 @@ export function ExistingPaperSelector({
             </div>
           </div>
 
-          {/* Pre-add relationship scan — only meaningful for a single
-              selected vault and a paper with a DOI; multiple target vaults
-              stays out of scope (see the "multi-vault relationship scan"
-              enhancement issue). */}
-          {selectedPublication.doi?.trim() && selectedVaultIds.size === 1 && (
-            <div className="space-y-2 rounded-lg border border-dashed border-border p-3">
-              <div className="flex items-center justify-between gap-2 flex-wrap">
-                <p className="text-xs text-muted-foreground font-mono">
-                  // scan_for_relationships
-                  {stagedRelations.length > 0 && ` (${stagedRelations.length} staged)`}
-                </p>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="h-7 text-xs font-mono"
-                  disabled={scanningEphemeral}
-                  onClick={handleScanEphemeralRelationships}
-                >
-                  {scanningEphemeral ? <LoadingSpinner size="xs" /> : 'scan'}
-                </Button>
-              </div>
-              {ephemeralSuggestions.length > 0 && (
-                <RelationshipSuggestionsList
-                  suggestions={ephemeralSuggestions}
-                  approvingKey={null}
-                  onApprove={handleApproveEphemeralSuggestion}
-                  onDismiss={handleDismissEphemeralSuggestion}
-                />
-              )}
-              {stagedRelations.length > 0 && (
-                <p className="text-[10px] text-muted-foreground font-mono">
-                  // will link {stagedRelations.length} relationship{stagedRelations.length === 1 ? '' : 's'} once added
-                </p>
-              )}
-            </div>
+          {/* Pre-add relationship scan: a paper with a DOI, against each selected vault (#222). */}
+          {selectedPublication.doi?.trim() && selectedVaultIds.size > 0 && (
+            <PreAddRelationshipScanPanel
+              vaults={vaults.filter((v) => selectedVaultIds.has(v.id))}
+              scans={relationScan.scans}
+              scanning={relationScan.scanning}
+              stagedCount={relationScan.stagedCount}
+              onScan={() => void handleScanRelationships()}
+              onApprove={relationScan.approve}
+              onDismiss={relationScan.dismiss}
+            />
           )}
 
           {/* Add Button */}

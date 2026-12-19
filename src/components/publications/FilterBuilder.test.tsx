@@ -13,9 +13,9 @@ describe('FilterRuleEditor — filterableFields', () => {
 
     fireEvent.click(screen.getAllByRole('combobox')[0]);
 
-    expect(screen.getByRole('option', { name: 'Notes' })).toBeInTheDocument();
-    expect(screen.getByRole('option', { name: 'Vault' })).toBeInTheDocument();
-    expect(screen.getByRole('option', { name: 'Reading State' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'notes' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'vault' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'reading state' })).toBeInTheDocument();
   });
 
   it('restricts the field picker to the given subset', () => {
@@ -31,12 +31,12 @@ describe('FilterRuleEditor — filterableFields', () => {
 
     fireEvent.click(screen.getAllByRole('combobox')[0]);
 
-    expect(screen.getByRole('option', { name: 'Title' })).toBeInTheDocument();
-    expect(screen.getByRole('option', { name: 'Authors' })).toBeInTheDocument();
-    expect(screen.queryByRole('option', { name: 'Notes' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('option', { name: 'Vault' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('option', { name: 'Reading State' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('option', { name: 'Important' })).not.toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'title' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'authors' })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'notes' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'vault' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'reading state' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'important' })).not.toBeInTheDocument();
   });
 
   it('defaults a newly added filter to the first allowed field', () => {

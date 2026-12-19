@@ -52,7 +52,7 @@ describe('PublicationList, paged (#295)', () => {
     fireEvent.click(view);
     expect(view).toHaveAttribute('aria-expanded', 'true');
     const options = document.getElementById(view.getAttribute('aria-controls')!);
-    expect(options).toContainElement(screen.getByTitle('Table view'));
+    expect(options).toContainElement(screen.getByTitle('table view'));
     fireEvent.click(view);
     expect(view).toHaveAttribute('aria-expanded', 'false');
     fireEvent.click(screen.getByRole('checkbox', { name: 'select Alpha Paper' }));
