@@ -9,7 +9,9 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
 ## [2.21.0] - 2026-12-19
 
 ### Added
-- **Find a paper by its title in the add dialog's manual tab** (#308). `find_by_title` beside the title (or Enter in it) searches Semantic Scholar, with OpenAlex as the API's fallback, and lists the top five matches: title, first author, year, venue and DOI. Picking one takes its title, fills the other empty fields (authors, year, venue, DOI, link, abstract), then completes volume, issue and pages from its DOI, like `fill_from_doi`, with the same duplicate warning. Whatever you've typed into another field is kept. It searches once per click, never while you type, so typing a title costs the API nothing.## [2.20.0] - 2026-12-19
+- **Find a paper by its title in the add dialog's manual tab** (#308). `find_by_title` beside the title (or Enter in it) searches Semantic Scholar, with OpenAlex as the API's fallback, and lists the top five matches: title, first author, year, venue and DOI. Picking one takes its title, fills the other empty fields (authors, year, venue, DOI, link, abstract), then completes volume, issue and pages from its DOI, like `fill_from_doi`, with the same duplicate warning. Whatever you've typed into another field is kept. It searches once per click, never while you type, so typing a title costs the API nothing.
+
+## [2.20.0] - 2026-12-19
 
 ### Added
 - **Each API key's recent requests, in the key panel** (#271). Under every key, `recent_activity` opens its latest 20 requests: method, path, response status (green for success, orange for client errors, red for server errors) and time, with how many the log holds and a refresh. It shows whether a key is in use, and any traffic you don't expect, before you revoke it. Nothing loads until a key is opened, so the panel adds no load on the API by default. Reads the API's request log for that key (`GET /api/v1/audit?key_id=`, refhub-io/.netlify 3.1.0).
