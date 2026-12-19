@@ -6,7 +6,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
-## [3.0.0] - 2026-12-18
+## [3.0.0] - 2026-12-19
 
 ### Added
 - Meet Bibbi at `/bibbi`. Three sample conversations preview the planned research agent for finding papers, drafting sections and using the refhub CLI. No API key is needed for the preview (#424).

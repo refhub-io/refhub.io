@@ -8,6 +8,8 @@
 
 reference management for the command-line generation. organize papers into vaults, tag them hierarchically, map citation relationships, and share collections with collaborators. bibtex import/export, keyboard-first, dark by default.
 
+[watch the demo](https://refhub.io/about) · [get the browser extension](https://github.com/refhub-io/refhub-extensions) · [use the cli](https://github.com/refhub-io/refhub-cli) · [changelog](CHANGELOG.md)
+
 [![live](https://img.shields.io/badge/demo-live-green)](https://refhub.io)
 [![typescript](https://img.shields.io/badge/TypeScript-5.x-blue)](https://www.typescriptlang.org/)
 [![react](https://img.shields.io/badge/React-18.x-61DAFB)](https://reactjs.org/)
@@ -22,7 +24,7 @@ frontend:     react 18 + typescript + vite 7
 ui:           tailwind css + shadcn/ui (radix primitives + cva)
 backend:      supabase (postgresql + rls + auth + realtime)
 state:        tanstack query v5 + context api
-routing:      react router v6
+routing:      react router v7
 forms:        react hook form + zod
 graphs:       react-force-graph-2d
 charts:       recharts
@@ -58,7 +60,7 @@ start dev server:
 
 ```sh
 npm run dev
-# → http://localhost:5173
+# → http://localhost:8080
 ```
 
 ---
@@ -88,10 +90,10 @@ src/
 │   ├── vaults/         # vault management
 │   ├── notifications/
 │   └── profile/
-├── contexts/           # react context providers (vault_content, keyboard)
-├── hooks/              # custom hooks (use_auth, use_vault_access, ...)
+├── contexts/           # react context providers (VaultContentContext, KeyboardContext)
+├── hooks/              # custom hooks (useAuth, useInbox, ...)
 ├── integrations/       # supabase client and queries
-├── lib/                # utilities (bibtex, export, tag_hierarchy, ...)
+├── lib/                # utilities (bibtex, export, ...)
 ├── pages/              # route-level page components
 ├── types/              # typescript type definitions
 └── config/             # kbd.config.ts — keybinding source of truth
@@ -109,10 +111,12 @@ public/                 # static assets
 4. push: `git push origin feature/your_feature`
 5. open a pull request
 
+see [CONTRIBUTING.md](CONTRIBUTING.md) for the checks a change needs.
+
 ---
 
 ## // license
 
-open source under [gplv3](LICENSE).
+open source under [gplv3](LICENSE.md).
 
 built with [shadcn/ui](https://ui.shadcn.com/) · powered by [supabase](https://supabase.com/) · icons from [lucide](https://lucide.dev/)
