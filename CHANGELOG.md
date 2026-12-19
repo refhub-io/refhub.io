@@ -6,6 +6,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.22.0] - 2026-12-19
+
+### Added
+- **The add dialog's relationship scan works when a paper goes into several vaults at once** (#222). In the `library` tab, selecting two or more vaults now offers `scan_N_vaults`. It checks the paper against each vault's papers, and lists each vault's suggestions under its name, with how many were found and staged. Approvals are staged per vault, and on add each vault's links are written against the paper's new copy in that vault. Deselecting a vault drops only its results; what you approved for the others stays. The paper's references and citations are fetched once for all the vaults, so scanning three costs the API what one did.
 ## [2.21.0] - 2026-12-19
 
 ### Added
