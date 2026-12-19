@@ -321,7 +321,7 @@ export default function ProfileEdit() {
                   id="displayName"
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
-                  placeholder="Your Name"
+                  placeholder="your name"
                   className="mt-1 font-mono"
                 />
               </div>
@@ -346,7 +346,7 @@ export default function ProfileEdit() {
                   id="bio"
                   value={bio}
                   onChange={(e) => setBio(e.target.value)}
-                  placeholder="A short bio about yourself"
+                  placeholder="a short bio about yourself"
                   className="mt-1 font-mono"
                 />
               </div>

@@ -595,19 +595,19 @@ export function AddImportDialog({
                     <Link className="w-4 h-4" />
                     <span className="hidden sm:inline">doi</span>
                   </TabsTrigger>
-                </TooltipTrigger><TooltipContent>Lookup paper by DOI</TooltipContent></Tooltip>
+                </TooltipTrigger><TooltipContent className="font-mono">lookup_paper_by_doi</TooltipContent></Tooltip>
                 <Tooltip><TooltipTrigger asChild>
                   <TabsTrigger value="bibtex" className={cn("gap-2 text-xs sm:text-sm font-mono", activeTab === 'bibtex' && "bg-primary text-primary-foreground shadow-md")}>
                     <FileText className="w-4 h-4" />
                     <span className="hidden sm:inline">bibtex</span>
                   </TabsTrigger>
-                </TooltipTrigger><TooltipContent>Paste or upload BibTeX</TooltipContent></Tooltip>
+                </TooltipTrigger><TooltipContent className="font-mono">paste_or_upload_bibtex</TooltipContent></Tooltip>
                 <Tooltip><TooltipTrigger asChild>
                   <TabsTrigger value="manual" className={cn("gap-2 text-xs sm:text-sm font-mono", activeTab === 'manual' && "bg-primary text-primary-foreground shadow-md")}>
                     <PenLine className="w-4 h-4" />
                     <span className="hidden sm:inline">manual</span>
                   </TabsTrigger>
-                </TooltipTrigger><TooltipContent>Create entry by hand</TooltipContent></Tooltip>
+                </TooltipTrigger><TooltipContent className="font-mono">create_entry_by_hand</TooltipContent></Tooltip>
               </TooltipProvider>
             </TabsList>
 
@@ -678,7 +678,7 @@ export function AddImportDialog({
                   <div className="flex gap-2">
                     <Input value={manualForm.title || ''} onChange={(e) => setManualForm(f => ({ ...f, title: e.target.value }))}
                       onKeyDown={(e) => { if (e.key === 'Enter' && (manualForm.title?.trim().length ?? 0) >= 2) { e.preventDefault(); void titleSearch.search(); } }}
-                      aria-label="manual title" placeholder="Paper title" className="font-mono text-sm" />
+                      aria-label="manual title" placeholder="paper title" className="font-mono text-sm" />
                     <ManualTitleSearchButton ref={manualTitleSearchRef} title={manualForm.title ?? ''} searching={titleSearch.searching} onSearch={() => void titleSearch.search()} />
                   </div>
                   <ManualTitleSearchResults matches={titleSearch.matches} error={titleSearch.error} onPick={(paper) => void handleManualPickMatch(paper)} onClose={titleSearch.clear} />
@@ -687,7 +687,7 @@ export function AddImportDialog({
                 <div className="space-y-2">
                   <Label className="font-semibold font-mono">authors <span className="text-muted-foreground text-xs">(comma-separated)</span></Label>
                   <Input value={manualAuthorsInput} onChange={(e) => setManualAuthorsInput(e.target.value)}
-                    placeholder="Author 1, Author 2, ..." className="font-mono text-sm" />
+                    placeholder="author 1, author 2, ..." className="font-mono text-sm" />
                 </div>
                 {/* Year + Type */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -710,7 +710,7 @@ export function AddImportDialog({
                 <div className="space-y-2">
                   <Label className="font-semibold font-mono">journal / venue</Label>
                   <Input value={manualForm.journal || ''} onChange={(e) => setManualForm(f => ({ ...f, journal: e.target.value }))}
-                    placeholder="Journal name" className="font-mono text-sm" />
+                    placeholder="journal name" className="font-mono text-sm" />
                 </div>
                 {/* Volume / Issue / Pages */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -739,7 +739,7 @@ export function AddImportDialog({
                         onKeyDown={(e) => { if (e.key === 'Enter' && manualForm.doi?.trim()) { e.preventDefault(); void handleManualFillFromDoi(); } }}
                         aria-label="manual doi" placeholder="10.xxxx/..." className="font-mono text-sm" />
                       <Button ref={manualDoiFillRef} type="button" variant="outline" onClick={() => void handleManualFillFromDoi()}
-                        disabled={manualDoiFilling || !manualForm.doi?.trim()} title="Fill the empty fields from this DOI" className="font-mono text-xs shrink-0">
+                        disabled={manualDoiFilling || !manualForm.doi?.trim()} title="fill the empty fields from this doi" className="font-mono text-xs shrink-0">
                         {manualDoiFilling ? 'filling...' : 'fill_from_doi'}
                       </Button>
                     </div>
@@ -774,7 +774,7 @@ export function AddImportDialog({
                 <div className="space-y-2">
                   <Label className="font-semibold font-mono">abstract</Label>
                   <Textarea value={manualForm.abstract || ''} onChange={(e) => setManualForm(f => ({ ...f, abstract: e.target.value }))}
-                    placeholder="Paper abstract..." rows={3} className="font-mono text-sm" />
+                    placeholder="paper abstract..." rows={3} className="font-mono text-sm" />
                 </div>
 
                 {/* The BibTeX fields only some publication types have */}
@@ -799,7 +799,7 @@ export function AddImportDialog({
                 <div className="space-y-2">
                   <Label className="font-semibold font-mono">notes</Label>
                   <Textarea value={manualForm.notes || ''} onChange={(e) => setManualForm(f => ({ ...f, notes: e.target.value }))}
-                    placeholder="Additional notes..." rows={2} className="font-mono text-sm" />
+                    placeholder="additional notes..." rows={2} className="font-mono text-sm" />
                 </div>
               </div>
 

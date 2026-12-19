@@ -11,6 +11,23 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
 ### Added
 - **Find a paper by its title in the add dialog's manual tab** (#308). `find_by_title` beside the title (or Enter in it) searches Semantic Scholar, with OpenAlex as the API's fallback, and lists the top five matches: title, first author, year, venue and DOI. Picking one takes its title, fills the other empty fields (authors, year, venue, DOI, link, abstract), then completes volume, issue and pages from its DOI, like `fill_from_doi`, with the same duplicate warning. Whatever you've typed into another field is kept. It searches once per click, never while you type, so typing a title costs the API nothing.
 
+## [2.20.1] - 2026-12-19
+
+### Fixed
+- **The add dialog's `doi`, `bibtex` and `manual` tabs no longer start halfway down the dialog,** on desktop and mobile. The hidden `library` panel still took up half the dialog's height, and pushed the other tabs' content to the bottom: its `flex` class overrode the browser's `hidden` styling. Inactive tab panels are now hidden whatever their layout classes, everywhere tabs are used.
+- **The cards/table toggle's active fill no longer pokes past its rounded corners,** and the filter button's active fill matches its corners.
+- **The dots marking a changed view, sort, filter or column setting are no longer clipped** in the toolbar's scrolling row on small screens.
+- **No more title case in the interface: everything is lowercase.** That covers:
+  - the add dialog's tab tooltips (`lookup_paper_by_doi`, `paste_or_upload_bibtex`, `create_entry_by_hand`) and its labels and placeholders;
+  - the paper table's and the inbox's column headers;
+  - the filter and properties menus, with their field names;
+  - paper types (`article`, `phd thesis`) and relation types (`cites`, `cited by`);
+  - the keyboard hint bar and the shortcut groups;
+  - export options;
+  - every tooltip (`run vault health check`, `fork vault`).
+
+  Toasts keep sentence case, as the style guide says.
+
 ## [2.20.0] - 2026-12-19
 
 ### Added

@@ -264,13 +264,13 @@ describe('manual tab: fill_from_doi (#308)', () => {
     renderDialog();
     fireEvent.mouseDown(screen.getByRole('tab', { name: /manual/i }));
     fireEvent.click(screen.getByRole('tab', { name: /manual/i }));
-    const title = await screen.findByPlaceholderText('Paper title');
+    const title = await screen.findByPlaceholderText('paper title');
     fireEvent.change(title, { target: { value: 'My Own Title' } });
     fireEvent.change(screen.getByLabelText('manual doi'), { target: { value: '10.1/resolved' } });
     fireEvent.click(screen.getByRole('button', { name: 'fill_from_doi' }));
-    await waitFor(() => expect(screen.getByPlaceholderText('Journal name')).toHaveValue('Journal X'));
+    await waitFor(() => expect(screen.getByPlaceholderText('journal name')).toHaveValue('Journal X'));
     expect(title).toHaveValue('My Own Title');
-    expect(screen.getByPlaceholderText('Author 1, Author 2, ...')).toHaveValue('Author One');
+    expect(screen.getByPlaceholderText('author 1, author 2, ...')).toHaveValue('Author One');
     expect(screen.getByPlaceholderText('2024')).toHaveValue(2021);
   });
 });
@@ -284,7 +284,7 @@ describe('manual tab: find_by_title (#308)', () => {
     renderDialog();
     fireEvent.mouseDown(screen.getByRole('tab', { name: /manual/i }));
     fireEvent.click(screen.getByRole('tab', { name: /manual/i }));
-    return screen.findByPlaceholderText('Paper title');
+    return screen.findByPlaceholderText('paper title');
   };
   beforeEach(() => { mockSearchPapersByTopic.mockReset(); mockShowToast.mockReset(); });
 
@@ -312,8 +312,8 @@ describe('manual tab: find_by_title (#308)', () => {
     await waitFor(() => expect(screen.getByPlaceholderText('1-10')).toHaveValue('1-10'));
     expect(title).toHaveValue('Resolved Paper: The Full Title');
     expect(screen.getByLabelText('manual doi')).toHaveValue('10.1/resolved');
-    expect(screen.getByPlaceholderText('Journal name')).toHaveValue('Match Venue');
-    expect(screen.getByPlaceholderText('Author 1, Author 2, ...')).toHaveValue('Ada Match, Bo Match');
+    expect(screen.getByPlaceholderText('journal name')).toHaveValue('Match Venue');
+    expect(screen.getByPlaceholderText('author 1, author 2, ...')).toHaveValue('Ada Match, Bo Match');
     expect(screen.getByPlaceholderText('2024')).toHaveValue(2018);
     expect(screen.queryByTestId('manual-title-matches')).toBeNull();
     await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith(expect.objectContaining({ title: expect.stringMatching(/^Filled \d+ fields from the match$/) })));

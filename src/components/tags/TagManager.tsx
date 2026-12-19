@@ -205,7 +205,7 @@ export function TagManager({
             <Tags className="w-6 h-6 opacity-50" />
           </div>
           <p className="font-mono text-sm">// no_tags_yet</p>
-          <p className="text-xs text-muted-foreground mt-1">Create your first tag to organize papers</p>
+          <p className="text-xs text-muted-foreground mt-1">create your first tag to organize papers</p>
           {canEdit && onCreateTag && (
             <Button
               variant="outline"
@@ -307,7 +307,7 @@ export function TagManager({
                     size="icon"
                     className="h-7 w-7 text-muted-foreground hover:text-foreground"
                     onClick={() => handleStartEdit(tag)}
-                    title="Edit tag"
+                    title="edit tag"
                   >
                     <Pencil className="w-3.5 h-3.5" />
                   </Button>
@@ -316,7 +316,7 @@ export function TagManager({
                     size="icon"
                     className="h-7 w-7 text-muted-foreground hover:text-destructive"
                     onClick={() => setDeletingTag(tag)}
-                    title="Delete tag"
+                    title="delete tag"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </Button>
@@ -369,7 +369,7 @@ export function TagManager({
           </div>
           <Select value={newParentId} onValueChange={setNewParentId}>
             <SelectTrigger className="h-8 text-xs font-mono">
-              <SelectValue placeholder="Parent tag (optional)" />
+              <SelectValue placeholder="parent tag (optional)" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="none">
@@ -442,7 +442,7 @@ function ColorPicker({ color, onChange }: { color: string; onChange: (c: string)
           type="button"
           className="w-7 h-7 rounded-md border-2 border-border shrink-0 hover:ring-2 hover:ring-ring hover:ring-offset-1 hover:ring-offset-background transition-all shadow-sm"
           style={{ backgroundColor: color }}
-          title="Pick color"
+          title="pick color"
         />
       </PopoverTrigger>
       <PopoverContent className="w-auto p-3" align="start" sideOffset={8}>

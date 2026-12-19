@@ -39,17 +39,17 @@ interface FilterBuilderProps {
 }
 
 const FIELD_OPTIONS: { value: FilterField; label: string }[] = [
-  { value: 'title', label: 'Title' },
-  { value: 'authors', label: 'Authors' },
-  { value: 'year', label: 'Year' },
-  { value: 'journal', label: 'Journal' },
-  { value: 'tags', label: 'Tags' },
-  { value: 'vault', label: 'Vault' },
-  { value: 'doi', label: 'DOI' },
-  { value: 'notes', label: 'Notes' },
-  { value: 'publication_type', label: 'Type' },
-  { value: 'reading_state', label: 'Reading State' },
-  { value: 'important', label: 'Important' },
+  { value: 'title', label: 'title' },
+  { value: 'authors', label: 'authors' },
+  { value: 'year', label: 'year' },
+  { value: 'journal', label: 'journal' },
+  { value: 'tags', label: 'tags' },
+  { value: 'vault', label: 'vault' },
+  { value: 'doi', label: 'doi' },
+  { value: 'notes', label: 'notes' },
+  { value: 'publication_type', label: 'type' },
+  { value: 'reading_state', label: 'reading state' },
+  { value: 'important', label: 'important' },
 ];
 
 const getOperatorsForField = (field: FilterField): { value: FilterOperator; label: string }[] => {
@@ -156,7 +156,7 @@ export function FilterRuleEditor({ filters, onFiltersChange, tags, vaults, match
             onValueChange={(value) => updateFilter(filter.id, { value })}
           >
             <SelectTrigger className="h-8 w-full sm:w-32 text-xs font-mono">
-              <SelectValue placeholder="Select tag" />
+              <SelectValue placeholder="select tag" />
             </SelectTrigger>
             <SelectContent>
               {tags.map((tag) => (
@@ -174,7 +174,7 @@ export function FilterRuleEditor({ filters, onFiltersChange, tags, vaults, match
             onValueChange={(value) => updateFilter(filter.id, { value })}
           >
             <SelectTrigger className="h-8 w-full sm:w-32 text-xs font-mono">
-              <SelectValue placeholder="Select vault" />
+              <SelectValue placeholder="select vault" />
             </SelectTrigger>
             <SelectContent>
               {vaults.map((vault) => (
@@ -192,7 +192,7 @@ export function FilterRuleEditor({ filters, onFiltersChange, tags, vaults, match
             onValueChange={(value) => updateFilter(filter.id, { value })}
           >
             <SelectTrigger className="h-8 w-full sm:w-32 text-xs font-mono">
-              <SelectValue placeholder="Select state" />
+              <SelectValue placeholder="select state" />
             </SelectTrigger>
             <SelectContent>
               {(['unread', 'skimmed', 'read'] as const).map((state) => (
@@ -210,7 +210,7 @@ export function FilterRuleEditor({ filters, onFiltersChange, tags, vaults, match
             onValueChange={(value) => updateFilter(filter.id, { value })}
           >
             <SelectTrigger className="h-8 w-full sm:w-32 text-xs font-mono">
-              <SelectValue placeholder="Select" />
+              <SelectValue placeholder="select" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="true" className="text-xs font-mono">important</SelectItem>
@@ -225,7 +225,7 @@ export function FilterRuleEditor({ filters, onFiltersChange, tags, vaults, match
             onValueChange={(value) => updateFilter(filter.id, { value })}
           >
             <SelectTrigger className="h-8 w-full sm:w-32 text-xs font-mono">
-              <SelectValue placeholder="Select type" />
+              <SelectValue placeholder="select type" />
             </SelectTrigger>
             <SelectContent>
               {['article', 'book', 'conference', 'thesis', 'preprint', 'other'].map((type) => (
@@ -242,7 +242,7 @@ export function FilterRuleEditor({ filters, onFiltersChange, tags, vaults, match
             type="number"
             value={filter.value}
             onChange={(e) => updateFilter(filter.id, { value: e.target.value })}
-            placeholder="Year"
+            placeholder="year"
             className="h-8 w-full sm:w-24 text-xs font-mono"
           />
         );
@@ -251,7 +251,7 @@ export function FilterRuleEditor({ filters, onFiltersChange, tags, vaults, match
           <Input
             value={filter.value}
             onChange={(e) => updateFilter(filter.id, { value: e.target.value })}
-            placeholder="Value..."
+            placeholder="value..."
             className="h-8 w-full sm:w-32 text-xs font-mono"
           />
         );
@@ -261,7 +261,7 @@ export function FilterRuleEditor({ filters, onFiltersChange, tags, vaults, match
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <h4 className="text-sm font-semibold">Filters</h4>
+        <h4 className="text-sm font-semibold">filters</h4>
         {filters.length > 0 && (
           <Button
             variant="ghost"
@@ -270,7 +270,7 @@ export function FilterRuleEditor({ filters, onFiltersChange, tags, vaults, match
             onClick={clearAllFilters}
           >
             <Trash2 className="w-3 h-3 mr-1" />
-            Clear all
+            clear all
           </Button>
         )}
       </div>
@@ -361,7 +361,7 @@ export function FilterRuleEditor({ filters, onFiltersChange, tags, vaults, match
         onClick={addFilter}
       >
         <Plus className="w-3 h-3 mr-1" />
-        Add filter
+        add filter
       </Button>
     </div>
   );
@@ -384,7 +384,7 @@ export function FilterBuilder({ filters, onFiltersChange, tags, vaults, open: co
       data-filter-trigger
     >
       <Filter className="w-3.5 h-3.5" />
-      <span className="hidden sm:inline">Filter</span>
+      <span className="hidden sm:inline">filter</span>
       {filters.length > 0 && (
         <span className="bg-primary text-primary-foreground rounded-full px-1.5 py-0.5 text-[10px] font-bold">
           {filters.length}

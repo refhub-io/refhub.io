@@ -192,12 +192,12 @@ export function VaultDialog({ open, onOpenChange, vault, initialRequestId, onSav
         onCancel={() => setShowUnsavedDialog(false)}
         onSave={handleSaveAndClose}
         saving={saving}
-        title="Unsaved Changes"
+        title="unsaved changes"
         description="You have unsaved changes to this vault. Would you like to save them before closing?"
       />
       <UnsavedChangesDialog
         open={showPendingRelationshipsDialog}
-        title="Pending Relationship Suggestions"
+        title="pending relationship suggestions"
         description={`You have ${relationScan.suggestions.length} unreviewed relationship suggestion${relationScan.suggestions.length === 1 ? '' : 's'}. Review them now, or discard?`}
         onDiscard={() => {
           relationScan.clear();

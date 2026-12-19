@@ -47,20 +47,20 @@ interface ViewSettingsProps {
 }
 
 const COLUMN_OPTIONS: { key: keyof VisibleColumns; label: string }[] = [
-  { key: 'title', label: 'Title' },
-  { key: 'authors', label: 'Authors' },
-  { key: 'year', label: 'Year' },
-  { key: 'journal', label: 'Journal' },
-  { key: 'tags', label: 'Tags' },
-  { key: 'vault', label: 'Vault' },
-  { key: 'type', label: 'Type' },
-  { key: 'reading_state', label: 'Reading State' },
-  { key: 'important', label: 'Important' },
-  { key: 'doi', label: 'DOI' },
-  { key: 'notes', label: 'Notes' },
-  { key: 'relations', label: 'Relations' },
-  { key: 'pdf', label: 'PDF' },
-  { key: 'abstract', label: 'Abstract' },
+  { key: 'title', label: 'title' },
+  { key: 'authors', label: 'authors' },
+  { key: 'year', label: 'year' },
+  { key: 'journal', label: 'journal' },
+  { key: 'tags', label: 'tags' },
+  { key: 'vault', label: 'vault' },
+  { key: 'type', label: 'type' },
+  { key: 'reading_state', label: 'reading state' },
+  { key: 'important', label: 'important' },
+  { key: 'doi', label: 'doi' },
+  { key: 'notes', label: 'notes' },
+  { key: 'relations', label: 'relations' },
+  { key: 'pdf', label: 'pdf' },
+  { key: 'abstract', label: 'abstract' },
 ];
 
 // eslint-disable-next-line react-refresh/only-export-components
@@ -144,11 +144,11 @@ export function ViewSettings({
           variant="ghost"
           size="sm"
           className={cn(
-            'h-9 w-9 rounded-none border-0',
+            'h-9 w-9 rounded-none rounded-l-[calc(var(--radius)-1px)] border-0',
             currentViewMode === 'cards' && 'bg-primary/20 text-primary'
           )}
           onClick={() => handleViewModeChange('cards')}
-          title="Card view"
+          title="card view"
         >
           <LayoutGrid className="w-4 h-4" />
         </Button>
@@ -157,11 +157,11 @@ export function ViewSettings({
           variant="ghost"
           size="sm"
           className={cn(
-            'h-9 w-9 rounded-none border-0',
+            'h-9 w-9 rounded-none rounded-r-[calc(var(--radius)-1px)] border-0',
             currentViewMode === 'table' && 'bg-primary/20 text-primary'
           )}
           onClick={() => handleViewModeChange('table')}
-          title="Table view"
+          title="table view"
         >
           <List className="w-4 h-4" />
         </Button>
@@ -184,7 +184,7 @@ export function ViewSettings({
             data-properties-trigger
           >
             <Settings2 className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Properties</span>
+            <span className="hidden sm:inline">properties</span>
             <span className={cn(
               "hidden sm:inline bg-muted text-muted-foreground rounded px-1.5 py-0.5 text-[10px]",
               isVisibleColumnsChanged && "bg-white text-primary font-bold"
@@ -199,7 +199,7 @@ export function ViewSettings({
         </PopoverTrigger>
         <PopoverContent align="end" className="w-56 p-3 bg-popover border-2" onCloseAutoFocus={onPropertiesCloseAutoFocus}>
           <div className="space-y-3">
-            <h4 className="text-sm font-semibold">Visible Properties</h4>
+            <h4 className="text-sm font-semibold">visible properties</h4>
             <p className="text-xs text-muted-foreground font-mono">
               // toggle columns in {currentViewMode} view
             </p>

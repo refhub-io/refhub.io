@@ -541,7 +541,7 @@ export default function PublicVault() {
                           size="sm"
                           disabled={hasPendingRequest && pendingRequestRole === 'editor'}
                           className="font-mono h-8"
-                          title="Collaborate on this vault"
+                          title="collaborate on this vault"
                           onClick={async () => {
                             try {
                               const { data: existingRequest } = await supabase
