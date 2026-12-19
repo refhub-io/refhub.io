@@ -74,7 +74,7 @@ export function InboxItemRow(props: InboxItemCardProps): JSX.Element {
   };
 
   return (
-    <TableRow className={cn(focused && 'bg-muted/50 ring-1 ring-inset ring-[hsl(var(--cyber-blue))]/50')}>
+    <TableRow className={cn(focused && 'bg-muted/50 ring-1 ring-inset ring-ring')}>
       <TableCell className="font-medium max-w-xs">
         <div className="flex items-center gap-1.5 min-w-0">
           <span className="line-clamp-2">{title}</span>
