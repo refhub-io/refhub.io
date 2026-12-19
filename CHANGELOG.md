@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.20.0] - 2026-12-19
+
+### Added
+- **Each API key's recent requests, in the key panel** (#271). Under every key, `recent_activity` opens its latest 20 requests: method, path, response status (green for success, orange for client errors, red for server errors) and time, with how many the log holds and a refresh. It shows whether a key is in use, and any traffic you don't expect, before you revoke it. Nothing loads until a key is opened, so the panel adds no load on the API by default. Reads the API's request log for that key (`GET /api/v1/audit?key_id=`, refhub-io/.netlify 3.1.0).
+
 ## [2.19.37] - 2026-12-14
 
 ### Changed
