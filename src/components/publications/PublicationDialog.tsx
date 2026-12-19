@@ -379,13 +379,13 @@ export function PublicationDialog({
         }}
         onSave={handleSaveAndClose}
         saving={saving}
-        title="Unsaved Changes"
+        title="unsaved changes"
         description="You have unsaved changes to this paper. Would you like to save them before closing?"
       />
 
       <UnsavedChangesDialog
         open={showPendingSuggestionsDialog}
-        title="Pending Relationship Suggestions"
+        title="pending relationship suggestions"
         description={`You have ${pendingSuggestions.length} unreviewed relationship suggestion${pendingSuggestions.length === 1 ? '' : 's'} for this paper. Review them now, or discard?`}
         onDiscard={() => {
           clearSuggestions();

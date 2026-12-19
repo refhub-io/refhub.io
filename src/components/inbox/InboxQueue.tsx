@@ -172,12 +172,12 @@ export function InboxQueue({ items, duplicateTitles, vaults, tags, onAccept, onR
             <table className="w-full min-w-max caption-bottom text-sm">
               <TableHeader className="[&_tr]:border-b sticky top-0 z-10 bg-background/95 backdrop-blur-sm">
                 <TableRow className="bg-muted/30 hover:bg-muted/30">
-                  <TableHead className="font-mono text-xs">Title</TableHead>
-                  <TableHead className="font-mono text-xs">Source</TableHead>
-                  <TableHead className="font-mono text-xs">Status</TableHead>
-                  <TableHead className="font-mono text-xs">Vault</TableHead>
-                  <TableHead className="font-mono text-xs">Tags</TableHead>
-                  <TableHead className="font-mono text-xs w-40 text-right">Actions</TableHead>
+                  <TableHead className="font-mono text-xs">title</TableHead>
+                  <TableHead className="font-mono text-xs">source</TableHead>
+                  <TableHead className="font-mono text-xs">status</TableHead>
+                  <TableHead className="font-mono text-xs">vault</TableHead>
+                  <TableHead className="font-mono text-xs">tags</TableHead>
+                  <TableHead className="font-mono text-xs w-40 text-right">actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>

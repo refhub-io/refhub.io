@@ -159,7 +159,7 @@ export function HierarchicalTagSelector({
         
         <Select value={selectedParentId} onValueChange={setSelectedParentId}>
           <SelectTrigger className="text-sm">
-            <SelectValue placeholder="Parent tag (optional)" />
+            <SelectValue placeholder="parent tag (optional)" />
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="none">

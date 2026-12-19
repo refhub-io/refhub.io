@@ -14,7 +14,7 @@ const relation = (id: string, from: string, to: string, type: string) =>
   ({ id, publication_id: from, related_publication_id: to, relation_type: type, created_at: '', created_by: 'u' }) as PublicationRelation;
 
 describe('PublicationViewDialog relationships', () => {
-  it('reads each relation from the open paper: "Cites" one way, "Cited by" the other, never "is … by"', () => {
+  it('reads each relation from the open paper: "cites" one way, "cited by" the other, never "is … by"', () => {
     const open = paper('p-1', 'The Open Paper');
     render(
       <PublicationViewDialog
@@ -27,9 +27,9 @@ describe('PublicationViewDialog relationships', () => {
         relations={[relation('r-1', 'p-1', 'p-2', 'cites'), relation('r-2', 'p-3', 'p-1', 'cites'), relation('r-3', 'p-4', 'p-1', 'builds_on')]}
       />,
     );
-    expect(screen.getByText('Cites')).toBeInTheDocument();
-    expect(screen.getByText('Cited by')).toBeInTheDocument();
-    expect(screen.getByText('Built on by')).toBeInTheDocument();
+    expect(screen.getByText('cites')).toBeInTheDocument();
+    expect(screen.getByText('cited by')).toBeInTheDocument();
+    expect(screen.getByText('built on by')).toBeInTheDocument();
     expect(screen.queryByText(/^is .* by$/)).toBeNull();
   });
 });

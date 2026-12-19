@@ -608,7 +608,7 @@ export function VaultHealthCheckDialog({
                 onClick={() => void runEnrichment(true)}
                 disabled={!hasDoiPublications}
                 className="font-mono"
-                title="Ignore the 24-hour cache and recheck every paper"
+                title="ignore the 24-hour cache and recheck every paper"
               >
                 <RotateCcw className="w-4 h-4 mr-1.5" />
                 recheck_all

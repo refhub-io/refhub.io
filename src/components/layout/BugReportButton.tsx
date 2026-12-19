@@ -34,7 +34,7 @@ export function BugReportButton() {
           size="icon"
           variant="outline"
           className="group h-11 w-11 rounded-full border-primary/30 bg-background/95 shadow-lg backdrop-blur-sm transition-all duration-200 hover:border-primary/50 hover:bg-primary/5 hover:shadow-xl"
-          title="Report a bug or request a feature"
+          title="report a bug or request a feature"
           aria-label="Report a bug or request a feature"
         >
           <Bug className="h-4 w-4 text-muted-foreground transition-colors group-hover:text-primary" />
