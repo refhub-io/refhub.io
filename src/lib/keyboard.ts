@@ -396,35 +396,35 @@ function pick(
  * Functional keyboard registration is unaffected — still uses 'publication-list' context.
  */
 export const SHORTCUT_HELP: ShortcutHelpGroup[] = [
-  { context: 'global',               label: 'Global',            shortcuts: allOf(kbdConfig.global) },
+  { context: 'global',               label: 'global',            shortcuts: allOf(kbdConfig.global) },
   {
     context: 'publication-list:navigation',
-    label: 'Paper Navigation',
+    label: 'paper navigation',
     shortcuts: pick(kbdConfig['publication-list'], ['moveDown', 'moveUp', 'jumpFirst', 'jumpLast', 'open', 'toggleView']),
   },
   {
     context: 'publication-list:selection',
-    label: 'Paper Selection',
+    label: 'paper selection',
     shortcuts: pick(kbdConfig['publication-list'], ['toggleSelect', 'rangeSelect', 'rangeSelectDown', 'rangeSelectUp', 'selectAll', 'deselectAll']),
   },
   {
     context: 'publication-list:popups-actions',
-    label: 'Vault Actions',
+    label: 'vault actions',
     shortcuts: pick(kbdConfig['publication-list'], ['filterPopup', 'sortPopup', 'propertiesPopup', 'discoverRelated', 'export', 'delete']),
   },
   {
     context: 'dialog+editor',
-    label: 'Dialogs & Editor',
+    label: 'dialogs & editor',
     shortcuts: [
-      { combo: kbdConfig.dialog.close.combo,     description: 'Close / exit fullscreen' },
-      { combo: kbdConfig.dialog.save.combo,      description: 'Save changes' },
+      { combo: kbdConfig.dialog.close.combo,     description: 'close / exit fullscreen' },
+      { combo: kbdConfig.dialog.save.combo,      description: 'save changes' },
       { combo: kbdConfig.dialog.nextField.combo,  description: kbdConfig.dialog.nextField.description },
       { combo: kbdConfig.dialog.prevField.combo,  description: kbdConfig.dialog.prevField.description },
     ],
   },
   {
     context: 'inbox',
-    label: 'Inbox',
+    label: 'inbox',
     // moveDown/moveUp's functional combo stays plain 'j'/'k' in kbdConfig
     // (InboxQueue.tsx registers that string directly as the real hotkey,
     // unlike vault-list/publication-list whose j/k/arrow wiring is hardcoded

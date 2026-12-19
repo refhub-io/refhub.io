@@ -291,7 +291,7 @@ export function ProfileDialog({ open, onOpenChange }: ProfileDialogProps) {
         onCancel={() => setShowUnsavedDialog(false)}
         onSave={handleSaveAndClose}
         saving={isSubmitting}
-        title="Unsaved Changes"
+        title="unsaved changes"
         description="You have unsaved changes to your profile. Would you like to save them before closing?"
       />
       <Dialog open={open} onOpenChange={handleDialogClose}>

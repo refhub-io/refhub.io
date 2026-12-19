@@ -628,13 +628,13 @@ export function AddImportDialog({
                 <div className="space-y-2">
                   <Label className="font-semibold font-mono">title *</Label>
                   <Input value={manualForm.title || ''} onChange={(e) => setManualForm(f => ({ ...f, title: e.target.value }))}
-                    placeholder="Paper title" className="font-mono text-sm" />
+                    placeholder="paper title" className="font-mono text-sm" />
                 </div>
                 {/* Authors */}
                 <div className="space-y-2">
                   <Label className="font-semibold font-mono">authors <span className="text-muted-foreground text-xs">(comma-separated)</span></Label>
                   <Input value={manualAuthorsInput} onChange={(e) => setManualAuthorsInput(e.target.value)}
-                    placeholder="Author 1, Author 2, ..." className="font-mono text-sm" />
+                    placeholder="author 1, author 2, ..." className="font-mono text-sm" />
                 </div>
                 {/* Year + Type */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -657,7 +657,7 @@ export function AddImportDialog({
                 <div className="space-y-2">
                   <Label className="font-semibold font-mono">journal / venue</Label>
                   <Input value={manualForm.journal || ''} onChange={(e) => setManualForm(f => ({ ...f, journal: e.target.value }))}
-                    placeholder="Journal name" className="font-mono text-sm" />
+                    placeholder="journal name" className="font-mono text-sm" />
                 </div>
                 {/* Volume / Issue / Pages */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -721,7 +721,7 @@ export function AddImportDialog({
                 <div className="space-y-2">
                   <Label className="font-semibold font-mono">abstract</Label>
                   <Textarea value={manualForm.abstract || ''} onChange={(e) => setManualForm(f => ({ ...f, abstract: e.target.value }))}
-                    placeholder="Paper abstract..." rows={3} className="font-mono text-sm" />
+                    placeholder="paper abstract..." rows={3} className="font-mono text-sm" />
                 </div>
 
                 {/* The BibTeX fields only some publication types have */}
@@ -746,7 +746,7 @@ export function AddImportDialog({
                 <div className="space-y-2">
                   <Label className="font-semibold font-mono">notes</Label>
                   <Textarea value={manualForm.notes || ''} onChange={(e) => setManualForm(f => ({ ...f, notes: e.target.value }))}
-                    placeholder="Additional notes..." rows={2} className="font-mono text-sm" />
+                    placeholder="additional notes..." rows={2} className="font-mono text-sm" />
                 </div>
               </div>
 

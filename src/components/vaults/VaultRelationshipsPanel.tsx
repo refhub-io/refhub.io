@@ -50,7 +50,7 @@ export function VaultRelationshipsPanel({ suggestions, scanning, progress, appro
               className="h-8 px-2 text-xs"
               disabled={scanning}
               onClick={() => onScan(false)}
-              title="Retry only the papers that failed or were rate-limited on the last scan"
+              title="retry only the papers that failed or were rate-limited on the last scan"
             >
               {`rescan_failed (${lastScanFailedCount})`}
             </Button>
@@ -63,7 +63,7 @@ export function VaultRelationshipsPanel({ suggestions, scanning, progress, appro
               className="h-8 px-2 text-xs"
               disabled={scanning}
               onClick={() => onScan(true)}
-              title="Ignore the 24h skip-cache and re-check every paper with a DOI"
+              title="ignore the 24h skip-cache and re-check every paper with a doi"
             >
               force_rescan
             </Button>

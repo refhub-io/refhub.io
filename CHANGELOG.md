@@ -12,7 +12,16 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
 - **The add dialog's `doi`, `bibtex` and `manual` tabs no longer start halfway down the dialog,** on desktop and mobile. The hidden `library` panel still took up half the dialog's height, and pushed the other tabs' content to the bottom: its `flex` class overrode the browser's `hidden` styling. Inactive tab panels are now hidden whatever their layout classes, everywhere tabs are used.
 - **The cards/table toggle's active fill no longer pokes past its rounded corners,** and the filter button's active fill matches its corners.
 - **The dots marking a changed view, sort, filter or column setting are no longer clipped** in the toolbar's scrolling row on small screens.
-- **The add dialog's tab tooltips are lowercase,** like the rest of the chrome (`lookup_paper_by_doi`, `paste_or_upload_bibtex`, `create_entry_by_hand`), as are the toolbar's.
+- **No more title case in the interface: everything is lowercase.** That covers:
+  - the add dialog's tab tooltips (`lookup_paper_by_doi`, `paste_or_upload_bibtex`, `create_entry_by_hand`) and its labels and placeholders;
+  - the paper table's and the inbox's column headers;
+  - the filter and properties menus, with their field names;
+  - paper types (`article`, `phd thesis`) and relation types (`cites`, `cited by`);
+  - the keyboard hint bar and the shortcut groups;
+  - export options;
+  - every tooltip (`run vault health check`, `fork vault`).
+
+  Toasts keep sentence case, as the style guide says.
 
 ## [2.20.0] - 2026-12-19
 
