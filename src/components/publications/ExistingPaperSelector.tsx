@@ -126,13 +126,13 @@ export function ExistingPaperSelector({
       {!selectedPublication ? (
         <>
           <div className="space-y-2 shrink-0">
-            <Label className="font-semibold">Search Your Papers</Label>
+            <Label className="font-semibold">search your papers</Label>
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <Input
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search by title or author..."
+                placeholder="search by title or author..."
                 className="pl-10 font-mono text-sm"
               />
             </div>
@@ -193,7 +193,7 @@ export function ExistingPaperSelector({
         <>
           {/* Selected Paper */}
           <div className="space-y-2">
-            <Label className="font-semibold">Selected Paper</Label>
+            <Label className="font-semibold">selected paper</Label>
             <div className="p-4 border-2 rounded-lg bg-primary/5 border-primary/30">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex-1 min-w-0">

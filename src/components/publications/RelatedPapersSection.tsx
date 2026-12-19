@@ -105,7 +105,7 @@ export function RelatedPapersSection({
       <div className="flex items-center justify-between gap-2">
         <Label className="font-semibold flex items-center gap-2">
           <Link2 className="w-4 h-4 shrink-0" />
-          <span className="truncate">Related Papers</span>
+          <span className="truncate">related papers</span>
         </Label>
         <div className="flex items-center gap-2 shrink-0">
           {currentPublication?.doi && (
@@ -293,7 +293,7 @@ export function RelatedPapersSection({
               }}
               className="flex-1"
             >
-              Cancel
+              cancel
             </Button>
             <Button
               type="button"
@@ -303,7 +303,7 @@ export function RelatedPapersSection({
               className="flex-1"
             >
               <Link2 className="w-3 h-3 mr-1" />
-              Link
+              link
             </Button>
           </div>
         </div>

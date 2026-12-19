@@ -631,7 +631,7 @@ function VaultDetailPage() {
                     size="sm"
                     onClick={() => setIsHealthCheckOpen(true)}
                     className="font-mono h-8"
-                    title="Run vault health check"
+                    title="run vault health check"
                     aria-label="Run vault health check"
                   >
                     <Stethoscope className="w-4 h-4" />
@@ -647,7 +647,7 @@ function VaultDetailPage() {
                       size="sm"
                       onClick={handleFavorite}
                       className={`font-mono h-8 ${isFavorite(currentVault.id) ? 'text-rose-500 border-rose-500/30' : ''}`}
-                      title={isFavorite(currentVault.id) ? 'Remove from favorites' : 'Add to favorites'}
+                      title={isFavorite(currentVault.id) ? 'remove from favorites' : 'add to favorites'}
                     >
                       <Heart className={`w-4 h-4 ${isFavorite(currentVault.id) ? 'fill-rose-500' : ''}`} />
                       <span className="ml-2 hidden md:inline">{isFavorite(currentVault.id) ? 'favorited' : 'favorite'}</span>
@@ -658,7 +658,7 @@ function VaultDetailPage() {
                       onClick={handleFork}
                       disabled={forking}
                       className="font-mono h-8"
-                      title="Fork vault"
+                      title="fork vault"
                     >
                       <GitFork className="w-4 h-4" />
                       <span className="ml-2 hidden md:inline">fork</span>
@@ -670,7 +670,7 @@ function VaultDetailPage() {
                         onClick={() => (user ? void requestAccess('editor') : signInToRequest())}
                         disabled={hasPendingRequest && pendingRequestRole === 'editor'}
                         className="font-mono h-8"
-                        title="Request edit access"
+                        title="request edit access"
                       >
                         <PencilLine className="w-4 h-4" />
                         <span className="ml-2 hidden md:inline">{hasPendingRequest && pendingRequestRole === 'editor' ? 'edit requested' : 'request edit'}</span>

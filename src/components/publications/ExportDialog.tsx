@@ -267,15 +267,15 @@ export function ExportDialog({
             <TabsList className="grid w-full grid-cols-3 font-mono">
               <TabsTrigger value="bibtex" className="gap-1.5">
                 <FileText className="w-3.5 h-3.5" />
-                BibTeX
+                bibtex
               </TabsTrigger>
               <TabsTrigger value="apa" className="gap-1.5">
                 <BookOpen className="w-3.5 h-3.5" />
-                APA
+                apa
               </TabsTrigger>
               <TabsTrigger value="csv" className="gap-1.5">
                 <Table className="w-3.5 h-3.5" />
-                CSV
+                csv
               </TabsTrigger>
             </TabsList>
 
@@ -323,14 +323,14 @@ export function ExportDialog({
                     onCheckedChange={(checked) => setIncludeHierarchicalTags(checked === true)}
                     disabled={!tags || !publicationTags}
                   />
-                  <span className="text-sm">Include hierarchical tags as keywords</span>
+                  <span className="text-sm">include hierarchical tags as keywords</span>
                 </label>
                 <label className="flex items-center gap-2 cursor-pointer">
                   <Checkbox
                     checked={includeNotes}
                     onCheckedChange={(checked) => setIncludeNotes(checked === true)}
                   />
-                  <span className="text-sm">Include notes</span>
+                  <span className="text-sm">include notes</span>
                 </label>
               </div>
 

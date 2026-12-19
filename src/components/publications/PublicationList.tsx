@@ -662,7 +662,7 @@ export function PublicationList({
             {(onOpenGraph || (selectedVault && onEditVault) || (canEditTags && onUpdateTag && onDeleteTag) || onFindDuplicates) && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="outline" size="icon" className="h-9 w-9 lg:hidden" title="More actions">
+                  <Button variant="outline" size="icon" className="h-9 w-9 lg:hidden" title="more actions">
                     <MoreVertical className="w-4 h-4" />
                   </Button>
                 </DropdownMenuTrigger>
@@ -731,14 +731,14 @@ export function PublicationList({
               control here onto its own line; keep them on one scrollable line
               instead of wrapping. sm:contents drops this wrapper from the box
               model so the controls rejoin the outer flex-wrap row as before. */}
-          <div className="flex items-center gap-2 overflow-x-auto scrollbar-thin pb-1 sm:contents">
+          <div className="flex items-center gap-2 overflow-x-auto scrollbar-thin pt-1.5 pr-1.5 pb-1 sm:contents">
 
           {/* Filter button with shortcut hint */}
           <div className="flex items-center">
             <KbdHint shortcut="f" size="xs" className="hidden md:inline-flex mr-1" />
             <div className={cn(
               "relative overflow-visible",
-              persistedFilters.length > 0 && 'bg-primary/10 border-primary/30 rounded-md'
+              persistedFilters.length > 0 && 'bg-primary/10 rounded-xl'
             )}>
               <PersistentFilterBuilder
                 tags={tags}
@@ -768,7 +768,7 @@ export function PublicationList({
                       "h-9 w-9 relative overflow-visible",
                       sortBy !== 'created' && 'bg-primary/10 border-primary/30'
                     )}
-                    title={`Sorting by: ${sortBy.replace('_', ' ')}`}
+                    title={`sorting by: ${sortBy.replace('_', ' ')}`}
                   >
                     <SortAsc className="w-4 h-4" />
                     {sortBy !== 'created' && (

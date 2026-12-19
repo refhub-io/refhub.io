@@ -42,6 +42,9 @@ import { findRelationshipSuggestions, type RelationshipSuggestion } from '@/lib/
 import { RelationshipSuggestionsList } from './RelationshipSuggestionsList';
 import { suggestionKey } from '@/lib/relationshipSuggestions';
 import { PublicationTypeFields } from '@/components/publications/PublicationTypeFields';
+import { ManualTitleSearchButton, ManualTitleSearchResults } from '@/components/publications/ManualTitleSearch';
+import { useManualTitleSearch } from '@/hooks/useManualTitleSearch';
+import type { SSPaper } from '@/lib/semanticScholar';
 
 interface AddImportDialogProps {
   open: boolean;
@@ -434,8 +437,11 @@ export function AddImportDialog({
   // then OpenAlex, then Semantic Scholar). Never overwrites what's been typed.
   const [manualDoiFilling, setManualDoiFilling] = useState(false);
   const manualDoiFillRef = useRef<HTMLButtonElement>(null);
-  const handleManualFillFromDoi = async () => {
-    const doi = manualForm.doi?.trim();
+  const handleManualFillFromDoi = () => fillManualFromDoi(manualForm, manualAuthorsInput, []);
+  // `base` is the form to merge into (a title-search pick hands over what it just filled, before
+  // React has applied it); `alreadyFilled` names those fields for the toast.
+  const fillManualFromDoi = async (base: Partial<Publication>, baseAuthors: string, alreadyFilled: string[]) => {
+    const doi = base.doi?.trim();
     if (!doi) return;
     setManualDoiFilling(true);
     try {
@@ -447,20 +453,21 @@ export function AddImportDialog({
       };
       const patch: Partial<Publication> = {};
       for (const [field, value] of Object.entries(candidates) as [keyof Publication, unknown][]) {
-        if (!isEmpty(value) && isEmpty(manualForm[field])) (patch as Record<string, unknown>)[field] = value;
+        if (!isEmpty(value) && isEmpty(base[field])) (patch as Record<string, unknown>)[field] = value;
       }
-      const filled = Object.keys(patch);
+      const filled = [...alreadyFilled, ...Object.keys(patch).filter((f) => !alreadyFilled.includes(f))];
       setManualForm((f) => ({ ...f, ...patch }));
-      if (!manualAuthorsInput.trim() && metadata.authors.length > 0) {
+      if (!baseAuthors.trim() && metadata.authors.length > 0) {
         setManualAuthorsInput(metadata.authors.join(', '));
-        filled.push('authors');
+        if (!filled.includes('authors')) filled.push('authors');
       }
-      const duplicate = await checkForDuplicate({ ...manualForm, ...patch, doi, authors: metadata.authors });
+      const authors = baseAuthors.trim() ? baseAuthors.split(',').map((a) => a.trim()).filter(Boolean) : metadata.authors;
+      const duplicate = await checkForDuplicate({ ...base, ...patch, doi, authors });
       if (duplicate) {
         showToast({ title: 'Possible duplicate', description: `"${duplicate.title}" looks like this paper, and is already in your library.`, severity: 'warning', source: manualDoiFillRef });
       } else {
         showToast({
-          title: filled.length > 0 ? `Filled ${filled.length} field${filled.length === 1 ? '' : 's'} from the DOI` : 'Nothing to fill',
+          title: filled.length > 0 ? `Filled ${filled.length} field${filled.length === 1 ? '' : 's'} from ${alreadyFilled.length > 0 ? 'the match' : 'the DOI'}` : 'Nothing to fill',
           description: filled.length > 0 ? filled.join(', ') : 'Every field the DOI has is already filled in.',
           source: manualDoiFillRef,
         });
@@ -469,6 +476,47 @@ export function AddImportDialog({
       showToast({ title: 'DOI lookup failed', description: (error as Error).message || 'refhub could not resolve that DOI.', severity: 'error', source: manualDoiFillRef });
     } finally {
       setManualDoiFilling(false);
+    }
+  };
+
+  // Find a paper by its title (#308). Picking a match takes its title (the user chose it), fills
+  // the other empty fields from it, then completes the rest (volume, issue, pages) from its DOI
+  // with the duplicate check above. Never overwrites what's been typed, apart from the title.
+  const titleSearch = useManualTitleSearch(manualForm.title ?? '');
+  const manualTitleSearchRef = useRef<HTMLButtonElement>(null);
+  const handleManualPickMatch = async (paper: SSPaper) => {
+    titleSearch.clear();
+    const isEmpty = (value: unknown) => value == null || (typeof value === 'string' && value.trim() === '');
+    const candidates: Partial<Publication> = {
+      year: paper.year, journal: paper.venue, doi: paper.externalIds?.DOI ?? null, url: paper.url, abstract: paper.abstract,
+    };
+    const patch: Partial<Publication> = { title: paper.title };
+    for (const [field, value] of Object.entries(candidates) as [keyof Publication, unknown][]) {
+      if (!isEmpty(value) && isEmpty(manualForm[field])) (patch as Record<string, unknown>)[field] = value;
+    }
+    const filled = Object.keys(patch).filter((f) => f !== 'title' || paper.title !== manualForm.title);
+    const authors = paper.authors.map((a) => a.name).filter(Boolean);
+    let authorsInput = manualAuthorsInput;
+    if (!manualAuthorsInput.trim() && authors.length > 0) {
+      authorsInput = authors.join(', ');
+      setManualAuthorsInput(authorsInput);
+      filled.push('authors');
+    }
+    const next = { ...manualForm, ...patch };
+    setManualForm(next);
+    if (next.doi?.trim()) {
+      await fillManualFromDoi(next, authorsInput, filled);
+      return;
+    }
+    const duplicate = await checkForDuplicate({ ...next, authors });
+    if (duplicate) {
+      showToast({ title: 'Possible duplicate', description: `"${duplicate.title}" looks like this paper, and is already in your library.`, severity: 'warning', source: manualTitleSearchRef });
+    } else {
+      showToast({
+        title: filled.length > 0 ? `Filled ${filled.length} field${filled.length === 1 ? '' : 's'} from the match` : 'Nothing to fill',
+        description: filled.length > 0 ? filled.join(', ') : 'Every field the match has is already filled in.',
+        source: manualTitleSearchRef,
+      });
     }
   };
 
@@ -547,19 +595,19 @@ export function AddImportDialog({
                     <Link className="w-4 h-4" />
                     <span className="hidden sm:inline">doi</span>
                   </TabsTrigger>
-                </TooltipTrigger><TooltipContent>Lookup paper by DOI</TooltipContent></Tooltip>
+                </TooltipTrigger><TooltipContent className="font-mono">lookup_paper_by_doi</TooltipContent></Tooltip>
                 <Tooltip><TooltipTrigger asChild>
                   <TabsTrigger value="bibtex" className={cn("gap-2 text-xs sm:text-sm font-mono", activeTab === 'bibtex' && "bg-primary text-primary-foreground shadow-md")}>
                     <FileText className="w-4 h-4" />
                     <span className="hidden sm:inline">bibtex</span>
                   </TabsTrigger>
-                </TooltipTrigger><TooltipContent>Paste or upload BibTeX</TooltipContent></Tooltip>
+                </TooltipTrigger><TooltipContent className="font-mono">paste_or_upload_bibtex</TooltipContent></Tooltip>
                 <Tooltip><TooltipTrigger asChild>
                   <TabsTrigger value="manual" className={cn("gap-2 text-xs sm:text-sm font-mono", activeTab === 'manual' && "bg-primary text-primary-foreground shadow-md")}>
                     <PenLine className="w-4 h-4" />
                     <span className="hidden sm:inline">manual</span>
                   </TabsTrigger>
-                </TooltipTrigger><TooltipContent>Create entry by hand</TooltipContent></Tooltip>
+                </TooltipTrigger><TooltipContent className="font-mono">create_entry_by_hand</TooltipContent></Tooltip>
               </TooltipProvider>
             </TabsList>
 
@@ -627,14 +675,19 @@ export function AddImportDialog({
                 {/* Title */}
                 <div className="space-y-2">
                   <Label className="font-semibold font-mono">title *</Label>
-                  <Input value={manualForm.title || ''} onChange={(e) => setManualForm(f => ({ ...f, title: e.target.value }))}
-                    placeholder="Paper title" className="font-mono text-sm" />
+                  <div className="flex gap-2">
+                    <Input value={manualForm.title || ''} onChange={(e) => setManualForm(f => ({ ...f, title: e.target.value }))}
+                      onKeyDown={(e) => { if (e.key === 'Enter' && (manualForm.title?.trim().length ?? 0) >= 2) { e.preventDefault(); void titleSearch.search(); } }}
+                      aria-label="manual title" placeholder="paper title" className="font-mono text-sm" />
+                    <ManualTitleSearchButton ref={manualTitleSearchRef} title={manualForm.title ?? ''} searching={titleSearch.searching} onSearch={() => void titleSearch.search()} />
+                  </div>
+                  <ManualTitleSearchResults matches={titleSearch.matches} error={titleSearch.error} onPick={(paper) => void handleManualPickMatch(paper)} onClose={titleSearch.clear} />
                 </div>
                 {/* Authors */}
                 <div className="space-y-2">
                   <Label className="font-semibold font-mono">authors <span className="text-muted-foreground text-xs">(comma-separated)</span></Label>
                   <Input value={manualAuthorsInput} onChange={(e) => setManualAuthorsInput(e.target.value)}
-                    placeholder="Author 1, Author 2, ..." className="font-mono text-sm" />
+                    placeholder="author 1, author 2, ..." className="font-mono text-sm" />
                 </div>
                 {/* Year + Type */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -657,7 +710,7 @@ export function AddImportDialog({
                 <div className="space-y-2">
                   <Label className="font-semibold font-mono">journal / venue</Label>
                   <Input value={manualForm.journal || ''} onChange={(e) => setManualForm(f => ({ ...f, journal: e.target.value }))}
-                    placeholder="Journal name" className="font-mono text-sm" />
+                    placeholder="journal name" className="font-mono text-sm" />
                 </div>
                 {/* Volume / Issue / Pages */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -686,7 +739,7 @@ export function AddImportDialog({
                         onKeyDown={(e) => { if (e.key === 'Enter' && manualForm.doi?.trim()) { e.preventDefault(); void handleManualFillFromDoi(); } }}
                         aria-label="manual doi" placeholder="10.xxxx/..." className="font-mono text-sm" />
                       <Button ref={manualDoiFillRef} type="button" variant="outline" onClick={() => void handleManualFillFromDoi()}
-                        disabled={manualDoiFilling || !manualForm.doi?.trim()} title="Fill the empty fields from this DOI" className="font-mono text-xs shrink-0">
+                        disabled={manualDoiFilling || !manualForm.doi?.trim()} title="fill the empty fields from this doi" className="font-mono text-xs shrink-0">
                         {manualDoiFilling ? 'filling...' : 'fill_from_doi'}
                       </Button>
                     </div>
@@ -721,7 +774,7 @@ export function AddImportDialog({
                 <div className="space-y-2">
                   <Label className="font-semibold font-mono">abstract</Label>
                   <Textarea value={manualForm.abstract || ''} onChange={(e) => setManualForm(f => ({ ...f, abstract: e.target.value }))}
-                    placeholder="Paper abstract..." rows={3} className="font-mono text-sm" />
+                    placeholder="paper abstract..." rows={3} className="font-mono text-sm" />
                 </div>
 
                 {/* The BibTeX fields only some publication types have */}
@@ -746,7 +799,7 @@ export function AddImportDialog({
                 <div className="space-y-2">
                   <Label className="font-semibold font-mono">notes</Label>
                   <Textarea value={manualForm.notes || ''} onChange={(e) => setManualForm(f => ({ ...f, notes: e.target.value }))}
-                    placeholder="Additional notes..." rows={2} className="font-mono text-sm" />
+                    placeholder="additional notes..." rows={2} className="font-mono text-sm" />
                 </div>
               </div>
 

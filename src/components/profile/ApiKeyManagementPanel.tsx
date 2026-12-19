@@ -466,7 +466,7 @@ export function ApiKeyManagementPanel({ userId, userEmail, accessToken }: ApiKey
                 <Label className="font-mono">expiration</Label>
                 <Select value={expirationDays} onValueChange={(value) => setExpirationDays(value as typeof expirationDays)}>
                   <SelectTrigger className="font-mono">
-                    <SelectValue placeholder="Select expiration" />
+                    <SelectValue placeholder="select expiration" />
                   </SelectTrigger>
                   <SelectContent>
                     {EXPIRATION_OPTIONS.map((option) => (
