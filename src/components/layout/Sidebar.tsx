@@ -7,7 +7,7 @@ import {
   ChevronDown,
   ChevronUp,
   ChevronRight,
-  Zap,
+  Library,
   Globe,
   Scroll,
   Lock,
@@ -309,7 +309,7 @@ export function Sidebar({
             aria-current={isDashboardActive ? 'page' : undefined}
             className={navigationLink}
           >
-            <Zap className="size-[18px] shrink-0" />
+            <Library className="size-[18px] shrink-0" />
             <span className="font-mono">all_papers</span>
           </Link>
 

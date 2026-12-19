@@ -199,8 +199,8 @@ export default function CodexTopic() {
               >
                 <ArrowLeft className="w-4 h-4" />
               </Link>
-              <div className="w-6 h-6 rounded-md flex items-center justify-center bg-gradient-to-br from-amber-500/20 to-orange-500/20 shrink-0">
-                <Scroll className="w-3.5 h-3.5 text-amber-500" />
+              <div className="w-6 h-6 rounded-lg flex items-center justify-center border border-primary/40 bg-primary/10 text-primary shrink-0">
+                <Scroll className="w-3.5 h-3.5" />
               </div>
             </div>
 

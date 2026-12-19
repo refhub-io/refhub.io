@@ -24,6 +24,7 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
 - **Meet Bibbi**, the refhub octopus. The new mark appears in the app, browser and home screen icons, and link preview. Bibbi illustrates the landing page, sign-in screen, empty libraries, and searches with no matches. On a missing page, Bibbi points you back home or to the relevant section.
 - The keyboard focus outline on papers (table rows and cards) and sidebar vaults uses the theme's focus color (orchid in dark mode, violet in light) instead of the old neon blue.
 - The demo video on `/about` is re-rendered in the new look, in both themes: Bibbi, the 3.0 palette, and fresh screenshots of the redesign. The phone-sized cut shows the app's mobile layout in a phone frame, instead of a shrunken desktop screen. The narration, music and timing are unchanged.
+- Dialogs, side panels and confirmations dim the page in the theme's own background (night purple or cream) instead of plain black or white, and the onboarding spotlight dims it in night purple. The icons beside the back button on smart collection and codex topic pages use the new palette, and `all_papers` has a bookshelf icon instead of a lightning bolt.
 
 ## [2.22.0] - 2026-12-19
 
