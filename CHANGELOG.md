@@ -9,7 +9,10 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
 ## [2.22.0] - 2026-12-19
 
 ### Added
-- **The add dialog's relationship scan works when a paper goes into several vaults at once** (#222). In the `library` tab, selecting two or more vaults now offers `scan_N_vaults`. It checks the paper against each vault's papers, and lists each vault's suggestions under its name, with how many were found and staged. Approvals are staged per vault, and on add each vault's links are written against the paper's new copy in that vault. Deselecting a vault drops only its results; what you approved for the others stays. The paper's references and citations are fetched once for all the vaults, so scanning three costs the API what one did.
+- **The add dialog's relationship scan works when a paper goes into several vaults at once** (#222). In the `library` tab, selecting two or more vaults now offers `scan_N_vaults`. It checks the paper against each vault's papers, and lists each vault's suggestions under its name, with how many were found and staged. Approvals are staged per vault, and on add each vault's links are written against the paper's new copy in that vault. Deselecting a vault drops only its results; what you approved for the others stays. The paper's references and citations are fetched once for all the vaults, so scanning three costs the API what one did.## [2.20.0] - 2026-12-19
+
+### Added
+- **Each API key's recent requests, in the key panel** (#271). Under every key, `recent_activity` opens its latest 20 requests: method, path, response status (green for success, orange for client errors, red for server errors) and time, with how many the log holds and a refresh. It shows whether a key is in use, and any traffic you don't expect, before you revoke it. Nothing loads until a key is opened, so the panel adds no load on the API by default. Reads the API's request log for that key (`GET /api/v1/audit?key_id=`, refhub-io/.netlify 3.1.0).
 
 ## [2.19.37] - 2026-12-14
 

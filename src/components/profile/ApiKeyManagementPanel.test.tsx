@@ -1,6 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ApiKeyManagementPanel } from './ApiKeyManagementPanel';
 
 // Any Supabase query chain (the vault list for restricted keys) answers with no rows.
@@ -56,5 +57,51 @@ describe('ApiKeyManagementPanel scopes', () => {
     await waitFor(() => expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(true));
     const [, init] = fetchMock.mock.calls.find(([, i]) => i?.method === 'POST')!;
     expect(JSON.parse(String(init.body)).scopes).toEqual(expect.arrayContaining(['vaults:read', 'vaults:write']));
+  });
+});
+
+// #271: each key's recent requests, loaded only when opened.
+describe('ApiKeyManagementPanel recent activity', () => {
+  const key = { id: 'k1', label: 'ci key', description: null, key_prefix: 'rhk_ci', scopes: ['vaults:read'], expires_at: null, revoked_at: null, last_used_at: '2026-12-19T10:00:00Z', created_at: '2026-12-01T00:00:00Z', vault_ids: [] };
+  const auditCalls = () => fetchMock.mock.calls.filter(([url]) => String(url).includes('/audit'));
+
+  beforeEach(() => {
+    fetchMock.mockReset();
+    fetchMock.mockImplementation(async (url: string) => {
+      if (String(url).includes('/audit')) {
+        return new Response(JSON.stringify({
+          data: [
+            { id: 'r1', method: 'GET', path: '/api/v1/vaults', response_status: 200, duration_ms: 30, created_at: new Date().toISOString() },
+            { id: 'r2', method: 'PATCH', path: '/api/v1/vaults/v1/items/i1', response_status: 403, duration_ms: 12, created_at: new Date().toISOString() },
+          ],
+          meta: { total: 2 },
+        }), { status: 200 });
+      }
+      if (String(url).includes('/keys')) return new Response(JSON.stringify({ data: [key] }), { status: 200 });
+      return new Response(JSON.stringify({ data: [] }), { status: 200 });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("loads a key's requests only when its recent activity is opened, and shows them", async () => {
+    const user = userEvent.setup();
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(<QueryClientProvider client={client}><ApiKeyManagementPanel userId="u1" userEmail="u@example.com" accessToken="session-token" /></QueryClientProvider>);
+    const toggle = await screen.findByRole('button', { name: /recent_activity/ });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(auditCalls()).toHaveLength(0);
+
+    await user.click(toggle);
+
+    const activity = await screen.findByTestId('api-key-activity');
+    await waitFor(() => expect(activity.textContent).toContain('/vaults/v1/items/i1'));
+    expect(activity.textContent).toContain('2_of_2');
+    expect(activity.textContent).toContain('403');
+    expect(String(auditCalls()[0][0])).toContain('key_id=k1');
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+
+    await user.click(toggle);
+    expect(screen.queryByTestId('api-key-activity')).toBeNull();
   });
 });
