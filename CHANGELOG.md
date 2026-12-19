@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.0.1] - 2026-12-19
+
+### Added
+- The refhub logo and four Bibbi pictures as PNG files in `public/email/`, for the account emails (sign-up, invite, login link, password reset). Email apps don't show SVG or WebP reliably. Sent emails keep loading them, so they must stay at these addresses.
+
 ## [3.0.0] - 2026-12-19
 
 ### Added
