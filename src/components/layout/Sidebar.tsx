@@ -519,13 +519,13 @@ export function Sidebar({
                               className={cn(
                                 "w-full flex items-center gap-1 px-2 py-1 lg:py-2 rounded-xl text-sm transition-all duration-200 group",
                                 activeVaultId === vault.id
-                                  ? "bg-gradient-to-br from-blue-500/15 to-cyan-500/10 text-neon-blue border-2 border-neon-blue"
+                                  ? "bg-primary/10 text-primary border-2 border-primary"
                                   : "hover:bg-sidebar-accent/50 text-sidebar-foreground border-2 border-transparent",
                                 // isDroppable gate: a viewer-role shared vault stays a valid
                                 // reorder target (see SortableVaultRow) but must not look like
                                 // it'll accept a paper drop it can't actually receive.
                                 isOver && isDraggingPublication && isDroppable && "border-primary bg-primary/10",
-                                isDragging && "opacity-40 bg-gradient-to-br from-blue-500/15 to-cyan-500/10 text-neon-blue border-blue-400/40"
+                                isDragging && "opacity-40 bg-primary/10 text-primary border-primary/40"
                               )}
                             >
                               <button
