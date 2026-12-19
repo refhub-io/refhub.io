@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [2.21.0] - 2026-12-19
+
+### Added
+- **Find a paper by its title in the add dialog's manual tab** (#308). `find_by_title` beside the title (or Enter in it) searches Semantic Scholar, with OpenAlex as the API's fallback, and lists the top five matches: title, first author, year, venue and DOI. Picking one takes its title, fills the other empty fields (authors, year, venue, DOI, link, abstract), then completes volume, issue and pages from its DOI, like `fill_from_doi`, with the same duplicate warning. Whatever you've typed into another field is kept. It searches once per click, never while you type, so typing a title costs the API nothing.
+
 ## [2.20.1] - 2026-12-19
 
 ### Fixed
