@@ -384,7 +384,7 @@ export function Sidebar({
                             activeVaultId === vault.id
                               ? "bg-primary/10 text-primary border-2 border-primary"
                               : "hover:bg-sidebar-accent/50 text-sidebar-foreground border-2 border-transparent",
-                            vaultKb.isFocused(index) && "ring-2 ring-neon-blue ring-offset-1 ring-offset-background",
+                            vaultKb.isFocused(index) && "ring-2 ring-ring ring-offset-1 ring-offset-background",
                             // Only highlight as a drop target for incoming papers — during a
                             // vault reorder, dnd-kit's own shift animation already shows position,
                             // so an identical border here would just add confusing extra highlights.

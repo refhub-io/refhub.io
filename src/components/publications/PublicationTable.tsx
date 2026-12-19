@@ -398,7 +398,7 @@ const PublicationTableRow = memo(forwardRef<HTMLTableRowElement, PublicationTabl
         'transition-colors',
         onOpen && 'cursor-pointer',
         isSelected && 'bg-primary/5',
-        isFocused && 'ring-2 ring-inset ring-neon-blue',
+        isFocused && 'ring-2 ring-inset ring-ring',
         isDragging && 'opacity-40'
       )}
       onClick={(e) => {

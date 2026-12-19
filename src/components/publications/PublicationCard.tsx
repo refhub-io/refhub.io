@@ -127,7 +127,7 @@ export function PublicationCard({
         isSelected 
           ? "border-primary bg-primary/5 shadow-lg glow-purple"
           : "border-border hover:border-primary",
-        isFocused && "ring-2 ring-neon-blue ring-offset-1 ring-offset-background"
+        isFocused && "ring-2 ring-ring ring-offset-1 ring-offset-background"
       )}
       onClick={onOpen}
     >
