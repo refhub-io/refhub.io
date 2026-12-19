@@ -1,3 +1,4 @@
+import { NotFoundMessage } from '@/components/layout/NotFoundMessage';
 import { useState, useEffect, useCallback } from 'react';
 import { PageLoader } from '@/components/ui/loading';
 import { PageLoadingShell } from '@/components/layout/PageLoadingShell';
@@ -12,6 +13,7 @@ import { MobileMenuButton } from '@/components/layout/MobileMenuButton';
 import { ProfileDialog } from '@/components/profile/ProfileDialog';
 import { VaultDialog } from '@/components/vaults/VaultDialog';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { logger } from '@/lib/logger';
@@ -186,7 +188,7 @@ export default function UserProfile() {
         <div className="min-h-screen flex flex-col">
 
           {/* ── Header ─────────────────────────────────────────── */}
-          <header className="bg-card/50 backdrop-blur-xl border-b-2 border-border px-4 lg:px-8 py-4 shrink-0 sticky top-0 z-10">
+          <header className="bg-card/95 backdrop-blur-xl border-b border-border px-4 lg:px-8 py-4 shrink-0 sticky top-0 z-10">
             <div className="flex items-center gap-3">
               <MobileMenuButton
                 onClick={() => setIsMobileSidebarOpen(true)}
@@ -217,20 +219,16 @@ export default function UserProfile() {
             {loading ? (
               <PageLoader message="loading_profile" />
             ) : notFound ? (
-              <div className="text-center py-24">
-                <p className="text-muted-foreground font-mono text-lg mb-4">
-                  // researcher_not_found
-                </p>
-                <Button variant="outline" onClick={() => navigate('/users')} className="font-mono">
-                  <ArrowLeft className="w-4 h-4 mr-2" />
-                  back_to_researchers
+              <NotFoundMessage subject="researcher">
+                <Button onClick={() => navigate('/users')} className="rounded-full font-mono">
+                  <ArrowLeft /> back_to_researchers
                 </Button>
-              </div>
+              </NotFoundMessage>
             ) : researcherProfile && (
               <div className="max-w-4xl mx-auto space-y-8">
 
                 {/* ── Profile card ───────────────────────────── */}
-                <div className="rounded-2xl border-2 border-border bg-card/60 backdrop-blur-sm overflow-hidden">
+                <Card className="rounded-2xl border-2 overflow-hidden">
                   {/* Gradient top bar */}
                   <div className="h-1.5 bg-gradient-primary w-full" />
 
@@ -295,17 +293,17 @@ export default function UserProfile() {
                       </div>
                     </div>
                   </div>
-                </div>
+                </Card>
 
                 {/* ── Public vaults ──────────────────────────── */}
                 <section>
-                  <h2 className="text-sm font-bold uppercase tracking-widest text-primary font-mono flex items-center gap-2 mb-4">
+                  <h2 className="text-sm font-bold text-primary font-mono flex items-center gap-2 mb-4">
                     <span className="w-1.5 h-1.5 rounded-full bg-gradient-primary" />
                     // public_vaults ({publicVaults.length})
                   </h2>
 
                   {publicVaults.length === 0 ? (
-                    <div className="rounded-xl border border-border/60 bg-card/40 py-12 text-center">
+                    <div className="rounded-xl border border-border bg-card py-12 text-center">
                       <p className="text-muted-foreground font-mono text-sm">
                         // no_public_vaults_yet
                       </p>
@@ -313,29 +311,29 @@ export default function UserProfile() {
                   ) : (
                     <div className="grid gap-4 sm:grid-cols-2">
                       {publicVaults.map((vault) => (
-                        <div
+                        <Card
                           key={vault.id}
-                          className={`group rounded-xl border-2 bg-card/60 hover:border-primary/30 hover:shadow-lg hover:shadow-primary/5 transition-all duration-200 overflow-hidden ${vault.is_fork ? 'border-amber-500/30 bg-amber-500/[0.03]' : 'border-border'}`}
+                          className={`group rounded-xl border-2 hover:border-primary transition-colors duration-200 overflow-hidden ${vault.is_fork ? 'border-neon-orange' : ''}`}
                         >
                           {/* Color accent bar */}
                           <div
                             className="h-1"
-                            style={{ backgroundColor: vault.color ?? 'hsl(260, 80%, 60%)' }}
+                            style={{ backgroundColor: vault.color ?? 'hsl(var(--primary))' }}
                           />
 
                           <div className="p-5">
-                            <div className="flex items-start justify-between gap-2 mb-2">
-                              <h3 className="font-bold font-mono truncate group-hover:text-primary transition-colors">
+                            <div className="flex flex-wrap items-start justify-between gap-2 mb-2 [overflow-wrap:anywhere]">
+                              <h3 className="font-bold font-mono group-hover:text-primary transition-colors">
                                 {vault.name}
                               </h3>
-                              <div className="flex flex-wrap justify-end gap-2 shrink-0">
+                              <div className="flex flex-wrap gap-2">
                                 {vault.is_fork && (
-                                  <Badge variant="outline" className="font-mono text-[10px] border-amber-500/30 text-amber-600">
+                                  <Badge variant="outline" className="font-mono text-[10px] border-neon-orange text-neon-orange">
                                     forked
                                   </Badge>
                                 )}
                                 {vault.category && (
-                                  <Badge variant="outline" className="font-mono text-[10px] shrink-0">
+                                  <Badge variant="outline" className="font-mono text-[10px]">
                                     {vault.category}
                                   </Badge>
                                 )}
@@ -359,7 +357,7 @@ export default function UserProfile() {
                                   asChild
                                   variant="ghost"
                                   size="sm"
-                                  className="font-mono text-xs h-7 px-2"
+                                  className="font-mono text-xs"
                                 >
                                   <Link to={`/public/${vault.public_slug}`}>
                                     open_vault
@@ -369,7 +367,7 @@ export default function UserProfile() {
                               ) : null}
                             </div>
                           </div>
-                        </div>
+                        </Card>
                       ))}
                     </div>
                   )}

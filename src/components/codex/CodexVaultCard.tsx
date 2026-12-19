@@ -38,13 +38,9 @@ interface CodexVaultCardProps {
 /** A public vault in the Codex grid. */
 export function CodexVaultCard({ vault, canAct, isOwn, favorite, forking, onFavorite, onFork }: CodexVaultCardProps) {
   return (
-    <Link
-      to={`/public/${vault.public_slug}`}
-      className="group"
-    >
+    <div className="group relative">
       <article
-        className={`h-full p-6 rounded-2xl border-2 bg-card/50 hover:shadow-lg hover:shadow-primary/5 transition-all duration-300 flex flex-col ${vault.is_fork ? 'bg-amber-500/[0.03]' : ''}`}
-        style={{ borderColor: `${vault.color}40` }}
+        className={`h-full p-4 sm:p-6 rounded-2xl border-2 bg-card/50 hover:shadow-lg hover:shadow-primary/5 transition-all duration-300 flex flex-col ${vault.is_fork ? 'bg-amber-500/[0.03]' : ''}`}
       >
         {/* Header with owner info */}
         <div className="flex items-start gap-3 mb-4">
@@ -58,24 +54,24 @@ export function CodexVaultCard({ vault, canAct, isOwn, favorite, forking, onFavo
             )}
           </Avatar>
           <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2 mb-1">
+            <div className="flex flex-wrap items-center gap-x-2 mb-1">
               <span className="text-xs text-muted-foreground font-mono truncate">
                 {vault.owner?.username ? `@${vault.owner.username}` : getOwnerName(vault.owner)}
               </span>
               <span className="text-xs text-muted-foreground/50">•</span>
-              <span className="text-xs text-muted-foreground/70 font-mono">
+              <span className="text-xs text-muted-foreground font-mono">
                 {formatDistanceToNow(new Date(vault.updated_at), { addSuffix: true })}
               </span>
             </div>
-            <h2 className="font-bold text-lg group-hover:text-primary transition-colors line-clamp-1 font-mono">
-              {vault.name}
+            <h2 className="font-bold text-lg group-hover:text-primary transition-colors line-clamp-2 [overflow-wrap:anywhere] font-mono">
+              <Link to={`/public/${vault.public_slug}`} className="after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-ring">
+                {vault.name}
+              </Link>
             </h2>
           </div>
-          <div 
-            className="w-8 h-8 rounded-lg shrink-0 shadow-sm group-hover:scale-110 transition-transform flex items-center justify-center"
-            style={{ backgroundColor: vault.color ?? undefined }}
-          >
-            <BookOpen className="w-4 h-4 text-white/90" />
+          <div className="pointer-events-none relative grid size-8 place-items-center rounded-lg border bg-muted text-foreground shrink-0">
+            <BookOpen className="size-4" />
+            <span className="absolute -right-1 -top-1 size-3 rounded-full ring-1 ring-foreground/30" style={{ backgroundColor: vault.color ?? undefined }} />
           </div>
         </div>
 
@@ -126,17 +122,20 @@ export function CodexVaultCard({ vault, canAct, isOwn, favorite, forking, onFavo
             {canAct && (
               <>
                 <button
+                  aria-label={`favorite ${vault.name}`}
+                  aria-pressed={favorite}
                   onClick={(e) => onFavorite(e, vault.id)}
                   disabled={isOwn}
-                  className={`p-1.5 rounded-lg hover:bg-muted transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${favorite ? 'text-rose-500' : 'text-muted-foreground hover:text-rose-500'}`}
+                  className={`relative p-2 rounded-lg hover:bg-muted transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${favorite ? 'text-neon-pink' : 'text-muted-foreground hover:text-neon-pink'}`}
                   title={isOwn ? 'you_own_this_vault' : undefined}
                 >
-                  <Heart className={`w-4 h-4 ${favorite ? 'fill-rose-500' : ''}`} />
+                  <Heart className={`w-4 h-4 ${favorite ? 'fill-current' : ''}`} />
                 </button>
                 <button
+                  aria-label={`fork ${vault.name}`}
                   onClick={(e) => onFork(e, vault)}
                   disabled={forking || isOwn}
-                  className="p-1.5 rounded-lg text-muted-foreground hover:text-primary hover:bg-muted transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="relative p-2 rounded-lg text-muted-foreground hover:text-primary hover:bg-muted transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                   title={isOwn ? 'you_own_this_vault' : undefined}
                 >
                   <GitFork className="w-4 h-4" />
@@ -150,6 +149,6 @@ export function CodexVaultCard({ vault, canAct, isOwn, favorite, forking, onFavo
           </div>
         </div>
       </article>
-    </Link>
+    </div>
   );
 }

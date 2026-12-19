@@ -2,7 +2,9 @@ import { useProfile } from '@/hooks/useProfile';
 import { useAuth } from '@/hooks/useAuth';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useEffect, useRef, useState } from 'react';
@@ -16,6 +18,7 @@ import { resolvePostAuthRedirect } from '@/lib/authRedirect';
 import { getAuthProviderLabel, getLastLoginProvider, hasPasswordIdentity } from '@/lib/authProviders';
 
 const SETTINGS_TABS = ['profile', 'password', 'email', 'api-keys', 'storage'] as const;
+const TAB_ICONS = { profile: User, password: Lock, email: Mail, 'api-keys': KeyRound, storage: HardDrive };
 type SettingsTab = (typeof SETTINGS_TABS)[number];
 
 export default function ProfileEdit() {
@@ -254,67 +257,40 @@ export default function ProfileEdit() {
   };
 
   return (
-    <div className="min-h-screen bg-background">
-      <div className="mx-auto max-w-6xl p-4 sm:p-8">
+    <div className="feedback-footer min-h-screen bg-background">
+      <div className="mx-auto max-w-6xl p-3 sm:p-8">
         {/* Header */}
-        <div className="mb-8 flex flex-wrap items-start gap-3 sm:items-center sm:gap-4">
+        <div className="mb-4 sm:mb-8 flex items-center gap-2 sm:gap-4">
           <Button variant="ghost" size="icon" onClick={handleBack} className="shrink-0" aria-label="Back to app">
             <ArrowLeft className="w-5 h-5" />
           </Button>
           <div className="min-w-0 flex-1">
-            <h1 className="text-xl font-bold font-mono sm:text-2xl">// account_<span className="text-gradient">settings</span></h1>
-            <p className="text-xs text-muted-foreground font-mono sm:text-sm">// manage your profile, security, API access, and linked storage</p>
+            <h1 className="text-lg font-bold font-mono sm:text-2xl">// account_<span className="text-gradient">settings</span></h1>
+            <p className="hidden sm:block text-muted-foreground font-mono text-sm">// manage your profile, security, API access, and linked storage</p>
           </div>
         </div>
         <div ref={accountFeedbackRef} data-quoterm-anchor="account-settings" className="mx-auto mb-4 w-full max-w-xl" />
 
-        <Tabs value={activeTab} onValueChange={handleTabChange} className="min-w-0 space-y-6">
-          <TabsList className="grid h-auto w-full grid-cols-5 gap-1 rounded-2xl border border-border/70 bg-muted/60 p-1 font-mono dark:border-white/8 dark:bg-[#1a1722]">
-            <TabsTrigger
-              value="profile"
-              aria-label="Profile settings"
-              className="min-h-10 min-w-0 justify-center gap-2 rounded-xl px-2 text-center text-xs data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md sm:min-h-11 sm:px-3 sm:text-sm"
-            >
-              <User className="w-4 h-4 shrink-0" />
-              <span className="hidden truncate sm:inline">profile</span>
-            </TabsTrigger>
-            <TabsTrigger
-              value="password"
-              aria-label="Password settings"
-              className="min-h-10 min-w-0 justify-center gap-2 rounded-xl px-2 text-center text-xs data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md sm:min-h-11 sm:px-3 sm:text-sm"
-            >
-              <Lock className="w-4 h-4 shrink-0" />
-              <span className="hidden truncate sm:inline">password</span>
-            </TabsTrigger>
-            <TabsTrigger
-              value="email"
-              aria-label="Email settings"
-              className="min-h-10 min-w-0 justify-center gap-2 rounded-xl px-2 text-center text-xs data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md sm:min-h-11 sm:px-3 sm:text-sm"
-            >
-              <Mail className="w-4 h-4 shrink-0" />
-              <span className="hidden truncate sm:inline">email</span>
-            </TabsTrigger>
-            <TabsTrigger
-              value="api-keys"
-              aria-label="API key settings"
-              className="min-h-10 min-w-0 justify-center gap-2 rounded-xl px-2 text-center text-xs data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md sm:min-h-11 sm:px-3 sm:text-sm"
-            >
-              <KeyRound className="w-4 h-4 shrink-0" />
-              <span className="hidden truncate sm:inline">api_keys</span>
-            </TabsTrigger>
-            <TabsTrigger
-              value="storage"
-              aria-label="Storage settings"
-              className="min-h-10 min-w-0 justify-center gap-2 rounded-xl px-2 text-center text-xs data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md sm:min-h-11 sm:px-3 sm:text-sm"
-            >
-              <HardDrive className="w-4 h-4 shrink-0" />
-              <span className="hidden truncate sm:inline">storage</span>
-            </TabsTrigger>
+        <Tabs value={activeTab} onValueChange={handleTabChange} className="min-w-0 space-y-4 sm:space-y-6 [overflow-wrap:anywhere]">
+          <TabsList aria-label="account settings" className="grid h-auto w-full grid-cols-5 gap-0.5 sm:gap-1 rounded-2xl border border-border bg-card p-1">
+            {SETTINGS_TABS.map((value) => {
+              const Icon = TAB_ICONS[value];
+              return (
+                <TabsTrigger
+                  key={value}
+                  value={value}
+                  className="min-h-12 min-w-0 flex-col gap-1 rounded-xl px-0 text-[11px] font-semibold sm:min-h-11 sm:font-mono sm:text-sm md:flex-row md:gap-2"
+                >
+                  <Icon className="size-4 shrink-0" aria-hidden="true" />
+                  {value === 'api-keys' ? 'api_keys' : value}
+                </TabsTrigger>
+              );
+            })}
           </TabsList>
 
           {/* Profile Tab */}
           <TabsContent value="profile" className="space-y-6">
-            <div className="bg-card border-2 border-border rounded-xl p-6 space-y-4">
+            <Card className="min-w-0 rounded-xl border-2 p-4 sm:p-6 space-y-4">
               <div>
                 <Label htmlFor="displayName" className="font-mono">display_name</Label>
                 <Input
@@ -332,6 +308,7 @@ export default function ProfileEdit() {
                   <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground font-mono">@</span>
                   <Input
                     id="userName"
+                    autoComplete="username"
                     value={userName}
                     onChange={(e) => setUserName(e.target.value.replace(/^@+/, '').replace(/@/g, ''))}
                     placeholder="your_username"
@@ -342,19 +319,20 @@ export default function ProfileEdit() {
               
               <div>
                 <Label htmlFor="bio" className="font-mono">bio</Label>
-                <Input
+                <Textarea
                   id="bio"
+                  rows={3}
                   value={bio}
                   onChange={(e) => setBio(e.target.value)}
                   placeholder="a short bio about yourself"
-                  className="mt-1 font-mono"
+                  className="mt-1 font-mono text-base md:text-sm"
                 />
               </div>
               
               <div ref={profileFeedbackRef} data-quoterm-anchor="account-profile" className="flex flex-col gap-2">
                 <Button
                   variant="glow"
-                  className="w-full min-h-11 font-mono text-xs sm:text-sm"
+                  className="w-full min-h-11 font-mono"
                   onClick={handleSaveProfile}
                   disabled={saving}
                 >
@@ -362,12 +340,12 @@ export default function ProfileEdit() {
                   save_profile
                 </Button>
               </div>
-            </div>
+            </Card>
           </TabsContent>
 
           {/* Password Tab */}
           <TabsContent value="password" className="space-y-6">
-            <div className="bg-card border-2 border-border rounded-xl p-6 space-y-4">
+            <Card className="min-w-0 rounded-xl border-2 p-4 sm:p-6 space-y-4">
               {canUsePasswordSecurity ? (
                 <>
                   <p className="text-sm text-muted-foreground font-mono mb-4">
@@ -378,6 +356,7 @@ export default function ProfileEdit() {
                     <Label htmlFor="currentPassword" className="font-mono">current_password</Label>
                     <Input
                       id="currentPassword"
+                      autoComplete="current-password"
                       type="password"
                       value={currentPassword}
                       onChange={(e) => setCurrentPassword(e.target.value)}
@@ -390,6 +369,7 @@ export default function ProfileEdit() {
                     <Label htmlFor="newPassword" className="font-mono">new_password</Label>
                     <Input
                       id="newPassword"
+                      autoComplete="new-password"
                       type="password"
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
@@ -403,6 +383,7 @@ export default function ProfileEdit() {
                     <Label htmlFor="confirmPassword" className="font-mono">confirm_password</Label>
                     <Input
                       id="confirmPassword"
+                      autoComplete="new-password"
                       type="password"
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
@@ -414,7 +395,7 @@ export default function ProfileEdit() {
                   <div ref={passwordFeedbackRef} data-quoterm-anchor="account-password" className="flex flex-col gap-2">
                     <Button
                       variant="glow"
-                      className="w-full font-mono"
+                      className="w-full min-h-11 font-mono"
                       onClick={handleChangePassword}
                       disabled={changingPassword}
                     >
@@ -424,20 +405,20 @@ export default function ProfileEdit() {
                   </div>
                 </>
               ) : (
-                <div className="rounded-xl border border-fuchsia-500/20 bg-fuchsia-500/5 p-4">
+                <div className="rounded-xl border border-border bg-muted/50 p-4">
                   <p className="text-sm text-foreground font-mono">security_managed_by_provider</p>
                   <p className="mt-2 text-sm text-muted-foreground font-mono">
                     // password changes for this account are handled by {oauthProvider ? getAuthProviderLabel(oauthProvider) : 'your provider'}
                   </p>
                 </div>
               )}
-            </div>
+            </Card>
           </TabsContent>
 
           {/* Email Tab */}
           <TabsContent value="email" className="space-y-6">
-            <div className="bg-card border-2 border-border rounded-xl p-6 space-y-4">
-              <div className="p-3 bg-muted/50 rounded-lg">
+            <Card className="min-w-0 rounded-xl border-2 p-4 sm:p-6 space-y-4">
+              <div className="rounded-xl border border-border bg-muted/50 p-4">
                 <p className="text-sm font-mono">
                   <span className="text-muted-foreground">current_email:</span>{' '}
                   <span className="text-foreground">{currentEmail || user?.email}</span>
@@ -454,6 +435,7 @@ export default function ProfileEdit() {
                     <Label htmlFor="newEmail" className="font-mono">new_email</Label>
                     <Input
                       id="newEmail"
+                      autoComplete="email"
                       type="email"
                       value={newEmail}
                       onChange={(e) => setNewEmail(e.target.value)}
@@ -466,6 +448,7 @@ export default function ProfileEdit() {
                     <Label htmlFor="emailPassword" className="font-mono">confirm_password</Label>
                     <Input
                       id="emailPassword"
+                      autoComplete="current-password"
                       type="password"
                       value={emailPassword}
                       onChange={(e) => setEmailPassword(e.target.value)}
@@ -477,7 +460,7 @@ export default function ProfileEdit() {
                   <div ref={emailFeedbackRef} data-quoterm-anchor="account-email" className="flex flex-col gap-2">
                     <Button
                       variant="glow"
-                      className="w-full font-mono"
+                      className="w-full min-h-11 font-mono"
                       onClick={handleChangeEmail}
                       disabled={changingEmail}
                     >
@@ -487,14 +470,14 @@ export default function ProfileEdit() {
                   </div>
                 </>
               ) : (
-                <div className="rounded-xl border border-pink-500/20 bg-pink-500/5 p-4">
+                <div className="rounded-xl border border-border bg-muted/50 p-4">
                   <p className="text-sm text-foreground font-mono">email_managed_by_provider</p>
                   <p className="mt-2 text-sm text-muted-foreground font-mono">
                     // update your email with {oauthProvider ? getAuthProviderLabel(oauthProvider) : 'your provider'} and sign in again to sync it here
                   </p>
                 </div>
               )}
-            </div>
+            </Card>
           </TabsContent>
 
           <TabsContent value="api-keys" className="space-y-6">

@@ -1,6 +1,6 @@
 import { PageLoader } from '@/components/ui/loading';
 import { MobileMenuButton } from '@/components/layout/MobileMenuButton';
-import { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback, memo, forwardRef } from 'react';
+import { useId, useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback, memo, forwardRef } from 'react';
 import { useWindowVirtualizer } from '@tanstack/react-virtual';
 import { Publication, Tag, Vault } from '@/types/database';
 import { PublicationCard } from './PublicationCard';
@@ -13,7 +13,6 @@ import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useViewSettingsPersistence } from '@/hooks/useViewSettingsPersistence';
 import type { SortField, SortDirection } from '@/types/sorting';
 import { SORT_FIELD_OPTIONS } from '@/lib/publicationSort';
-import { QRCodeDialog } from '@/components/vaults/QRCodeDialog';
 import { TagManager } from '@/components/tags/TagManager';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -38,10 +37,11 @@ import {
   Plus,
   Search,
   Download,
+  SlidersHorizontal,
+  X,
   SortAsc,
   CheckSquare,
   Square,
-  Sparkles,
   BarChart3,
   Settings,
   MoreVertical,
@@ -91,7 +91,6 @@ interface PublicationListProps {
   onMobileMenuOpen: () => void;
   onOpenGraph?: () => void;
   onEditVault?: (vault: Vault) => void;
-  onVaultUpdate?: () => void;
   // Tag management props (optional - only shown if canEdit is true)
   canEditTags?: boolean;
   onUpdateTag?: (tagId: string, updates: Partial<Tag>) => Promise<Tag | null>;
@@ -148,7 +147,6 @@ export function PublicationList({
   onMobileMenuOpen,
   onOpenGraph,
   onEditVault,
-  onVaultUpdate,
   canEditTags,
   onUpdateTag,
   onDeleteTag,
@@ -170,6 +168,8 @@ export function PublicationList({
   const openPublication = onOpenPublication || onEditPublication;
   const [searchQuery, setSearchQuery] = useState('');
   const [isTagManagerOpen, setIsTagManagerOpen] = useState(false);
+  const viewOptionsId = useId();
+  const [showViewOptions, setShowViewOptions] = useState(false);
   const [sortDropdownOpen, setSortDropdownOpen] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
   const [propertiesOpen, setPropertiesOpen] = useState(false);
@@ -279,6 +279,7 @@ export function PublicationList({
   const scrollToIndexRef = useRef<((index: number) => void) | null>(null);
   const cardsRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLElement>(null);
+  const searchBarRef = useRef<HTMLDivElement>(null);
   // Where the cards start in the document, and the height of the sticky header over them.
   const [cardsOffset, setCardsOffset] = useState(0);
   const [stickyHeaderHeight, setStickyHeaderHeight] = useState(0);
@@ -306,12 +307,15 @@ export function PublicationList({
     // window; both resize the body.
     const measure = () => {
       setCardsOffset(cards.getBoundingClientRect().top + window.scrollY);
-      setStickyHeaderHeight(headerRef.current?.getBoundingClientRect().height ?? 0);
+      // Below lg the header uses display: contents and only the search row sticks.
+      setStickyHeaderHeight(headerRef.current?.offsetHeight || searchBarRef.current?.offsetHeight || 0);
     };
     measure();
     if (typeof ResizeObserver === 'undefined') return;
     const observer = new ResizeObserver(measure);
     observer.observe(document.body);
+    if (headerRef.current) observer.observe(headerRef.current);
+    if (searchBarRef.current) observer.observe(searchBarRef.current);
     return () => observer.disconnect();
   }, [hasCards]);
   useEffect(() => {
@@ -506,6 +510,7 @@ export function PublicationList({
         handler: (e) => {
           e.preventDefault();
           releaseToolbarFocus();
+          setShowViewOptions(true);
           setPropertiesOpen((prev) => !prev);
           setFilterOpen(false);
           setSortDropdownOpen(false);
@@ -532,6 +537,7 @@ export function PublicationList({
         handler: (e) => {
           e.preventDefault();
           releaseToolbarFocus();
+          setShowViewOptions(true);
           setSortDropdownOpen((prev) => !prev);
           setFilterOpen(false);
           setPropertiesOpen(false);
@@ -553,10 +559,10 @@ export function PublicationList({
   );
 
   return (
-    <div className="flex-1 flex flex-col min-h-0 overflow-x-hidden">
+    <div className="flex-1 flex flex-col min-h-0 overflow-x-clip lg:overflow-x-hidden">
       {/* Header */}
-      <header ref={headerRef} className="bg-card/50 backdrop-blur-xl border-b-2 border-border px-3 sm:px-4 lg:px-8 py-3 sm:py-4 shrink-0 sticky top-0 z-10">
-        <div className="flex items-center gap-2 sm:gap-3">
+      <header ref={headerRef} className="contents lg:block lg:bg-card/50 lg:shadow-md lg:shadow-black/5 dark:lg:shadow-black/20 lg:backdrop-blur-xl lg:border-b-2 lg:border-border lg:px-8 lg:py-4 lg:shrink-0 lg:sticky lg:top-0 lg:z-10">
+        <div className="flex items-center gap-1 sm:gap-3 bg-card/95 px-3 sm:px-4 pt-2 lg:bg-transparent lg:p-0">
           <MobileMenuButton 
             onClick={onMobileMenuOpen}
             className="shrink-0"
@@ -566,33 +572,30 @@ export function PublicationList({
             <div className="flex items-center gap-2">
               {selectedVault && (
                 <div 
-                  className="w-4 h-4 rounded-md shrink-0 shadow-sm"
+                  className="hidden sm:block w-4 h-4 rounded-md shrink-0 shadow-sm"
                   style={{ backgroundColor: selectedVault.color ?? undefined }}
                 />
               )}
-              <h1 className="text-lg sm:text-xl lg:text-2xl font-bold truncate font-mono leading-none">
+              <h1 className="text-sm min-[360px]:text-base sm:text-xl lg:text-2xl font-bold line-clamp-2 [overflow-wrap:anywhere] sm:line-clamp-none sm:truncate font-mono leading-tight">
                 {selectedVault ? selectedVault.name : listTitle ? (
                   <span className="text-gradient">{listTitle}</span>
                 ) : (
                   <>
-                    // <span className="text-gradient">all_papers</span>
+                    <span className="hidden sm:inline">// </span><span className="text-gradient">all_papers</span>
                   </>
                 )}
               </h1>
-              {selectedVault && (
-                <QRCodeDialog vault={selectedVault} onVaultUpdate={onVaultUpdate} />
-              )}
             </div>
-            <p className="text-xs text-muted-foreground mt-1 font-mono truncate leading-none">
+            <p className="text-xs text-muted-foreground mt-0.5 sm:mt-1 font-mono sm:truncate [overflow-wrap:anywhere] leading-tight">
               {vaultOwnerName && (
                 <span>by {vaultOwnerName} • </span>
               )}
-              {isLoadingPublications ? '…' : matchCount} {selectedVault || listTitle ? 'item' : 'distinct paper'}{isLoadingPublications || matchCount !== 1 ? 's' : ''}
+              {isLoadingPublications ? '…' : matchCount} {selectedVault || listTitle ? 'item' : <><span className="hidden sm:inline">distinct </span>paper</>}{isLoadingPublications || matchCount !== 1 ? 's' : ''}
               {persistedFilters.length > 0 && (
-                <span className="text-primary"> • {persistedFilters.length} filter{persistedFilters.length !== 1 ? 's' : ''}</span>
+                <span className="hidden sm:inline text-primary"> • {persistedFilters.length} filter{persistedFilters.length !== 1 ? 's' : ''}</span>
               )}
               {selectedIds.size > 0 && (
-                <span className="text-neon-green"> • {selectedIds.size} selected</span>
+                <span className="hidden sm:inline text-neon-green"> • {selectedIds.size} selected</span>
               )}
             </p>
           </div>
@@ -637,7 +640,7 @@ export function PublicationList({
                     manage_tags
                   </Button>
                 </SheetTrigger>
-                <SheetContent className="w-[400px] sm:w-[540px]">
+                <SheetContent className="w-full sm:w-[540px]">
                   <SheetHeader>
                     <SheetTitle className="font-mono">manage_tags()</SheetTitle>
                     <SheetDescription>
@@ -660,13 +663,13 @@ export function PublicationList({
 
             {/* Mobile dropdown — secondary action, not the primary CTA, so it stays outline like manage_tags */}
             {(onOpenGraph || (selectedVault && onEditVault) || (canEditTags && onUpdateTag && onDeleteTag) || onFindDuplicates) && (
-              <DropdownMenu>
+              <DropdownMenu modal={false}>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="outline" size="icon" className="h-9 w-9 lg:hidden" title="more actions">
+                  <Button variant="outline" size="icon" className="size-10 sm:size-9 lg:hidden" title="more actions">
                     <MoreVertical className="w-4 h-4" />
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="font-mono">
+                <DropdownMenuContent align="end" className="font-mono max-sm:[&_[role=menuitem]]:min-h-10">
                   {onOpenGraph && (
                     <DropdownMenuItem onClick={onOpenGraph}>
                       <BarChart3 className="w-4 h-4 mr-2" />
@@ -703,7 +706,7 @@ export function PublicationList({
             )}
 
             {onAddPublication && (
-              <Button onClick={onAddPublication} variant="glow" data-onboarding-target="add-paper" className="h-9 w-9 sm:w-auto sm:px-3 font-mono">
+              <Button onClick={onAddPublication} variant="glow" data-onboarding-target="add-paper" aria-label="add_paper" className="size-10 p-0 sm:h-9 sm:w-auto sm:px-3 font-mono">
                 <Plus className="w-4 h-4 sm:mr-2" />
                 <span className="hidden sm:inline">add_paper</span>
               </Button>
@@ -712,33 +715,28 @@ export function PublicationList({
         </div>
 
         {/* Search, filters and view settings */}
-        <div className="mt-4 sm:mt-5 flex flex-row flex-wrap gap-2 sm:gap-3 items-center">
+        <div ref={searchBarRef} className="mobile-search-bar px-3 sm:px-4 lg:px-0 lg:mt-5 flex flex-wrap gap-1.5 sm:gap-3 items-center">
           {/* Search input — left side, grows to fill available space */}
-          <div className="relative w-full sm:flex-1 sm:min-w-[220px]">
+          <div className="relative flex-1 min-w-0 sm:min-w-[220px]">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input
               ref={searchInputRef}
               type="text"
+              aria-label="search papers"
               placeholder="search_papers..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className={cn("pl-10 h-9 font-mono", !searchQuery && "md:pr-16")}
+              className={cn("pl-9 h-10 sm:h-9 font-mono placeholder:text-xs sm:placeholder:text-sm", !searchQuery && "md:pr-16")}
             />
             <SearchKbdHint hidden={!!searchQuery} />
           </div>
-
-          {/* Below sm, the search input takes the full row width and pushes every
-              control here onto its own line; keep them on one scrollable line
-              instead of wrapping. sm:contents drops this wrapper from the box
-              model so the controls rejoin the outer flex-wrap row as before. */}
-          <div className="flex items-center gap-2 overflow-x-auto scrollbar-thin pt-1.5 pr-1.5 pb-1 sm:contents">
 
           {/* Filter button with shortcut hint */}
           <div className="flex items-center">
             <KbdHint shortcut="f" size="xs" className="hidden md:inline-flex mr-1" />
             <div className={cn(
               "relative overflow-visible",
-              persistedFilters.length > 0 && 'bg-primary/10 rounded-xl'
+              persistedFilters.length > 0 && 'bg-primary/10 border-primary rounded-xl'
             )}>
               <PersistentFilterBuilder
                 tags={tags}
@@ -755,121 +753,148 @@ export function PublicationList({
             </div>
           </div>
 
-          {/* Sort button with shortcut hint */}
-          <div className="flex items-center">
-            <KbdHint shortcut="s" size="xs" className="hidden md:inline-flex mr-1" />
-            <div className="relative overflow-visible">
-              <DropdownMenu open={sortDropdownOpen} onOpenChange={setSortDropdownOpen}>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    className={cn(
-                      "h-9 w-9 relative overflow-visible",
-                      sortBy !== 'created' && 'bg-primary/10 border-primary/30'
-                    )}
-                    title={`sorting by: ${sortBy.replace('_', ' ')}`}
-                  >
-                    <SortAsc className="w-4 h-4" />
-                    {sortBy !== 'created' && (
-                      <span className="absolute -top-1 -right-1 w-2 h-2 bg-primary rounded-full z-10"></span>
-                    )}
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="font-mono" onCloseAutoFocus={handleToolbarCloseAutoFocus}>
-                  {SORT_FIELD_OPTIONS.map((option) => {
-                    const isActive = sortBy === option.field;
-                    return (
-                      <DropdownMenuItem
-                        key={option.field}
-                        onClick={() => handleTableSort(option.field)}
-                        className="justify-between gap-4"
-                      >
-                        <span>{option.label}</span>
-                        {isActive ? (
-                          sortDirection === 'asc' ? (
-                            <ArrowUp className="w-3 h-3 text-primary" />
+          <Button
+            variant={showViewOptions ? 'default' : 'outline'}
+            className="gap-1 px-2 font-mono text-xs sm:hidden"
+            aria-expanded={showViewOptions}
+            aria-controls={viewOptionsId}
+            onClick={() => setShowViewOptions((open) => !open)}
+          >
+            <SlidersHorizontal /> view
+          </Button>
+
+          <div
+            id={viewOptionsId}
+            className={cn("flex-1 basis-[calc(100%-3rem)] flex-wrap items-center justify-between gap-1.5 sm:contents", showViewOptions ? "flex" : "hidden")}
+          >
+            {/* Sort button with shortcut hint */}
+            <div className="flex items-center">
+              <KbdHint shortcut="s" size="xs" className="hidden md:inline-flex mr-1" />
+              <div className="relative overflow-visible">
+                <DropdownMenu modal={false} open={sortDropdownOpen} onOpenChange={setSortDropdownOpen}>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      className={cn(
+                        "h-10 w-auto px-2 gap-1 font-mono text-xs sm:size-9 sm:px-0 relative overflow-visible",
+                        sortBy !== 'created' && 'bg-primary/10 border-primary'
+                      )}
+                      title={`sorting by: ${sortBy.replace('_', ' ')}`}
+                    >
+                      <SortAsc className="w-4 h-4" />
+                      <span className="sm:hidden">sort</span>
+                      {sortBy !== 'created' && (
+                        <span className="absolute -top-1 -right-1 w-2 h-2 bg-primary rounded-full z-10"></span>
+                      )}
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="font-mono max-sm:[&_[role=menuitem]]:min-h-10" onCloseAutoFocus={handleToolbarCloseAutoFocus}>
+                    {SORT_FIELD_OPTIONS.map((option) => {
+                      const isActive = sortBy === option.field;
+                      return (
+                        <DropdownMenuItem
+                          key={option.field}
+                          onClick={() => handleTableSort(option.field)}
+                          className="justify-between gap-4"
+                        >
+                          <span>{option.label}</span>
+                          {isActive ? (
+                            sortDirection === 'asc' ? (
+                              <ArrowUp className="w-3 h-3 text-primary" />
+                            ) : (
+                              <ArrowDown className="w-3 h-3 text-primary" />
+                            )
                           ) : (
-                            <ArrowDown className="w-3 h-3 text-primary" />
-                          )
-                        ) : (
-                          <ArrowUpDown className="w-3 h-3 opacity-30" />
-                        )}
-                      </DropdownMenuItem>
-                    );
-                  })}
-                </DropdownMenuContent>
-              </DropdownMenu>
+                            <ArrowUpDown className="w-3 h-3 text-muted-foreground" />
+                          )}
+                        </DropdownMenuItem>
+                      );
+                    })}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
             </div>
+
+            {/* View toggle and properties — hints rendered adjacent to each control inside ViewSettings */}
+            <ViewSettings
+              viewMode={viewMode}
+              onViewModeChange={setViewMode}
+              visibleColumns={visibleColumns}
+              onVisibleColumnsChange={setVisibleColumns}
+              isViewModeChanged={viewMode !== 'cards'}
+              isVisibleColumnsChanged={JSON.stringify(visibleColumns) !== JSON.stringify(columns?.defaults ?? DEFAULT_VISIBLE_COLUMNS)}
+              viewHint={<KbdHint shortcut="v" size="xs" className="hidden md:inline-flex" />}
+              propertiesHint={<KbdHint shortcut="p" size="xs" className="hidden md:inline-flex" />}
+              propertiesOpen={propertiesOpen}
+              onPropertiesOpenChange={setPropertiesOpen}
+              onPropertiesCloseAutoFocus={handleToolbarCloseAutoFocus}
+            />
           </div>
 
-          {/* View toggle and properties — hints rendered adjacent to each control inside ViewSettings */}
-          <ViewSettings
-            viewMode={viewMode}
-            onViewModeChange={setViewMode}
-            visibleColumns={visibleColumns}
-            onVisibleColumnsChange={setVisibleColumns}
-            isViewModeChanged={viewMode !== 'cards'}
-            isVisibleColumnsChanged={JSON.stringify(visibleColumns) !== JSON.stringify(columns?.defaults ?? DEFAULT_VISIBLE_COLUMNS)}
-            viewHint={<KbdHint shortcut="v" size="xs" className="hidden md:inline-flex" />}
-            propertiesHint={<KbdHint shortcut="p" size="xs" className="hidden md:inline-flex" />}
-            propertiesOpen={propertiesOpen}
-            onPropertiesOpenChange={setPropertiesOpen}
-            onPropertiesCloseAutoFocus={handleToolbarCloseAutoFocus}
-          />
-
-          {selectedIds.size > 0 && onDiscoverRelated && (
-            <div className="flex items-center">
-              <KbdHint shortcut="r" size="xs" className="hidden md:inline-flex mr-1" />
-              <Button
-                variant="outline"
-                size="icon"
-                onClick={() => onDiscoverRelated(selectedPublications)}
-                className="h-9 w-9 sm:w-auto sm:px-3 font-mono"
-              >
-                <Telescope className="w-4 h-4 sm:mr-2" />
-                <span className="hidden sm:inline">discover_related</span>
+          <div className={cn(
+            "w-full flex-wrap items-center gap-1.5 sm:contents",
+            selectedIds.size > 0 ? "flex" : showViewOptions ? "contents" : "hidden"
+          )}>
+            {selectedIds.size > 0 && (
+              <Button variant="ghost" className="mr-auto px-1 text-xs font-mono sm:hidden" onClick={clearSelection} aria-label={`clear ${selectedIds.size} selected`}>
+                <X /> {selectedIds.size} selected
               </Button>
-            </div>
-          )}
+            )}
+            {filteredPublications.length > 0 && (
+              <div className="flex items-center">
+                <KbdHint
+                  shortcut={selectedIds.size > 0 ? 'Ctrl+D' : 'Ctrl+A'}
+                  size="xs"
+                  className="hidden md:inline-flex mr-1"
+                />
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="size-10 sm:size-9"
+                  onClick={selectAll}
+                  title={selectedIds.size === matchCount ? 'deselect_all' : 'select_all'}
+                >
+                  {selectedIds.size === matchCount ? (
+                    <CheckSquare className="w-4 h-4 text-neon-green" />
+                  ) : (
+                    <Square className="w-4 h-4" />
+                  )}
+                </Button>
+              </div>
+            )}
 
-          {filteredPublications.length > 0 && (
-            <div className="flex items-center">
-              <KbdHint
-                shortcut={selectedIds.size > 0 ? 'Ctrl+D' : 'Ctrl+A'}
-                size="xs"
-                className="hidden md:inline-flex mr-1"
-              />
-              <Button
-                variant="outline"
-                size="icon"
-                className="h-9 w-9"
-                onClick={selectAll}
-                title={selectedIds.size === matchCount ? 'deselect_all' : 'select_all'}
-              >
-                {selectedIds.size === matchCount ? (
-                  <CheckSquare className="w-4 h-4 text-neon-green" />
-                ) : (
-                  <Square className="w-4 h-4" />
-                )}
-              </Button>
-            </div>
-          )}
+            {selectedIds.size > 0 && onDiscoverRelated && (
+              <div className="flex items-center">
+                <KbdHint shortcut="r" size="xs" className="hidden md:inline-flex mr-1" />
+                <Button
+                  variant="outline"
+                  size="icon"
+                  aria-label="discover_related"
+                  onClick={() => onDiscoverRelated(selectedPublications)}
+                  className="size-10 sm:h-9 sm:w-auto sm:px-3 font-mono"
+                >
+                  <Telescope className="w-4 h-4 sm:mr-2" />
+                  <span className="hidden sm:inline">discover_related</span>
+                </Button>
+              </div>
+            )}
 
-          {selectedIds.size > 0 && (
-            <div className="flex items-center">
-              <KbdHint shortcut="Ctrl+E" size="xs" className="hidden md:inline-flex mr-1" />
-              <Button
-                variant="accent"
-                size="icon"
-                onClick={() => onExportBibtex(selectedPublications)}
-                className="h-9 w-9 lg:w-auto lg:px-3 font-mono"
-              >
-                <Download className="w-4 h-4 lg:mr-2" />
-                <span className="hidden lg:inline font-mono">export({selectedIds.size})</span>
-              </Button>
-            </div>
-          )}
+            {selectedIds.size > 0 && (
+              <div className="flex items-center">
+                <KbdHint shortcut="Ctrl+E" size="xs" className="hidden md:inline-flex mr-1" />
+                <Button
+                  variant="accent"
+                  size="icon"
+                  aria-label={`export(${selectedIds.size})`}
+                  onClick={() => onExportBibtex(selectedPublications)}
+                  className="h-10 w-auto px-2 sm:size-9 sm:px-0 lg:w-auto lg:px-3 font-mono"
+                >
+                  <Download className="w-4 h-4 lg:mr-2" />
+                  <span className="sm:hidden lg:inline font-mono">export({selectedIds.size})</span>
+                </Button>
+              </div>
+            )}
           </div>
         </div>
       </header>
@@ -884,23 +909,30 @@ export function PublicationList({
         ref={listContainerRef}
         className="flex-1 overflow-y-auto scrollbar-thin overflow-x-hidden p-3 sm:p-4 lg:p-8 pb-[calc(1rem+env(safe-area-inset-bottom))] outline-none"
         data-onboarding-target="publication-content"
-        {...kbNav.containerProps}
+        role="region"
+        aria-label="papers"
       >
         {filteredPublications.length === 0 ? (
           isLoadingPublications ? (
             <PageLoader message={loadingMessage} />
           ) : (
             <div className="flex flex-col items-center justify-center py-20 text-center">
-              <div className="w-20 h-20 rounded-3xl bg-gradient-primary flex items-center justify-center mb-6 shadow-lg glow-purple">
-                <Sparkles className="w-10 h-10 text-white" />
-              </div>
-              <h3 className="text-2xl font-bold mb-2 font-mono">
-                {searchQuery || filters.length > 0 ? 'no_results_found' : 'no_papers_yet'}
+              <img
+                src={searchQuery || filters.length > 0 ? '/bibbi/thinking.webp' : '/bibbi/curious.webp'}
+                width={144}
+                height={144}
+                alt=""
+                className="mb-6 rounded-[36%]"
+              />
+              <h3 className="mb-2 break-all font-mono text-xl font-bold sm:text-2xl">
+                {searchQuery || filters.length > 0 ? '// no_results_found' : '// no_papers_yet'}
               </h3>
-              <p className="text-muted-foreground max-w-sm mb-8 font-mono text-sm">
+              <p className="mb-8 max-w-sm text-sm text-muted-foreground">
                 {searchQuery || filters.length > 0
-                  ? '// try_adjusting_your_search_or_filters'
-                  : '// add_your_first_paper_to_start_building_your_library'}
+                  ? 'try a different search or adjust your filters.'
+                  : onAddPublication
+                    ? 'add your first paper to start building your library.'
+                    : 'no papers to display.'}
               </p>
               {!searchQuery && filters.length === 0 && (
                 <div className="flex flex-col sm:flex-row items-center gap-3">
@@ -1048,7 +1080,7 @@ interface PublicationCardRowProps extends Omit<PublicationDragHandle, 'ref'> {
   syncCooldownSeconds: number;
   onCheckPublicationSync?: (pub: Publication) => void;
   onUpdateReadingState?: (pub: Publication, patch: Partial<Pick<Publication, 'reading_state' | 'important'>>) => void;
-  kbItemProps: (index: number, id: string) => Record<string, unknown>;
+  kbItemProps: (index: number) => Record<string, unknown>;
 }
 
 // Memoized for the same reason as PublicationTableRow — dnd-kit re-renders
@@ -1094,7 +1126,9 @@ const PublicationCardRow = memo(forwardRef<HTMLDivElement, PublicationCardRowPro
       {...attributes}
       className={cn(index < 10 && "animate-slide-up", isDragging && "opacity-40")}
       style={index < 10 ? { animationDelay: `${index * 50}ms` } : undefined}
-      {...kbItemProps(index, pub.id)}
+      {...kbItemProps(index)}
+      role="group"
+      aria-label={pub.title}
     >
       <PublicationCard
         publication={pub}

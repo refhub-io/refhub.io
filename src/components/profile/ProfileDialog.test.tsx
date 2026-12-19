@@ -30,6 +30,14 @@ async function saveWithGithubLink(value: string) {
 describe('ProfileDialog profile links', () => {
   beforeEach(() => updateProfile.mockClear());
 
+  it('labels the username field and exposes settings as a single link', async () => {
+    render(<MemoryRouter><ProfileDialog open onOpenChange={vi.fn()} /></MemoryRouter>);
+    expect(await screen.findByRole('textbox', { name: /username/ })).toHaveValue('ada');
+    const settings = screen.getByRole('link', { name: /settings/ });
+    expect(settings).toHaveAttribute('href', '/profile-edit');
+    expect(settings.querySelector('button')).toBeNull();
+  });
+
   it('rejects a link that is not http(s) and saves nothing', async () => {
     await saveWithGithubLink('javascript:alert(1)');
 

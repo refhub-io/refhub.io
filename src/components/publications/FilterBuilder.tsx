@@ -155,7 +155,7 @@ export function FilterRuleEditor({ filters, onFiltersChange, tags, vaults, match
             value={filter.value}
             onValueChange={(value) => updateFilter(filter.id, { value })}
           >
-            <SelectTrigger className="h-8 w-full sm:w-32 text-xs font-mono">
+            <SelectTrigger aria-label="filter value" className="h-10 sm:h-8 w-full sm:w-32 text-xs font-mono">
               <SelectValue placeholder="select tag" />
             </SelectTrigger>
             <SelectContent>
@@ -173,7 +173,7 @@ export function FilterRuleEditor({ filters, onFiltersChange, tags, vaults, match
             value={filter.value}
             onValueChange={(value) => updateFilter(filter.id, { value })}
           >
-            <SelectTrigger className="h-8 w-full sm:w-32 text-xs font-mono">
+            <SelectTrigger aria-label="filter value" className="h-10 sm:h-8 w-full sm:w-32 text-xs font-mono">
               <SelectValue placeholder="select vault" />
             </SelectTrigger>
             <SelectContent>
@@ -191,7 +191,7 @@ export function FilterRuleEditor({ filters, onFiltersChange, tags, vaults, match
             value={filter.value}
             onValueChange={(value) => updateFilter(filter.id, { value })}
           >
-            <SelectTrigger className="h-8 w-full sm:w-32 text-xs font-mono">
+            <SelectTrigger aria-label="filter value" className="h-10 sm:h-8 w-full sm:w-32 text-xs font-mono">
               <SelectValue placeholder="select state" />
             </SelectTrigger>
             <SelectContent>
@@ -209,7 +209,7 @@ export function FilterRuleEditor({ filters, onFiltersChange, tags, vaults, match
             value={filter.value}
             onValueChange={(value) => updateFilter(filter.id, { value })}
           >
-            <SelectTrigger className="h-8 w-full sm:w-32 text-xs font-mono">
+            <SelectTrigger aria-label="filter value" className="h-10 sm:h-8 w-full sm:w-32 text-xs font-mono">
               <SelectValue placeholder="select" />
             </SelectTrigger>
             <SelectContent>
@@ -224,7 +224,7 @@ export function FilterRuleEditor({ filters, onFiltersChange, tags, vaults, match
             value={filter.value}
             onValueChange={(value) => updateFilter(filter.id, { value })}
           >
-            <SelectTrigger className="h-8 w-full sm:w-32 text-xs font-mono">
+            <SelectTrigger aria-label="filter value" className="h-10 sm:h-8 w-full sm:w-32 text-xs font-mono">
               <SelectValue placeholder="select type" />
             </SelectTrigger>
             <SelectContent>
@@ -243,7 +243,8 @@ export function FilterRuleEditor({ filters, onFiltersChange, tags, vaults, match
             value={filter.value}
             onChange={(e) => updateFilter(filter.id, { value: e.target.value })}
             placeholder="year"
-            className="h-8 w-full sm:w-24 text-xs font-mono"
+            aria-label="filter value"
+            className="h-10 sm:h-8 w-full sm:w-24 text-xs font-mono"
           />
         );
       default:
@@ -252,7 +253,8 @@ export function FilterRuleEditor({ filters, onFiltersChange, tags, vaults, match
             value={filter.value}
             onChange={(e) => updateFilter(filter.id, { value: e.target.value })}
             placeholder="value..."
-            className="h-8 w-full sm:w-32 text-xs font-mono"
+            aria-label="filter value"
+            className="h-10 sm:h-8 w-full sm:w-32 text-xs font-mono"
           />
         );
     }
@@ -301,7 +303,7 @@ export function FilterRuleEditor({ filters, onFiltersChange, tags, vaults, match
                     });
                   }}
                 >
-                  <SelectTrigger className="h-9 sm:h-8 w-full sm:w-28 text-xs font-mono">
+                  <SelectTrigger aria-label="filter field" className="h-10 sm:h-8 w-full sm:w-28 text-xs font-mono">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -317,7 +319,7 @@ export function FilterRuleEditor({ filters, onFiltersChange, tags, vaults, match
                   value={filter.operator}
                   onValueChange={(value: FilterOperator) => updateFilter(filter.id, { operator: value })}
                 >
-                  <SelectTrigger className="h-9 sm:h-8 w-full sm:w-36 text-xs font-mono">
+                  <SelectTrigger aria-label="filter operator" className="h-10 sm:h-8 w-full sm:w-36 text-xs font-mono">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -336,7 +338,8 @@ export function FilterRuleEditor({ filters, onFiltersChange, tags, vaults, match
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-9 sm:h-8 w-9 sm:w-8 text-muted-foreground hover:text-destructive shrink-0"
+                    aria-label={`remove filter ${index + 1}`}
+                    className="size-10 sm:size-8 text-muted-foreground hover:text-destructive dark:hover:text-rose-300 shrink-0"
                     onClick={() => removeFilter(filter.id)}
                   >
                     <X className="w-3.5 h-3.5" />
@@ -357,7 +360,7 @@ export function FilterRuleEditor({ filters, onFiltersChange, tags, vaults, match
       <Button
         variant="outline"
         size="sm"
-        className="w-full h-9 sm:h-8 text-xs font-mono"
+        className="w-full h-10 sm:h-8 text-xs font-mono"
         onClick={addFilter}
       >
         <Plus className="w-3 h-3 mr-1" />
@@ -378,15 +381,15 @@ export function FilterBuilder({ filters, onFiltersChange, tags, vaults, open: co
       variant={filters.length > 0 ? 'default' : 'outline'}
       size="sm"
       className={cn(
-        'h-9 gap-2 font-mono text-xs',
-        filters.length > 0 && 'bg-primary/20 border-primary/50 text-primary hover:bg-primary/30'
+        'h-10 min-w-10 px-2 sm:px-3 sm:h-9 gap-1 sm:gap-2 font-mono text-xs',
+        filters.length > 0 && 'bg-primary text-primary-foreground'
       )}
       data-filter-trigger
     >
       <Filter className="w-3.5 h-3.5" />
-      <span className="hidden sm:inline">filter</span>
+      <span className="sr-only sm:not-sr-only">filter</span>
       {filters.length > 0 && (
-        <span className="bg-primary text-primary-foreground rounded-full px-1.5 py-0.5 text-[10px] font-bold">
+        <span className="bg-primary-foreground text-primary rounded-full px-1.5 py-0.5 text-[10px] font-bold">
           {filters.length}
         </span>
       )}
@@ -404,7 +407,7 @@ export function FilterBuilder({ filters, onFiltersChange, tags, vaults, open: co
         <SheetTrigger asChild>
           {filterTrigger}
         </SheetTrigger>
-        <SheetContent side="bottom" className="px-4 pb-[max(env(safe-area-inset-bottom),2rem)] pt-4 max-h-[80vh] overflow-y-auto" onCloseAutoFocus={onCloseAutoFocus}>
+        <SheetContent side="bottom" aria-describedby={undefined} className="[&>button]:p-2 px-4 pb-[max(env(safe-area-inset-bottom),2rem)] pt-4 max-h-[80vh] overflow-y-auto" onCloseAutoFocus={onCloseAutoFocus}>
           <SheetHeader className="mb-4">
             <SheetTitle className="font-mono text-left">filter_papers</SheetTitle>
           </SheetHeader>

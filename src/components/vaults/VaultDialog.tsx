@@ -221,7 +221,7 @@ export function VaultDialog({ open, onOpenChange, vault, initialRequestId, onSav
               <button
                 type="button"
                 onClick={() => accessRequestsSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-                className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-purple-500/15 border border-purple-400/30 text-purple-400 text-xs font-mono hover:bg-purple-500/25 transition-colors shrink-0"
+                className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary/15 border border-primary/30 text-primary text-xs font-mono hover:bg-primary/25 transition-colors shrink-0"
               >
                 <Bell className="w-3 h-3" />
                 {accessRequests.requests.length} pending

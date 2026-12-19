@@ -1,3 +1,4 @@
+import { QRCodeDialog } from '@/components/vaults/QRCodeDialog';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { Link, useParams, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
@@ -536,10 +537,10 @@ function VaultDetailPage() {
 
       <div className="flex-1 lg:pl-72 min-w-0 flex flex-col min-h-screen">
         {/* Vault Header */}
-        <div className="border-b border-border bg-card/50 backdrop-blur-xl sm:sticky sm:top-0 sm:z-30 shrink-0">
-          <div className="px-3 sm:px-4 py-3">
+        <div className="border-b border-border bg-card/50 backdrop-blur-xl lg:sticky lg:top-0 lg:z-30 shrink-0">
+          <div className="px-3 sm:px-4 py-1.5 sm:py-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2 min-w-0 flex-wrap">
+              <div className="flex items-center gap-1 sm:gap-2 min-w-0 flex-wrap">
                 {visibilityBadge}
                 {isArchived && (
                   <Badge variant="outline" className="font-mono text-xs gap-1 shrink-0 text-muted-foreground">
@@ -580,12 +581,12 @@ function VaultDetailPage() {
                   </Badge>
                 )}
                 {!isOwner && vault.visibility === 'public' && userRole === 'viewer' && hasPendingRequest && pendingRequestRole === 'editor' && (
-                  <Badge variant="outline" className="font-mono text-xs gap-1 shrink-0 text-yellow-600 border-yellow-500/30">
+                  <Badge variant="outline" className="font-mono text-xs gap-1 shrink-0 text-neon-orange border-neon-orange">
                     <Clock className="w-3 h-3" />
                     edit_request_pending
                   </Badge>
                 )}
-                <span className="flex items-center gap-1 text-xs text-muted-foreground font-mono">
+                <span className="hidden min-[380px]:flex items-center gap-1 text-xs text-muted-foreground font-mono">
                   <Clock className="w-3.5 h-3.5 shrink-0" />
                   <span className="truncate">
                     {/* Mobile: just the timeago, dropping the command-style prefix to save space */}
@@ -609,7 +610,7 @@ function VaultDetailPage() {
                 </span>
               </div>
 
-              <div className="flex items-center gap-2 flex-wrap shrink-0">
+              <div className="flex flex-wrap items-center gap-2">
                 {/* Stats for owners */}
                 {isOwner && currentVault && (
                   <>
@@ -624,13 +625,15 @@ function VaultDetailPage() {
                   </>
                 )}
 
+                {currentVault && <QRCodeDialog vault={currentVault} onVaultUpdate={refetchVault} />}
+
                 {/* Health check for anyone with edit access to this vault */}
                 {canEdit && currentVault && (
                   <Button
                     variant="outline"
                     size="sm"
                     onClick={() => setIsHealthCheckOpen(true)}
-                    className="font-mono h-8"
+                    className="font-mono size-10 sm:w-auto sm:h-8"
                     title="run vault health check"
                     aria-label="Run vault health check"
                   >
@@ -646,7 +649,7 @@ function VaultDetailPage() {
                       variant="outline"
                       size="sm"
                       onClick={handleFavorite}
-                      className={`font-mono h-8 ${isFavorite(currentVault.id) ? 'text-rose-500 border-rose-500/30' : ''}`}
+                      className={`font-mono size-10 sm:w-auto sm:h-8 ${isFavorite(currentVault.id) ? 'text-rose-500 border-rose-500/30' : ''}`}
                       title={isFavorite(currentVault.id) ? 'remove from favorites' : 'add to favorites'}
                     >
                       <Heart className={`w-4 h-4 ${isFavorite(currentVault.id) ? 'fill-rose-500' : ''}`} />
@@ -657,7 +660,7 @@ function VaultDetailPage() {
                       size="sm"
                       onClick={handleFork}
                       disabled={forking}
-                      className="font-mono h-8"
+                      className="font-mono size-10 sm:w-auto sm:h-8"
                       title="fork vault"
                     >
                       <GitFork className="w-4 h-4" />
@@ -669,7 +672,7 @@ function VaultDetailPage() {
                         size="sm"
                         onClick={() => (user ? void requestAccess('editor') : signInToRequest())}
                         disabled={hasPendingRequest && pendingRequestRole === 'editor'}
-                        className="font-mono h-8"
+                        className="font-mono size-10 sm:w-auto sm:h-8"
                         title="request edit access"
                       >
                         <PencilLine className="w-4 h-4" />
@@ -731,7 +734,6 @@ function VaultDetailPage() {
             setEditingVault(vault);
             setIsVaultDialogOpen(true);
           } : undefined}
-          onVaultUpdate={refetchVault}
           canEditTags={canEdit}
           onUpdateTag={canEdit ? handleUpdateTag : undefined}
           onDeleteTag={canEdit ? handleDeleteTag : undefined}

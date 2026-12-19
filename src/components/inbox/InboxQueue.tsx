@@ -1,13 +1,15 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useHotkeys } from '@/hooks/useKeyboardNavigation';
 import { useKeyboardContext } from '@/contexts/KeyboardContext';
 import { Button } from '@/components/ui/button';
-import { KbdHint } from '@/components/ui/KbdHint';
+import { Input } from '@/components/ui/input';
+import { useFocusSearchShortcut } from '@/hooks/useFocusSearchShortcut';
+import { KbdHint, SearchKbdHint } from '@/components/ui/KbdHint';
 import { TableBody, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { InboxItemCard } from './InboxItemCard';
 import { InboxItemRow } from './InboxItemRow';
-import { LayoutGrid, List as ListIcon } from 'lucide-react';
+import { LayoutGrid, List as ListIcon, Search } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { getShortcut } from '@/config/kbd.config';
 import type { InboxItem, Vault, Tag } from '@/types/database';
@@ -35,7 +37,17 @@ function readPersistedViewMode(): ViewMode {
   }
 }
 
-export function InboxQueue({ items, duplicateTitles, vaults, tags, onAccept, onReject, onMerge, onPostpone }: InboxQueueProps) {
+export function InboxQueue({ items: pendingItems, duplicateTitles, vaults, tags, onAccept, onReject, onMerge, onPostpone }: InboxQueueProps) {
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  useFocusSearchShortcut(searchInputRef);
+  const [search, setSearch] = useState('');
+  const query = search.trim().toLowerCase();
+  // Render and run shortcuts on the same results. Keep filing choices for hidden papers.
+  const items = query ? pendingItems.filter(({ parsed_fields, source_ref }) => {
+    const { title, authors, doi, year } = parsed_fields;
+    return [title, ...(authors ?? []), doi, year, source_ref].some(value => value?.toString().toLowerCase().includes(query));
+  }) : pendingItems;
+
   const [focusedIndex, setFocusedIndex] = useState(0);
   const [selections, setSelections] = useState<Record<string, { vaultId: string | null; tagIds: string[] }>>({});
   const [viewMode, setViewMode] = useState<ViewMode>(readPersistedViewMode);
@@ -59,7 +71,7 @@ export function InboxQueue({ items, duplicateTitles, vaults, tags, onAccept, onR
   // time it becomes available, without clobbering a selection the user has
   // already touched (selections[item.id] already existing means either).
   useEffect(() => {
-    items.forEach((item) => {
+    pendingItems.forEach((item) => {
       if (item.suggested_vault_id === null && (!item.suggested_tag_ids || item.suggested_tag_ids.length === 0)) return;
       setSelections((prev) => {
         if (prev[item.id]) return prev;
@@ -69,7 +81,7 @@ export function InboxQueue({ items, duplicateTitles, vaults, tags, onAccept, onR
         };
       });
     });
-  }, [items]);
+  }, [pendingItems]);
 
   // Clamp to [0, items.length - 1] on both ends -- 'j' at the end of an
   // already-empty (or about-to-empty) queue can drive focusedIndex to -1
@@ -128,18 +140,34 @@ export function InboxQueue({ items, duplicateTitles, vaults, tags, onAccept, onR
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between">
-        <p className="flex items-center gap-2 text-xs font-mono text-muted-foreground">
+      <div className="mobile-search-bar -mx-4 flex items-center gap-2 px-4 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0">
+        <div className="relative min-w-0 flex-1">
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            ref={searchInputRef}
+            type="search"
+            aria-label="search inbox"
+            placeholder="search_inbox..."
+            className={cn('pl-10 font-mono placeholder:text-xs sm:placeholder:text-sm', !search && 'md:pr-16')}
+            value={search}
+            onChange={(event) => {
+              setSearch(event.target.value);
+              setFocusedIndex(0);
+            }}
+          />
+          <SearchKbdHint hidden={!!search} />
+        </div>
+        <p className="hidden sm:flex items-center gap-2 text-xs font-mono text-muted-foreground">
           {items.length} pending
           {items.length > 1 && (
-            <span className="hidden sm:inline-flex items-center gap-1 text-muted-foreground/70">
+            <span className="hidden sm:inline-flex items-center gap-1 text-muted-foreground">
               navigate <KbdHint shortcut={['j', 'k']} size="xs" />
             </span>
           )}
         </p>
         <div className="flex items-center gap-1.5">
           <KbdHint shortcut="v" className="hidden sm:inline-flex" />
-          <div className="flex items-center rounded-md border border-border overflow-hidden">
+          <div className="flex items-center rounded-md border border-input overflow-hidden">
             <Button
               type="button"
               variant="ghost"
@@ -147,7 +175,7 @@ export function InboxQueue({ items, duplicateTitles, vaults, tags, onAccept, onR
               aria-label="Card view"
               aria-pressed={viewMode === 'cards'}
               onClick={() => setViewMode('cards')}
-              className={cn('h-7 w-7 rounded-none', viewMode === 'cards' && 'bg-muted text-primary')}
+              className={cn('size-10 sm:size-8 rounded-none focus-visible:ring-inset focus-visible:ring-offset-0', viewMode === 'cards' && 'bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground')}
             >
               <LayoutGrid className="h-3.5 w-3.5" />
             </Button>
@@ -158,7 +186,7 @@ export function InboxQueue({ items, duplicateTitles, vaults, tags, onAccept, onR
               aria-label="List view"
               aria-pressed={viewMode === 'list'}
               onClick={() => setViewMode('list')}
-              className={cn('h-7 w-7 rounded-none', viewMode === 'list' && 'bg-muted text-primary')}
+              className={cn('size-10 sm:size-8 rounded-none focus-visible:ring-inset focus-visible:ring-offset-0', viewMode === 'list' && 'bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground')}
             >
               <ListIcon className="h-3.5 w-3.5" />
             </Button>
@@ -166,7 +194,9 @@ export function InboxQueue({ items, duplicateTitles, vaults, tags, onAccept, onR
         </div>
       </div>
 
-      {viewMode === 'list' ? (
+      {query && items.length === 0 ? (
+        <p role="status" className="py-6 text-center font-mono text-sm text-muted-foreground">// no matching papers</p>
+      ) : viewMode === 'list' ? (
         <TooltipProvider delayDuration={200}>
           <div className="w-full border border-border rounded-lg overflow-auto scrollbar-thin">
             <table className="w-full min-w-max caption-bottom text-sm">

@@ -59,9 +59,9 @@ export function VaultShareSection({ shares, adding, searchEnabled, userId, onAdd
   };
 
   return (
-    <div className="space-y-4 p-4 rounded-xl border-2 border-blue-400/30 bg-blue-400/5">
+    <div className="space-y-4 p-4 rounded-xl border-2 border-primary/30 bg-primary/5">
       <div className="flex items-center gap-2">
-        <Users className="w-4 h-4 text-blue-400" />
+        <Users className="w-4 h-4 text-primary" />
         <Label className="font-semibold font-mono">share_with_users</Label>
       </div>
 

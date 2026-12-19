@@ -89,7 +89,7 @@ export function InboxItemCard(props: InboxItemCardProps): JSX.Element {
     <Card
       className={cn(
         "group transition-all duration-300 border-2",
-        focused ? "ring-2 ring-[hsl(var(--cyber-blue))]/50 ring-offset-1 ring-offset-background" : "border-border hover:border-primary/30",
+        focused ? "ring-2 ring-ring ring-offset-1 ring-offset-background" : "border-border hover:border-primary/30",
       )}
     >
       <CardHeader className="pb-3">

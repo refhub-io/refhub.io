@@ -96,7 +96,7 @@ function ProviderKeyRow({ provider, current, accessToken, onChange }: {
           onChange={(e) => setValue(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void save(); } }}
           placeholder={current ? 'paste a new key to replace it' : `your ${name} api key`}
-          className="font-mono text-sm"
+          className="font-mono text-base sm:text-sm"
         />
         <Button onClick={() => void save()} disabled={!value.trim() || busy !== null} className="font-mono">
           {busy === 'save' ? <LoadingIcon className="mr-2 h-4 w-4 animate-spin" /> : <KeyRound className="mr-2 h-4 w-4" />}
@@ -140,31 +140,31 @@ export function ProviderKeysPanel({ accessToken }: { accessToken: string | undef
   if (!accessToken) return null;
 
   return (
-    <Card className="border border-fuchsia-500/20 bg-card shadow-none dark:bg-[#110d18]">
-      <CardHeader>
-        <CardTitle className="font-mono text-xl">discovery_provider_keys</CardTitle>
+    <Card className="min-w-0 rounded-xl border-2">
+      <CardHeader className="p-4 sm:p-6">
+        <CardTitle className="font-mono text-base sm:text-xl">discovery_provider_keys</CardTitle>
         <CardDescription className="font-mono text-sm text-muted-foreground">
           paper search and discovery run on refhub&apos;s shared semantic scholar and openalex keys, whose limits every user shares.
           add your own keys to use your own limits instead; if one stops working, refhub&apos;s shared key covers for it.
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent className="px-4 pb-4 sm:px-6 sm:pb-6 space-y-4">
         <div ref={feedbackRef} />
         {loading ? (
-          <LoadingIcon className="h-4 w-4 animate-spin text-fuchsia-300" />
+          <LoadingIcon className="h-4 w-4 animate-spin text-primary" />
         ) : !data?.available ? (
-          <Alert className="border-fuchsia-500/20 bg-fuchsia-500/5 text-muted-foreground dark:bg-[#171320]">
-            <Shield className="h-4 w-4 text-fuchsia-300" />
-            <AlertTitle className="font-mono">not_available</AlertTitle>
+          <Alert className="border-border bg-muted/50 text-muted-foreground [&>svg]:text-primary">
+            <Shield className="h-4 w-4 text-primary" />
+            <AlertTitle className="font-mono text-sm text-foreground">not_available</AlertTitle>
             <AlertDescription className="font-mono text-xs sm:text-sm">
               this server isn&apos;t set up for your own provider keys; everyone uses refhub&apos;s shared keys.
             </AlertDescription>
           </Alert>
         ) : (
           <>
-            <Alert className="border-fuchsia-500/20 bg-fuchsia-500/5 text-muted-foreground dark:bg-[#171320]">
-              <Shield className="h-4 w-4 text-cyan-300" />
-              <AlertTitle className="font-mono">stored_encrypted</AlertTitle>
+            <Alert className="border-border bg-muted/50 text-muted-foreground [&>svg]:text-primary">
+              <Shield className="h-4 w-4 text-primary" />
+              <AlertTitle className="font-mono text-sm text-foreground">stored_encrypted</AlertTitle>
               <AlertDescription className="font-mono text-xs sm:text-sm">
                 each key is checked with the provider, then stored encrypted on the backend. refhub only ever shows its last four characters,
                 and uses it for your requests, from this app, the cli and your api keys.

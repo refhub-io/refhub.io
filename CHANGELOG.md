@@ -6,6 +6,27 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.0.0] - 2026-12-18
+
+### Added
+- Meet Bibbi at `/bibbi`. Three sample conversations preview the planned research agent for finding papers, drafting sections and using the refhub CLI. No API key is needed for the preview (#424).
+- Search pending inbox papers by title, author, year, DOI, or source. On mobile, search stays at the top as you scroll through the inbox, all papers, vaults, smart collections, and the Codex (#424).
+
+### Fixed
+- Replaced the full-screen vault QR dialog with a compact panel. It requests a code in the active theme, explains who can open the vault and keeps the code beside its controls on landscape phones (#424).
+- Aligned the profile, theme, and help controls beside the account name in the sidebar and mobile drawer (#424).
+- Matched profile fields, buttons and account settings panels to the shared controls and raised cards in both themes. Mobile tabs have visible labels, long storage details wrap, and vault sharing sits beside the other vault actions. The fallback QR code uses dark ink on white for more reliable scanning (#424).
+- Improved field borders, shortcut labels, reading controls, and keyboard focus in both themes. Tag names stay legible regardless of tag color. Restored mobile zoom and added accessible names for paper and vault actions (#424).
+
+### Changed
+- **Phone layouts** (#424). Search and filters stay visible above compact paper cards. Open view for sorting, layout, and fields. The navigation drawer scrolls through vaults, profile settings, and feedback without covering reading controls.
+- **refhub has a new look** (#424). Night purple and orchid carry the dark theme, with cream and blush in light mode. New visits start in dark mode and saved preferences still apply. Soft highlights and shadows separate the sidebar, paper cards, and sticky header.
+- **Meet Bibbi**, the refhub octopus. The new mark appears in the app, browser and home screen icons, and link preview. Bibbi illustrates the landing page, sign-in screen, empty libraries, and searches with no matches. On a missing page, Bibbi points you back home or to the relevant section.
+- The keyboard focus outline on papers (table rows and cards), inbox items and sidebar vaults uses the theme's focus color (orchid in dark mode, violet in light) instead of the old neon blue.
+- The demo video on `/about` is re-rendered in the new look, in both themes: Bibbi, the 3.0 palette, and fresh screenshots of the redesign. The phone-sized cut shows the app's mobile layout in a phone frame, instead of a shrunken desktop screen. The narration, music and timing are unchanged.
+- Dialogs, side panels and confirmations dim the page in the theme's own background (night purple or cream) instead of plain black or white, and the onboarding spotlight dims it in night purple. The icons beside the back button on smart collection and codex topic pages use the new palette, and `all_papers` has a bookshelf icon instead of a lightning bolt.
+- An open vault under `shared_with_me`, and the sharing and access request panels in vault settings, use the new purple instead of the old blue and violet, which was hard to read in light mode.
+
 ## [2.22.0] - 2026-12-19
 
 ### Added

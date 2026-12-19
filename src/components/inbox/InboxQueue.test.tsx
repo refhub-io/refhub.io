@@ -35,6 +35,36 @@ describe('InboxQueue', () => {
     expect(screen.getByText('Second')).toBeInTheDocument();
   });
 
+  it('limits keyboard actions to matching papers and restores the queue when cleared', () => {
+    const onReject = vi.fn();
+    const second = makeItem('item-2', 'Second');
+    second.parsed_fields.authors = ['Alex Chen'];
+    second.parsed_fields.doi = '10.1234/graphs';
+    render(
+      <KeyboardProvider>
+        <InboxQueue
+          items={[makeItem('item-1', 'First'), second]}
+          duplicateTitles={{}} vaults={[vault]} tags={[]}
+          onAccept={() => {}} onReject={onReject} onMerge={() => {}} onPostpone={() => {}}
+        />
+      </KeyboardProvider>,
+    );
+    const search = screen.getByRole('searchbox', { name: 'search inbox' });
+    for (const value of [' chen ', '10.1234', 'SECOND']) {
+      fireEvent.change(search, { target: { value } });
+      expect(screen.queryByText('First')).not.toBeInTheDocument();
+      expect(screen.getByText('Second')).toBeInTheDocument();
+    }
+    fireEvent.keyDown(document, { key: 'x' });
+    expect(onReject).toHaveBeenCalledWith('item-2');
+    fireEvent.change(search, { target: { value: 'absent' } });
+    expect(screen.getByRole('status')).toHaveTextContent('no matching papers');
+    fireEvent.keyDown(document, { key: 'x' });
+    expect(onReject).toHaveBeenCalledTimes(1);
+    fireEvent.change(search, { target: { value: '' } });
+    expect(screen.getByText('First')).toBeInTheDocument();
+  });
+
   it('pressing "x" rejects the focused (first) item', () => {
     const onReject = vi.fn();
     render(

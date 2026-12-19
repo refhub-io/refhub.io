@@ -155,52 +155,57 @@ export default function TheCodex() {
       {/* Main content */}
       <div className={`flex-1 ${user ? 'lg:pl-72' : ''}`}>
         <div className="min-h-screen flex flex-col">
-          {/* Mobile menu button - fixed position */}
+          {/* Mobile menu button */}
           {user && !isMobileSidebarOpen && (
             <MobileMenuButton 
               onClick={() => setIsMobileSidebarOpen(true)}
-              className="fixed top-4 left-4 z-50"
+              className="absolute top-2 left-2 z-10 sm:top-4 sm:left-4"
             />
           )}
           {/* Hero */}
-          <div className="w-full border-b-2 border-border bg-gradient-to-b from-amber-500/5 via-orange-500/5 to-background">
-            <div className="px-4 lg:px-8 py-16 text-center">
-              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-amber-500/10 to-orange-500/10 border border-amber-500/20 mb-6">
-                <Library className="w-4 h-4 text-amber-500" />
-                <span className="text-sm font-medium text-amber-500 font-mono">public_research_marketplace</span>
+          <div className="w-full border-b border-border bg-gradient-to-b from-primary/10 to-background">
+            <div className="px-4 lg:px-8 py-4 sm:py-16 text-center">
+              <div className="hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 border border-primary/20 mb-6">
+                <Library className="w-4 h-4 text-primary" />
+                <span className="text-sm font-medium text-primary font-mono">public_research_marketplace</span>
               </div>
-              <h1 className="text-4xl md:text-6xl font-bold mb-4 font-mono">
-                <span className="bg-gradient-to-r from-amber-400 via-orange-400 to-red-500 bg-clip-text text-transparent">the_codex</span>
+              <h1 className="text-xl sm:text-4xl md:text-6xl font-bold mb-2 sm:mb-4 font-mono">
+                <span className="text-gradient">the_codex</span>
               </h1>
-              <p className="text-muted-foreground font-mono max-w-2xl mx-auto text-lg mb-2">
+              <p className="text-muted-foreground font-mono max-w-2xl mx-auto text-sm sm:text-lg sm:mb-2">
                 discover curated literature collections from researchers worldwide
               </p>
-              <p className="text-muted-foreground/70 font-mono text-sm">
+              <p className="hidden sm:block text-muted-foreground font-mono text-sm">
                 // browse • learn • cite
               </p>
             </div>
           </div>
 
           {/* Filters */}
-          <div className="w-full border-b border-border bg-card/30">
-            <div className="px-4 lg:px-8 py-4">
-              <div className="flex flex-col sm:flex-row gap-4 items-center justify-center">
-                <div className="relative flex-1 max-w-2xl w-full">
+          <div className="contents lg:block lg:w-full lg:border-b lg:border-border lg:bg-card/30">
+            <div className="contents lg:block lg:px-8 lg:py-4">
+              <div className="mobile-search-bar px-4 lg:px-0 flex gap-2 sm:gap-4 items-center justify-center">
+                <div className="relative min-w-0 flex-1 max-w-2xl w-full">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                   <Input
                     ref={searchInputRef}
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
+                    aria-label="search collections"
                     placeholder="search_collections..."
-                    className={cn("pl-10 font-mono", !searchQuery && "md:pr-16")}
+                    className={cn("pl-10 font-mono placeholder:text-xs sm:placeholder:text-sm", !searchQuery && "md:pr-16")}
                   />
                   <SearchKbdHint hidden={!!searchQuery} />
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
-                  <Filter className="w-4 h-4 text-muted-foreground" />
+                  <Filter className="hidden sm:block w-4 h-4 text-muted-foreground" />
                   <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-                    <SelectTrigger className="w-[180px]">
-                    <SelectValue placeholder="all_categories" />
+                    <SelectTrigger
+                      aria-label={`category, ${categoryFilter === 'all' ? 'all_categories' : categoryFilter}`}
+                      className={cn("w-12 px-2 sm:w-[180px] sm:px-3", categoryFilter !== 'all' && "border-primary bg-secondary")}
+                    >
+                      <Filter className="size-4 sm:hidden" />
+                      <span className="max-sm:!hidden"><SelectValue placeholder="all_categories" /></span>
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="all">all_categories</SelectItem>
@@ -219,7 +224,7 @@ export default function TheCodex() {
                 </div>
               )}
               {topicSuggestions.length > 0 && (
-                <div className="flex flex-wrap gap-2 mt-3 w-full justify-center">
+                <div className="flex flex-wrap gap-2 mt-3 w-full justify-center px-4 lg:px-0">
                   {topicSuggestions
                     .filter((t) => !searchQuery || t.includes(searchQuery.toLowerCase()))
                     .slice(0, 12)
@@ -246,7 +251,7 @@ export default function TheCodex() {
                 ? '// no collections match your search' 
                 : '// the codex awaits its first entry'}
             </p>
-            <p className="text-muted-foreground/60 text-sm font-mono">
+            <p className="text-muted-foreground text-sm font-mono">
               publish your vault to share it with the world
             </p>
           </div>

@@ -137,17 +137,18 @@ export function ViewSettings({
       {/* View Mode Toggle */}
       {showViewMode && viewHint}
       {showViewMode && <div className={cn(
-        "flex items-center border border-border rounded-lg overflow-visible relative",
-        (isViewModeChanged || isVisibleColumnsChanged) && 'bg-primary/10 border-primary/30'
+        "flex items-center border border-input rounded-lg overflow-visible relative",
+        (isViewModeChanged || isVisibleColumnsChanged) && 'bg-primary/10 border-primary'
       )}>
         <Button
           variant="ghost"
           size="sm"
           className={cn(
-            'h-9 w-9 rounded-none rounded-l-[calc(var(--radius)-1px)] border-0',
-            currentViewMode === 'cards' && 'bg-primary/20 text-primary'
+            'size-10 sm:size-9 rounded-none rounded-l-[calc(var(--radius)-1px)] border-0',
+            currentViewMode === 'cards' && 'bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground'
           )}
           onClick={() => handleViewModeChange('cards')}
+          aria-pressed={currentViewMode === 'cards'}
           title="card view"
         >
           <LayoutGrid className="w-4 h-4" />
@@ -157,10 +158,11 @@ export function ViewSettings({
           variant="ghost"
           size="sm"
           className={cn(
-            'h-9 w-9 rounded-none rounded-r-[calc(var(--radius)-1px)] border-0',
-            currentViewMode === 'table' && 'bg-primary/20 text-primary'
+            'size-10 sm:size-9 rounded-none rounded-r-[calc(var(--radius)-1px)] border-0',
+            currentViewMode === 'table' && 'bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground'
           )}
           onClick={() => handleViewModeChange('table')}
+          aria-pressed={currentViewMode === 'table'}
           title="table view"
         >
           <List className="w-4 h-4" />
@@ -178,16 +180,17 @@ export function ViewSettings({
             variant="outline"
             size="sm"
             className={cn(
-              "h-9 gap-2 font-mono text-xs relative",
-              isVisibleColumnsChanged && 'bg-primary/10 border-primary/30'
+              "h-10 sm:h-9 px-2 sm:px-3 gap-1 sm:gap-2 font-mono text-xs relative",
+              isVisibleColumnsChanged && 'bg-primary/10 border-primary'
             )}
             data-properties-trigger
           >
             <Settings2 className="w-3.5 h-3.5" />
+            <span className="sm:hidden">fields</span>
             <span className="hidden sm:inline">properties</span>
             <span className={cn(
               "hidden sm:inline bg-muted text-muted-foreground rounded px-1.5 py-0.5 text-[10px]",
-              isVisibleColumnsChanged && "bg-white text-primary font-bold"
+              isVisibleColumnsChanged && "bg-primary text-primary-foreground font-bold"
             )}>
               {activeColumnCount}
             </span>

@@ -7,6 +7,7 @@ import { importWithReload } from '@/lib/chunkReload';
 // rest once the browser is idle, so moving between pages stays instant.
 const pageImports = {
   Landing: () => import('./Landing'),
+  Bibbi: () => import('./Bibbi'),
   Auth: () => import('./Auth'),
   AuthCallback: () => import('./AuthCallback'),
   Dashboard: () => import('./Dashboard'),

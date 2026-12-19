@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { ArrowLeft, FileText, Scale, Shield } from "lucide-react";
 
 import { AnimatedGradientBackdrop } from "@/components/layout/AnimatedGradientBackdrop";
-import { BrandMark } from "@/components/branding/BrandMark";
+import { Wordmark } from "@/components/branding/BrandMark";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
@@ -37,15 +37,8 @@ export function LegalDocumentLayout({
 
       <div className="relative z-10 mx-auto flex min-h-screen w-full max-w-5xl flex-col px-4 py-6 sm:px-6 lg:px-8">
         <header className="mb-8 flex items-center justify-between gap-4">
-          <Link
-            to="/"
-            className="inline-flex items-center gap-3 rounded-full border border-border/60 bg-card/70 px-4 py-2 text-sm font-medium text-foreground/90 backdrop-blur transition-colors hover:border-primary/40 hover:text-white"
-          >
-            <BrandMark className="h-9 w-9 shrink-0 rounded-2xl shadow-lg" />
-            <span>
-              <span className="text-gradient">refhub</span>
-              <span className="text-muted-foreground">.io</span>
-            </span>
+          <Link to="/" className="rounded-xl">
+            <Wordmark className="text-xl sm:text-2xl" />
           </Link>
 
           <div className="flex items-center gap-3">
@@ -64,7 +57,7 @@ export function LegalDocumentLayout({
           <Card className="border border-border/60 bg-card/80 shadow-2xl shadow-black/15 backdrop-blur-xl">
             <CardContent className="p-0">
               <div className="border-b border-border/60 px-6 py-8 sm:px-10">
-                <div className="mb-4 inline-flex items-center gap-3 rounded-full border border-primary/20 bg-primary/10 px-4 py-2 text-xs font-mono uppercase tracking-[0.24em] text-primary">
+                <div className="mb-4 inline-flex items-center gap-3 rounded-full border border-primary/20 bg-primary/10 px-4 py-2 text-xs font-mono tracking-wide text-primary">
                   <DocumentIcon className="h-4 w-4" />
                   {eyebrow}
                 </div>

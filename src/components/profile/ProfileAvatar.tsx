@@ -31,7 +31,7 @@ export function ProfileAvatar({ name, avatarUrl, size = 40, className }: Profile
   }
 
   return (
-    <div className={cn('rounded-xl overflow-hidden', className)} style={{ width: size, height: size }}>
+    <div aria-hidden="true" className={cn('rounded-xl overflow-hidden', className)} style={{ width: size, height: size }}>
       <Avatar
         size={size}
         name={name}

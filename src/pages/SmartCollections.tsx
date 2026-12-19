@@ -148,28 +148,27 @@ export default function SmartCollections() {
       />
       <main className="flex-1 lg:pl-72 min-w-0 flex flex-col min-h-screen">
         {!isMobileSidebarOpen && (
-          <MobileMenuButton onClick={() => setIsMobileSidebarOpen(true)} className="fixed top-4 left-4 z-50" />
+          <MobileMenuButton onClick={() => setIsMobileSidebarOpen(true)} className="absolute top-2 left-2 z-10 sm:top-4 sm:left-4" />
         )}
 
-        {/* Hero: the codex/inbox treatment (#235), in the sidebar's purple→pink for smart collections. */}
-        <div className="w-full border-b-2 border-border bg-gradient-to-b from-purple-500/5 via-pink-500/5 to-background">
-          <div className="px-4 lg:px-8 py-10 sm:py-14 text-center">
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-gradient-to-r from-purple-500/10 to-pink-500/10 border border-purple-500/20 mb-4">
-              <Sparkles className="w-3.5 h-3.5 text-purple-500" />
-              <span className="text-xs font-medium text-purple-500 font-mono">saved_filters</span>
+        <div className="w-full border-b border-border bg-gradient-to-b from-primary/10 to-background">
+          <div className="px-4 lg:px-8 py-4 sm:py-14 text-center">
+            <div className="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 border border-primary/20 mb-4">
+              <Sparkles className="w-3.5 h-3.5 text-primary" />
+              <span className="text-xs font-medium text-primary font-mono">saved_filters</span>
             </div>
-            <h1 className="text-3xl sm:text-4xl font-bold mb-3 font-mono">
-              <span className="bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent">smart_collections</span>
+            <h1 className="px-9 sm:px-0 text-lg sm:text-4xl font-bold mb-2 sm:mb-3 font-mono [overflow-wrap:anywhere]">
+              <span className="text-gradient">smart_collections</span>
             </h1>
-            <p className="text-muted-foreground font-mono text-sm sm:text-base max-w-2xl mx-auto mb-6">
+            <p className="text-muted-foreground font-mono text-sm sm:text-base max-w-2xl mx-auto mb-3 sm:mb-6">
               // filter rules that stay current automatically
             </p>
-            <div className="flex flex-wrap justify-center gap-4 text-sm font-mono mb-6">
+            <div className="flex flex-wrap justify-center gap-2 sm:gap-4 text-xs sm:text-sm font-mono mb-6">
               <span className="inline-flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-purple-500" />
+                <Sparkles className="w-3.5 h-3.5 text-primary" />
                 <strong>{loading ? '…' : collections.length}</strong> collection{loading || collections.length !== 1 ? 's' : ''}
               </span>
-              <span className="inline-flex items-center gap-1.5 text-pink-500">
+              <span className="inline-flex items-center gap-1.5 text-neon-pink">
                 <Filter className="w-3.5 h-3.5" />
                 <strong>{loading ? '…' : ruleCount}</strong> rule{loading || ruleCount !== 1 ? 's' : ''}
               </span>
@@ -187,14 +186,15 @@ export default function SmartCollections() {
 
         {/* Search */}
         {collections.length > 0 && (
-          <div className="w-full border-b border-border bg-card/30 sticky top-0 z-10 backdrop-blur-xl">
-            <div className="px-4 lg:px-8 py-4">
+          <div className="mobile-search-bar w-full lg:border-b lg:border-border lg:bg-card/30 lg:sticky lg:top-0 lg:z-10 lg:backdrop-blur-xl">
+            <div className="px-4 lg:px-8 lg:py-4">
               <div className="relative max-w-3xl mx-auto">
                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <Input
                   ref={searchInputRef}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
+                  aria-label="search collections"
                   placeholder="search_collections..."
                   className={cn("pl-11 font-mono", !searchQuery && "md:pr-16")}
                 />
@@ -209,8 +209,8 @@ export default function SmartCollections() {
 
           {!loading && collections.length === 0 && (
             <div className="max-w-md mx-auto text-center py-16">
-              <div className="w-16 h-16 mx-auto mb-5 rounded-2xl bg-gradient-to-br from-purple-500/20 to-pink-500/20 border border-purple-500/20 flex items-center justify-center">
-                <Sparkles className="w-8 h-8 text-purple-500" />
+              <div className="w-16 h-16 mx-auto mb-5 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center">
+                <Sparkles className="w-8 h-8 text-primary" />
               </div>
               <p className="font-mono text-muted-foreground">// no_smart_collections_yet</p>
               <p className="text-sm text-muted-foreground mt-2 mb-6">

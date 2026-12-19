@@ -9,7 +9,7 @@ export function ThemeToggle() {
   const [isDark, setIsDark] = useState(() => {
     if (typeof window !== 'undefined') {
       const stored = localStorage.getItem('theme');
-      return stored ? stored === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+      return stored !== 'light';
     }
     return true;
   });

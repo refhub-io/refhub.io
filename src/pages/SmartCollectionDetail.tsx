@@ -1,3 +1,4 @@
+import { NotFoundMessage } from '@/components/layout/NotFoundMessage';
 import { useState, useMemo, useEffect } from 'react';
 import { PageLoader } from '@/components/ui/loading';
 import { PageLoadingShell } from '@/components/layout/PageLoadingShell';
@@ -146,9 +147,13 @@ export default function SmartCollectionDetail() {
 
   if (!loading && !collection) {
     return (
-      <div className="flex min-h-screen bg-background items-center justify-center">
-        <p className="font-mono text-muted-foreground">// smart_collection_not_found</p>
-      </div>
+      <main className="flex min-h-screen items-center bg-background">
+        <NotFoundMessage subject="smart collection">
+          <Button onClick={() => navigate('/collections')} className="rounded-full font-mono">
+            <ArrowLeft /> back_to_collections
+          </Button>
+        </NotFoundMessage>
+      </main>
     );
   }
 
@@ -182,8 +187,8 @@ export default function SmartCollectionDetail() {
             <Button variant="ghost" size="icon" onClick={() => navigate('/collections')} aria-label="Back to collections">
               <ArrowLeft className="w-4 h-4" />
             </Button>
-            <div className="w-6 h-6 rounded-md flex items-center justify-center bg-gradient-to-br from-[#A855F7]/20 to-[#EC4899]/20 shrink-0">
-              <Sparkles className="w-3.5 h-3.5 text-primary" />
+            <div className="w-6 h-6 rounded-lg flex items-center justify-center border border-primary/40 bg-primary/10 text-primary shrink-0">
+              <Sparkles className="w-3.5 h-3.5" />
             </div>
           </div>
           <Button variant="outline" size="sm" onClick={() => setDialogOpen(true)} className="font-mono">

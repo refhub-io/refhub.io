@@ -31,13 +31,13 @@ export function KbdHint({ shortcut, children, className, size = 'sm' }: KbdHintP
       {children}
       {combos.map((combo, i) => (
         <span key={combo} className="inline-flex items-center gap-0.5">
-          {i > 0 && <span className="text-muted-foreground/50 mx-0.5">/</span>}
+          {i > 0 && <span className="text-muted-foreground mx-0.5">/</span>}
           <kbd
             className={cn(
               'inline-flex items-center justify-center rounded border border-border bg-muted/60 font-mono text-muted-foreground select-none',
               'shadow-[0_1px_0_1px_rgba(0,0,0,0.04)]',
-              size === 'xs' && 'min-w-[1rem] h-4 px-1 text-[10px] leading-none',
-              size === 'sm' && 'min-w-[1.25rem] h-5 px-1 text-[10px] leading-none',
+              size === 'xs' && 'min-w-[1rem] h-4 px-1 text-[11px] leading-none',
+              size === 'sm' && 'min-w-[1.25rem] h-5 px-1 text-[11px] leading-none',
               size === 'md' && 'min-w-[1.5rem] h-6 px-1.5 text-xs leading-none',
             )}
             title={formatCombo(combo)}
@@ -58,7 +58,7 @@ export function KbdFooterHint({ className }: { className?: string }) {
   return (
     <div
       className={cn(
-        'flex items-center justify-center gap-3 py-2 text-[10px] text-muted-foreground/60 font-mono select-none',
+        'flex items-center justify-center gap-3 py-2 text-[11px] text-muted-foreground font-mono select-none',
         className,
       )}
       aria-label="Keyboard navigation hints"

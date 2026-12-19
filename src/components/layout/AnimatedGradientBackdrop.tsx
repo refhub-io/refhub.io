@@ -30,18 +30,18 @@ interface AnimatedGradientBackdropProps {
  */
 export function AnimatedGradientBackdrop({ lively = false }: AnimatedGradientBackdropProps) {
   return (
-    <div className="pointer-events-none absolute inset-0 overflow-hidden">
+    <div className="pointer-events-none absolute inset-0 overflow-hidden opacity-40 dark:opacity-50">
       <div
         className={cn(
-          "absolute -top-1/4 left-0 right-0 mx-auto h-[clamp(21rem,69vw,57rem)] w-[clamp(21rem,69vw,57rem)] rounded-full blur-3xl",
-          "bg-[radial-gradient(circle,_hsl(var(--electric-purple)/0.65)_0%,_hsl(var(--electric-purple)/0.4)_20%,_hsl(var(--electric-purple)/0.18)_45%,_hsl(var(--electric-purple)/0.06)_70%,_transparent_100%)]",
+          "absolute -top-[12rem] -right-[6vw] h-[clamp(21rem,69vw,57rem)] w-[clamp(21rem,69vw,57rem)] rounded-full blur-3xl",
+          "bg-[radial-gradient(circle,_hsl(var(--violet)/0.65)_0%,_hsl(var(--violet)/0.4)_20%,_hsl(var(--violet)/0.18)_45%,_hsl(var(--violet)/0.06)_70%,_transparent_100%)]",
           lively ? "animate-blob-drift-a" : "animate-blob-drift-a-subtle"
         )}
       />
       <div
         className={cn(
-          "absolute -bottom-1/4 -right-[17vw] h-[clamp(18rem,57vw,50rem)] w-[clamp(18rem,57vw,50rem)] rounded-full blur-3xl",
-          "bg-[radial-gradient(circle,_hsl(var(--neon-green)/0.55)_0%,_hsl(var(--neon-green)/0.32)_20%,_hsl(var(--neon-green)/0.14)_45%,_hsl(var(--neon-green)/0.05)_70%,_transparent_100%)]",
+          "absolute -bottom-1/4 -left-[17vw] h-[clamp(18rem,57vw,50rem)] w-[clamp(18rem,57vw,50rem)] rounded-full blur-3xl",
+          "bg-[radial-gradient(circle,_hsl(var(--lilac)/0.55)_0%,_hsl(var(--lilac)/0.32)_20%,_hsl(var(--lilac)/0.14)_45%,_hsl(var(--lilac)/0.05)_70%,_transparent_100%)]",
           lively ? "animate-blob-drift-b" : "animate-blob-drift-b-subtle"
         )}
       />

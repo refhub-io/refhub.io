@@ -1,3 +1,5 @@
+import { QRCodeDialog } from '@/components/vaults/QRCodeDialog';
+import { NotFoundMessage } from '@/components/layout/NotFoundMessage';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { PageLoader } from '@/components/ui/loading';
 import { useParams, Link, useNavigate } from 'react-router-dom';
@@ -31,7 +33,7 @@ import { ExportDialog } from '@/components/publications/ExportDialog';
 import { VaultDialog } from '@/components/vaults/VaultDialog';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { BrandMark } from '@/components/branding/BrandMark';
+import { Wordmark } from '@/components/branding/BrandMark';
 import {
   ArrowLeft,
   Globe,
@@ -360,28 +362,18 @@ export default function PublicVault() {
         )}
         
         <div className={`flex-1 ${user ? 'lg:pl-72' : ''} min-w-0 flex items-center justify-center`}>
-          <div className="text-center space-y-6 p-8">
-            <div className="w-20 h-20 rounded-2xl bg-gradient-primary flex items-center justify-center mx-auto shadow-lg">
-              <Globe className="w-10 h-10 text-white" />
-            </div>
-            <div>
-              <h1 className="text-2xl font-bold mb-2 font-mono">vault_not_found</h1>
-              <p className="text-muted-foreground font-mono text-sm">// no_public_vault_matches_this_slug</p>
-            </div>
-            <Link to="/">
-              <Button variant="outline" className="font-mono mt-4">
-                <ArrowLeft className="w-4 h-4 mr-2" />
-                back_to_home
-              </Button>
-            </Link>
-          </div>
+          <NotFoundMessage subject="vault">
+            <Button asChild className="rounded-full font-mono">
+              <Link to="/"><ArrowLeft /> back_to_home</Link>
+            </Button>
+          </NotFoundMessage>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-background flex">
+    <div className={`min-h-screen bg-background flex flex-col lg:flex-row ${user ? '' : 'feedback-footer'}`}>
       {user ? (
         <SidebarDndBoundary
           vaults={userVaults}
@@ -406,14 +398,10 @@ export default function PublicVault() {
         />
       ) : (
         // Show logo only for non-logged in users
-        <div className="fixed top-0 left-0 right-0 z-50 border-b-2 border-border bg-card/50 backdrop-blur-xl">
+        <div className="lg:fixed top-0 left-0 right-0 lg:z-50 border-b-2 border-border bg-card/50 backdrop-blur-xl">
           <div className="px-4 py-4 flex items-center justify-between">
             <Link to="/" className="flex items-center gap-3 hover:opacity-80 transition-opacity">
-              <BrandMark className="h-10 w-10 shrink-0 rounded-xl shadow-lg" />
-              <span className="font-bold text-lg">
-                <span className="text-gradient">refhub</span>
-                <span className="text-foreground/60">.io</span>
-              </span>
+              <Wordmark className="text-xl" />
             </Link>
             <Badge variant="neon" className="gap-1 font-mono">
               <Globe className="w-3 h-3" />
@@ -423,11 +411,11 @@ export default function PublicVault() {
         </div>
       )}
 
-      <div className={`flex-1 ${user ? 'lg:pl-72' : 'pt-20'} min-w-0`}>
+      <div className={`flex-1 ${user ? 'lg:pl-72' : 'lg:pt-20'} min-w-0`}>
         {/* Header with vault info and actions */}
         {vault && (
           <div
-            className="border-b-2 bg-card/50 backdrop-blur-xl sticky top-0 z-30"
+            className="border-b-2 bg-card/50 backdrop-blur-xl lg:sticky lg:top-0 lg:z-30"
             style={{ borderBottomColor: vault.color || '#6366f1', boxShadow: `0 1px 24px -4px ${vault.color || '#6366f1'}66` }}
           >
             <div className="px-4 py-3">
@@ -480,7 +468,8 @@ export default function PublicVault() {
                   </span>
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <QRCodeDialog vault={vault} />
                   {/* Cite/export the whole collection — visible to every visitor,
                       signed in or not, unlike favorite/fork/collaborate below.
                       Opens the same ExportDialog used for per-paper/selection
@@ -491,10 +480,10 @@ export default function PublicVault() {
                       size="sm"
                       // Every paper, not only the loaded ones: the whole vault loads first.
                       onClick={() => { void ensureWholeVault().then((loaded) => { if (loaded) setExportPublications(loaded.publications); }); }}
-                      className="font-mono h-8"
+                      className="font-mono h-10 sm:h-8"
                     >
                       <Quote className="w-4 h-4" />
-                      <span className="ml-2 hidden md:inline">cite_collection</span>
+                      <span className="sr-only md:not-sr-only md:ml-2">cite_collection</span>
                     </Button>
                   )}
 
@@ -518,20 +507,20 @@ export default function PublicVault() {
                         variant="outline"
                         size="sm"
                         onClick={handleFavorite}
-                        className={`font-mono h-8 ${vault && isFavorite(vault.id) ? 'text-rose-500 border-rose-500/30' : ''}`}
+                        className={`font-mono h-10 sm:h-8 ${vault && isFavorite(vault.id) ? 'text-rose-500 border-rose-500/30' : ''}`}
                       >
                         <Heart className={`w-4 h-4 ${vault && isFavorite(vault.id) ? 'fill-rose-500' : ''}`} />
-                        <span className="ml-2 hidden md:inline">{vault && isFavorite(vault.id) ? 'favorited' : 'favorite'}</span>
+                        <span className="sr-only md:not-sr-only md:ml-2">{vault && isFavorite(vault.id) ? 'favorited' : 'favorite'}</span>
                       </Button>
                       <Button
                         variant="outline"
                         size="sm"
                         onClick={handleFork}
                         disabled={forking}
-                        className="font-mono h-8"
+                        className="font-mono h-10 sm:h-8"
                       >
                         <GitFork className="w-4 h-4" />
-                        <span className="ml-2 hidden md:inline">
+                        <span className="sr-only md:not-sr-only md:ml-2">
                           {forking ? 'forking...' : 'fork'}
                         </span>
                       </Button>
@@ -540,7 +529,7 @@ export default function PublicVault() {
                           variant="outline"
                           size="sm"
                           disabled={hasPendingRequest && pendingRequestRole === 'editor'}
-                          className="font-mono h-8"
+                          className="font-mono h-10 sm:h-8"
                           title="collaborate on this vault"
                           onClick={async () => {
                             try {
@@ -591,7 +580,7 @@ export default function PublicVault() {
                           }}
                         >
                           <PencilLine className="w-4 h-4" />
-                          <span className="ml-2 hidden md:inline">
+                          <span className="sr-only md:not-sr-only md:ml-2">
                             {hasPendingRequest && pendingRequestRole === 'editor' ? 'collab requested' : 'collaborate'}
                           </span>
                         </Button>
@@ -640,7 +629,6 @@ export default function PublicVault() {
             onExportBibtex={(pub) => setExportPublications([pub])}
             onOpenGraph={() => setIsGraphOpen(true)}
             onMobileMenuOpen={() => setIsMobileSidebarOpen(true)}
-            onVaultUpdate={() => {}}
           />
         )}
 
@@ -664,7 +652,6 @@ export default function PublicVault() {
               }
             }}
             onMobileMenuOpen={() => setIsMobileSidebarOpen(true)}
-            onVaultUpdate={() => {}}
             filterableFields={PUBLIC_FILTERABLE_FIELDS}
             columns={publicColumns}
           />

@@ -4,7 +4,7 @@
 
 ## Project Identity
 
-refhub.io is a modern reference management platform for organizing academic publications, building citation networks, and sharing research collections. Built for the **command-line generation** — the visual identity is bold, dark-first, and developer/researcher-flavored with monospace accents, a neon color palette, subtle glow effects, and a clean data-dense UI. The whole experience should feel like a well-designed CLI tool that happens to live in the browser.
+refhub.io helps researchers organize papers, build citation networks, and share vaults. The interface is dark-first and keyboard-first. Warm purple surfaces, clear typography, and Bibbi the octopus give the public pages their personality. The workspace keeps compact controls and the familiar rhythm of a command-line tool.
 
 ## Tech Stack
 
@@ -103,26 +103,30 @@ refhub is built **keyboard-first**. Every primary action should be reachable wit
 
 ## Visual Style Guide
 
-### Color System (HSL CSS Variables)
-```
-Primary:    purple  (262 83% 65%)   — actions, links, focus rings
-Accent:     green   (142 71% 50%)   — success, highlights, secondary CTA
-Destructive: red    (0 72% 51%)     — errors, delete actions
-Neon palette:
-  green:    142 76% 55%
-  purple:   262 83% 65%
-  pink:     330 81% 65%
-  blue:     199 89% 55%
-  orange:   24 95% 58%
-```
+### Color system
 
-### Dark Mode (Default)
-- Background: very dark `240 6% 6%`
-- Card: slightly lighter `240 6% 9%`
-- Foreground: near-white `0 0% 95%`
-- Muted text: `240 5% 55%`
-- Borders: subtle `240 5% 18%`
-- **Dark is the default**. Light mode is secondary.
+Use the semantic Tailwind colors defined in `src/index.css` and `tailwind.config.ts`. The base palette is stored as HSL channels so opacity modifiers work. The hex values below identify the source colors.
+
+| Color | Hex | Role |
+|---|---|---|
+| Night purple | `#1F1137` | Dark background and text on orchid |
+| Deep refhub purple | `#402461` | Light theme ink |
+| Deep violet | `#653D82` | Light theme primary actions and links |
+| Violet | `#8C54A6` | Light focus rings and illustration accents |
+| Lilac | `#AE72BC` | Decorative strokes and ambient light |
+| Orchid | `#CD9BCE` | Dark theme primary actions, links and focus rings |
+| Blush | `#F7DEE6` | Mark background and soft highlights |
+| Cream | `#FFF7F0` | Light background and text on night purple |
+
+- Start in dark mode. Honor an explicit saved light or dark preference across page loads.
+- Pair `bg-primary` with `text-primary-foreground`. Use `secondary` for hover surfaces and `muted-foreground` for supporting text.
+- Keep green for success, red for destructive actions, and the extended neon colors for data and status. Retain the colors researchers assign to vaults and tags.
+
+### Mark and illustrations
+
+Use `Wordmark` from `src/components/branding/BrandMark.tsx` for the octopus beside lowercase **refhub.io**. Use `BrandMark` alone where space is limited. The supplied vector lives at `public/bibbi/mark.svg`. The dark theme puts it on blush for contrast.
+
+Bibbi is the purple octopus. Use the reading illustration on the landing page and the laptop scene on sign-in. Use small curious and thinking poses for an empty library and a search with no results. Keep populated lists, tables and graphs clear of decorative illustrations. Give informative art a short description and decorative art an empty alt attribute.
 
 ### Typography
 - **Headings & body**: `Plus Jakarta Sans` — clean, modern sans-serif.
@@ -131,11 +135,11 @@ Neon palette:
 - Snake_case in UI labels where monospace is used (e.g., `3_papers • 5_links`).
 
 ### Component Styling
-- Rounded corners: `rounded-lg` (0.75rem base radius).
+- Rounded corners: `rounded-lg` (0.875rem base radius).
 - Borders: 1px subtle borders, elevated cards use `border-2`.
-- Shadows: minimal — prefer border definition over drop shadows.
+- Use a fine upper highlight and a soft shadow on raised cards. In the frontend, pair `panel-surface` with `shadow-panel`. Keep borders and focus rings visible. Leave table rows and nested controls flat.
 - Glass effect: `bg-card/95 backdrop-blur-xl` for floating panels/dialogs.
-- Gradients: purple→pink (`bg-gradient-primary`), green→blue (`bg-gradient-accent`).
+- Use `text-gradient` for violet headings and `bg-gradient-primary` for icon tiles. Reserve `bg-gradient-accent` for status and data.
 - Glow effects: `glow-purple`, `glow-green` for emphasis (sparingly).
 - **Noise texture**: `bg-noise` overlay at 3% opacity on hero sections.
 
@@ -151,7 +155,7 @@ Neon palette:
 - **Mobile**: 95vw width, reduced padding (`p-3` vs `p-6`).
 - **Responsive**: `sm:` breakpoint for mobile→desktop transitions.
 - **Scrollable areas**: `scrollbar-thin` custom class.
-- **Empty states**: centered monospace comment `// no data yet`.
+- **Empty states** use a centered monospace comment like `// no_papers_yet` and a short next step.
 
 ### Data Visualization Style
 - **Graph nodes**: small circles (4px radius), purple fill `hsl(260, 80%, 60%)`.

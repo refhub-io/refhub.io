@@ -26,16 +26,16 @@ interface VaultAccessRequestsSectionProps {
  */
 export function VaultAccessRequestsSection({ requests, roles, onRoleChange, selectedId, onApprove, onReject, onRefresh, sectionRef }: VaultAccessRequestsSectionProps) {
   return (
-    <div ref={sectionRef} className="space-y-2 p-4 rounded-xl border-2 border-purple-400/30 bg-purple-400/5">
+    <div ref={sectionRef} className="space-y-2 p-4 rounded-xl border-2 border-primary/30 bg-primary/5">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <Bell className="w-4 h-4 text-purple-400" />
-          <Label className="font-semibold font-mono text-purple-300">access_requests</Label>
+          <Bell className="w-4 h-4 text-primary" />
+          <Label className="font-semibold font-mono text-primary">access_requests</Label>
           {requests.length > 0 && (
-            <span className="px-1.5 py-0.5 rounded-full bg-purple-500/20 text-purple-300 text-xs font-mono">{requests.length}</span>
+            <span className="px-1.5 py-0.5 rounded-full bg-primary/20 text-primary text-xs font-mono">{requests.length}</span>
           )}
         </div>
-        <Button type="button" size="sm" variant="ghost" onClick={onRefresh} className="font-mono text-purple-400 hover:text-purple-300">refresh</Button>
+        <Button type="button" size="sm" variant="ghost" onClick={onRefresh} className="font-mono text-primary">refresh</Button>
       </div>
 
       <div className="flex flex-col gap-2">
@@ -46,7 +46,7 @@ export function VaultAccessRequestsSection({ requests, roles, onRoleChange, sele
             <div
               id={`access_req_${r.id}`}
               key={r.id}
-              className={`flex items-center justify-between gap-4 p-2 rounded-lg border ${selectedId === r.id ? 'border-purple-400/50 bg-purple-500/10' : 'bg-background/50 border-border'}`}
+              className={`flex items-center justify-between gap-4 p-2 rounded-lg border ${selectedId === r.id ? 'border-primary/50 bg-primary/10' : 'bg-background/50 border-border'}`}
             >
               <div className="flex items-center gap-3">
                 <div className="w-9 h-9 rounded-md bg-muted flex items-center justify-center">

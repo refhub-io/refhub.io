@@ -2,8 +2,8 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-    <meta name="theme-color" content="#0f0f10" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#1F1137" />
     
     <!-- Favicons -->
     <link rel="icon" href="/favicon.ico" sizes="any" />
@@ -43,8 +43,7 @@
     <!-- Apply theme before page renders to prevent flash -->
     <script>
       (function() {
-        const theme = localStorage.getItem('theme') || 'dark';
-        if (theme === 'dark') {
+        if (localStorage.getItem('theme') !== 'light') {
           document.documentElement.classList.add('dark');
         }
         

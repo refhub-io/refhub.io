@@ -7,7 +7,7 @@ interface VaultAbstractBlockProps {
 
 const VaultAbstractBlock: React.FC<VaultAbstractBlockProps> = ({ abstract, description }) => {
   const hasDescription = Boolean(description);
-  const hasAbstract = Boolean(abstract);
+  const hasAbstract = Boolean(abstract) && abstract?.trim() !== description?.trim();
 
   if (!hasDescription && !hasAbstract) {
     return <p className="text-sm text-muted-foreground font-mono mb-1">// no_description_provided</p>;

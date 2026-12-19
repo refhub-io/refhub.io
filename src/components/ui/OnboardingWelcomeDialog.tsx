@@ -145,11 +145,13 @@ export function OnboardingWelcomeDialog({ open, onOpenChange, onOpenGuide }: Onb
                 aria-label={`go to ${step.eyebrow}`}
                 aria-current={index === stepIndex ? 'step' : undefined}
                 onClick={() => setStepIndex(index)}
-                className={cn(
-                  'h-1.5 rounded-full transition-all',
-                  index === stepIndex ? 'w-7 bg-primary' : 'w-1.5 bg-muted-foreground/30 hover:bg-muted-foreground/50',
-                )}
-              />
+                className="grid size-8 place-items-center rounded-md hover:bg-muted"
+              >
+                <span className={cn(
+                  'h-2 rounded-full transition-all',
+                  index === stepIndex ? 'w-7 bg-primary' : 'w-2 bg-muted-foreground',
+                )} />
+              </button>
             ))}
           </div>
 

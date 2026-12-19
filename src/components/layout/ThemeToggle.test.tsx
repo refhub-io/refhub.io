@@ -8,6 +8,16 @@ afterEach(() => {
 });
 
 describe('ThemeToggle', () => {
+  it('starts in dark mode without overwriting an explicit light preference', () => {
+    const { unmount } = render(<ThemeToggle />);
+    expect(document.documentElement).toHaveClass('dark');
+    unmount();
+
+    localStorage.setItem('theme', 'light');
+    render(<ThemeToggle />);
+    expect(document.documentElement).not.toHaveClass('dark');
+  });
+
   it('switches the page and the icon together, and remembers the choice', () => {
     localStorage.setItem('theme', 'dark');
     render(<ThemeToggle />);

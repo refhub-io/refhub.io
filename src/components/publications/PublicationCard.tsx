@@ -125,44 +125,45 @@ export function PublicationCard({
         "group transition-all duration-300 border-2",
         onOpen && "cursor-pointer",
         isSelected 
-          ? "border-primary/50 bg-primary/5 shadow-lg glow-purple" 
-          : "border-border hover:border-primary/30",
-        isFocused && "ring-2 ring-[hsl(var(--cyber-blue))]/50 ring-offset-1 ring-offset-background"
+          ? "border-primary bg-primary/5 shadow-lg glow-purple"
+          : "border-border hover:border-primary",
+        isFocused && "ring-2 ring-ring ring-offset-1 ring-offset-background"
       )}
       onClick={onOpen}
     >
       <CardContent className="p-3 sm:p-5">
-        <div className="flex items-start gap-3 sm:gap-4">
+        <div className="relative flex items-start gap-2 sm:gap-4">
           {!hideCheckbox && (
             <div
-              className="pt-1"
+              className="absolute -left-2 -top-2 grid size-10 place-items-center sm:static sm:block sm:size-auto sm:pt-1"
               onClick={(e) => {
                 e.stopPropagation();
                 onToggleSelect();
               }}
             >
               <Checkbox
+                aria-label={`select ${publication.title}`}
                 checked={isSelected}
-                className="data-[state=checked]:bg-primary data-[state=checked]:border-primary h-5 w-5 rounded-md"
+                className="data-[state=checked]:bg-primary data-[state=checked]:border-primary size-6 rounded-md"
               />
             </div>
           )}
 
           <div className="flex-1 min-w-0">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div className="flex flex-col sm:gap-3 sm:flex-row sm:items-start sm:justify-between">
               <div className="flex-1 min-w-0">
-                <h3 className="font-bold text-base sm:text-lg text-foreground leading-tight line-clamp-3 sm:line-clamp-2 group-hover:text-primary transition-colors">
+                <h3 className={cn(!hideCheckbox && "pl-8 sm:pl-0", "pr-8 sm:pr-0 [overflow-wrap:anywhere] font-bold text-base sm:text-lg text-foreground leading-tight line-clamp-3 sm:line-clamp-2 group-hover:text-primary transition-colors")}>
                   {shared && <SharedPaperCue shared={shared} />}
                   {publication.title}
                 </h3>
                 {(show.authors || show.year || show.type) && (
-                  <p className="text-xs sm:text-sm text-muted-foreground mt-1.5 font-mono">
+                  <p className="text-xs sm:text-sm text-muted-foreground mt-1.5 font-mono [overflow-wrap:anywhere]">
                     {show.authors && formatAuthors(publication.authors ?? [])}
                     {show.year && publication.year && (
                       <span className="text-neon-green">{show.authors ? ' • ' : ''}{publication.year}</span>
                     )}
                     {show.type && publication.publication_type && (
-                      <span className="text-cyber-blue">{(show.authors || show.year) ? ' • ' : ''}{publication.publication_type}</span>
+                      <span className="text-neon-blue">{(show.authors || show.year) ? ' • ' : ''}{publication.publication_type}</span>
                     )}
                   </p>
                 )}
@@ -172,7 +173,7 @@ export function PublicationCard({
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={(e) => e.stopPropagation()}
-                    className="text-xs font-mono text-muted-foreground/70 hover:text-foreground transition-colors mt-1 inline-block"
+                    className="text-xs font-mono text-muted-foreground hover:text-foreground transition-colors mt-1 inline-block break-all"
                   >
                     {publication.doi}
                   </a>
@@ -223,17 +224,18 @@ export function PublicationCard({
                     <GoogleDriveIcon className="w-3.5 h-3.5" />
                   </a>
                 )}
-                <DropdownMenu>
+                <DropdownMenu modal={false}>
                   <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
                     <Button 
                       variant="ghost" 
                       size="icon" 
-                      className="shrink-0 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity h-9 w-9"
+                      aria-label={`actions for ${publication.title}`}
+                      className="absolute -right-2 -top-2 size-10 sm:static sm:size-9 shrink-0 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100 sm:data-[state=open]:opacity-100"
                     >
                       <MoreVertical className="w-4 h-4" />
                     </Button>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-48">
+                  <DropdownMenuContent align="end" className="w-48 max-sm:[&_[role=menuitem]]:min-h-10">
                     {onOpen && (
                       <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onOpen(); }}>
                         <Edit className="w-4 h-4 mr-2" />
@@ -255,7 +257,7 @@ export function PublicationCard({
                         <DropdownMenuSeparator />
                         <DropdownMenuItem 
                           onClick={(e) => { e.stopPropagation(); onDelete(); }}
-                          className="text-destructive focus:text-destructive"
+                          className="text-destructive dark:text-rose-300 focus:bg-destructive focus:text-destructive-foreground dark:focus:text-destructive-foreground"
                         >
                           <Trash2 className="w-4 h-4 mr-2" />
                           {isVaultContext ? 'remove from vault' : 'delete'}
@@ -303,7 +305,7 @@ export function PublicationCard({
             )}
 
             {/* Tags & metadata row */}
-            <div className="flex flex-wrap items-center gap-2 mt-3">
+            <div className="flex flex-wrap items-center gap-2 mt-2 sm:mt-3">
               {show.tags && tags.map((tag) => (
                 <HierarchicalTagBadge
                   key={tag.id}
@@ -314,7 +316,7 @@ export function PublicationCard({
                 />
               ))}
 
-              <div className="flex items-center gap-2 ml-auto">
+              <div className="flex flex-wrap items-center gap-2 ml-auto">
                 {(show.reading_state || show.important) && (
                   <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
                     {show.reading_state && (

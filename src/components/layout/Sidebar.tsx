@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback } from 'react';
+import { useEffect, useState, useMemo, useCallback } from 'react';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
 import {
   FolderOpen,
@@ -7,8 +7,7 @@ import {
   ChevronDown,
   ChevronUp,
   ChevronRight,
-  X,
-  Zap,
+  Library,
   Globe,
   Scroll,
   Lock,
@@ -26,7 +25,7 @@ import {
 import { SortableContext, verticalListSortingStrategy, sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import { DndContext, DragOverlay, PointerSensor, KeyboardSensor, useSensor, useSensors, DragStartEvent, DragEndEvent } from '@dnd-kit/core';
 import { snapCenterToCursor } from '@dnd-kit/modifiers';
-import { BrandMark } from '@/components/branding/BrandMark';
+import { Wordmark } from '@/components/branding/BrandMark';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
@@ -38,6 +37,8 @@ import { useInbox } from '@/hooks/useInbox';
 import { useVaultFavoritesOrder } from '@/hooks/useVaultFavoritesOrder';
 import { useSidebarSectionState } from '@/hooks/useSidebarSectionState';
 import { resolveVaultDragEndAction } from '@/lib/vaultSidebarDnd';
+import { BugReportButton } from './BugReportButton';
+import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { ThemeToggle } from './ThemeToggle';
 import { useKeyboardNavigation, useHotkeys } from '@/hooks/useKeyboardNavigation';
 import { KbdHint } from '@/components/ui/KbdHint';
@@ -117,23 +118,17 @@ export function Sidebar({
     navigate('/auth');
   };
 
-  // Close the mobile sidebar on Escape
-  useHotkeys(
-    'global',
-    [
-      {
-        combo: 'Escape',
-        description: 'Close sidebar',
-        allowInInput: true,
-        handler: () => {
-          if (!isMobileOpen) return false;
-          onMobileClose();
-          return true;
-        },
-      },
-    ],
-  );
+  useEffect(() => {
+    if (!isMobileOpen) return;
+    const desktop = window.matchMedia('(min-width: 1024px)');
+    const onResize = () => {
+      if (desktop.matches) onMobileClose();
+    };
+    desktop.addEventListener('change', onResize);
+    return () => desktop.removeEventListener('change', onResize);
+  }, [isMobileOpen, onMobileClose]);
 
+  const navigationLink = "flex items-center gap-3 rounded-xl border border-transparent px-4 py-3 text-sm font-semibold text-sidebar-foreground/80 transition-colors hover:bg-sidebar-accent aria-[current=page]:bg-sidebar-primary aria-[current=page]:text-sidebar-primary-foreground";
   const isCodexActive = location.pathname === '/codex';
   const isUsersActive = location.pathname === '/users';
   const isInboxActive = location.pathname === '/inbox';
@@ -279,69 +274,27 @@ export function Sidebar({
     ],
   );
 
-  return (
-    <>
-      {/* Mobile overlay */}
-      {isMobileOpen && (
-        <div 
-          className="fixed inset-0 bg-background/80 backdrop-blur-sm z-40 lg:hidden cursor-pointer"
-          onClick={onMobileClose}
-          role="button"
-          aria-label="Close sidebar"
-        />
-      )}
+  const profileName = profile?.display_name || user?.email?.split('@')[0] || 'User';
+  const profileHandle = profile?.username ? `@${profile.username}` : user?.email;
 
-      <aside 
-        className={cn(
-          "fixed inset-y-0 left-0 z-50 lg:z-0 w-72 bg-sidebar border-r-2 border-sidebar-border flex flex-col h-screen transition-transform duration-300 lg:translate-x-0",
-          isMobileOpen ? "translate-x-0" : "-translate-x-full"
-        )}
-      >
-        {/* Header */}
-        <div className="flex items-center justify-between p-5 border-b-2 border-sidebar-border">
-          <div className="flex items-center gap-3">
-            <BrandMark className="h-10 w-10 shrink-0 rounded-xl shadow-lg" />
-            <div>
-              <span className="font-bold text-lg">
-                <span className="text-gradient">refhub</span>
-                <span className="text-sidebar-foreground/60">.io</span>
-              </span>
-            </div>
-          </div>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="lg:hidden text-sidebar-foreground hover:bg-sidebar-accent min-w-[40px] min-h-[40px]"
-            onClick={onMobileClose}
-            aria-label="Close sidebar"
-          >
-            <X className="w-5 h-5" />
-          </Button>
+  const content = (
+    <>
+        <div className="flex items-center p-4 lg:p-5 border-b border-sidebar-border">
+          <Wordmark />
         </div>
 
         {/* Navigation */}
-        <nav className="flex-1 overflow-y-auto scrollbar-thin p-4 space-y-2 min-h-0">
+        <nav aria-label="workspace" className="lg:flex-1 lg:overflow-y-auto scrollbar-thin p-3 lg:p-4 space-y-1 lg:space-y-2 lg:min-h-0">
           <Link
             to="/inbox"
             onClick={onMobileClose}
-            className={cn(
-              "w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all duration-200 border-2",
-              isInboxActive
-                ? "bg-gradient-to-br from-sky-500/10 to-cyan-500/10 text-sky-500 border-sky-500/30"
-                : "hover:bg-sidebar-accent/50 text-sidebar-foreground/80 border-transparent"
-            )}
+            aria-current={isInboxActive ? 'page' : undefined}
+            className={navigationLink}
           >
-            <div className={cn(
-              "w-8 h-8 rounded-lg flex items-center justify-center",
-              isInboxActive
-                ? "bg-gradient-to-br from-sky-500/30 to-cyan-500/30"
-                : "bg-gradient-to-br from-sky-500/20 to-cyan-500/20"
-            )}>
-              <InboxIcon className={cn("w-4 h-4", isInboxActive ? "text-sky-400" : "text-sky-500")} />
-            </div>
+            <InboxIcon className="size-[18px] shrink-0" />
             <span className="font-mono flex-1">inbox</span>
             {pendingInboxItems.length > 0 && (
-              <span className="min-w-5 h-5 px-1 rounded-full bg-primary text-[10px] font-bold flex items-center justify-center text-primary-foreground">
+              <span className="min-w-5 h-5 px-1 rounded-full bg-foreground text-[10px] font-bold flex items-center justify-center text-background">
                 {pendingInboxItems.length > 9 ? '9+' : pendingInboxItems.length}
               </span>
             )}
@@ -353,42 +306,20 @@ export function Sidebar({
               onSelectVault(null);
               onMobileClose();
             }}
-            className={cn(
-              "w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all duration-200 border-2",
-              isDashboardActive && !isCodexActive && !isUsersActive
-                ? "bg-gradient-to-br from-emerald-500/10 to-green-500/10 text-emerald-500 border-emerald-500/30"
-                : "hover:bg-sidebar-accent/50 text-sidebar-foreground/80 border-transparent"
-            )}
+            aria-current={isDashboardActive ? 'page' : undefined}
+            className={navigationLink}
           >
-            <div className={cn(
-              "w-8 h-8 rounded-lg flex items-center justify-center",
-              isDashboardActive && !isCodexActive && !isUsersActive
-                ? "bg-gradient-to-br from-emerald-500/30 to-green-500/30"
-                : "bg-gradient-to-br from-emerald-500/20 to-green-500/20"
-            )}>
-              <Zap className={cn("w-4 h-4", isDashboardActive && !isCodexActive && !isUsersActive ? "text-emerald-400" : "text-emerald-500")} />
-            </div>
+            <Library className="size-[18px] shrink-0" />
             <span className="font-mono">all_papers</span>
           </Link>
 
           <Link
             to="/collections"
             onClick={onMobileClose}
-            className={cn(
-              "w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all duration-200 border-2",
-              isCollectionsActive
-                ? "bg-gradient-to-br from-[#A855F7]/10 to-[#EC4899]/10 text-primary border-primary/30"
-                : "hover:bg-sidebar-accent/50 text-sidebar-foreground/80 border-transparent"
-            )}
+            aria-current={isCollectionsActive ? 'page' : undefined}
+            className={navigationLink}
           >
-            <div className={cn(
-              "w-8 h-8 rounded-lg flex items-center justify-center",
-              isCollectionsActive
-                ? "bg-gradient-to-br from-[#A855F7]/30 to-[#EC4899]/30"
-                : "bg-gradient-to-br from-[#A855F7]/20 to-[#EC4899]/20"
-            )}>
-              <Sparkles className="w-4 h-4 text-primary" />
-            </div>
+            <Sparkles className="size-[18px] shrink-0" />
             <span className="font-mono">smart_collections</span>
           </Link>
 
@@ -396,19 +327,10 @@ export function Sidebar({
             to="/codex"
             onClick={onMobileClose}
             data-onboarding-target="codex-link"
-            className={cn(
-              "w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all duration-200 border-2",
-              isCodexActive
-                ? "bg-gradient-to-br from-amber-500/10 to-orange-500/10 text-amber-500 border-amber-500/30"
-                : "hover:bg-sidebar-accent/50 text-sidebar-foreground/80 border-transparent"
-            )}
+            aria-current={isCodexActive ? 'page' : undefined}
+            className={navigationLink}
           >
-            <div className={cn(
-              "w-8 h-8 rounded-lg flex items-center justify-center",
-              isCodexActive ? "bg-gradient-to-br from-amber-500/30 to-orange-500/30" : "bg-gradient-to-br from-amber-500/20 to-orange-500/20"
-            )}>
-              <Scroll className={cn("w-4 h-4", isCodexActive ? "text-amber-400" : "text-amber-500")} />
-            </div>
+            <Scroll className="size-[18px] shrink-0" />
             <span className="font-mono">the_codex</span>
           </Link>
 
@@ -416,29 +338,19 @@ export function Sidebar({
             to="/users"
             onClick={onMobileClose}
             data-onboarding-target="researchers-link"
-            className={cn(
-              "w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all duration-200 border-2",
-              location.pathname === '/users'
-                ? "bg-gradient-to-br from-rose-500/10 to-pink-500/10 text-rose-500 border-rose-500/30"
-                : "hover:bg-sidebar-accent/50 text-sidebar-foreground/80 border-transparent"
-            )}
+            aria-current={isUsersActive ? 'page' : undefined}
+            className={navigationLink}
           >
-            <div className={cn(
-              "w-8 h-8 rounded-lg flex items-center justify-center",
-              location.pathname === '/users' 
-                ? "bg-gradient-to-br from-rose-500/30 to-pink-500/30" 
-                : "bg-gradient-to-br from-rose-500/20 to-pink-500/20"
-            )}>
-              <Users className={cn("w-4 h-4", location.pathname === '/users' ? "text-rose-400" : "text-rose-500")} />
-            </div>
+            <Users className="size-[18px] shrink-0" />
             <span className="font-mono">researchers</span>
           </Link>
 
           <div className="pt-4">
             <button
+              aria-expanded={isVaultsExpanded}
               onClick={() => toggleSidebarSection('vaultsExpanded')}
               data-onboarding-target="vaults-section"
-              className="w-full flex items-center justify-between px-4 py-2 text-xs font-bold uppercase tracking-widest text-sidebar-foreground/40 hover:text-sidebar-foreground/60 transition-colors font-mono"
+              className="w-full flex items-center justify-between px-4 min-h-10 lg:min-h-0 py-2 text-xs font-bold tracking-wide text-muted-foreground hover:text-foreground transition-colors font-mono"
             >
               <span className="flex items-center gap-2">
                 <FolderOpen className="w-3.5 h-3.5" />
@@ -455,7 +367,7 @@ export function Sidebar({
             </button>
 
             {isVaultsExpanded && (
-              <div className="mt-2 space-y-1" role="listbox" aria-label="My vaults" data-onboarding-target="vault-list">
+              <div className="mt-2 space-y-1" role="group" aria-label="my vaults" data-onboarding-target="vault-list">
                 <SortableContext items={vaultIds} strategy={verticalListSortingStrategy}>
                   {visibleOwnedVaults.map((vault, index) => (
                     <SortableVaultRow key={vault.id} vaultId={vault.id}>
@@ -463,13 +375,16 @@ export function Sidebar({
                         <div
                           ref={ref}
                           style={style}
-                          {...vaultKb.itemProps(index, vault.id)}
+                          {...vaultKb.itemProps(index)}
+                          tabIndex={-1}
+                          role="group"
+                          aria-label={vault.name}
                           className={cn(
-                            "w-full flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm transition-all duration-200 group",
+                            "w-full flex items-center gap-1 px-2 py-1 lg:py-2 rounded-xl text-sm transition-all duration-200 group",
                             activeVaultId === vault.id
-                              ? "bg-gradient-to-br from-primary/15 to-violet-500/10 text-primary border-2 border-primary/30"
-                              : "hover:bg-sidebar-accent/50 text-sidebar-foreground/70 border-2 border-transparent",
-                            vaultKb.isFocused(index) && "ring-2 ring-[hsl(var(--cyber-blue))]/50 ring-offset-1 ring-offset-background",
+                              ? "bg-primary/10 text-primary border-2 border-primary"
+                              : "hover:bg-sidebar-accent/50 text-sidebar-foreground border-2 border-transparent",
+                            vaultKb.isFocused(index) && "ring-2 ring-ring ring-offset-1 ring-offset-background",
                             // Only highlight as a drop target for incoming papers — during a
                             // vault reorder, dnd-kit's own shift animation already shows position,
                             // so an identical border here would just add confusing extra highlights.
@@ -478,14 +393,14 @@ export function Sidebar({
                             // active-vault border above — otherwise only a vault you also
                             // happen to be viewing would visibly indicate it's being dragged.
                             // Matches the drag ghost's purple treatment (bg + text + border).
-                            isDragging && "opacity-40 bg-gradient-to-br from-primary/15 to-violet-500/10 text-primary border-primary/40"
+                            isDragging && "opacity-40 bg-primary/10 text-primary border-primary/40"
                           )}
                         >
                           <button
                             type="button"
                             {...dragHandleProps.attributes}
                             {...dragHandleProps.listeners}
-                            className="shrink-0 h-5 w-5 -ml-1 flex items-center justify-center text-sidebar-foreground/0 group-hover:text-sidebar-foreground/40 hover:!text-sidebar-foreground focus-visible:text-sidebar-foreground/40 cursor-grab active:cursor-grabbing touch-none"
+                            className="shrink-0 size-9 lg:size-6 -ml-1 flex items-center justify-center text-muted-foreground hover:text-sidebar-foreground cursor-grab active:cursor-grabbing touch-none"
                             aria-label={`Reorder ${vault.name}`}
                           >
                             <GripVertical className="w-3.5 h-3.5" />
@@ -496,10 +411,10 @@ export function Sidebar({
                               navigate(`/vault/${vault.id}`);
                               onMobileClose();
                             }}
-                            className="flex items-center gap-3 flex-1 min-w-0"
+                            className="flex items-center gap-1.5 flex-1 min-w-0 min-h-10 lg:min-h-7"
                           >
                             {index < 9 && (
-                              <kbd className="hidden lg:inline-flex items-center justify-center rounded border border-border/60 bg-background/60 font-mono text-muted-foreground/50 text-[9px] min-w-[1rem] h-4 px-0.5 leading-none shadow-sm select-none shrink-0">
+                              <kbd className="hidden lg:inline-flex items-center justify-center rounded border border-border/60 bg-background/60 font-mono text-muted-foreground text-[11px] min-w-[1rem] h-4 px-0.5 leading-none shadow-sm select-none shrink-0">
                                 {index + 1}
                               </kbd>
                             )}
@@ -507,7 +422,7 @@ export function Sidebar({
                               className="w-3 h-3 rounded-md shrink-0 shadow-sm"
                               style={{ backgroundColor: vault.color ?? undefined }}
                             />
-                            <span className="truncate font-medium flex-1 min-w-0 text-left">{vault.name}</span>
+                            <span className="[overflow-wrap:anywhere] font-medium flex-1 min-w-0 text-left">{vault.name}</span>
                             {vault.visibility === 'public' ? (
                               <Globe className="w-3 h-3 text-muted-foreground shrink-0" />
                             ) : vault.visibility === 'protected' ? (
@@ -521,7 +436,8 @@ export function Sidebar({
                             <Button
                               variant="ghost"
                               size="icon"
-                              className="h-6 w-6 text-muted-foreground hover:text-primary"
+                              aria-label={`settings for ${vault.name}`}
+                              className="size-10 lg:size-6 text-muted-foreground hover:text-primary"
                               onClick={(e) => {
                                 e.stopPropagation();
                                 onEditVault(vault);
@@ -539,7 +455,7 @@ export function Sidebar({
                 {hiddenOwnedVaultCount > 0 && (
                   <button
                     onClick={() => setShowAllOwnedVaults((prev) => !prev)}
-                    className="w-full flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-mono text-sidebar-foreground/40 hover:text-sidebar-foreground/70 hover:bg-sidebar-accent/50 transition-all duration-200"
+                    className="w-full flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-mono text-muted-foreground hover:text-foreground hover:bg-sidebar-accent/50 transition-all duration-200"
                   >
                     {showAllOwnedVaults ? (
                       <>
@@ -561,7 +477,7 @@ export function Sidebar({
                     onMobileClose();
                   }}
                   data-onboarding-target="new-vault"
-                  className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm text-sidebar-foreground/50 hover:text-sidebar-primary hover:bg-sidebar-accent/50 transition-all duration-200 border-2 border-dashed border-sidebar-border hover:border-sidebar-primary/50"
+                  className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm text-muted-foreground hover:text-sidebar-primary hover:bg-sidebar-accent/50 transition-all duration-200 border-2 border-dashed border-sidebar-border hover:border-sidebar-primary/50"
                 >
                   <Plus className="w-4 h-4" />
                   <span className="font-mono">new_vault</span>
@@ -574,8 +490,9 @@ export function Sidebar({
           {sharedVaults.length > 0 && (
             <div className="pt-2">
               <button
+                aria-expanded={isSharedExpanded}
                 onClick={() => toggleSidebarSection('sharedExpanded')}
-                className="w-full flex items-center justify-between px-4 py-2 text-xs font-bold uppercase tracking-widest text-sidebar-foreground/40 hover:text-sidebar-foreground/60 transition-colors font-mono"
+                className="w-full flex items-center justify-between px-4 min-h-10 lg:min-h-0 py-2 text-xs font-bold tracking-wide text-muted-foreground hover:text-foreground transition-colors font-mono"
               >
                 <span className="flex items-center gap-2">
                   <Share2 className="w-3.5 h-3.5" />
@@ -600,22 +517,22 @@ export function Sidebar({
                               ref={ref}
                               style={style}
                               className={cn(
-                                "w-full flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm transition-all duration-200 group",
+                                "w-full flex items-center gap-1 px-2 py-1 lg:py-2 rounded-xl text-sm transition-all duration-200 group",
                                 activeVaultId === vault.id
-                                  ? "bg-gradient-to-br from-blue-500/15 to-cyan-500/10 text-blue-400 border-2 border-blue-400/30"
-                                  : "hover:bg-sidebar-accent/50 text-sidebar-foreground/70 border-2 border-transparent",
+                                  ? "bg-primary/10 text-primary border-2 border-primary"
+                                  : "hover:bg-sidebar-accent/50 text-sidebar-foreground border-2 border-transparent",
                                 // isDroppable gate: a viewer-role shared vault stays a valid
                                 // reorder target (see SortableVaultRow) but must not look like
                                 // it'll accept a paper drop it can't actually receive.
                                 isOver && isDraggingPublication && isDroppable && "border-primary bg-primary/10",
-                                isDragging && "opacity-40 bg-gradient-to-br from-blue-500/15 to-cyan-500/10 text-blue-400 border-blue-400/40"
+                                isDragging && "opacity-40 bg-primary/10 text-primary border-primary/40"
                               )}
                             >
                               <button
                                 type="button"
                                 {...dragHandleProps.attributes}
                                 {...dragHandleProps.listeners}
-                                className="shrink-0 h-5 w-5 -ml-1 flex items-center justify-center text-sidebar-foreground/0 group-hover:text-sidebar-foreground/40 hover:!text-sidebar-foreground focus-visible:text-sidebar-foreground/40 cursor-grab active:cursor-grabbing touch-none"
+                                className="shrink-0 size-9 lg:size-6 -ml-1 flex items-center justify-center text-muted-foreground hover:text-sidebar-foreground cursor-grab active:cursor-grabbing touch-none"
                                 aria-label={`Reorder ${vault.name}`}
                               >
                                 <GripVertical className="w-3.5 h-3.5" />
@@ -625,14 +542,14 @@ export function Sidebar({
                                 onClick={() => {
                                   onMobileClose();
                                 }}
-                                className="flex items-center gap-3 flex-1 min-w-0"
+                                className="flex items-center gap-1.5 flex-1 min-w-0 min-h-10 lg:min-h-7"
                               >
                                 <div
                                   className="w-3 h-3 rounded-md shrink-0 shadow-sm"
                                   style={{ backgroundColor: vault.color || '#6366f1' }}
                                 />
-                                <span className="truncate font-medium flex-1 min-w-0 text-left">{vault.name}</span>
-                                <Share2 className="w-3 h-3 text-blue-400 shrink-0" />
+                                <span className="[overflow-wrap:anywhere] font-medium flex-1 min-w-0 text-left">{vault.name}</span>
+                                <Share2 className="w-3 h-3 text-neon-blue shrink-0" />
                               </Link>
                             </div>
                           )}
@@ -643,7 +560,7 @@ export function Sidebar({
                   {hiddenSharedVaultCount > 0 && (
                     <button
                       onClick={() => setShowAllSharedVaults((prev) => !prev)}
-                      className="w-full flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-mono text-sidebar-foreground/40 hover:text-sidebar-foreground/70 hover:bg-sidebar-accent/50 transition-all duration-200"
+                      className="w-full flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-mono text-muted-foreground hover:text-foreground hover:bg-sidebar-accent/50 transition-all duration-200"
                     >
                       {showAllSharedVaults ? (
                         <>
@@ -667,8 +584,9 @@ export function Sidebar({
           {favoriteVaults.length > 0 && (
             <div className="pt-2">
               <button
+                aria-expanded={isFavoritesExpanded}
                 onClick={() => toggleSidebarSection('favoritesExpanded')}
-                className="w-full flex items-center justify-between px-4 py-2 text-xs font-bold uppercase tracking-widest text-sidebar-foreground/40 hover:text-sidebar-foreground/60 transition-colors font-mono"
+                className="w-full flex items-center justify-between px-4 min-h-10 lg:min-h-0 py-2 text-xs font-bold tracking-wide text-muted-foreground hover:text-foreground transition-colors font-mono"
               >
                 <span className="flex items-center gap-2">
                   <Heart className="w-3.5 h-3.5" />
@@ -701,15 +619,15 @@ export function Sidebar({
                                 ref={ref}
                                 style={style}
                                 className={cn(
-                                  "w-full flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm transition-all duration-200 group hover:bg-sidebar-accent/50 text-sidebar-foreground/70 border-2 border-transparent",
-                                  isDragging && "opacity-40 bg-gradient-to-br from-primary/15 to-violet-500/10 text-primary border-primary/40"
+                                  "w-full flex items-center gap-1 px-2 py-1 lg:py-2 rounded-xl text-sm transition-all duration-200 group hover:bg-sidebar-accent/50 text-sidebar-foreground border-2 border-transparent",
+                                  isDragging && "opacity-40 bg-primary/10 text-primary border-primary/40"
                                 )}
                               >
                                 <button
                                   type="button"
                                   {...dragHandleProps.attributes}
                                   {...dragHandleProps.listeners}
-                                  className="shrink-0 h-5 w-5 -ml-1 flex items-center justify-center text-sidebar-foreground/0 group-hover:text-sidebar-foreground/40 hover:!text-sidebar-foreground focus-visible:text-sidebar-foreground/40 cursor-grab active:cursor-grabbing touch-none"
+                                  className="shrink-0 size-9 lg:size-6 -ml-1 flex items-center justify-center text-muted-foreground hover:text-sidebar-foreground cursor-grab active:cursor-grabbing touch-none"
                                   aria-label={`Reorder ${vault.name}`}
                                 >
                                   <GripVertical className="w-3.5 h-3.5" />
@@ -717,13 +635,13 @@ export function Sidebar({
                                 <Link
                                   to={href}
                                   onClick={onMobileClose}
-                                  className="flex items-center gap-3 flex-1 min-w-0"
+                                  className="flex items-center gap-1.5 flex-1 min-w-0 min-h-10 lg:min-h-7"
                                 >
                                   <div
                                     className="w-3 h-3 rounded-md shrink-0 shadow-sm"
                                     style={{ backgroundColor: vault.color || '#6366f1' }}
                                   />
-                                  <span className="truncate font-medium flex-1 min-w-0 text-left">{vault.name}</span>
+                                  <span className="[overflow-wrap:anywhere] font-medium flex-1 min-w-0 text-left">{vault.name}</span>
                                   {vault.public_slug ? (
                                     <Globe className="w-3 h-3 text-muted-foreground shrink-0" />
                                   ) : (
@@ -743,7 +661,7 @@ export function Sidebar({
                   {hiddenFavoriteVaultCount > 0 && (
                     <button
                       onClick={() => setShowAllFavoriteVaults((prev) => !prev)}
-                      className="w-full flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-mono text-sidebar-foreground/40 hover:text-sidebar-foreground/70 hover:bg-sidebar-accent/50 transition-all duration-200"
+                      className="w-full flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-mono text-muted-foreground hover:text-foreground hover:bg-sidebar-accent/50 transition-all duration-200"
                     >
                       {showAllFavoriteVaults ? (
                         <>
@@ -767,8 +685,9 @@ export function Sidebar({
           {archivedVaults.length > 0 && (
             <div className="pt-2">
               <button
+                aria-expanded={isArchivedExpanded}
                 onClick={() => toggleSidebarSection('archivedExpanded')}
-                className="w-full flex items-center justify-between px-4 py-2 text-xs font-bold uppercase tracking-widest text-sidebar-foreground/40 hover:text-sidebar-foreground/60 transition-colors font-mono"
+                className="w-full flex items-center justify-between px-4 min-h-10 lg:min-h-0 py-2 text-xs font-bold tracking-wide text-muted-foreground hover:text-foreground transition-colors font-mono"
               >
                 <span className="flex items-center gap-2">
                   <Archive className="w-3.5 h-3.5" />
@@ -788,10 +707,10 @@ export function Sidebar({
                       <div
                         key={vault.id}
                         className={cn(
-                          "w-full flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm transition-all duration-200 group",
+                          "w-full flex items-center gap-1 px-2 py-1 lg:py-2 rounded-xl text-sm transition-all duration-200 group",
                           activeVaultId === vault.id
-                            ? "bg-gradient-to-br from-primary/15 to-violet-500/10 text-primary border-2 border-primary/30"
-                            : "hover:bg-sidebar-accent/50 text-sidebar-foreground/70 border-2 border-transparent"
+                            ? "bg-primary/10 text-primary border-2 border-primary"
+                            : "hover:bg-sidebar-accent/50 text-sidebar-foreground border-2 border-transparent"
                         )}
                       >
                         <button
@@ -813,7 +732,7 @@ export function Sidebar({
                             className="w-3 h-3 rounded-md shrink-0 shadow-sm"
                             style={{ backgroundColor: vault.color || '#6366f1' }}
                           />
-                          <span className="truncate font-medium flex-1 min-w-0 text-left">{vault.name}</span>
+                          <span className="[overflow-wrap:anywhere] font-medium flex-1 min-w-0 text-left">{vault.name}</span>
                           {vault.visibility === 'public' ? (
                             <Globe className="w-3 h-3 text-muted-foreground shrink-0" />
                           ) : vault.visibility === 'protected' ? (
@@ -828,7 +747,8 @@ export function Sidebar({
                           <Button
                             variant="ghost"
                             size="icon"
-                            className="h-6 w-6 text-muted-foreground hover:text-primary shrink-0"
+                            aria-label={`settings for ${vault.name}`}
+                            className="size-10 lg:size-6 text-muted-foreground hover:text-primary shrink-0"
                             onClick={(e) => {
                               e.stopPropagation();
                               onEditVault(vault);
@@ -843,7 +763,7 @@ export function Sidebar({
                   {hiddenArchivedVaultCount > 0 && (
                     <button
                       onClick={() => setShowAllArchivedVaults((prev) => !prev)}
-                      className="w-full flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-mono text-sidebar-foreground/40 hover:text-sidebar-foreground/70 hover:bg-sidebar-accent/50 transition-all duration-200"
+                      className="w-full flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-mono text-muted-foreground hover:text-foreground hover:bg-sidebar-accent/50 transition-all duration-200"
                     >
                       {showAllArchivedVaults ? (
                         <>
@@ -867,40 +787,37 @@ export function Sidebar({
         {/* User section */}
         <div className="shrink-0 border-t-2 border-sidebar-border">
           <div className="p-4">
-            <div className="flex items-center gap-3 px-3 py-3 rounded-xl bg-sidebar-accent/50 mb-3" data-onboarding-target="user-controls">
-              <ProfileAvatar
-                name={profile?.display_name || user?.email?.split('@')[0] || 'User'}
-                avatarUrl={profile?.avatar_url}
-                size={40}
-              />
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-semibold truncate text-sidebar-foreground">
-                  {profile?.display_name || user?.email?.split('@')[0]}
+            <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-1.5 p-2 rounded-xl bg-sidebar-accent/50 mb-2" data-onboarding-target="user-controls">
+              <ProfileAvatar name={profileName} avatarUrl={profile?.avatar_url} size={36} />
+              <div>
+                <p className="text-sm font-semibold truncate text-sidebar-foreground" title={profileName}>
+                  {profileName}
                 </p>
-                {profile?.username ? (
-                  <p className="text-xs text-sidebar-foreground/50 truncate font-mono">@{profile.username}</p>
-                ) : (
-                  <p className="text-xs text-sidebar-foreground/50 truncate font-mono">{user?.email}</p>
+                <p className="text-xs text-muted-foreground truncate font-mono" title={profileHandle}>
+                  {profileHandle}
+                </p>
+              </div>
+              <div className="flex items-center [&>button]:size-9 lg:[&>button]:size-8">
+                <ThemeToggle />
+                <KeyboardShortcutsButton />
+                {onEditProfile && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8 text-muted-foreground hover:text-primary"
+                    aria-label="edit profile"
+                    onClick={onEditProfile}
+                  >
+                    <MoreVertical className="w-4 h-4" />
+                  </Button>
                 )}
               </div>
-              <ThemeToggle />
-              <KeyboardShortcutsButton />
-              {onEditProfile && (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-8 w-8 text-sidebar-foreground/50 hover:text-primary"
-                  onClick={onEditProfile}
-                >
-                  <MoreVertical className="w-4 h-4" />
-                </Button>
-              )}
             </div>
             <Button
               variant="ghost"
               size="sm"
               onClick={openWhatsNew}
-              className="w-full justify-start text-sidebar-foreground/50 hover:text-sidebar-foreground hover:bg-sidebar-accent font-mono text-xs relative mb-1"
+              className="w-full justify-start text-muted-foreground hover:text-sidebar-foreground hover:bg-sidebar-accent font-mono text-xs relative mb-1"
             >
               <Sparkles className="w-4 h-4 mr-2" />
               whats_new()
@@ -908,27 +825,53 @@ export function Sidebar({
                 <span className="absolute right-3 top-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-primary" />
               )}
             </Button>
+            {isMobileOpen && <BugReportButton inline />}
             <Button
               variant="ghost"
               size="sm"
               onClick={handleSignOut}
-              className="w-full justify-start text-sidebar-foreground/50 hover:text-sidebar-foreground hover:bg-sidebar-accent font-mono text-xs"
+              className="w-full justify-start text-muted-foreground hover:text-sidebar-foreground hover:bg-sidebar-accent font-mono text-xs"
             >
               <LogOut className="w-4 h-4 mr-2" />
               sign_out()
             </Button>
           </div>
 
-          <WhatsNewDialog open={whatsNewOpen} onOpenChange={onWhatsNewOpenChange} />
-
           {/* Footer */}
           <div className="px-4 pb-4 pt-2 border-t border-sidebar-border/50">
-            <p className="text-xs text-sidebar-foreground/30 text-center font-mono">
+            <p className="text-xs text-muted-foreground text-center font-mono">
               © 2026 refhub.io
             </p>
           </div>
         </div>
-      </aside>
+    </>
+  );
+
+  return (
+    <>
+      {isMobileOpen ? (
+        <Sheet open onOpenChange={(open) => { if (!open) onMobileClose(); }}>
+          <SheetContent
+            side="left"
+            aria-describedby={undefined}
+            className="workspace-sidebar h-dvh w-[min(90vw,22rem)] overflow-y-auto overscroll-contain bg-sidebar p-0 pb-[env(safe-area-inset-bottom)] [&>button]:grid [&>button]:size-10 [&>button]:place-items-center"
+            onCloseAutoFocus={(event) => {
+              event.preventDefault();
+              if (!document.querySelector('[role="dialog"][data-state="open"]')) {
+                document.querySelector<HTMLButtonElement>('[data-mobile-menu]')?.focus({ preventScroll: true });
+              }
+            }}
+          >
+            <SheetTitle className="sr-only">navigation</SheetTitle>
+            {content}
+          </SheetContent>
+        </Sheet>
+      ) : (
+        <aside className="workspace-sidebar fixed inset-y-0 left-0 hidden w-72 flex-col border-r border-sidebar-border bg-sidebar lg:flex">
+          {content}
+        </aside>
+      )}
+      <WhatsNewDialog open={whatsNewOpen} onOpenChange={onWhatsNewOpenChange} />
     </>
   );
 }
