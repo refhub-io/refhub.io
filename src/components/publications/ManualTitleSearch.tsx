@@ -9,7 +9,7 @@ import type { SSPaper } from '@/lib/semanticScholar';
 export const ManualTitleSearchButton = forwardRef<HTMLButtonElement, { title: string; searching: boolean; onSearch: () => void }>(
   ({ title, searching, onSearch }, ref) => (
     <Button ref={ref} type="button" variant="outline" onClick={onSearch} disabled={searching || title.trim().length < 2}
-      title="Search Semantic Scholar and OpenAlex for this title" className="font-mono text-xs shrink-0">
+      title="search semantic scholar and openalex for this title" className="font-mono text-xs shrink-0">
       {searching ? 'searching...' : 'find_by_title'}
     </Button>
   ),
