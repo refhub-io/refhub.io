@@ -6,6 +6,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.0.3] - 2026-12-20
+
+### Fixed
+- The year labels on the timeline in `vault_analytics` no longer run into each other on phones: it shows as many evenly spaced years as fit.
+- Vault augmentation says `semantic_scholar_request_failed` when every request failed. It used to say `semantic_scholar_partial_failure` even then.
+
 ## [3.0.2] - 2026-12-20
 
 ### Fixed

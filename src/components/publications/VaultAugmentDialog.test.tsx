@@ -92,4 +92,16 @@ describe('VaultAugmentDialog with many seed papers (#435)', () => {
     expect(await screen.findByText('From A Good Batch', {}, { timeout: 14_000 })).toBeInTheDocument();
     expect(screen.getByText(/^5 seeds failed\./)).toBeInTheDocument();
   }, 20_000);
+
+  it.each([
+    ['some', 'semantic_scholar_partial_failure', (ids: string[]) => ids.includes('ss-10.1/seed-0')],
+    ['all', 'semantic_scholar_request_failed', () => true],
+  ])('heads the error by whether %s batches failed', async (_, heading, fails) => {
+    vi.mocked(getRecommendations).mockImplementation(async (ids: string[]) => {
+      if (fails(ids)) throw new Error('boom');
+      return [ss('rec-ok', 'From A Good Batch', '10.2/ok')];
+    });
+    renderMany();
+    expect(await screen.findByText(heading, {}, { timeout: 14_000 })).toBeInTheDocument();
+  }, 20_000);
 });
