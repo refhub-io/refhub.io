@@ -70,6 +70,13 @@ describe('withPageMeta', () => {
     expect(html).toContain('og-image.png');
   });
 
+  it('uses the page\'s own preview image when it has one', () => {
+    const html = withPageMeta(index, { ...meta, image: 'https://refhub.io/og/graph-drawing.jpg?v=1' });
+    expect(html).toContain('<meta property="og:image" content="https://refhub.io/og/graph-drawing.jpg?v=1" />');
+    expect(html).toContain('<meta name="twitter:image" content="https://refhub.io/og/graph-drawing.jpg?v=1" />');
+    expect(html).not.toContain('og-image.png');
+  });
+
   it('refuses a shell missing one of the tags, rather than shipping a half-changed head', () => {
     expect(() => withPageMeta(template, meta)).toThrow(/no tag matching/);
   });

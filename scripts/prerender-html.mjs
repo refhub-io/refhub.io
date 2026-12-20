@@ -51,6 +51,7 @@ export function metaDescription(text, fallback) {
 }
 
 // The tags index.html carries for every page, by how each is written in it.
+const DEFAULT_IMAGE = 'https://refhub.io/og-image.png';
 const META_TAGS = [
   [/<title>[^<]*<\/title>/, (m) => `<title>${escapeHtml(m.title)}</title>`],
   [/<meta name="title" content="[^"]*" \/>/, (m) => `<meta name="title" content="${escapeHtml(m.title)}" />`],
@@ -61,9 +62,11 @@ const META_TAGS = [
   [/<meta name="twitter:url" content="[^"]*" \/>/, (m) => `<meta name="twitter:url" content="${escapeHtml(m.url)}" />`],
   [/<meta name="twitter:title" content="[^"]*" \/>/, (m) => `<meta name="twitter:title" content="${escapeHtml(m.title)}" />`],
   [/<meta name="twitter:description" content="[^"]*" \/>/, (m) => `<meta name="twitter:description" content="${escapeHtml(m.description)}" />`],
+  [/<meta property="og:image" content="[^"]*" \/>/, (m) => `<meta property="og:image" content="${escapeHtml(m.image ?? DEFAULT_IMAGE)}" />`],
+  [/<meta name="twitter:image" content="[^"]*" \/>/, (m) => `<meta name="twitter:image" content="${escapeHtml(m.image ?? DEFAULT_IMAGE)}" />`],
 ];
 
-/** The built shell with a page's own title, description and link-preview URL in its head. */
+/** The built shell with a page's own title, description and link preview in its head. Without an image, the site's. */
 export function withPageMeta(template, meta) {
   let html = template;
   for (const [pattern, tag] of META_TAGS) {
