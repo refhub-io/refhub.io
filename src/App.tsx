@@ -96,7 +96,7 @@ const App = () => {
                 <Route path="/profile/:username" element={<UserProfile />} />
                 <Route path="/public/:slug" element={<PublicVault />} />
                 <Route path="/vault/:id" element={<VaultDetail />} />
-                <Route path="/opengraphpreview" element={<OpenGraphPreview />} />
+                <Route path="/opengraphpreview/:vaultId?" element={<OpenGraphPreview />} />
                 <Route path="/profile-edit" element={<AuthWrapper><ProfileEdit /></AuthWrapper>} />
                 <Route path="/signup-next-steps" element={<SignupNextSteps />} />
                 <Route path="/reset-password" element={<ResetPassword />} />

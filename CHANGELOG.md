@@ -6,6 +6,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.4.0] - 2026-12-20
+
+### Added
+- **Public vault links show their own preview image** in Slack, Discord and other apps (#197): the vault's name, description, color, author, number of papers and most used tags. The build takes the pictures with the Chrome it already uses, so there's no image service to run. A vault whose picture fails keeps the site's image.
+
+### Changed
+- The site rebuilds daily instead of weekly, so previews follow vaults that were published, renamed or made private within about a day.
 ## [3.3.1] - 2026-12-20
 
 ### Fixed
