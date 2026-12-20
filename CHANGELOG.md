@@ -13,6 +13,10 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
 
 ### Changed
 - The site rebuilds daily instead of weekly, so previews follow vaults that were published, renamed or made private within about a day.
+## [3.3.1] - 2026-12-20
+
+### Fixed
+- Tooltips are no longer cut off at the edge of a dialog, such as a suggested tag's parents when editing a paper. Like menus, they're now drawn on top of the page instead of inside the dialog.
 
 ## [3.3.0] - 2026-12-20
 
