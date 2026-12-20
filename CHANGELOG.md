@@ -6,6 +6,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.0.2] - 2026-12-20
+
+### Fixed
+- Vault augmentation works for six or more papers again. It asked for five related papers per selected paper in one request, and the API returns at most 25, so larger selections failed with "limit must be an integer between 1 and 25". It now sends the papers in queued batches of five, so every paper still gets its share of results. If a batch fails, the rest still show, and the papers that failed are named (#435).
+- Relationship suggestions find vault papers that list only some of their authors and have no DOI, in the paper dialog, the add dialog and the vault-wide scan. Such a paper matches when the title is the same, the years are at most one apart, and every author it lists is on the other record. Duplicate detection is as strict as before (#430).
+- The graph in `vault_analytics` fills its box on phones instead of shrinking to a clump in the middle, and fits itself again when the phone is rotated or the window is resized. On short screens the panels scroll instead of squeezing the graph (#431).
+
 ## [3.0.1] - 2026-12-19
 
 ### Added
