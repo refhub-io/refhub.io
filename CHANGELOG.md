@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.3.1] - 2026-12-20
+
+### Fixed
+- Tooltips are no longer cut off at the edge of a dialog, such as a suggested tag's parents when editing a paper. Like menus, they're now drawn on top of the page instead of inside the dialog.
+
 ## [3.3.0] - 2026-12-20
 
 ### Added
