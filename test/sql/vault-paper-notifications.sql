@@ -78,6 +78,14 @@ UPDATE public.profiles SET display_name = NULL, username = NULL WHERE user_id = 
 INSERT INTO public.vault_publications (vault_id, title, created_by) SELECT id, 'Nameless', pg_temp.uid('lin_zhou') FROM v;
 SELECT pg_temp.expect('someone without a name isn''t shown by email: ' || pg_temp.message('alex_chen'), pg_temp.message('alex_chen') = 'Someone added "Nameless" to "notify V"');
 
+-- Members can edit their own notifications. Whatever one puts there must not cost the others theirs.
+SELECT pg_temp.clear();
+INSERT INTO public.vault_publications (vault_id, title, created_by) SELECT id, 'Before', pg_temp.uid('lin_zhou') FROM v;
+UPDATE public.notifications SET data = data || '{"count": "junk"}' WHERE user_id = pg_temp.uid('sara_kessler') AND data->>'vault_id' = (SELECT id::text FROM v);
+INSERT INTO public.vault_publications (vault_id, title, created_by) SELECT id, 'After', pg_temp.uid('lin_zhou') FROM v;
+SELECT pg_temp.expect('a member''s broken notification doesn''t stop the others'': ' || pg_temp.told(),
+  pg_temp.told() = 'alex_chen:added:2 sara_kessler:added:junk');
+
 SELECT pg_temp.clear();
 SELECT pg_temp.act_as('alex_chen');
 DELETE FROM public.vaults WHERE id = (SELECT id FROM v);

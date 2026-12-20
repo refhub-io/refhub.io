@@ -43,39 +43,41 @@ BEGIN
       SELECT s.shared_with_user_id FROM public.vault_shares AS s
       WHERE s.vault_id = change.vault_id AND s.shared_with_user_id <> change.actor_id
     LOOP
-      SELECT n.id, (n.data->>'count')::integer INTO open_id, total
-      FROM public.notifications AS n
-      WHERE n.user_id = recipient AND NOT n.read AND n.type = n_type
-        AND n.created_at > now() - interval '1 hour'
-        AND n.data->>'vault_id' = change.vault_id::text
-        AND n.data->>'from_user_id' = change.actor_id::text
-      ORDER BY n.created_at DESC
-      LIMIT 1
-      FOR UPDATE;
+      BEGIN
+        SELECT n.id, (n.data->>'count')::integer INTO open_id, total
+        FROM public.notifications AS n
+        WHERE n.user_id = recipient AND NOT n.read AND n.type = n_type
+          AND n.created_at > now() - interval '1 hour'
+          AND n.data->>'vault_id' = change.vault_id::text
+          AND n.data->>'from_user_id' = change.actor_id::text
+        ORDER BY n.created_at DESC
+        LIMIT 1
+        FOR UPDATE;
 
-      total := COALESCE(total, 0) + change.papers;
-      summary := format('%s %s %s %s "%s"',
-        COALESCE(actor_name, 'Someone'),
-        CASE TG_OP WHEN 'INSERT' THEN 'added' ELSE 'removed' END,
-        CASE total WHEN 1 THEN '"' || change.title || '"' ELSE total || ' papers' END,
-        CASE TG_OP WHEN 'INSERT' THEN 'to' ELSE 'from' END,
-        change.vault_name);
+        total := COALESCE(total, 0) + change.papers;
+        summary := format('%s %s %s %s "%s"',
+          COALESCE(actor_name, 'Someone'),
+          CASE TG_OP WHEN 'INSERT' THEN 'added' ELSE 'removed' END,
+          CASE total WHEN 1 THEN '"' || change.title || '"' ELSE total || ' papers' END,
+          CASE TG_OP WHEN 'INSERT' THEN 'to' ELSE 'from' END,
+          change.vault_name);
 
-      IF open_id IS NOT NULL THEN
-        UPDATE public.notifications SET message = summary, data = data || jsonb_build_object('count', total) WHERE id = open_id;
-      ELSE
-        INSERT INTO public.notifications (user_id, type, title, message, data)
-        VALUES (recipient, n_type,
-          CASE TG_OP WHEN 'INSERT' THEN 'Papers added' ELSE 'Papers removed' END,
-          summary,
-          jsonb_build_object('vault_id', change.vault_id, 'from_user_id', change.actor_id, 'count', total));
-      END IF;
+        IF open_id IS NOT NULL THEN
+          UPDATE public.notifications SET message = summary, data = data || jsonb_build_object('count', total) WHERE id = open_id;
+        ELSE
+          INSERT INTO public.notifications (user_id, type, title, message, data)
+          VALUES (recipient, n_type,
+            CASE TG_OP WHEN 'INSERT' THEN 'Papers added' ELSE 'Papers removed' END,
+            summary,
+            jsonb_build_object('vault_id', change.vault_id, 'from_user_id', change.actor_id, 'count', total));
+        END IF;
+      EXCEPTION WHEN OTHERS THEN
+        -- Never worth losing the papers over. And only this recipient misses out: they can edit their
+        -- own notifications, so a count that isn't a number must not silence the other members'.
+        RAISE WARNING 'notifying % about vault papers failed: %', recipient, SQLERRM;
+      END;
     END LOOP;
   END LOOP;
-  RETURN NULL;
-EXCEPTION WHEN OTHERS THEN
-  -- A notification is never worth losing the papers over.
-  RAISE WARNING 'notifying about vault papers failed: %', SQLERRM;
   RETURN NULL;
 END;
 $$;
