@@ -6,6 +6,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.1.0] - 2026-12-20
+
+### Added
+- **Notifications when papers are added to or removed from a shared vault** (#188). The owner and everyone the vault is shared with are told, except whoever made the change. Papers changed by the same person in the same vault join one notification for up to an hour, until it's read, so a bulk import is one notification. Database triggers create them, so changes through the app, the API, the CLI and the extension all count. Needs the migration `20261223000000_notify_vault_paper_changes.sql`.
+- **An `activity` page** in the sidebar, with an unread count (#224). It lists the latest 50 notifications, kept apart from the papers waiting in the inbox. The bell links to it.
+
+### Changed
+- Approved and rejected access requests have their own icons, and opening one goes to the vault (#188).
+- Notifications in the bell show up to two lines of their message, their buttons are visible on touch screens, and they can be opened from the keyboard.
+
 ## [3.0.2] - 2026-12-20
 
 ### Fixed

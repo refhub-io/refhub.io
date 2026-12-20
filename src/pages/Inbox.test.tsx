@@ -51,6 +51,7 @@ let mockCandidates: { candidates: Record<string, string[]>; papers: unknown[]; t
 // exact bug (an infinite loop when a suggestion legitimately scores to
 // null/null) this file regression-tests below.
 let updateItemHintsCallCount = 0;
+vi.mock('@/hooks/useNotifications', () => ({ useNotifications: () => ({ unreadCount: 0 }) }));
 vi.mock('@/hooks/useInbox', () => ({
   useInbox: () => {
     const [items, setItems] = useState<InboxItem[]>(mockItems as InboxItem[]);

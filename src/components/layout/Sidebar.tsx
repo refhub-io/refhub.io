@@ -20,6 +20,7 @@ import {
   GripVertical,
   Sparkles,
   Archive,
+  Bell,
   Inbox as InboxIcon
 } from 'lucide-react';
 import { SortableContext, verticalListSortingStrategy, sortableKeyboardCoordinates } from '@dnd-kit/sortable';
@@ -34,6 +35,7 @@ import { ProfileAvatar } from '@/components/profile/ProfileAvatar';
 import { Profile } from '@/hooks/useProfile';
 import { useVaultFavorites } from '@/hooks/useVaultFavorites';
 import { useInbox } from '@/hooks/useInbox';
+import { useNotifications } from '@/hooks/useNotifications';
 import { useVaultFavoritesOrder } from '@/hooks/useVaultFavoritesOrder';
 import { useSidebarSectionState } from '@/hooks/useSidebarSectionState';
 import { resolveVaultDragEndAction } from '@/lib/vaultSidebarDnd';
@@ -101,6 +103,7 @@ export function Sidebar({
   const { user, signOut } = useAuth();
   const { favoriteVaults } = useVaultFavorites();
   const { items: pendingInboxItems } = useInbox();
+  const { unreadCount } = useNotifications();
   const { orderFavorites, reorder: reorderFavorites } = useVaultFavoritesOrder(user?.id);
   const [activeFavoriteDrag, setActiveFavoriteDrag] = useState<ActiveVaultDrag | null>(null);
   const { open: whatsNewOpen, hasUnseen, onOpenChange: onWhatsNewOpenChange, openDialog: openWhatsNew } = useWhatsNew();
@@ -132,6 +135,7 @@ export function Sidebar({
   const isCodexActive = location.pathname === '/codex';
   const isUsersActive = location.pathname === '/users';
   const isInboxActive = location.pathname === '/inbox';
+  const isActivityActive = location.pathname === '/activity';
   const isCollectionsActive = location.pathname.startsWith('/collections');
   // Dashboard is active when on /dashboard or on / without a vault selected
   const isDashboardActive = location.pathname === '/dashboard' || (location.pathname === '/' && !activeVaultId);
@@ -296,6 +300,21 @@ export function Sidebar({
             {pendingInboxItems.length > 0 && (
               <span className="min-w-5 h-5 px-1 rounded-full bg-foreground text-[10px] font-bold flex items-center justify-center text-background">
                 {pendingInboxItems.length > 9 ? '9+' : pendingInboxItems.length}
+              </span>
+            )}
+          </Link>
+
+          <Link
+            to="/activity"
+            onClick={onMobileClose}
+            aria-current={isActivityActive ? 'page' : undefined}
+            className={navigationLink}
+          >
+            <Bell className="size-[18px] shrink-0" />
+            <span className="font-mono flex-1">activity</span>
+            {unreadCount > 0 && (
+              <span className="min-w-5 h-5 px-1 rounded-full bg-foreground text-[10px] font-bold flex items-center justify-center text-background">
+                {unreadCount > 9 ? '9+' : unreadCount}
               </span>
             )}
           </Link>

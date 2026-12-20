@@ -25,6 +25,27 @@ export interface ChangelogEntry {
 
 const changelog: ChangelogEntry[] = [
   {
+    id: 30,
+    date: '2026-12-20',
+    title: 'activity • see what changed in your shared vaults',
+    features: [
+      {
+        tag: 'feature',
+        title: 'know when papers come and go',
+        description:
+          'when someone adds papers to a vault you share, or removes them, you get a notification. a big import counts as one, not one per paper.',
+        href: '/activity',
+        linkLabel: 'open activity',
+      },
+      {
+        tag: 'feature',
+        title: 'a page for your notifications',
+        description:
+          'activity, in the sidebar, keeps paper changes, access requests, and shares in one place, apart from the papers waiting in your inbox.',
+      },
+    ],
+  },
+  {
     id: 29,
     date: '2026-12-18',
     title: 'refhub 3.0 • meet bibbi',
