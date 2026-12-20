@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Tag, Vault } from '@/types/database';
+import { TagPickerPopover } from '@/components/tags/TagPickerPopover';
 import type { FilterField, FilterOperator, PublicationFilter } from '@/types/filters';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -151,21 +152,15 @@ export function FilterRuleEditor({ filters, onFiltersChange, tags, vaults, match
     switch (filter.field) {
       case 'tags':
         return (
-          <Select
-            value={filter.value}
-            onValueChange={(value) => updateFilter(filter.id, { value })}
-          >
-            <SelectTrigger aria-label="filter value" className="h-10 sm:h-8 w-full sm:w-32 text-xs font-mono">
-              <SelectValue placeholder="select tag" />
-            </SelectTrigger>
-            <SelectContent>
-              {tags.map((tag) => (
-                <SelectItem key={tag.id} value={tag.id} className="text-xs font-mono">
-                  {tag.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <TagPickerPopover
+            tags={tags}
+            selectedIds={filter.value ? [filter.value] : []}
+            onToggle={(value) => updateFilter(filter.id, { value })}
+            label={tags.find((tag) => tag.id === filter.value)?.name ?? 'select tag'}
+            ariaLabel="filter value"
+            closeOnPick
+            className="h-10 sm:h-8 w-full sm:w-32"
+          />
         );
       case 'vault':
         return (

@@ -1,6 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
 import { FilterRuleEditor } from './FilterBuilder';
+import type { Tag } from '@/types/database';
 import type { PublicationFilter } from '@/types/filters';
 
 const existingFilter: PublicationFilter[] = [
@@ -68,5 +70,27 @@ describe('FilterRuleEditor — filterableFields', () => {
 
     expect(filters).toHaveLength(1);
     expect(filters[0].field).toBe('year');
+  });
+});
+
+describe('FilterRuleEditor — tag filter', () => {
+  const tag = (id: string, name: string, parent_id: string | null = null) => ({ id, name, parent_id, color: null, depth: 0 }) as Tag;
+  const tags = [tag('t1', 'topics'), tag('t2', 'attention', 't1'), tag('t3', 'must-read')];
+  const filter: PublicationFilter = { id: 'f1', field: 'tags', operator: 'contains', value: '' };
+
+  it('picks one tag, found by searching', async () => {
+    const user = userEvent.setup();
+    const onFiltersChange = vi.fn();
+    render(<FilterRuleEditor filters={[filter]} onFiltersChange={onFiltersChange} tags={tags} vaults={[]} />);
+    await user.click(screen.getByRole('button', { name: 'filter value' }));
+    await user.type(screen.getByRole('textbox', { name: 'search tags' }), 'att');
+    await user.click(screen.getByRole('button', { name: '#attention' }));
+    expect(onFiltersChange).toHaveBeenCalledWith([{ ...filter, value: 't2' }]);
+    expect(screen.queryByRole('textbox', { name: 'search tags' })).not.toBeInTheDocument();
+  });
+
+  it('shows the tag a saved filter holds', () => {
+    render(<FilterRuleEditor filters={[{ ...filter, value: 't3' }]} onFiltersChange={() => {}} tags={tags} vaults={[]} />);
+    expect(screen.getByRole('button', { name: 'filter value' })).toHaveTextContent('must-read');
   });
 });
