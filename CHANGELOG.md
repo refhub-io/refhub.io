@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.4.2] - 2026-12-20
+
+### Changed
+- `user_provider_keys` accepts LLM providers (`openai`, `mistral`, `deepseek`, `gemini`), for bibbi's bring-your-own-key chat (refhub-io/.netlify#103). Only the provider CHECK changes; `anthropic` comes later. No visible change yet. Deploy this migration before API 3.2.0, which starts saving these keys.
+
 ## [3.4.1] - 2026-12-20
 
 ### Changed
