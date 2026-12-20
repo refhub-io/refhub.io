@@ -40,6 +40,12 @@ const NODE_COLOR = 'hsl(260, 80%, 60%)';
 const NODE_STROKE = 'hsl(260, 80%, 80%)';
 const FADED_NODE = 'hsla(260, 30%, 50%, 0.15)';
 
+/**
+ * Space around the fitted graph, for the labels of its outermost papers: a share of the box's
+ * shorter side, so that a short box (a phone's) still goes mostly to the graph.
+ */
+const fitPadding = ({ width, height }: { width: number; height: number }) => Math.min(80, 0.13 * Math.min(width, height));
+
 const linkEnd = (end: string | GraphNode) => (typeof end === 'string' ? end : end.id);
 
 /** FNV-1a over the graph's node ids and edges: the same graph gets the same layout from the cache. */
@@ -60,36 +66,26 @@ export function RelationshipGraphPanel({
 }: RelationshipGraphPanelProps) {
   const graphRef = useRef<ForceGraphMethods<NodeObject<GraphNode>, LinkObject<GraphNode, GraphLink>>>();
   const containerRef = useRef<HTMLDivElement>(null);
-  const hasZoomedRef = useRef(false);
+  const hasFittedRef = useRef(false);
 
-  // Track container dimensions
+  // The box's inner size, from layout rather than getBoundingClientRect, which also counts the
+  // dialog's opening zoom animation. The observer reports once on start, then on every change.
   const [dimensions, setDimensions] = useState({ width: 0, height: 0 });
-  const [isReady, setIsReady] = useState(false);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [hiddenTypes, setHiddenTypes] = useState<Set<string>>(new Set());
 
-  // Measure container after layout
   useLayoutEffect(() => {
-    const updateDimensions = () => {
-      if (!containerRef.current) return;
-      const { width, height } = containerRef.current.getBoundingClientRect();
-      if (width > 0 && height > 0) {
-        setDimensions({ width, height });
-        setIsReady(true);
-      }
+    const container = containerRef.current;
+    if (!container) return;
+    const measure = () => {
+      const { clientWidth: width, clientHeight: height } = container;
+      if (width === 0 || height === 0) return;
+      setDimensions((prev) => (prev.width === width && prev.height === height ? prev : { width, height }));
     };
-
-    const timeoutId = setTimeout(updateDimensions, 100);
-
-    const resizeObserver = new ResizeObserver(updateDimensions);
-    if (containerRef.current) {
-      resizeObserver.observe(containerRef.current);
-    }
-
-    return () => {
-      clearTimeout(timeoutId);
-      resizeObserver.disconnect();
-    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(container);
+    return () => observer.disconnect();
   }, []);
 
   // The papers that have a relation, the relations, and what the layout needs.
@@ -146,18 +142,25 @@ export function RelationshipGraphPanel({
     return { nodes, links: graph.links.map((link) => ({ ...link })) };
   }, [graph, layout]);
 
-  // A new graph zooms to fit again.
-  useEffect(() => {
-    hasZoomedRef.current = false;
-  }, [graph.key]);
+  const fitToBox = useCallback(() => {
+    graphRef.current?.zoomToFit(0, fitPadding(dimensions));
+  }, [dimensions]);
 
+  // A new graph is fitted once it's drawn, which the first engine stop reports. Later stops (a
+  // relation type was hidden) leave the pan and zoom alone.
+  useEffect(() => {
+    hasFittedRef.current = false;
+  }, [graph.key]);
   const handleEngineStop = useCallback(() => {
-    if (!hasZoomedRef.current && graphRef.current) {
-      hasZoomedRef.current = true;
-      const padding = dimensions.width < 640 ? 60 : 80;
-      graphRef.current.zoomToFit(0, padding);
-    }
-  }, [dimensions.width]);
+    if (hasFittedRef.current) return;
+    hasFittedRef.current = true;
+    fitToBox();
+  }, [fitToBox]);
+
+  // A box that changes size (a rotated phone, a resized window) needs a new fit.
+  useEffect(() => {
+    fitToBox();
+  }, [fitToBox]);
 
   const handleNodeClick = useCallback(
     (node: GraphNode) => {
@@ -323,13 +326,12 @@ export function RelationshipGraphPanel({
             </div>
             <Progress value={progress * 100} className="h-1.5 w-full max-w-xs" />
           </div>
-        ) : !isReady || dimensions.width === 0 || dimensions.height === 0 ? (
+        ) : dimensions.width === 0 ? (
           <div className="w-full h-full flex items-center justify-center text-muted-foreground font-mono text-sm">
             // loading graph...
           </div>
         ) : (
           <ForceGraph2D
-            key={`graph-${dimensions.width}-${dimensions.height}`}
             ref={graphRef}
             graphData={graphData}
             width={dimensions.width}
