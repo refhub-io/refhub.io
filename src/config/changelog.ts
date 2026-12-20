@@ -25,6 +25,25 @@ export interface ChangelogEntry {
 
 const changelog: ChangelogEntry[] = [
   {
+    id: 31,
+    date: '2026-12-20',
+    title: 'tags • suggested for you, and easier to find',
+    features: [
+      {
+        tag: 'feature',
+        title: 'tags that fit the paper',
+        description:
+          "edit a paper in a vault and refhub suggests up to five of the vault's tags, each with the reason. click one to add it. nothing is added to the paper for you.",
+      },
+      {
+        tag: 'improvement',
+        title: 'search and collapse your tags',
+        description:
+          'search finds any part of a tag name and shows the tags above it. collapse a parent tag to hide the ones under it.',
+      },
+    ],
+  },
+  {
     id: 30,
     date: '2026-12-20',
     title: 'activity • see what changed in your shared vaults',

@@ -101,7 +101,7 @@ export function Inbox() {
         const candidates = candidatesFor(item.id);
         const duplicate = findDuplicateForItem(item.parsed_fields, candidates);
         const suggestedVaultId = suggestVaultForItem(item.parsed_fields, candidates, fileableVaults, vaultsMap);
-        const suggestedTagIds = suggestTagsForItem(item.parsed_fields, suggestedVaultId, candidates, vaultsMap, tagsMap);
+        const suggestedTagIds = suggestTagsForItem(item.parsed_fields, suggestedVaultId, candidates, vaultsMap, tagsMap, tags);
         if (duplicate) setDuplicateTitles((prev) => ({ ...prev, [item.id]: duplicate.title }));
         updateItemHints(item.id, {
           duplicate_of_publication_id: duplicate?.id ?? null,
@@ -114,7 +114,7 @@ export function Inbox() {
       toScore.forEach((item) => scoredItemIdsRef.current.delete(item.id));
       handleError(err, 'checking the inbox for duplicates');
     });
-  }, [items, scopeLoading, fileableVaults, updateItemHints]);
+  }, [items, scopeLoading, fileableVaults, tags, updateItemHints]);
 
   // useCallback here matters beyond the usual perf reasoning: InboxQueue
   // registers these as keyboard-shortcut handlers ('a'/'x'/'m'/'s') via

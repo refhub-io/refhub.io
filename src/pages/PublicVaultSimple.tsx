@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import { PageLoader } from '@/components/ui/loading';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { logger } from '@/lib/logger';
+import { tagIdsByPaper } from '@/lib/tagIdsByPaper';
 import { supabase } from '@/integrations/supabase/client';
 import { Publication, Vault, Tag, PublicationTag } from '@/types/database';
 import { formatTimeAgo } from '@/lib/utils';
@@ -105,16 +106,8 @@ export default function PublicVault() {
   const { sections } = useVaultSections(vault?.id ?? null);
   const hasSections = sections.length > 0;
 
-  const tagMapFor = (links: PublicationTag[], papers: Publication[]) => {
-    const byPaper: Record<string, string[]> = {};
-    for (const link of links) {
-      const id = link.vault_publication_id || link.publication_id;
-      if (id) (byPaper[id] ??= []).push(link.tag_id);
-    }
-    return Object.fromEntries(papers.map((pub) => [pub.id, byPaper[pub.id] ?? []]));
-  };
-  const publicationTagsMap = useMemo(() => tagMapFor(publicationTags, publications), [publicationTags, publications]);
-  const curatedTagsMap = useMemo(() => tagMapFor(curated.tagLinks, curated.papers), [curated]);
+  const publicationTagsMap = useMemo(() => tagIdsByPaper(publicationTags, publications), [publicationTags, publications]);
+  const curatedTagsMap = useMemo(() => tagIdsByPaper(curated.tagLinks, curated.papers), [curated]);
   // Each loaded paper's relation count, from the server with its page.
   const relationsCountMap = paged.relationCounts;
 

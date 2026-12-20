@@ -37,6 +37,8 @@ import { OpenLinkButton } from '@/components/publications/OpenLinkButton';
 import { useGoogleDriveStatus } from '@/hooks/useGoogleDriveStatus';
 import { useRelationshipSuggestions } from '@/hooks/useRelationshipSuggestions';
 import { usePublicationForm } from '@/hooks/usePublicationForm';
+import { useTagSuggestions } from '@/hooks/useTagSuggestions';
+import type { WholeVault } from '@/lib/vaultPaging';
 import { FullscreenNotesEditor, type NotesTab } from '@/components/publications/FullscreenNotesEditor';
 
 
@@ -48,6 +50,8 @@ interface PublicationDialogProps {
   tags: Tag[];
   publicationTags: string[];
   vaultPublications?: Publication[]; // Current vault's papers for linking
+  /** The current vault's papers with their tags, once loaded, to suggest tags from. */
+  wholeVault?: WholeVault | null;
   publicationVaults?: string[]; // IDs of vaults this publication is already in
   /** The vault page's vault: Drive uploads then go to that vault's copy of the paper. */
   currentVaultId?: string;
@@ -73,6 +77,7 @@ export function PublicationDialog({
   tags,
   publicationTags,
   vaultPublications,
+  wholeVault,
   publicationVaults,
   currentVaultId,
   driveUploadContext = currentVaultId ? 'vault' : 'publication',
@@ -119,6 +124,16 @@ export function PublicationDialog({
     clear: clearSuggestions,
     reset: resetSuggestions,
   } = useRelationshipSuggestions({ open, publication, vaultPublications, relations, addRelation, newPaperDoi: formData.doi });
+  const tagSuggestions = useTagSuggestions({
+    paperId: publication?.id ?? null,
+    title: formData.title,
+    abstract: formData.abstract,
+    keywords: keywordsInput,
+    selectedTagIds: selectedTags,
+    linkedIds: relations.map((relation) => relation.id),
+    wholeVault,
+    tags,
+  });
   const [saving, setSaving] = useState(false);
   const [notesTab, setNotesTab] = useState<NotesTab>('write');
   const [notesFullscreen, setNotesFullscreen] = useState(false);
@@ -786,6 +801,7 @@ export function PublicationDialog({
               selectedTagIds={selectedTags}
               onToggleTag={toggleTag}
               onCreateTag={onCreateTag}
+              suggestions={tagSuggestions}
             />
 
             {/* Abstract */}

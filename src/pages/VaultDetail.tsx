@@ -58,6 +58,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { showToast } from '@/lib/toast';
+import { tagIdsByPaper } from '@/lib/tagIdsByPaper';
 
 /**
  * The vault's content is only held while a vault page is open: leaving the page closes the
@@ -218,31 +219,7 @@ function VaultDetailPage() {
   };
   const goBack = () => navigate(user ? '/dashboard' : '/');
 
-  // Create publication tags map from the context data
-  // In the copy-based model with vault-specific tags, we need to map from vault publication IDs to tags
-  // by connecting vault_publications.id to publication_tags.vault_publication_id
-  const publicationTagsMap: Record<string, string[]> = useMemo(() => {
-    const map: Record<string, string[]> = {};
-
-    // Create a mapping from vault publication IDs to tags
-    const vaultPubTagsMap: Record<string, string[]> = {};
-    publicationTags.forEach((pt) => {
-      // Use vault_publication_id if available, otherwise fall back to publication_id
-      const vaultPubId = pt.vault_publication_id || pt.publication_id;
-      if (!vaultPubId) return;
-      if (!vaultPubTagsMap[vaultPubId]) vaultPubTagsMap[vaultPubId] = [];
-      vaultPubTagsMap[vaultPubId].push(pt.tag_id);
-    });
-
-    // Then, for each publication in the vault, map its ID to the corresponding tags
-    publications.forEach(pub => {
-      // In the copy-based model, publications are vault-specific copies
-      // Look up the tags using the vault publication ID
-      map[pub.id] = vaultPubTagsMap[pub.id] || [];
-    });
-
-    return map;
-  }, [publicationTags, publications]);
+  const publicationTagsMap = useMemo(() => tagIdsByPaper(publicationTags, publications), [publicationTags, publications]);
 
   // Build relations count map (bidirectional)
   // In the copy-based model, we need to map relations to vault publication IDs
@@ -764,6 +741,7 @@ function VaultDetailPage() {
         tags={tags}
         publicationTags={editingPublication ? publicationTagsMap[editingPublication.id] || [] : []}
         vaultPublications={wholeVaultReady?.publications ?? publications} // The whole vault for paper linking, once loaded
+        wholeVault={wholeVaultReady}
         publicationVaults={editingPublication ? publicationVaultsMap[editingPublication.id] || [] : []} // Show which vaults this publication is already in
         currentVaultId={vaultId} // Pass current vault ID to pre-select when adding new paper
         driveUrl={editingPublication ? (pdfAssetsMap[editingPublication.id] ?? null) : null}

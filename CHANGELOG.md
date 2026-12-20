@@ -6,6 +6,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.3.0] - 2026-12-20
+
+### Added
+- **Tag suggestions** in a paper's tags, inside a vault (#434). Up to five of the vault's own tags, each with the reason: it's named in the title, abstract or keywords, it's on papers with similar wording, or it's on linked papers. One click adds it, and they follow what you type. Everything is worked out in the browser.
+
+### Changed
+- The inbox suggests tags by topic, the same way. It used to take them from the paper closest in title, authors, year and venue, which favored papers from the same conference over papers on the same subject.
+
 ## [3.2.0] - 2026-12-20
 
 ### Added

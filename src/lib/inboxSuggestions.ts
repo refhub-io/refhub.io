@@ -1,13 +1,15 @@
 // src/lib/inboxSuggestions.ts
 import { scorePair, DUPE_PRESETS } from './dupeDetection';
-import type { Publication, Vault } from '@/types/database';
+import { findDuplicateForItem } from './inboxDedup';
+import { suggestTags, topicSimilarities } from './tagSuggestions';
+import type { Publication, Tag, Vault } from '@/types/database';
 
 // Reuses the same weighted title/author/year/venue heuristic
 // findDuplicateForItem already relies on (via DUPE_PRESETS), instead of the
 // separate, much cruder token-overlap scorer this file used to compute on
 // its own -- that mismatch between two different similarity functions was
 // exactly why a paper could be correctly flagged as a duplicate but still
-// get no vault/tag suggestion at all: the two functions disagreed on how
+// get no vault suggestion at all: the two functions disagreed on how
 // similar the same pair of papers actually was.
 //
 // A lower bar than DUPE_PRESETS.loose's own 0.6 threshold on purpose: this
@@ -45,27 +47,35 @@ export function suggestVaultForItem(
   return bestScore >= SUGGESTION_THRESHOLD ? bestVaultId : null;
 }
 
-/** Tags already applied to the most-similar publication in the suggested vault. */
+/** The inbox selects the tags it suggests, so it asks for stronger evidence than a list to pick from. */
+const MIN_TAG_SCORE = 0.5;
+
+/**
+ * Tags for an item in the suggested vault. One that duplicates a paper there gets that paper's
+ * tags; any other gets those that fit its topic (suggestTags), out of the vault's own.
+ */
 export function suggestTagsForItem(
   parsedFields: Partial<Publication>,
   suggestedVaultId: string | null,
   publications: Publication[],
   publicationVaultsMap: Record<string, string[]>,
   publicationTagsMap: Record<string, string[]>,
+  tags: Tag[],
 ): string[] {
   if (!suggestedVaultId) return [];
+  const others = publications.filter((p) => publicationVaultsMap[p.id]?.includes(suggestedVaultId));
 
-  const vaultPublications = publications.filter((p) => publicationVaultsMap[p.id]?.includes(suggestedVaultId));
-  let bestPub: Publication | null = null;
-  let bestScore = 0;
-  for (const pub of vaultPublications) {
-    const score = itemPublicationScore(parsedFields, pub);
-    if (score > bestScore) {
-      bestScore = score;
-      bestPub = pub;
-    }
-  }
+  const duplicate = findDuplicateForItem(parsedFields, others);
+  if (duplicate) return publicationTagsMap[duplicate.id] ?? [];
 
-  if (!bestPub || bestScore < SUGGESTION_THRESHOLD) return [];
-  return publicationTagsMap[bestPub.id] ?? [];
+  const paper = { title: parsedFields.title ?? '', abstract: parsedFields.abstract ?? null, keywords: parsedFields.keywords ?? null };
+  return suggestTags({
+    paper,
+    others,
+    similarities: topicSimilarities(paper, others),
+    tagIdsByPaper: publicationTagsMap,
+    linkedIds: new Set(),
+    selectedTagIds: [],
+    tags: tags.filter((tag) => tag.vault_id === suggestedVaultId),
+  }).filter(({ score }) => score >= MIN_TAG_SCORE).map(({ tagId }) => tagId);
 }
