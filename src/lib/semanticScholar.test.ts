@@ -18,7 +18,8 @@ import {
   fetchSemanticScholarMetadataByDoi,
   formatSemanticScholarErrorMessage,
   getRecommendations,
-  getRecommendationsForSet,
+  RECOMMENDATION_BATCH_SIZE,
+  RECOMMENDATIONS_PER_SEED,
   runSemanticScholarQueue,
   searchPapersByTopic,
   type SemanticScholarQueueProgress,
@@ -115,7 +116,7 @@ describe('semanticScholar', () => {
     }));
   });
 
-  it('requests recommendations for a whole set of seed papers in a single call', async () => {
+  it('requests recommendations for a batch of seed papers in one call, scaled to the batch', async () => {
     vi.mocked(fetch).mockResolvedValue(
       new Response(
         JSON.stringify({ data: [{ paper_id: 'rec-1', title: 'Recommended' }] }),
@@ -123,108 +124,24 @@ describe('semanticScholar', () => {
       ),
     );
 
-    const papers = await getRecommendationsForSet(['p1', 'p2', 'p1', 'p3']);
+    const papers = await getRecommendations(['p1', 'p2', 'p1', 'p3']);
 
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(fetch).toHaveBeenCalledWith('https://refhub.test/semantic-scholar/recommendations', expect.objectContaining({
       method: 'POST',
-      body: JSON.stringify({ paper_ids: ['p1', 'p2', 'p3'], limit: 20 }),
+      body: JSON.stringify({ paper_ids: ['p1', 'p2', 'p3'], limit: 3 * RECOMMENDATIONS_PER_SEED }),
     }));
     expect(papers).toEqual([expect.objectContaining({ paperId: 'rec-1' })]);
   });
 
-  it('honors a custom limit for recommendations across a seed set', async () => {
-    vi.mocked(fetch).mockResolvedValue(
-      new Response(
-        JSON.stringify({ data: [{ paper_id: 'rec-1', title: 'Recommended' }] }),
-        { status: 200, headers: { 'content-type': 'application/json' } },
-      ),
-    );
+  it('asks for every seed\'s full share in a full batch, within the API\'s limit of 25 (#435)', async () => {
+    vi.mocked(fetch).mockResolvedValue(new Response(JSON.stringify({ data: [] }), { status: 200 }));
 
-    await getRecommendationsForSet(['p1', 'p2'], 10);
+    await getRecommendations(Array.from({ length: RECOMMENDATION_BATCH_SIZE }, (_, i) => `full-${i}`));
 
-    expect(fetch).toHaveBeenCalledWith('https://refhub.test/semantic-scholar/recommendations', expect.objectContaining({
-      method: 'POST',
-      body: JSON.stringify({ paper_ids: ['p1', 'p2'], limit: 10 }),
-    }));
-  });
-
-  it('chunks recommendation requests once the seed set exceeds the batch cap', async () => {
-    vi.mocked(fetch).mockResolvedValue(
-      new Response(
-        JSON.stringify({ data: [{ paper_id: 'rec-1', title: 'Recommended' }] }),
-        { status: 200, headers: { 'content-type': 'application/json' } },
-      ),
-    );
-
-    const manyIds = Array.from({ length: 25 }, (_, i) => `p${i}`);
-    await getRecommendationsForSet(manyIds);
-
-    expect(fetch).toHaveBeenCalledTimes(2);
-    const firstBody = JSON.parse(vi.mocked(fetch).mock.calls[0][1]!.body as string);
-    const secondBody = JSON.parse(vi.mocked(fetch).mock.calls[1][1]!.body as string);
-    expect(firstBody.paper_ids).toHaveLength(20);
-    expect(secondBody.paper_ids).toHaveLength(5);
-  });
-
-  it('returns the successful chunks instead of discarding everything when only some chunks fail', async () => {
-    vi.mocked(fetch)
-      .mockResolvedValueOnce(
-        new Response(
-          JSON.stringify({ data: [{ paper_id: 'rec-1', title: 'Recommended' }] }),
-          { status: 200, headers: { 'content-type': 'application/json' } },
-        ),
-      )
-      .mockResolvedValueOnce(
-        new Response(JSON.stringify({ error: { message: 'boom' } }), { status: 500 }),
-      );
-
-    const manyIds = Array.from({ length: 25 }, (_, i) => `partial-${i}`);
-    const papers = await getRecommendationsForSet(manyIds);
-
-    expect(fetch).toHaveBeenCalledTimes(2);
-    expect(papers).toEqual([expect.objectContaining({ paperId: 'rec-1' })]);
-  });
-
-  it('does not throw when a succeeding chunk legitimately returns zero recommendations', async () => {
-    vi.mocked(fetch)
-      .mockResolvedValueOnce(
-        new Response(
-          JSON.stringify({ data: [] }),
-          { status: 200, headers: { 'content-type': 'application/json' } },
-        ),
-      )
-      .mockResolvedValueOnce(
-        new Response(JSON.stringify({ error: { message: 'boom' } }), { status: 500 }),
-      );
-
-    const manyIds = Array.from({ length: 25 }, (_, i) => `empty-success-${i}`);
-    await expect(getRecommendationsForSet(manyIds)).resolves.toEqual([]);
-  });
-
-  it('throws only when every chunk fails', async () => {
-    vi.mocked(fetch).mockResolvedValue(
-      new Response(JSON.stringify({ error: { message: 'boom' } }), { status: 500 }),
-    );
-
-    const manyIds = Array.from({ length: 25 }, (_, i) => `allfail-${i}`);
-    await expect(getRecommendationsForSet(manyIds)).rejects.toBeTruthy();
-  });
-
-  it('requests recommendations for a single paper via the same batched endpoint', async () => {
-    vi.mocked(fetch).mockResolvedValue(
-      new Response(
-        JSON.stringify({ data: [{ paper_id: 'rec-1', title: 'Recommended' }] }),
-        { status: 200, headers: { 'content-type': 'application/json' } },
-      ),
-    );
-
-    await getRecommendations('p1');
-
-    expect(fetch).toHaveBeenCalledWith('https://refhub.test/semantic-scholar/recommendations', expect.objectContaining({
-      method: 'POST',
-      body: JSON.stringify({ paper_ids: ['p1'], limit: 20 }),
-    }));
+    const { limit } = JSON.parse(vi.mocked(fetch).mock.calls[0][1]!.body as string);
+    expect(limit).toBe(RECOMMENDATION_BATCH_SIZE * RECOMMENDATIONS_PER_SEED);
+    expect(limit).toBeLessThanOrEqual(25);
   });
 
   it('runs queued tasks with bounded concurrency and progress updates', async () => {
