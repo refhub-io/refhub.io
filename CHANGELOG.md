@@ -6,6 +6,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.4.1] - 2026-12-20
+
+### Changed
+- The inbox suggests a vault by topic, like it does tags (#434): how much the paper is like the vault's closest papers, and the vault's name and description. It used to take the vault of the paper closest in title, authors, year and venue. A large vault has no advantage over a small one, and a duplicate still goes with its original. When a fit is weak and another vault comes close, it leaves the choice to you.
+- Comparing topics no longer ignores a word that all the papers share, which is often the topic itself in a small or focused vault. This affects tag suggestions slightly.
+
 ## [3.4.0] - 2026-12-20
 
 ### Added

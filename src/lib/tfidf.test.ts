@@ -27,6 +27,11 @@ describe('tfidfSimilarities', () => {
     expect(none).toBe(0);
   });
 
+  it('counts a word that all the texts share', () => {
+    const scores = score('graph drawing', 'graph layout', 'graph aesthetics');
+    expect(Math.min(...scores)).toBeGreaterThan(0);
+  });
+
   it('is 0, not NaN, for empty texts', () => {
     expect(score('', 'graph drawing', '')).toEqual([0, 0]);
     expect(score('graph drawing')).toEqual([]);

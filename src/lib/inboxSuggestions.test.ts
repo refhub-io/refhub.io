@@ -28,19 +28,60 @@ function makeVault(overrides: Partial<Vault> = {}): Vault {
 }
 
 describe('suggestVaultForItem', () => {
-  it('suggests the vault whose publications share authors with the item', () => {
-    const pub = makePublication({ id: 'pub-1', authors: ['Ada Lovelace'], title: 'Deep Learning for NLP' });
-    const otherVaultPub = makePublication({ id: 'pub-2', authors: ['Someone Unrelated'], title: 'Cooking Basics' });
-    const vaults = [makeVault({ id: 'vault-1', name: 'NLP Vault' }), makeVault({ id: 'vault-2', name: 'Cooking' })];
-    const publicationVaultsMap = { 'pub-1': ['vault-1'], 'pub-2': ['vault-2'] };
+  const graphs = makeVault({ id: 'graphs', name: 'graph drawing' });
+  const language = makeVault({ id: 'language', name: 'language models' });
+  const papers = [
+    makePublication({ id: 'g1', title: 'Force-directed layout of large graphs', authors: ['A. One'], year: 2022, journal: 'NeurIPS' }),
+    makePublication({ id: 'g2', title: 'Edge crossings in graph layout', authors: ['B. Two'], year: 2022, journal: 'NeurIPS' }),
+    makePublication({ id: 'l1', title: 'Pretraining language models', authors: ['C. Three'], year: 2019, journal: 'ACL' }),
+    makePublication({ id: 'l2', title: 'Scaling language model training', authors: ['D. Four'], year: 2020, journal: 'ACL' }),
+  ];
+  const inVaults = { g1: ['graphs'], g2: ['graphs'], l1: ['language'], l2: ['language'] };
 
-    const result = suggestVaultForItem(
-      { title: 'Attention and NLP', authors: ['Ada Lovelace'] },
-      [pub, otherVaultPub],
-      vaults,
-      publicationVaultsMap,
-    );
-    expect(result).toBe('vault-1');
+  it('suggests the vault on the same topic, whatever the year and venue', () => {
+    const item = { title: 'Few-shot learning with language models', authors: ['E. Five'], year: 2022, journal: 'NeurIPS' };
+    expect(suggestVaultForItem(item, papers, [graphs, language], inVaults)).toBe('language');
+  });
+
+  it('suggests nothing for another topic from the same year and venue', () => {
+    const item = { title: 'Causal discovery from time series', authors: ['E. Five'], year: 2022, journal: 'NeurIPS' };
+    expect(suggestVaultForItem(item, papers, [graphs, language], inVaults)).toBeNull();
+  });
+
+  it('suggests a weak fit only when no other vault comes close', () => {
+    const titles = { a1: 'Training dogs', a2: 'Training horses', r1: 'Training for marathons', r2: 'Training for sprints' };
+    const about = Object.entries(titles).map(([id, title]) => makePublication({ id, title, authors: ['F. Six'] }));
+    const animals = makeVault({ id: 'animals', name: 'pets' });
+    const running = makeVault({ id: 'running', name: 'athletics' });
+    const map = { ...inVaults, a1: ['animals'], a2: ['animals'], r1: ['running'], r2: ['running'] };
+    const item = { title: 'Training robots' };
+    const graphPapers = papers.slice(0, 2);
+    expect(suggestVaultForItem(item, [...graphPapers, ...about.slice(0, 2)], [graphs, animals], map)).toBe('animals');
+    expect(suggestVaultForItem(item, [...graphPapers, ...about], [graphs, animals, running], map)).toBeNull();
+  });
+
+  it('goes by the vault\'s name too, so one without papers can be suggested', () => {
+    const item = { title: 'Squarified treemaps' };
+    expect(suggestVaultForItem(item, papers, [graphs, makeVault({ id: 'treemaps', name: 'treemaps' })], inVaults)).toBe('treemaps');
+  });
+
+  it('works when all the papers are in one vault and share the topic\'s words', () => {
+    const item = { title: 'Interactive graph layout', authors: ['E. Five'] };
+    expect(suggestVaultForItem(item, papers.slice(0, 2), [makeVault({ id: 'graphs', name: 'my library' })], inVaults)).toBe('graphs');
+  });
+
+  it('does not favor a large vault for having many papers that are a little alike', () => {
+    const many = Array.from({ length: 40 }, (_, i) => makePublication({ id: `m${i}`, title: `Layout study ${'abcdefghij'[i % 10].repeat(4)} graphs models ${'klmnopqrst'[i % 10].repeat(5)}`, authors: ['X'] }));
+    const map = { ...inVaults, ...Object.fromEntries(many.map(({ id }) => [id, ['graphs']])) };
+    const item = { title: 'Pretraining language models for dialogue', authors: ['E. Five'] };
+    expect(suggestVaultForItem(item, [...papers, ...many], [graphs, language], map)).toBe('language');
+  });
+
+  it('suggests a duplicate\'s own vault, and only one that can be filed into', () => {
+    const item = { title: 'Edge crossings in graph layout', authors: ['B. Two'], year: 2022 };
+    const renamed = makeVault({ id: 'graphs', name: 'to read' });
+    expect(suggestVaultForItem(item, papers, [language, renamed], inVaults)).toBe('graphs');
+    expect(suggestVaultForItem(item, papers, [language], inVaults)).toBeNull();
   });
 
   it('returns null when no vault clears the minimum threshold', () => {

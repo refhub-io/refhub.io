@@ -1,50 +1,52 @@
 // src/lib/inboxSuggestions.ts
-import { scorePair, DUPE_PRESETS } from './dupeDetection';
 import { findDuplicateForItem } from './inboxDedup';
 import { suggestTags, topicSimilarities } from './tagSuggestions';
 import type { Publication, Tag, Vault } from '@/types/database';
 
-// Reuses the same weighted title/author/year/venue heuristic
-// findDuplicateForItem already relies on (via DUPE_PRESETS), instead of the
-// separate, much cruder token-overlap scorer this file used to compute on
-// its own -- that mismatch between two different similarity functions was
-// exactly why a paper could be correctly flagged as a duplicate but still
-// get no vault suggestion at all: the two functions disagreed on how
-// similar the same pair of papers actually was.
-//
-// A lower bar than DUPE_PRESETS.loose's own 0.6 threshold on purpose: this
-// is a suggestion the user reviews and can freely override, not a duplicate
-// verdict, so a false positive here is cheap while a false negative just
-// looks like the feature doing nothing.
-const SUGGESTION_THRESHOLD = 0.35;
+/** What an item says about its topic. */
+const itemText = ({ title, abstract, keywords }: Partial<Publication>) => ({
+  title: title ?? '', abstract: abstract ?? null, keywords: keywords ?? null,
+});
 
-function itemPublicationScore(parsedFields: Partial<Publication>, pub: Publication): number {
-  return scorePair(parsedFields, pub, DUPE_PRESETS.loose).score;
-}
+/** How many of a vault's papers have to be like the item for it to fit fully. */
+const CLOSEST_PAPERS = 3;
+/**
+ * The inbox selects the vault it suggests, so a weak fit is no suggestion, least of all one that
+ * another vault comes close to: half the runner-up's score is taken off before it's held to this.
+ */
+const MIN_VAULT_LEAD = 0.1;
 
-/** Scores each vault by its best-matching existing publication; returns the
- * top vault if its score clears SUGGESTION_THRESHOLD, else null. */
+/**
+ * The vault an item belongs in, or null if none fits. One that duplicates a paper goes with it; any
+ * other goes by topic: how much it's like the vault's closest papers, and its name and description.
+ * Always averaged over the same number of papers, since a large vault has a few that are a little
+ * like anything.
+ */
 export function suggestVaultForItem(
   parsedFields: Partial<Publication>,
   publications: Publication[],
   vaults: Vault[],
   publicationVaultsMap: Record<string, string[]>,
 ): string | null {
-  let bestVaultId: string | null = null;
-  let bestScore = 0;
+  const duplicate = findDuplicateForItem(parsedFields, publications);
+  const duplicateVault = duplicate && vaults.find(({ id }) => publicationVaultsMap[duplicate.id]?.includes(id));
+  if (duplicateVault) return duplicateVault.id;
 
-  for (const vault of vaults) {
-    const vaultPublications = publications.filter((p) => publicationVaultsMap[p.id]?.includes(vault.id));
-    for (const pub of vaultPublications) {
-      const score = itemPublicationScore(parsedFields, pub);
-      if (score > bestScore) {
-        bestScore = score;
-        bestVaultId = vault.id;
-      }
-    }
-  }
-
-  return bestScore >= SUGGESTION_THRESHOLD ? bestVaultId : null;
+  // Compared all at once: how rare a word is depends on what it's compared with.
+  const similarities = topicSimilarities(itemText(parsedFields), [
+    ...publications,
+    ...vaults.map(({ name, description }) => ({ title: name, abstract: description, keywords: null })),
+  ]);
+  const scored = vaults.map(({ id }, i) => {
+    const closest = similarities.slice(0, publications.length)
+      .filter((_, j) => publicationVaultsMap[publications[j].id]?.includes(id))
+      .sort((a, b) => b - a)
+      .slice(0, CLOSEST_PAPERS);
+    const papers = closest.reduce((sum, similarity) => sum + similarity, 0) / CLOSEST_PAPERS;
+    return { id, score: 1 - (1 - papers) * (1 - similarities[publications.length + i]) };
+  });
+  const [best, runnerUp] = scored.sort((a, b) => b.score - a.score);
+  return best && best.score - (runnerUp?.score ?? 0) / 2 >= MIN_VAULT_LEAD ? best.id : null;
 }
 
 /** The inbox selects the tags it suggests, so it asks for stronger evidence than a list to pick from. */
@@ -68,7 +70,7 @@ export function suggestTagsForItem(
   const duplicate = findDuplicateForItem(parsedFields, others);
   if (duplicate) return publicationTagsMap[duplicate.id] ?? [];
 
-  const paper = { title: parsedFields.title ?? '', abstract: parsedFields.abstract ?? null, keywords: parsedFields.keywords ?? null };
+  const paper = itemText(parsedFields);
   return suggestTags({
     paper,
     others,
