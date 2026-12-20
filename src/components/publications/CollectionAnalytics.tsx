@@ -57,8 +57,9 @@ export function CollectionAnalytics({
           </DialogTitle>
         </DialogHeader>
 
-        {/* Grid layout — graph + tags on top, timeline on bottom */}
-        <div className="flex-1 min-h-0 grid grid-cols-1 sm:grid-cols-[3fr_2fr] grid-rows-[1fr_auto] sm:grid-rows-[1fr_200px] gap-3">
+        {/* Grid layout — graph + tags on top, timeline on bottom. The other panels have fixed heights,
+            so the graph's row has a minimum: on a short screen the panels scroll instead of squeezing it. */}
+        <div className="flex-1 min-h-0 overflow-y-auto grid grid-cols-1 sm:grid-cols-[3fr_2fr] grid-rows-[minmax(200px,1fr)_auto] sm:grid-rows-[minmax(200px,1fr)_200px] gap-3">
           {/* Top-left: relationship graph */}
           <div className="min-h-0 min-w-0 order-1">
             <ErrorBoundary variant="panel">
