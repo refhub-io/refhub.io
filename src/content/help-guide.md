@@ -29,6 +29,13 @@ the **inbox** is a staging area for papers you want to capture now and file prop
 - switch between card and list view; a full set of keyboard shortcuts drives the queue without touching the mouse (see the **keyboard** tab).
 - the inbox stays in sync in real time — a capture from a script, an agent, or another tab shows up without a manual refresh.
 
+## activity
+
+**activity**, in the sidebar, lists your notifications: papers someone added to or removed from a vault you own or share, access requests and their answers, shares, forks, and favorites. the bell above a paper list shows the latest five.
+
+- papers the same person adds to a vault within an hour are grouped into one notification until you read it. removals are grouped the same way.
+- opening a paper change takes you to the vault; opening an access request takes you to the vault's settings, where you can approve or reject it.
+
 ## organizing papers
 
 each paper has bibliographic metadata such as title, authors, year, venue, doi, url, abstract, and publication type. vaults add curation on top:

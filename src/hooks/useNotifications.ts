@@ -15,7 +15,9 @@ export interface Notification {
     | 'publication_updated'
     | 'vault_access_requested'
     | 'vault_access_approved'
-    | 'vault_access_rejected';
+    | 'vault_access_rejected'
+    | 'vault_publication_added'
+    | 'vault_publication_removed';
   title: string;
   message: string | null;
   data: Record<string, unknown> | null;

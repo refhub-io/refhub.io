@@ -21,7 +21,7 @@ import { pages, prefetchPages } from "./pages/lazyPages";
 import { useCluckEasterEgg } from "@/hooks/useCluckEasterEgg";
 import { ChickenOverlay } from "@/components/easter-egg/ChickenOverlay";
 
-const { Auth, AuthCallback, Bibbi, CodexTopic, Dashboard, Inbox, Landing, NotFound, OpenGraphPreview, PrivacyPolicy, ProfileEdit, PublicVault, ResetPassword, SignupNextSteps, SmartCollectionDetail, SmartCollections, TermsOfService, TheCodex, UserProfile, Users, VaultDetail } = pages;
+const { Activity, Auth, AuthCallback, Bibbi, CodexTopic, Dashboard, Inbox, Landing, NotFound, OpenGraphPreview, PrivacyPolicy, ProfileEdit, PublicVault, ResetPassword, SignupNextSteps, SmartCollectionDetail, SmartCollections, TermsOfService, TheCodex, UserProfile, Users, VaultDetail } = pages;
 
 /** Activates keyboard shortcut analytics tracking. Must be inside KeyboardProvider. */
 function KeyboardAnalyticsTracker() {
@@ -87,6 +87,7 @@ const App = () => {
                 <Route path="/auth/callback" element={<AuthCallback />} />
                 <Route path="/dashboard" element={<Dashboard />} />
                 <Route path="/inbox" element={<Inbox />} />
+                <Route path="/activity" element={<Activity />} />
                 <Route path="/codex" element={<TheCodex />} />
                 <Route path="/codex/topic/:topicSlug" element={<CodexTopic />} />
                 <Route path="/users" element={<Users />} />

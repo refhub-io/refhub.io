@@ -699,6 +699,9 @@ isOneToOne: true
 "normalize_topic":
 { Args: { "value": string }; Returns: string
                            },
+"notification_name":
+{ Args: { "p_user_id": string }; Returns: string
+                           },
 "paper_edit_syncs":
 { Args: { "p_actor_user_id": string,"p_original_id": string,"p_vault_id": string }; Returns: boolean
                            },

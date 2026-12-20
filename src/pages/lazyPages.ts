@@ -11,6 +11,7 @@ const pageImports = {
   Auth: () => import('./Auth'),
   AuthCallback: () => import('./AuthCallback'),
   Dashboard: () => import('./Dashboard'),
+  Activity: () => import('./Activity').then((m) => ({ default: m.Activity })),
   Inbox: () => import('./Inbox').then((m) => ({ default: m.Inbox })),
   NotFound: () => import('./NotFound'),
   PublicVault: () => import('./PublicVaultSimple'),
