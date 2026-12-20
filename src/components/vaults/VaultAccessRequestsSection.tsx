@@ -46,10 +46,10 @@ export function VaultAccessRequestsSection({ requests, roles, onRoleChange, sele
             <div
               id={`access_req_${r.id}`}
               key={r.id}
-              className={`flex items-center justify-between gap-4 p-2 rounded-lg border ${selectedId === r.id ? 'border-primary/50 bg-primary/10' : 'bg-background/50 border-border'}`}
+              className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-2 p-2 rounded-lg border ${selectedId === r.id ? 'border-primary/50 bg-primary/10' : 'bg-background/50 border-border'}`}
             >
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-md bg-muted flex items-center justify-center">
+                <div className="w-9 h-9 shrink-0 rounded-md bg-muted flex items-center justify-center">
                   <Mail className="w-4 h-4" />
                 </div>
                 <div className="text-sm">
@@ -60,7 +60,7 @@ export function VaultAccessRequestsSection({ requests, roles, onRoleChange, sele
                   {r.note && <div className="text-xs mt-1">{r.note}</div>}
                 </div>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 ml-auto">
                 <Select
                   value={roles[r.id] || 'viewer'}
                   onValueChange={(val) => onRoleChange(r.id, val as ShareRole)}
