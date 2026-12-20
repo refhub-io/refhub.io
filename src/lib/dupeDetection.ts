@@ -396,3 +396,26 @@ export function findDuplicate<T extends DupeCheckable>(
   }
   return best ? { kind: 'similar', publication: best.publication } : null;
 }
+
+/** Stand-ins for the authors a record leaves out: BibTeX's "and others", and "et al.". */
+const AUTHOR_PLACEHOLDERS = new Set(['others', 'al']);
+
+const namedAuthors = (fields: NormalizedFields) => [...fields.lastNames].filter((name) => !AUTHOR_PLACEHOLDERS.has(name));
+
+/**
+ * Whether two records describe the same paper although one lists only some of its authors: the
+ * same title, years at most one apart (a preprint and its publication) where both are known, and
+ * every author one side names is on the other. The strict preset misses these, because its author
+ * score counts a name missing from one list the same as a different author.
+ *
+ * Looser evidence than findDuplicate asks for, so it's only for suggestions the user can dismiss,
+ * never for blocking or merging papers.
+ */
+export function matchesWithPartialAuthors(a: DupeCheckable, b: DupeCheckable): boolean {
+  const na = normalizedFields(a);
+  const nb = normalizedFields(b);
+  if (!na.sortedTitle || na.sortedTitle !== nb.sortedTitle) return false;
+  if (a.year != null && b.year != null && Math.abs(a.year - b.year) > 1) return false;
+  const [fewer, more] = [namedAuthors(na), namedAuthors(nb)].sort((x, y) => x.length - y.length);
+  return fewer.length > 0 && fewer.every((name) => more.includes(name));
+}

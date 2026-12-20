@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { Publication, PublicationRelation } from '@/types/database';
 import type { SSPaper } from '@/lib/semanticScholar';
@@ -12,13 +12,14 @@ vi.mock('@/lib/semanticScholar', async (importOriginal) => {
   return {
     ...actual,
     lookupPaperByDOI: vi.fn(async () => 'ss-seed'),
-    getRecommendationsForSet: vi.fn(async () => [ss('ss-new', 'Discovered Paper', '10.1/new')]),
+    getRecommendations: vi.fn(async () => [ss('ss-new', 'Discovered Paper', '10.1/new')]),
     // The discovered paper cites two vault papers; one of those pairs is already related.
     getReferences: vi.fn(async (id: string) => (id === 'ss-new' ? [ss('ss-a', 'Stress Majorization for Graph Layout', '10.1/a'), ss('ss-b', 'Edge Bundling in Node-Link Diagrams', '10.1/b')] : [])),
     getCitations: vi.fn(async () => []),
   };
 });
 
+import { getRecommendations, lookupPaperByDOI } from '@/lib/semanticScholar';
 import { VaultAugmentDialog } from './VaultAugmentDialog';
 
 const pub = (id: string, title: string, doi: string) => ({ id, title, doi, authors: ['Ada Lovelace'], year: 2020 }) as Publication;
@@ -57,4 +58,38 @@ describe('VaultAugmentDialog relationship suggestions (#309)', () => {
     await new Promise((r) => setTimeout(r, 200));
     expect(screen.queryByText(/relationship_suggestions/)).not.toBeInTheDocument();
   });
+});
+
+describe('VaultAugmentDialog with many seed papers (#435)', () => {
+  const seeds = Array.from({ length: 18 }, (_, i) => pub(`seed-${i}`, `Seed Number ${i}`, `10.1/seed-${i}`));
+  const renderMany = () => render(
+    <VaultAugmentDialog open onOpenChange={() => {}} publications={seeds} vaultPublications={seeds} onAddPaper={async () => {}} />,
+  );
+  beforeEach(() => {
+    vi.mocked(getRecommendations).mockClear();
+    vi.mocked(lookupPaperByDOI).mockImplementation(async (doi: string) => `ss-${doi}`);
+  });
+
+  it('covers every seed, in batches, and merges what they return', async () => {
+    vi.mocked(getRecommendations).mockImplementation(async (ids: string[]) => [
+      ss(`rec-${ids[0]}`, `Found From ${ids[0]}`, `10.2/${ids[0]}`),
+      ss('rec-shared', 'Found By Every Batch', '10.2/shared'),
+    ]);
+    renderMany();
+    expect(await screen.findByText('Found By Every Batch', {}, { timeout: 14_000 })).toBeInTheDocument();
+    const batches = vi.mocked(getRecommendations).mock.calls.map(([ids]) => ids);
+    expect(batches.map((ids) => ids.length)).toEqual([5, 5, 5, 3]);
+    expect(new Set(batches.flat()).size).toBe(18);
+    expect(screen.getAllByText(/^Found From /)).toHaveLength(4);
+  }, 20_000);
+
+  it('keeps the other batches\' papers and names the failed seeds when one batch fails', async () => {
+    vi.mocked(getRecommendations).mockImplementation(async (ids: string[]) => {
+      if (ids.includes('ss-10.1/seed-0')) throw new Error('boom');
+      return [ss('rec-ok', 'From A Good Batch', '10.2/ok')];
+    });
+    renderMany();
+    expect(await screen.findByText('From A Good Batch', {}, { timeout: 14_000 })).toBeInTheDocument();
+    expect(screen.getByText(/^5 seeds failed\./)).toBeInTheDocument();
+  }, 20_000);
 });

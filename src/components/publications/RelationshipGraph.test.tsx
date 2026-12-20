@@ -5,12 +5,18 @@ import { RelationshipGraphPanel } from './RelationshipGraph';
 
 // The graph library draws on a canvas, which jsdom lacks: keep the props it was given instead.
 const rendered = vi.hoisted(() => [] as Record<string, unknown>[]);
-vi.mock('react-force-graph-2d', () => ({
-  default: (props: Record<string, unknown>) => {
-    if (props) rendered.push(props); // it's also called once with no props, outside a render
-    return <div data-testid="force-graph" />;
-  },
-}));
+const graph = vi.hoisted(() => ({ zoomToFit: vi.fn(), d3ReheatSimulation: vi.fn(), mounts: 0 }));
+vi.mock('react-force-graph-2d', async () => {
+  const { forwardRef, useEffect, useImperativeHandle } = await import('react');
+  return {
+    default: forwardRef((props: Record<string, unknown>, ref) => {
+      rendered.push(props);
+      useImperativeHandle(ref, () => graph);
+      useEffect(() => { graph.mounts++; }, []);
+      return <div data-testid="force-graph" />;
+    }),
+  };
+});
 
 const pub = (id: string): Publication => ({ id, title: `Paper ${id}`, bibtex_key: `key_${id}` }) as Publication;
 const rel = (id: string, from: string, to: string, type: string): PublicationRelation => ({
@@ -30,10 +36,26 @@ const latest = () => rendered[rendered.length - 1];
 type Link = { source: string; target: string; type: string };
 type Node = { id: string; x: number; y: number };
 
+// jsdom has no layout: the box's size, and the observer that reports when it changes.
+let box = { width: 600, height: 400 };
+let notifyResize = () => {};
+function resizeTo(width: number, height: number) {
+  box = { width, height };
+  act(() => notifyResize());
+}
+
 beforeEach(() => {
   rendered.length = 0;
-  vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
-  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ width: 600, height: 400 } as DOMRect);
+  graph.zoomToFit.mockClear();
+  graph.mounts = 0;
+  box = { width: 600, height: 400 };
+  vi.stubGlobal('ResizeObserver', class {
+    constructor(callback: () => void) { notifyResize = callback; }
+    observe() {}
+    disconnect() {}
+  });
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(() => box.width);
+  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(() => box.height);
 });
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -83,5 +105,35 @@ describe('RelationshipGraphPanel', () => {
     expect(linkColor(ofA)).toBe('#22c55e'); // the hovered paper's own edge, in full
     expect(linkColor(ofB)).not.toBe(colorBefore);
     expect(linkColor(ofB).length).toBe(9); // faded: an alpha byte appended
+  });
+
+  describe('fitting the graph to its box (#431)', () => {
+    const stopEngine = () => act(() => (latest().onEngineStop as () => void)());
+    const padding = () => graph.zoomToFit.mock.lastCall![1] as number;
+
+    it('leaves most of a short box to the graph', async () => {
+      box = { width: 341, height: 183 }; // the box on a 390px wide phone
+      await renderGraph();
+      stopEngine();
+      expect(183 - 2 * padding()).toBeGreaterThan(183 * 0.7);
+    });
+
+    it('fits once, not again whenever the engine stops, so a pan or zoom is kept', async () => {
+      await renderGraph();
+      graph.zoomToFit.mockClear();
+      stopEngine();
+      stopEngine();
+      expect(graph.zoomToFit).toHaveBeenCalledTimes(1);
+    });
+
+    it('fits again when the box changes size, without remounting the graph', async () => {
+      await renderGraph();
+      stopEngine();
+      graph.zoomToFit.mockClear();
+      resizeTo(800, 200);
+      expect(latest()).toMatchObject({ width: 800, height: 200 });
+      expect(graph.zoomToFit).toHaveBeenCalledTimes(1);
+      expect(graph.mounts).toBe(1);
+    });
   });
 });

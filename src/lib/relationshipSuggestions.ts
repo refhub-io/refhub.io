@@ -1,7 +1,6 @@
 import type { Publication, PublicationRelation } from '@/types/database';
 import { getReferences, getCitations, lookupPaperByDOI, type SSPaper } from '@/lib/semanticScholar';
-import { findMatchingPublication } from '@/lib/publicationMatching';
-import { findDuplicate } from '@/lib/dupeDetection';
+import { findCitedPublication, hasCopyAmong } from '@/lib/publicationMatching';
 
 export interface RelationshipSuggestion {
   /** the "citing" paper */
@@ -43,7 +42,7 @@ export async function fetchCitationGraph(doi: string): Promise<CitationGraph | n
 
 /**
  * Whether `paperId` is already related to `otherId`, in either direction, or to another copy of
- * that same paper in the vault (same DOI, or a strict title/author/year match): a vault can hold
+ * that same paper in the vault (by the rule the suggestions are matched with): a vault can hold
  * two copies of a paper, and a suggestion may match one while the relation points at the other.
  */
 export function isAlreadyRelated(
@@ -61,7 +60,7 @@ export function isAlreadyRelated(
   const other = vaultPublications.find((pub) => pub.id === otherId);
   if (!other || partnerIds.size === 0) return false;
   const partners = vaultPublications.filter((pub) => partnerIds.has(pub.id));
-  return findDuplicate(other, partners) !== null;
+  return hasCopyAmong(other, partners);
 }
 
 /**
@@ -115,12 +114,12 @@ export function buildSuggestionsFromCitationGraph(
   };
 
   for (const referenced of graph.references) {
-    const match = findMatchingPublication(referenced, vaultPublications);
+    const match = findCitedPublication(referenced, vaultPublications);
     if (match) addSuggestion(paper.id, paper.title, match.id, match.title, 'references');
   }
 
   for (const citing of graph.citations) {
-    const match = findMatchingPublication(citing, vaultPublications);
+    const match = findCitedPublication(citing, vaultPublications);
     if (match) addSuggestion(match.id, match.title, paper.id, paper.title, 'citations');
   }
 

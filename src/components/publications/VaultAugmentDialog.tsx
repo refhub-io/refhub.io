@@ -3,11 +3,13 @@ import { Publication, PublicationRelation } from '@/types/database';
 import { buildSuggestionsFromCitationGraph, suggestionKey, withoutExistingRelations, type RelationshipSuggestion } from '@/lib/relationshipSuggestions';
 import { RelationshipSuggestionsList } from './RelationshipSuggestionsList';
 import {
+  MAX_RESULTS_PER_REQUEST,
+  RECOMMENDATION_BATCH_SIZE,
   SSPaper,
   SemanticScholarQueueProgress,
   SemanticScholarRequestError,
   formatSemanticScholarErrorMessage,
-  getRecommendationsForSet,
+  getRecommendations,
   isSemanticScholarRateLimitError,
   lookupPaperByDOI,
   lookupPaperByTitle,
@@ -16,6 +18,7 @@ import {
   runSemanticScholarQueue,
   searchPapersByTopic,
 } from '@/lib/semanticScholar';
+import { chunk } from '@/lib/chunk';
 import { isAlreadyInVault } from '@/lib/publicationMatching';
 import {
   Dialog,
@@ -35,11 +38,6 @@ import { Plus, Check, ExternalLink, BookOpen, AlertCircle, RotateCcw, CheckCircl
 import { getValidHttpUrl } from '@/lib/safeUrl';
 
 export type AugmentTab = 'references' | 'citations' | 'related' | 'topic';
-
-// How many recommended papers to request per seed paper in the vault's
-// selection, so the "related" result count scales with the batch instead of
-// staying fixed regardless of how many papers were selected.
-const RELATED_RESULTS_PER_SEED_PAPER = 5;
 
 export interface DiscoveredPaper {
   paper: SSPaper;
@@ -105,6 +103,11 @@ function createIdleTabStatus(): Record<AugmentTab, TabStatus> {
     citations: { state: 'idle', progress: null, failures: [] },
     topic: { state: 'idle', progress: null, failures: [] },
   };
+}
+
+function settledState(discovered: DiscoveredPaper[], failures: TabFailure[]): TabStatus['state'] {
+  if (failures.length === 0) return 'ready';
+  return discovered.length > 0 ? 'partial' : 'error';
 }
 
 function getProgressValue(progress: SemanticScholarQueueProgress | null): number {
@@ -474,6 +477,40 @@ export function VaultAugmentDialog({
     return { resolved, failures };
   }, [publications, updateTabStatus]);
 
+  /**
+   * Runs one request per batch of seed papers through the queue, and merges what they find: each
+   * paper once, with every seed that led to it. A failed batch fails its own seeds only.
+   */
+  const discoverFromSeeds = useCallback(async (
+    tab: 'related' | 'references' | 'citations',
+    batches: ResolvedPaper[][],
+    fetchPapers: (ssIds: string[]) => Promise<SSPaper[]>,
+  ): Promise<{ discovered: DiscoveredPaper[]; failures: TabFailure[] }> => {
+    const results = await runSemanticScholarQueue(
+      batches,
+      (seeds) => fetchPapers(seeds.map((seed) => seed.ssId)),
+      {
+        concurrency: 2,
+        minDelayMs: 500,
+        onProgress: (progress) => updateTabStatus(tab, { progress, state: 'loading' }),
+      },
+    );
+
+    const discovered = new Map<string, DiscoveredPaper>();
+    const failures: TabFailure[] = [];
+    for (const { item: seeds, ok, data, error } of results) {
+      if (!ok) {
+        failures.push(...seeds.map(({ pubId, label }) => ({ pubId, label, stage: tab, error: error! })));
+        continue;
+      }
+      for (const paper of data ?? []) {
+        const sources = new Set([...(discovered.get(paper.paperId)?.sourcePublicationIds ?? []), ...seeds.map((seed) => seed.pubId)]);
+        discovered.set(paper.paperId, { paper, tab, sourcePublicationIds: [...sources] });
+      }
+    }
+    return { discovered: [...discovered.values()], failures };
+  }, [updateTabStatus]);
+
   const fetchRelated = useCallback(async (force = false) => {
     if (publications.length === 0) return;
     if (!force && fetchedTabs.current.has('related')) return;
@@ -496,52 +533,16 @@ export function VaultAugmentDialog({
       return;
     }
 
-    // Batched call(s) for the whole resolved set instead of one per paper --
-    // Semantic Scholar's recommendations endpoint natively accepts multiple
-    // seed papers and returns a single deduplicated list. getRecommendationsForSet
-    // chunks internally at 20 seeds per request, so vaults larger than that
-    // still take more than one upstream call, just far fewer than one per paper.
-    // The result limit scales with how many seed papers went in, so a single
-    // selected paper isn't drowned in as many recommendations as a 10-paper set.
-    const requestFailures = [...lookupFailures];
-    const allSourcePubIds = resolved.map((r) => r.pubId);
-    let discoveredPapers: SSPaper[] = [];
-
-    try {
-      const limit = resolved.length * RELATED_RESULTS_PER_SEED_PAPER;
-      discoveredPapers = await getRecommendationsForSet(resolved.map((r) => r.ssId), limit);
-    } catch (error) {
-      // Push one TabFailure per resolved seed (not one for the whole batch) so
-      // summarizeFailures' failures.length-based counting and pluralization
-      // stay accurate now that a single batched call covers every seed.
-      for (const seed of resolved) {
-        requestFailures.push({
-          pubId: seed.pubId,
-          label: seed.label,
-          stage: 'related',
-          error: error as SemanticScholarRequestError,
-        });
-      }
-    }
-
+    const { discovered, failures: requestFailures } = await discoverFromSeeds(
+      'related', chunk(resolved, RECOMMENDATION_BATCH_SIZE), getRecommendations,
+    );
     if (isStale()) return;
 
-    const map = new Map<string, DiscoveredPaper>();
-    for (const paper of discoveredPapers) {
-      map.set(paper.paperId, {
-        paper,
-        tab: 'related',
-        sourcePublicationIds: allSourcePubIds,
-      });
-    }
-
-    setRelated([...map.values()]);
-    updateTabStatus('related', {
-      state: requestFailures.length === 0 ? 'ready' : map.size > 0 ? 'partial' : 'error',
-      failures: requestFailures,
-    });
+    const failures = [...lookupFailures, ...requestFailures];
+    setRelated(discovered);
+    updateTabStatus('related', { state: settledState(discovered, failures), failures });
     fetchedTabs.current.add('related');
-  }, [publications, resolveSelectedPaperIds, updateTabStatus]);
+  }, [publications, resolveSelectedPaperIds, discoverFromSeeds, updateTabStatus]);
 
   const fetchTopicData = useCallback(async (force = false) => {
     const query = topicQuery.trim();
@@ -560,7 +561,7 @@ export function VaultAugmentDialog({
     updateTabStatus('topic', { state: 'loading', progress: null, failures: [] });
     const results = await runSemanticScholarQueue(
       [query],
-      (searchQuery) => searchPapersByTopic(searchQuery, 25),
+      (searchQuery) => searchPapersByTopic(searchQuery, MAX_RESULTS_PER_REQUEST),
       {
         concurrency: 1,
         minDelayMs: 500,
@@ -601,56 +602,18 @@ export function VaultAugmentDialog({
 
     updateTabStatus(tab, { state: 'loading', progress: null, failures: [] });
 
-    const results = await runSemanticScholarQueue(
-      resolvedPaperIds.current,
-      ({ ssId }) => (tab === 'references' ? getReferences(ssId) : getCitations(ssId)),
-      {
-        concurrency: 2,
-        minDelayMs: 500,
-        onProgress: (progress) => updateTabStatus(tab, { progress, state: 'loading' }),
-      },
+    const { discovered, failures } = await discoverFromSeeds(
+      tab,
+      resolvedPaperIds.current.map((seed) => [seed]),
+      ([ssId]) => (tab === 'references' ? getReferences(ssId) : getCitations(ssId)),
     );
     if (isStale()) return;
 
-    const map = new Map<string, DiscoveredPaper>();
-    const failures: TabFailure[] = [];
-
-    for (const result of results) {
-      if (!result.ok) {
-        failures.push({
-          pubId: result.item.pubId,
-          label: result.item.label,
-          stage: tab,
-          error: result.error!,
-        });
-        continue;
-      }
-
-      for (const paper of result.data ?? []) {
-        const existing = map.get(paper.paperId);
-        if (existing) {
-          if (!existing.sourcePublicationIds.includes(result.item.pubId)) {
-            existing.sourcePublicationIds.push(result.item.pubId);
-          }
-        } else {
-          map.set(paper.paperId, {
-            paper,
-            tab,
-            sourcePublicationIds: [result.item.pubId],
-          });
-        }
-      }
-    }
-
-    if (tab === 'references') setReferences([...map.values()]);
-    else setCitations([...map.values()]);
-
-    updateTabStatus(tab, {
-      state: failures.length === 0 ? 'ready' : map.size > 0 ? 'partial' : 'error',
-      failures,
-    });
+    if (tab === 'references') setReferences(discovered);
+    else setCitations(discovered);
+    updateTabStatus(tab, { state: settledState(discovered, failures), failures });
     fetchedTabs.current.add(tab);
-  }, [tabStatus.related.failures, updateTabStatus]);
+  }, [tabStatus.related.failures, discoverFromSeeds, updateTabStatus]);
 
   // Open dialog: kick off seed-based recommendations when seeds exist; otherwise show topic discovery.
   useEffect(() => {

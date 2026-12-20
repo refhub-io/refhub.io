@@ -432,13 +432,17 @@ async function fetchPaperListFromBackend(
   return records.map(normalizePaper).filter((paper): paper is SSPaper => paper !== null);
 }
 
-// The backend's recommendations route accepts a whole batch of seed paper ids
-// in one request (Semantic Scholar's own recommendations endpoint supports
-// multiple positivePaperIds natively) -- so "find related papers" for a
-// vault's worth of papers costs one upstream call per
-// MAX_RECOMMENDATION_SEED_IDS_PER_REQUEST seed papers (see
-// getRecommendationsForSet's chunking below), instead of one per paper.
-const MAX_RECOMMENDATION_SEED_IDS_PER_REQUEST = 20;
+/** The most results our API returns for one request (MAX_PAPER_LIST_LIMIT and MAX_SEARCH_LIMIT there). */
+export const MAX_RESULTS_PER_REQUEST = 25;
+
+/** Recommended papers to ask for per seed paper, so the number of results scales with the selection. */
+export const RECOMMENDATIONS_PER_SEED = 5;
+
+/**
+ * Seed papers per recommendations request: as many as can each get their RECOMMENDATIONS_PER_SEED
+ * within one request's results. Larger sets are split into batches of this size and queued.
+ */
+export const RECOMMENDATION_BATCH_SIZE = Math.floor(MAX_RESULTS_PER_REQUEST / RECOMMENDATIONS_PER_SEED);
 
 async function fetchRecommendationsFromBackend(paperIds: string[], limit: number): Promise<SSPaper[]> {
   const accessToken = await getAccessToken();
@@ -456,14 +460,6 @@ async function fetchRecommendationsFromBackend(paperIds: string[], limit: number
     : [];
 
   return records.map(normalizePaper).filter((paper): paper is SSPaper => paper !== null);
-}
-
-function chunk<T>(items: T[], size: number): T[][] {
-  const chunks: T[][] = [];
-  for (let i = 0; i < items.length; i += size) {
-    chunks.push(items.slice(i, i + size));
-  }
-  return chunks;
 }
 
 export async function searchPapersByTopic(query: string, limit = 20): Promise<SSPaper[]> {
@@ -503,7 +499,7 @@ export async function getReferences(paperId: string): Promise<SSPaper[]> {
   const cacheKey = `refs:${paperId}`;
   if (paperCache.has(cacheKey)) return paperCache.get(cacheKey)!;
 
-  const papers = await fetchPaperListFromBackend('references', paperId, 25);
+  const papers = await fetchPaperListFromBackend('references', paperId, MAX_RESULTS_PER_REQUEST);
   paperCache.set(cacheKey, papers);
   return papers;
 }
@@ -512,65 +508,23 @@ export async function getCitations(paperId: string): Promise<SSPaper[]> {
   const cacheKey = `cites:${paperId}`;
   if (paperCache.has(cacheKey)) return paperCache.get(cacheKey)!;
 
-  const papers = await fetchPaperListFromBackend('citations', paperId, 25);
+  const papers = await fetchPaperListFromBackend('citations', paperId, MAX_RESULTS_PER_REQUEST);
   paperCache.set(cacheKey, papers);
   return papers;
 }
 
-export async function getRecommendations(paperId: string): Promise<SSPaper[]> {
-  const cacheKey = `recs:${paperId}`;
+/**
+ * Papers related to a batch of seed papers, in one request: at most RECOMMENDATION_BATCH_SIZE
+ * seeds. Split a larger set with lib/chunk and run it through runSemanticScholarQueue.
+ */
+export async function getRecommendations(paperIds: string[]): Promise<SSPaper[]> {
+  const seedIds = [...new Set(paperIds)].filter(Boolean);
+  if (seedIds.length === 0) return [];
+
+  const cacheKey = `recs:${[...seedIds].sort().join(',')}`;
   if (paperCache.has(cacheKey)) return paperCache.get(cacheKey)!;
 
-  const papers = await fetchRecommendationsFromBackend([paperId], 20);
-  paperCache.set(cacheKey, papers);
-  return papers;
-}
-
-export async function getRecommendationsForSet(paperIds: string[], limit = 20): Promise<SSPaper[]> {
-  if (paperIds.length === 0) return [];
-
-  const dedupedPaperIds = [...new Set(paperIds)].filter(Boolean);
-  const cacheKey = `recs-set:${[...dedupedPaperIds].sort().join(',')}:${limit}`;
-  if (paperCache.has(cacheKey)) return paperCache.get(cacheKey)!;
-
-  // The backend caps a single batch at MAX_RECOMMENDATION_SEED_IDS_PER_REQUEST
-  // seed papers, so a vault larger than that still needs more than one call --
-  // but far fewer than one per paper.
-  const seedChunks = chunk(dedupedPaperIds, MAX_RECOMMENDATION_SEED_IDS_PER_REQUEST);
-  const recommendationSets = await runSemanticScholarQueue(
-    seedChunks,
-    (seedChunk) => fetchRecommendationsFromBackend(seedChunk, limit),
-    // Each request already batches up to 20 seeds and the backend enforces
-    // its own global rate limit, so the queue's default inter-request delay
-    // (meant for the old one-request-per-paper pattern) is unnecessary here.
-    { minDelayMs: 0 },
-  );
-
-  const merged = new Map<string, SSPaper>();
-  for (const result of recommendationSets) {
-    if (!result.ok || !result.data) continue;
-
-    for (const paper of result.data) {
-      if (!merged.has(paper.paperId)) {
-        merged.set(paper.paperId, paper);
-      }
-    }
-  }
-
-  // Only throw when every chunk failed -- checking merged.size here instead
-  // would also throw when a chunk legitimately returned zero recommendations
-  // alongside another chunk that failed, even though that first chunk did
-  // succeed. A partial failure across chunks still returns whatever
-  // succeeded (even an empty list) instead of discarding it.
-  const anyChunkSucceeded = recommendationSets.some((result) => result.ok);
-  if (!anyChunkSucceeded) {
-    const firstError = recommendationSets.find((result) => !result.ok)?.error;
-    if (firstError) {
-      throw firstError;
-    }
-  }
-
-  const papers = [...merged.values()];
+  const papers = await fetchRecommendationsFromBackend(seedIds, seedIds.length * RECOMMENDATIONS_PER_SEED);
   paperCache.set(cacheKey, papers);
   return papers;
 }

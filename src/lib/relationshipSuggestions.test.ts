@@ -187,3 +187,20 @@ describe('findRelationshipSuggestions', () => {
     expect(suggestions[0].targetPublicationId).toBe('target');
   });
 });
+
+describe('vault papers with partial author lists and no DOI (#430)', () => {
+  const self = { id: 'self', title: 'Self Paper' };
+  const names = ['Tom Brown', 'Benjamin Mann', 'Nick Ryder', 'Melanie Subbiah', 'Jared Kaplan', 'Prafulla Dhariwal'];
+  const cited = makeSSPaper({ title: 'Language Models are Few-Shot Learners', year: 2020, authors: names.map((name) => ({ name })), externalIds: { DOI: '10.1/gpt3' } });
+  const graph = { references: [cited], citations: [] };
+  const partial = makePub({ id: 'partial', doi: null, title: cited.title, authors: names.slice(0, 2) });
+
+  it('are suggested', () => {
+    expect(buildSuggestionsFromCitationGraph(self, graph, [partial], []).map((s) => s.targetPublicationId)).toEqual(['partial']);
+  });
+
+  it('are not suggested when the relation points at the full copy of the same paper, or the reverse', () => {
+    const full = makePub({ id: 'full', doi: '10.1/gpt3', title: cited.title, authors: names });
+    expect(buildSuggestionsFromCitationGraph(self, graph, [partial, full], [makeRelation({ publication_id: 'self', related_publication_id: 'partial' })])).toEqual([]);
+  });
+});
