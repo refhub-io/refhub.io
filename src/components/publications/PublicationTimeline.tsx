@@ -63,7 +63,9 @@ export function PublicationTimeline({ publications }: PublicationTimelineProps) 
               tick={{ fill: 'hsl(240, 5%, 55%)', fontSize: 10, fontFamily: '"JetBrains Mono", monospace' }}
               tickLine={false}
               axisLine={{ stroke: 'hsl(240, 5%, 18%)' }}
-              interval={data.length > 20 ? Math.floor(data.length / 10) : 0}
+              // Evenly spaced years, as many as fit the chart's width without touching.
+              interval="equidistantPreserveStart"
+              minTickGap={6}
             />
             <YAxis
               tick={{ fill: 'hsl(240, 5%, 55%)', fontSize: 10, fontFamily: '"JetBrains Mono", monospace' }}
