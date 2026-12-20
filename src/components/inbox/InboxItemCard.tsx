@@ -1,12 +1,11 @@
-import { useState } from 'react';
 import type { InboxItem, InboxItemStatus, Vault, Tag } from '@/types/database';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { KbdHint } from '@/components/ui/KbdHint';
 import { AlertCircle, X } from 'lucide-react';
+import { InboxTagSelect } from './InboxTagSelect';
 import { cn } from '@/lib/utils';
 import {
   Select,
@@ -15,11 +14,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from '@/components/ui/popover';
 
 export interface InboxItemCardProps {
   item: InboxItem;
@@ -64,8 +58,6 @@ export function InboxItemCard(props: InboxItemCardProps): JSX.Element {
     focused,
   } = props;
 
-  const [isTagsOpen, setIsTagsOpen] = useState(false);
-
   const title = item.parsed_fields.title || 'Untitled';
   const authors = item.parsed_fields.authors || [];
   const year = item.parsed_fields.year;
@@ -77,13 +69,6 @@ export function InboxItemCard(props: InboxItemCardProps): JSX.Element {
     : 'Unknown authors';
 
   const selectedTags = tags.filter((t) => selectedTagIds.includes(t.id));
-
-  const handleTagToggle = (tagId: string) => {
-    const newTagIds = selectedTagIds.includes(tagId)
-      ? selectedTagIds.filter((id) => id !== tagId)
-      : [...selectedTagIds, tagId];
-    onTagsChange(newTagIds);
-  };
 
   return (
     <Card
@@ -160,7 +145,7 @@ export function InboxItemCard(props: InboxItemCardProps): JSX.Element {
                   key={tag.id}
                   variant="secondary"
                   className="cursor-pointer group/tag font-mono text-xs"
-                  onClick={() => handleTagToggle(tag.id)}
+                  onClick={() => onTagsChange(selectedTagIds.filter((id) => id !== tag.id))}
                 >
                   {tag.name}
                   <X className="h-3 w-3 ml-1 group-hover/tag:opacity-100 opacity-70" />
@@ -169,49 +154,7 @@ export function InboxItemCard(props: InboxItemCardProps): JSX.Element {
             </div>
           )}
 
-          <Popover open={isTagsOpen} onOpenChange={setIsTagsOpen}>
-            <PopoverTrigger asChild>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="w-full justify-start font-mono text-xs"
-              >
-                {selectedTags.length === 0
-                  ? 'select_tags...'
-                  : `${selectedTags.length} tag${selectedTags.length !== 1 ? 's' : ''}_selected`}
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-80 p-4" align="start">
-              <div className="space-y-3">
-                {tags.length === 0 ? (
-                  <p className="text-sm text-muted-foreground font-mono text-center py-4">
-                    // no_tags_available
-                  </p>
-                ) : (
-                  tags.map((tag) => (
-                    <div key={tag.id} className="flex items-center gap-2">
-                      <Checkbox
-                        id={`tag-${item.id}-${tag.id}`}
-                        checked={selectedTagIds.includes(tag.id)}
-                        onCheckedChange={() => handleTagToggle(tag.id)}
-                      />
-                      <Label
-                        htmlFor={`tag-${item.id}-${tag.id}`}
-                        className="flex-1 font-normal cursor-pointer text-sm"
-                      >
-                        {tag.name}
-                      </Label>
-                      <div
-                        className="w-3 h-3 rounded-full flex-shrink-0"
-                        style={{ backgroundColor: tag.color ?? undefined }}
-                      />
-                    </div>
-                  ))
-                )}
-              </div>
-            </PopoverContent>
-          </Popover>
+          <InboxTagSelect tags={tags} selectedTagIds={selectedTagIds} onTagsChange={onTagsChange} className="w-full" />
         </div>
 
         {/* Action buttons */}

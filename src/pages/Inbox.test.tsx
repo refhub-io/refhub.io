@@ -115,13 +115,13 @@ vi.mock('@/lib/toast', async (importOriginal) => ({
 
 // Picks the vault and the tag for the item, then accepts it.
 async function fileItem(user: ReturnType<typeof userEvent.setup>) {
-  // Radix's Popover/Checkbox close-on-blur behavior in jsdom means fireEvent.click
-  // is unreliable for driving them (the popover can close before the checkbox's own
+  // Radix's Popover close-on-blur behavior in jsdom means fireEvent.click
+  // is unreliable for driving them (the popover can close before the tag's own
   // click handler runs) — userEvent drives realistic pointer/focus sequences instead.
   await user.click(screen.getByRole('combobox', { name: /vault/i }));
   await user.click(await screen.findByRole('option', { name: 'My Vault' }));
   await user.click(screen.getByRole('button', { name: /select_tags/i }));
-  await user.click(await screen.findByRole('checkbox', { name: /important/i }));
+  await user.click(await screen.findByRole('button', { name: '#Important' }));
   const acceptButton = await screen.findByRole('button', { name: /accept/i });
   await waitFor(() => expect(acceptButton).not.toBeDisabled());
   await user.click(acceptButton);

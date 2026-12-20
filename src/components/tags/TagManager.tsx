@@ -12,15 +12,13 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { 
-  buildTagTree, 
-  flattenTagTree, 
-  getHierarchicalColor 
-} from '@/lib/tagHierarchy';
+import { countDescendants, getHierarchicalColor, type HierarchicalTag } from '@/lib/tagHierarchy';
+import { useTagTree } from '@/hooks/useTagTree';
+import { ParentTagPicker } from './ParentTagPicker';
+import { TagTree } from './TagTree';
 import { 
   Pencil, 
   Trash2, 
-  ChevronRight,
   Tags,
   Plus,
   Check,
@@ -31,13 +29,6 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 import { TAG_COLORS, randomTagColor } from '@/lib/tagColors';
 
@@ -65,19 +56,18 @@ export function TagManager({
   const editInputRef = useRef<HTMLInputElement>(null);
 
   // Delete confirm state
-  const [deletingTag, setDeletingTag] = useState<Tag | null>(null);
+  const [deletingTag, setDeletingTag] = useState<HierarchicalTag | null>(null);
 
   // Inline add state
   const [isAdding, setIsAdding] = useState(false);
   const [newName, setNewName] = useState('');
   const [newColor, setNewColor] = useState(TAG_COLORS[0]);
-  const [newParentId, setNewParentId] = useState<string>('none');
+  const [newParentId, setNewParentId] = useState<string | null>(null);
   const addInputRef = useRef<HTMLInputElement>(null);
 
   const [isProcessing, setIsProcessing] = useState(false);
 
-  const tree = buildTagTree(tags);
-  const flattenedTags = flattenTagTree(tree);
+  const tree = useTagTree(tags);
 
   // Auto-focus when editing starts
   useEffect(() => {
@@ -147,8 +137,7 @@ export function TagManager({
     if (!newName.trim() || isProcessing || !onCreateTag) return;
 
     setIsProcessing(true);
-    const parentId = newParentId === 'none' ? undefined : newParentId;
-    const tag = await onCreateTag(newName.trim(), parentId);
+    const tag = await onCreateTag(newName.trim(), newParentId ?? undefined);
     setIsProcessing(false);
 
     if (tag) {
@@ -158,31 +147,22 @@ export function TagManager({
       }
       setNewName('');
       setNewColor(randomTagColor());
-      setNewParentId('none');
+      // Show where it went.
+      tree.open(newParentId);
+      setNewParentId(null);
       // Keep add row open for rapid entry
     }
   };
 
-  // Count child tags that will be deleted
-  const getChildTagCount = (tagId: string): number => {
-    return tags.filter(t => {
-      let current = t;
-      while (current.parent_id) {
-        if (current.parent_id === tagId) return true;
-        current = tags.find(p => p.id === current.parent_id) || current;
-        if (current.parent_id === current.id) break;
-      }
-      return false;
-    }).length;
-  };
+  const deletingChildCount = deletingTag ? countDescendants(deletingTag) : 0;
 
   return (
     <div className="space-y-2">
       {/* Tag count header */}
-      {flattenedTags.length > 0 && (
+      {tree.all.length > 0 && (
         <div className="flex items-center justify-between px-1 pb-1">
           <p className="text-xs text-muted-foreground font-mono">
-            {flattenedTags.length} tag{flattenedTags.length !== 1 ? 's' : ''}
+            {tree.all.length} tag{tree.all.length !== 1 ? 's' : ''}
           </p>
           {canEdit && onCreateTag && !isAdding && (
             <Button
@@ -199,7 +179,7 @@ export function TagManager({
       )}
 
       {/* Tag list */}
-      {flattenedTags.length === 0 && !isAdding && (
+      {tree.all.length === 0 && !isAdding && (
         <div className="flex flex-col items-center justify-center py-10 text-muted-foreground">
           <div className="w-12 h-12 rounded-xl bg-muted/50 flex items-center justify-center mb-3">
             <Tags className="w-6 h-6 opacity-50" />
@@ -220,112 +200,98 @@ export function TagManager({
         </div>
       )}
 
-      <div className="space-y-0.5">
-        {flattenedTags.map(tag => {
-          const usageCount = tagUsageCounts?.get(tag.id) ?? 0;
-          const tagColor = getHierarchicalColor(tag, tags);
-          const isEditing = editingTagId === tag.id;
-
-          if (isEditing) {
-            return (
-              <div
-                key={tag.id}
-                className="flex items-center gap-2 py-2 px-3 rounded-lg bg-primary/5 border border-primary/20 ring-1 ring-primary/10"
-                style={{ paddingLeft: `${12 + tag.depth * 20}px` }}
-              >
-                {tag.depth > 0 && (
-                  <ChevronRight className="w-3 h-3 text-muted-foreground shrink-0" />
-                )}
-                <ColorPicker color={editColor} onChange={setEditColor} />
-                <Input
-                  ref={editInputRef}
-                  value={editName}
-                  onChange={(e) => setEditName(e.target.value)}
-                  className="h-8 font-mono text-sm flex-1 min-w-0"
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault();
-                      handleSaveEdit();
-                    }
-                    if (e.key === 'Escape') {
-                      handleCancelEdit();
-                    }
-                  }}
-                />
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-7 w-7 text-green-500 hover:text-green-600 hover:bg-green-500/10"
-                  onClick={handleSaveEdit}
-                  disabled={isProcessing}
-                >
-                  <Check className="w-4 h-4" />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-7 w-7 text-muted-foreground hover:text-foreground"
-                  onClick={handleCancelEdit}
-                >
-                  <X className="w-4 h-4" />
-                </Button>
-              </div>
-            );
-          }
-
-          return (
-            <div
-              key={tag.id}
-              className={cn(
-                'group flex items-center justify-between py-2 px-3 rounded-lg',
-                'hover:bg-muted/60 transition-all duration-150'
-              )}
-              style={{ paddingLeft: `${12 + tag.depth * 20}px` }}
-            >
-              <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                {tag.depth > 0 && (
-                  <ChevronRight className="w-3 h-3 text-muted-foreground/60 shrink-0" />
-                )}
-                <div
-                  className="w-3 h-3 rounded-md shrink-0 ring-1 ring-black/10 dark:ring-white/10"
-                  style={{ backgroundColor: tagColor }}
-                />
-                <span className="font-mono text-sm truncate">
-                  {tag.name}
-                </span>
-                {usageCount > 0 && (
-                  <span className="text-[11px] text-muted-foreground font-mono tabular-nums bg-muted/80 px-1.5 py-0.5 rounded-md">
-                    {usageCount}
-                  </span>
-                )}
-              </div>
-
-              {canEdit && (
-                <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+      {tree.all.length > 0 && (
+        <TagTree
+          tree={tree}
+          renderTag={(tag) => {
+            if (editingTagId === tag.id) {
+              return (
+                <div className="flex flex-1 min-w-0 items-center gap-2 py-1 px-2 rounded-lg bg-primary/5 border border-primary/20 ring-1 ring-primary/10">
+                  <ColorPicker color={editColor} onChange={setEditColor} />
+                  <Input
+                    ref={editInputRef}
+                    value={editName}
+                    onChange={(e) => setEditName(e.target.value)}
+                    className="h-8 font-mono text-sm flex-1 min-w-0"
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        handleSaveEdit();
+                      }
+                      if (e.key === 'Escape') {
+                        handleCancelEdit();
+                      }
+                    }}
+                  />
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-7 w-7 text-green-500 hover:text-green-600 hover:bg-green-500/10"
+                    aria-label="save tag"
+                    onClick={handleSaveEdit}
+                    disabled={isProcessing}
+                  >
+                    <Check className="w-4 h-4" />
+                  </Button>
                   <Button
                     variant="ghost"
                     size="icon"
                     className="h-7 w-7 text-muted-foreground hover:text-foreground"
-                    onClick={() => handleStartEdit(tag)}
-                    title="edit tag"
+                    aria-label="cancel editing"
+                    onClick={handleCancelEdit}
                   >
-                    <Pencil className="w-3.5 h-3.5" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-7 w-7 text-muted-foreground hover:text-destructive"
-                    onClick={() => setDeletingTag(tag)}
-                    title="delete tag"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
+                    <X className="w-4 h-4" />
                   </Button>
                 </div>
-              )}
-            </div>
-          );
-      })}
-      </div>
+              );
+            }
+
+            const usageCount = tagUsageCounts?.get(tag.id) ?? 0;
+            return (
+              <div className="group flex flex-1 min-w-0 items-center justify-between gap-2 py-1 px-2 rounded-lg hover:bg-muted/60 transition-colors">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div
+                    className="w-3 h-3 rounded-md shrink-0 ring-1 ring-black/10 dark:ring-white/10"
+                    style={{ backgroundColor: getHierarchicalColor(tag, tags) }}
+                  />
+                  <span className="font-mono text-sm truncate">{tag.name}</span>
+                  {usageCount > 0 && (
+                    <span className="text-[11px] text-muted-foreground font-mono tabular-nums bg-muted/80 px-1.5 py-0.5 rounded-md">
+                      {usageCount}
+                    </span>
+                  )}
+                </div>
+
+                {canEdit && (
+                  // Shown on hover or focus where there is a mouse; always on touch screens, which have no hover.
+                  <div className="flex items-center gap-1 transition-opacity [@media(hover:hover)]:opacity-0 group-hover:!opacity-100 focus-within:!opacity-100">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-7 w-7 text-muted-foreground hover:text-foreground"
+                      onClick={() => handleStartEdit(tag)}
+                      title="edit tag"
+                      aria-label={`edit ${tag.name}`}
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                      onClick={() => setDeletingTag(tag)}
+                      title="delete tag"
+                      aria-label={`delete ${tag.name}`}
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </Button>
+                  </div>
+                )}
+              </div>
+            );
+          }}
+        />
+      )}
 
       {/* Inline add row */}
       {canEdit && onCreateTag && isAdding && (
@@ -367,28 +333,7 @@ export function TagManager({
               <X className="w-4 h-4" />
             </Button>
           </div>
-          <Select value={newParentId} onValueChange={setNewParentId}>
-            <SelectTrigger className="h-8 text-xs font-mono">
-              <SelectValue placeholder="parent tag (optional)" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="none">
-                <span className="text-muted-foreground">No parent (root level)</span>
-              </SelectItem>
-              {flattenedTags.map(tag => (
-                <SelectItem key={tag.id} value={tag.id}>
-                  <div className="flex items-center gap-1">
-                    {'—'.repeat(tag.depth)}
-                    <span
-                      className="w-2 h-2 rounded-md ml-1"
-                      style={{ backgroundColor: getHierarchicalColor(tag, tags) }}
-                    />
-                    <span className="font-mono">{tag.name}</span>
-                  </div>
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <ParentTagPicker tags={tags} parentId={newParentId} onChange={setNewParentId} className="w-full" />
           <p className="text-[11px] text-muted-foreground font-mono px-0.5">
             // press enter to create • escape to cancel
           </p>
@@ -405,9 +350,9 @@ export function TagManager({
                 <p>
                   Are you sure you want to delete <span className="font-mono font-semibold">#{deletingTag?.name}</span>?
                 </p>
-                {deletingTag && getChildTagCount(deletingTag.id) > 0 && (
+                {deletingChildCount > 0 && (
                   <p className="text-amber-600 dark:text-amber-400">
-                    This will also delete {getChildTagCount(deletingTag.id)} child tag{getChildTagCount(deletingTag.id) > 1 ? 's' : ''}.
+                    This will also delete {deletingChildCount} child tag{deletingChildCount > 1 ? 's' : ''}.
                   </p>
                 )}
                 <p className="text-sm text-muted-foreground">

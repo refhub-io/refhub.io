@@ -1,12 +1,11 @@
-import { useState } from 'react';
 import type { InboxItemStatus } from '@/types/database';
 import type { InboxItemCardProps } from './InboxItemCard';
 import { TableCell, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { AlertCircle, Check, X, GitMerge, Clock } from 'lucide-react';
+import { InboxTagSelect } from './InboxTagSelect';
 import { cn } from '@/lib/utils';
 import {
   Select,
@@ -15,11 +14,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from '@/components/ui/popover';
 import {
   Tooltip,
   TooltipContent,
@@ -54,8 +48,6 @@ export function InboxItemRow(props: InboxItemCardProps): JSX.Element {
     focused,
   } = props;
 
-  const [isTagsOpen, setIsTagsOpen] = useState(false);
-
   const title = item.parsed_fields.title || 'Untitled';
   const authors = item.parsed_fields.authors || [];
   const year = item.parsed_fields.year;
@@ -65,13 +57,6 @@ export function InboxItemRow(props: InboxItemCardProps): JSX.Element {
       ? authors[0]
       : `${authors[0]} et al.`
     : 'Unknown authors';
-
-  const handleTagToggle = (tagId: string) => {
-    const newTagIds = selectedTagIds.includes(tagId)
-      ? selectedTagIds.filter((id) => id !== tagId)
-      : [...selectedTagIds, tagId];
-    onTagsChange(newTagIds);
-  };
 
   return (
     <TableRow className={cn(focused && 'bg-muted/50 ring-1 ring-inset ring-ring')}>
@@ -125,38 +110,7 @@ export function InboxItemRow(props: InboxItemCardProps): JSX.Element {
       </TableCell>
 
       <TableCell>
-        <Popover open={isTagsOpen} onOpenChange={setIsTagsOpen}>
-          <PopoverTrigger asChild>
-            <Button type="button" variant="outline" size="sm" className="h-8 font-mono text-xs">
-              {selectedTagIds.length === 0
-                ? 'select_tags...'
-                : `${selectedTagIds.length} tag${selectedTagIds.length !== 1 ? 's' : ''}_selected`}
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent className="w-80 p-4" align="start">
-            <div className="space-y-3">
-              {tags.length === 0 ? (
-                <p className="text-sm text-muted-foreground font-mono text-center py-4">
-                  // no_tags_available
-                </p>
-              ) : (
-                tags.map((tag) => (
-                  <div key={tag.id} className="flex items-center gap-2">
-                    <Checkbox
-                      id={`row-tag-${item.id}-${tag.id}`}
-                      checked={selectedTagIds.includes(tag.id)}
-                      onCheckedChange={() => handleTagToggle(tag.id)}
-                    />
-                    <Label htmlFor={`row-tag-${item.id}-${tag.id}`} className="flex-1 font-normal cursor-pointer text-sm">
-                      {tag.name}
-                    </Label>
-                    <div className="w-3 h-3 rounded-full flex-shrink-0" style={{ backgroundColor: tag.color ?? undefined }} />
-                  </div>
-                ))
-              )}
-            </div>
-          </PopoverContent>
-        </Popover>
+        <InboxTagSelect tags={tags} selectedTagIds={selectedTagIds} onTagsChange={onTagsChange} className="h-8" />
       </TableCell>
 
       <TableCell className="text-right">

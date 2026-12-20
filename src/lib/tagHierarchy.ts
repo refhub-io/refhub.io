@@ -209,3 +209,32 @@ export function flattenTagTree(roots: HierarchicalTag[]): HierarchicalTag[] {
   traverse(roots);
   return result;
 }
+
+/** How many tags sit under this one, at any depth. */
+export function countDescendants(tag: HierarchicalTag): number {
+  return (tag.children ?? []).reduce((count, child) => count + 1 + countDescendants(child), 0);
+}
+
+/**
+ * The tags a searchable, collapsible tree shows, out of `tags` in tree order (flattenTagTree).
+ * A search shows the tags whose name contains it, with their ancestors, whatever is collapsed.
+ * Without one, a tag shows when all its ancestors are open.
+ */
+export function visibleTags(tags: HierarchicalTag[], query: string, isOpen: (tagId: string) => boolean): HierarchicalTag[] {
+  const needle = typedTagName(query).toLowerCase();
+  const ancestors = (tag: HierarchicalTag) => tag.parentChain ?? [];
+  if (!needle) return tags.filter((tag) => ancestors(tag).every((parent) => isOpen(parent.id)));
+
+  const shown = new Set<string>();
+  for (const tag of tags) {
+    if (!tag.name.toLowerCase().includes(needle)) continue;
+    shown.add(tag.id);
+    ancestors(tag).forEach((parent) => shown.add(parent.id));
+  }
+  return tags.filter((tag) => shown.has(tag.id));
+}
+
+/** The tag name someone typed. Tags are shown as "#name", so a leading # isn't part of it. */
+export function typedTagName(text: string): string {
+  return text.trim().replace(/^#/, '');
+}

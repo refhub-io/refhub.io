@@ -6,6 +6,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.2.0] - 2026-12-20
+
+### Added
+- **Search and collapse tags** (#434), in a paper's tags, `manage_tags`, the inbox and the tag filter. Search finds any part of a name and shows the tags above it. With more than 20 tags, parents start closed, except those with a selected tag under them, and show how many tags they hide.
+- A paper's tag search also creates: type a new name and press enter, or pick a parent for it first. This replaces the separate field for new tags.
+
+### Fixed
+- The inbox's tag list is sorted and nested like everywhere else, and scrolls instead of running off the screen.
+- The tag filter shows which parent a tag is under, so tags with the same name can be told apart.
+- `manage_tags` shows its edit and delete buttons on touch screens.
+
 ## [3.1.0] - 2026-12-20
 
 ### Added
