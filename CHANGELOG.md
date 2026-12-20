@@ -16,6 +16,10 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
 - Approved and rejected access requests have their own icons, and opening one goes to the vault (#188).
 - Notifications in the bell show up to two lines of their message, their buttons are visible on touch screens, and they can be opened from the keyboard.
 
+### Fixed
+- Notifications about favorites, forks, shares and access requests no longer show a person's email when they have no display name. They show the username, or "Someone". An access request still shows the address sent with it. Needs the migration `20261223010000_notification_names_and_approvals.sql`.
+- An approved access request sends one notification, "Access request approved". It used to send "New vault shared with you" as well.
+
 ## [3.0.2] - 2026-12-20
 
 ### Fixed

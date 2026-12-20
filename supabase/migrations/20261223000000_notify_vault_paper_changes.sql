@@ -7,6 +7,20 @@
 --
 -- Deleting a vault tells no one its papers were removed: by the time they go, the vault has gone.
 
+-- The name a notification shows for someone. Never their email: it's read by other users.
+CREATE OR REPLACE FUNCTION public.notification_name(p_user_id uuid)
+RETURNS text
+LANGUAGE sql
+STABLE
+SET search_path = ''
+AS $$
+  SELECT COALESCE(
+    (SELECT COALESCE(NULLIF(p.display_name, ''), NULLIF(p.username, '')) FROM public.profiles AS p WHERE p.user_id = p_user_id),
+    'Someone');
+$$;
+
+REVOKE ALL ON FUNCTION public.notification_name(uuid) FROM PUBLIC, anon, authenticated;
+
 CREATE OR REPLACE FUNCTION public.notify_vault_papers_changed()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -33,9 +47,7 @@ BEGIN
     WHERE c.actor_id IS NOT NULL
     GROUP BY v.id, c.actor_id
   LOOP
-    -- Never the email: other members may not see it.
-    SELECT COALESCE(NULLIF(p.display_name, ''), NULLIF(p.username, '')) INTO actor_name
-    FROM public.profiles AS p WHERE p.user_id = change.actor_id;
+    actor_name := public.notification_name(change.actor_id);
 
     FOR recipient IN
       SELECT change.owner_id WHERE change.owner_id <> change.actor_id
@@ -56,7 +68,7 @@ BEGIN
 
         total := COALESCE(total, 0) + change.papers;
         summary := format('%s %s %s %s "%s"',
-          COALESCE(actor_name, 'Someone'),
+          actor_name,
           CASE TG_OP WHEN 'INSERT' THEN 'added' ELSE 'removed' END,
           CASE total WHEN 1 THEN '"' || change.title || '"' ELSE total || ' papers' END,
           CASE TG_OP WHEN 'INSERT' THEN 'to' ELSE 'from' END,
