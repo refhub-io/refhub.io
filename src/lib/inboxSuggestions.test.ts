@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { suggestVaultForItem, suggestTagsForItem } from './inboxSuggestions';
 import { findDuplicateForItem } from './inboxDedup';
-import type { Publication, Vault } from '@/types/database';
+import type { Publication, Tag, Vault } from '@/types/database';
 
 function makePublication(overrides: Partial<Publication> = {}): Publication {
   return {
@@ -59,33 +59,36 @@ describe('suggestVaultForItem', () => {
   });
 });
 
-describe('suggestTagsForItem', () => {
-  it('suggests tags already applied to the most similar publication in the suggested vault', () => {
-    const pub = makePublication({ id: 'pub-1', authors: ['Ada Lovelace'], title: 'Deep Learning for NLP' });
-    const publicationVaultsMap = { 'pub-1': ['vault-1'] };
-    const publicationTagsMap = { 'pub-1': ['tag-nlp', 'tag-deep-learning'] };
+const tag = (id: string, name: string, vault_id = 'vault-1') => ({ id, name, vault_id }) as Tag;
 
-    const result = suggestTagsForItem(
-      { title: 'Attention and NLP', authors: ['Ada Lovelace'] },
-      'vault-1',
-      [pub],
-      publicationVaultsMap,
-      publicationTagsMap,
-    );
-    expect(result).toEqual(['tag-nlp', 'tag-deep-learning']);
+describe('suggestTagsForItem', () => {
+  const papers = [
+    makePublication({ id: 'q1', title: 'Quantization of neural network weights', authors: ['A. One'] }),
+    makePublication({ id: 'q2', title: 'Low-bit quantization for inference', authors: ['B. Two'] }),
+    makePublication({ id: 'g1', title: 'Drawing large graphs', authors: ['C. Three'], year: 2022, journal: 'NeurIPS' }),
+  ];
+  const inVault = { q1: ['vault-1'], q2: ['vault-1'], g1: ['vault-1'] };
+  const tagged = { q1: ['t-quant'], q2: ['t-quant'], g1: ['t-graphs'] };
+  const tags = [tag('t-quant', 'quantization'), tag('t-graphs', 'graphs'), tag('t-else', 'quantization', 'vault-2')];
+
+  it('suggests tags of the suggested vault that fit the topic', () => {
+    const item = { title: 'Accurate quantization of transformers', authors: ['D. Four'] };
+    expect(suggestTagsForItem(item, 'vault-1', papers, inVault, tagged, tags)).toEqual(['t-quant']);
+  });
+
+  it('is not fooled by the same year and venue', () => {
+    const item = { title: 'Causal discovery from time series', authors: ['D. Four'], year: 2022, journal: 'NeurIPS' };
+    expect(suggestTagsForItem(item, 'vault-1', papers, inVault, tagged, tags)).toEqual([]);
   });
 
   it('returns an empty array when suggestedVaultId is null', () => {
-    expect(suggestTagsForItem({ title: 'X' }, null, [], {}, {})).toEqual([]);
+    expect(suggestTagsForItem({ title: 'X' }, null, [], {}, {}, [])).toEqual([]);
   });
 });
 
 describe('vault/tag suggestion agrees with duplicate detection', () => {
-  // Regression test: suggestVaultForItem/suggestTagsForItem used to run
-  // their own separate, cruder token-overlap scorer instead of the same
-  // scorePair heuristic findDuplicateForItem uses -- so a paper correctly
-  // flagged as a duplicate could still get no vault/tag suggestion at all,
-  // because the two functions disagreed on how similar the papers were.
+  // Regression test: a paper correctly flagged as a duplicate could still get no vault/tag
+  // suggestion at all, when each was scored by its own measure of how similar the papers were.
   it('a paper findDuplicateForItem flags as a duplicate also gets a vault suggestion from the same match', () => {
     const pub = makePublication({
       id: 'pub-1',
@@ -108,7 +111,7 @@ describe('vault/tag suggestion agrees with duplicate detection', () => {
     const suggestedVaultId = suggestVaultForItem(parsedFields, [pub], vaults, publicationVaultsMap);
     expect(suggestedVaultId).toBe('vault-1');
 
-    const suggestedTags = suggestTagsForItem(parsedFields, suggestedVaultId, [pub], publicationVaultsMap, publicationTagsMap);
+    const suggestedTags = suggestTagsForItem(parsedFields, suggestedVaultId, [pub], publicationVaultsMap, publicationTagsMap, [tag('tag-nlp', 'nlp')]);
     expect(suggestedTags).toEqual(['tag-nlp']);
   });
 });

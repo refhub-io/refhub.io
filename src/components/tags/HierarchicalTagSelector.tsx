@@ -4,20 +4,23 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { useTagTree } from '@/hooks/useTagTree';
 import { typedTagName } from '@/lib/tagHierarchy';
+import type { TagSuggestion } from '@/lib/tagSuggestions';
 import type { Tag } from '@/types/database';
 import { HierarchicalTagBadge } from './HierarchicalTagBadge';
 import { ParentTagPicker } from './ParentTagPicker';
 import { TagPicker } from './TagPicker';
+import { TagSuggestions } from './TagSuggestions';
 
 interface HierarchicalTagSelectorProps {
   tags: Tag[];
   selectedTagIds: string[];
   onToggleTag: (tagId: string) => void;
   onCreateTag: (name: string, parentId?: string) => Promise<Tag | null>;
+  suggestions?: TagSuggestion[];
 }
 
 /** A paper's tags: the ones it has, and the tree to pick more from, or create one as you search. */
-export function HierarchicalTagSelector({ tags, selectedTagIds, onToggleTag, onCreateTag }: HierarchicalTagSelectorProps) {
+export function HierarchicalTagSelector({ tags, selectedTagIds, onToggleTag, onCreateTag, suggestions = [] }: HierarchicalTagSelectorProps) {
   const tree = useTagTree(tags, selectedTagIds);
   const [parentId, setParentId] = useState<string | null>(null);
   const [isCreating, setIsCreating] = useState(false);
@@ -51,6 +54,8 @@ export function HierarchicalTagSelector({ tags, selectedTagIds, onToggleTag, onC
           ))}
         </div>
       )}
+
+      <TagSuggestions suggestions={suggestions} tags={tags} onPick={onToggleTag} />
 
       <TagPicker
         tree={tree}

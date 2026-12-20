@@ -134,6 +134,7 @@ tags are managed where the papers live.
 - tags can be hierarchical: create a parent tag, then create child tags under it.
 - wherever you pick or manage tags, search finds any part of a name and shows the tags above it. the arrow beside a parent opens or closes it; with more than 20 tags, parents start closed.
 - in a paper's tags, type a name that doesn't exist yet and press enter to create it. pick a parent beside the create button to put it under another tag.
+- inside a vault, refhub suggests up to five of the vault's tags for a paper and says why: the tag is named in the title, abstract, or keywords, or it's on similar or linked papers. nothing is added until you click it.
 - use `manage_tags` in the paper list/vault toolbar to rename or delete tags. deleting a tag removes that label from papers; it does not delete the papers.
 
 when editing a paper, use the tag selector to assign or remove tags. in shared vaults, tag editing follows the same edit permissions as the rest of the vault.

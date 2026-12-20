@@ -86,4 +86,19 @@ describe('HierarchicalTagSelector', () => {
     await user.click(screen.getByRole('button', { name: 'create #sparse' }));
     expect(onCreateTag).toHaveBeenLastCalledWith('sparse', 'topics');
   });
+
+  it('adds a suggested tag with a click, and says why it is suggested', async () => {
+    const user = userEvent.setup();
+    const onToggleTag = vi.fn();
+    render(
+      <HierarchicalTagSelector
+        tags={few} selectedTagIds={[]} onToggleTag={onToggleTag} onCreateTag={onCreateTag}
+        suggestions={[{ tagId: 'attention', score: 0.8, reason: { kind: 'similar', count: 1 } }]}
+      />,
+    );
+    const suggested = within(screen.getByRole('group', { name: 'suggested tags' }));
+    expect(suggested.getByText('on 1 similar paper')).toBeInTheDocument();
+    await user.click(suggested.getByRole('button', { name: '#attention' }));
+    expect(onToggleTag).toHaveBeenCalledWith('attention');
+  });
 });
