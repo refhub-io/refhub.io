@@ -115,6 +115,11 @@ function getProgressValue(progress: SemanticScholarQueueProgress | null): number
   return Math.round((progress.completed / progress.total) * 100);
 }
 
+function failureHeading(state: TabStatus['state'], firstFailure: TabFailure): string {
+  if (isSemanticScholarRateLimitError(firstFailure.error)) return 'semantic_scholar_rate_limited';
+  return state === 'error' ? 'semantic_scholar_request_failed' : 'semantic_scholar_partial_failure';
+}
+
 function summarizeFailures(failures: TabFailure[]): string {
   if (failures.length === 0) return '';
 
@@ -223,7 +228,7 @@ function QueueStatusCard({
           <Alert variant="destructive" className="border-destructive/40 bg-destructive/5 text-muted-foreground py-3">
             <AlertCircle className="h-4 w-4" />
             <AlertTitle className="font-mono text-xs">
-              {isSemanticScholarRateLimitError(firstFailure.error) ? 'semantic_scholar_rate_limited' : 'semantic_scholar_partial_failure'}
+              {failureHeading(status.state, firstFailure)}
             </AlertTitle>
             <AlertDescription className="space-y-2 font-mono text-xs">
               <p>{formatSemanticScholarErrorMessage(firstFailure.error)}</p>

@@ -209,7 +209,7 @@ export function VaultDialog({ open, onOpenChange, vault, initialRequestId, onSav
       <Dialog open={open} onOpenChange={handleDialogClose}>
         <DialogContent className="dialog-mobile max-w-[100vw] sm:rounded-2xl sm:h-auto sm:w-[95vw] sm:max-w-3xl border-2 bg-card/95 backdrop-blur-xl sm:max-h-[90vh] overflow-hidden flex flex-col p-0">
         <DialogHeader className="px-6 pt-6 pb-4">
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center justify-between gap-3 sm:pr-6">
             <DialogTitle className="text-xl sm:text-2xl font-bold font-mono">
               {vault ? (
                 <span>// vault_<span className="text-gradient">settings</span></span>
@@ -231,7 +231,9 @@ export function VaultDialog({ open, onOpenChange, vault, initialRequestId, onSav
           </div>
         </DialogHeader>
 
-        <form ref={shareFormRef} onSubmit={handleFormSubmit} className="flex-1 overflow-y-auto space-y-5 px-6 pb-6">
+        {/* relative: the selects' hidden native inputs are absolutely positioned. Placed against the dialog
+            instead, they made its frame scrollable, and jumping to a request scrolled the header away. */}
+        <form ref={shareFormRef} onSubmit={handleFormSubmit} className="relative flex-1 overflow-y-auto space-y-5 px-6 pb-6">
           <Tabs
             value={activeTab}
             onValueChange={(value) => {
@@ -309,12 +311,12 @@ export function VaultDialog({ open, onOpenChange, vault, initialRequestId, onSav
             )}
             <TabsContent value="settings">
           {isArchived && (
-            <div className="rounded-lg border border-border bg-muted/40 p-3 text-xs font-mono text-muted-foreground" data-testid="vault-archived-notice">
+            <div className="mb-5 rounded-lg border border-border bg-muted/40 p-3 text-xs font-mono text-muted-foreground" data-testid="vault-archived-notice">
               this vault is archived — read-only, cannot be edited
             </div>
           )}
 
-          <fieldset disabled={isArchived} className="contents">
+          <fieldset disabled={isArchived} className="contents space-y-5">
           <div className="space-y-2">
             <Label htmlFor="name" className="font-semibold font-mono">name</Label>
             <Input
@@ -364,7 +366,7 @@ export function VaultDialog({ open, onOpenChange, vault, initialRequestId, onSav
               rows={3}
               className="font-mono text-sm"
             />
-            <p className="text-xs text-muted-foreground font-mono">
+            <p className="text-xs text-muted-foreground font-mono [overflow-wrap:anywhere]">
               // tagline_and_abstract_both_shown_on_the_codex_when_published
             </p>
           </div>

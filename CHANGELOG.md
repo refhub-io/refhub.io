@@ -19,6 +19,13 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
 ### Fixed
 - Notifications about favorites, forks, shares and access requests no longer show a person's email when they have no display name. They show the username, or "Someone". An access request still shows the address sent with it. Needs the migration `20261223010000_notification_names_and_approvals.sql`.
 - An approved access request sends one notification, "Access request approved". It used to send "New vault shared with you" as well.
+## [3.0.3] - 2026-12-20
+
+### Fixed
+- The year labels on the timeline in `vault_analytics` no longer run into each other on phones: it shows as many evenly spaced years as fit.
+- Vault augmentation says `semantic_scholar_request_failed` when every request failed. It used to say `semantic_scholar_partial_failure` even then.
+- Opening an access request in `vault_settings` keeps the dialog's title and close button in view. It used to push them off the top and leave the lower half blank.
+- The fields and panels in `vault_settings` have space between them again. On phones, the reject button stays inside its card and the name field for sharing gets a full row.
 
 ## [3.0.2] - 2026-12-20
 

@@ -66,8 +66,8 @@ export function VaultShareSection({ shares, adding, searchEnabled, userId, onAdd
       </div>
 
       <div className="space-y-3">
-        <div className="flex gap-2">
-          <div className="relative flex-1">
+        <div className="flex flex-wrap sm:flex-nowrap gap-2">
+          <div className="relative basis-full sm:basis-0 sm:flex-1">
             <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
             <Input
               type="text"
@@ -124,7 +124,7 @@ export function VaultShareSection({ shares, adding, searchEnabled, userId, onAdd
             )}
           </div>
           <Select value={role} onValueChange={(value: ShareRole) => setRole(value)}>
-            <SelectTrigger className="w-[130px] font-mono text-sm">
+            <SelectTrigger className="flex-1 sm:flex-none sm:w-[130px] font-mono text-sm">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
