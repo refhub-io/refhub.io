@@ -39,8 +39,9 @@ export function tfidfSimilarities(text: string[], others: string[][]): number[] 
 
   const vectors = counts.map((count) => {
     const vector = new Map<string, number>();
-    // The log damps repetition: ten mentions aren't ten times the evidence of one.
-    for (const [word, n] of count) vector.set(word, (1 + Math.log(n)) * Math.log(counts.length / documentsWith.get(word)!));
+    // The log damps repetition: ten mentions aren't ten times the evidence of one. The 1 + keeps a
+    // word that all the texts share from counting for nothing: among a few, that may be the topic.
+    for (const [word, n] of count) vector.set(word, (1 + Math.log(n)) * Math.log(1 + counts.length / documentsWith.get(word)!));
     return vector;
   });
   const lengths = vectors.map((vector) => Math.sqrt([...vector.values()].reduce((sum, weight) => sum + weight * weight, 0)));
