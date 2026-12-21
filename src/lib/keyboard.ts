@@ -422,6 +422,7 @@ export const SHORTCUT_HELP: ShortcutHelpGroup[] = [
       { combo: kbdConfig.dialog.prevField.combo,  description: kbdConfig.dialog.prevField.description },
     ],
   },
+  { context: 'bibbi-chat', label: 'bibbi', shortcuts: allOf(kbdConfig['bibbi-chat']) },
   {
     context: 'inbox',
     label: 'inbox',

@@ -90,7 +90,7 @@ describe('Landing', () => {
       </MemoryRouter>
     );
     expect(screen.getByText('// agentic_workflows')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'meet bibbi' })).toHaveAttribute('href', '/bibbi');
+    expect(screen.getByRole('link', { name: 'meet bibbi' })).toHaveAttribute('href', '/meet-bibbi');
     expect(screen.getByText(/claude skills for the refhub cli and drafting papers/i)).toBeInTheDocument();
   });
 

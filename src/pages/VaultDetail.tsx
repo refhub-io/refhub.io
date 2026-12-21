@@ -44,7 +44,7 @@ import { useVaultFork } from '@/hooks/useVaultFork';
 import { VaultContentProvider, useVaultContent, useVaultContentActions } from '@/contexts/VaultContentContext';
 import { useReloadWhenAccessArrives } from '@/hooks/useReloadWhenAccessArrives';
 import { getForkSourceHref, getForkSourceLabel } from '@/lib/vaultFork';
-import { Lock, Globe, Shield, Clock, Crown, Edit, Eye, Heart, GitFork, PencilLine, Stethoscope, Archive } from 'lucide-react';
+import { Lock, Globe, Shield, Clock, Crown, Edit, Eye, Heart, GitFork, PencilLine, Stethoscope, Archive, Sparkles } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -603,6 +603,21 @@ function VaultDetailPage() {
                 )}
 
                 {currentVault && <QRCodeDialog vault={currentVault} onVaultUpdate={refetchVault} />}
+
+                {/* bibbi reads only vaults their owner owns, for now (refhub.io#447) */}
+                {isOwner && currentVault && !isArchived && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => navigate(`/bibbi/chat?vault=${currentVault.id}`)}
+                    className="font-mono size-10 sm:w-auto sm:h-8"
+                    title="ask bibbi about this vault"
+                    aria-label="Ask bibbi about this vault"
+                  >
+                    <Sparkles className="w-4 h-4" />
+                    <span className="ml-2 hidden md:inline">ask bibbi</span>
+                  </Button>
+                )}
 
                 {/* Health check for anyone with edit access to this vault */}
                 {canEdit && currentVault && (

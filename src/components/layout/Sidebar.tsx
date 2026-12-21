@@ -136,6 +136,7 @@ export function Sidebar({
   const isUsersActive = location.pathname === '/users';
   const isInboxActive = location.pathname === '/inbox';
   const isActivityActive = location.pathname === '/activity';
+  const isBibbiActive = location.pathname.startsWith('/bibbi/chat');
   const isCollectionsActive = location.pathname.startsWith('/collections');
   // Dashboard is active when on /dashboard or on / without a vault selected
   const isDashboardActive = location.pathname === '/dashboard' || (location.pathname === '/' && !activeVaultId);
@@ -302,6 +303,17 @@ export function Sidebar({
                 {pendingInboxItems.length > 9 ? '9+' : pendingInboxItems.length}
               </span>
             )}
+          </Link>
+
+          <Link
+            to="/bibbi/chat"
+            onClick={onMobileClose}
+            aria-current={isBibbiActive ? 'page' : undefined}
+            className={navigationLink}
+          >
+            <Sparkles className="size-[18px] shrink-0" />
+            <span className="font-mono flex-1">bibbi</span>
+            <span className="rounded-full border border-current px-1.5 py-px font-mono text-[10px] leading-4 opacity-70">preview</span>
           </Link>
 
           <Link

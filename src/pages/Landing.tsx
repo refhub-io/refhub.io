@@ -126,7 +126,7 @@ export default function Landing() {
                 <h2 className="break-words font-mono text-sm font-semibold">// {label}</h2>
                 <p className="mt-2 text-sm leading-6 text-muted-foreground">{body}</p>
                 {label === 'agentic_workflows' && (
-                  <Link to="/bibbi" className="mt-2 inline-flex items-center gap-2 rounded-md py-2 text-sm font-semibold text-primary hover:underline">
+                  <Link to="/meet-bibbi" className="mt-2 inline-flex items-center gap-2 rounded-md py-2 text-sm font-semibold text-primary hover:underline">
                     meet bibbi <ArrowRight className="size-4" aria-hidden="true" />
                   </Link>
                 )}

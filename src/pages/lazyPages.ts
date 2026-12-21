@@ -8,6 +8,8 @@ import { importWithReload } from '@/lib/chunkReload';
 const pageImports = {
   Landing: () => import('./Landing'),
   Bibbi: () => import('./Bibbi'),
+  BibbiChat: () => import('./BibbiChat'),
+  BibbiRedirect: () => import('./BibbiRedirect'),
   Auth: () => import('./Auth'),
   AuthCallback: () => import('./AuthCallback'),
   Dashboard: () => import('./Dashboard'),

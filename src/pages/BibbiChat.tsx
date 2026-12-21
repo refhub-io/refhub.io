@@ -1,0 +1,228 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Download, KeyRound, RotateCcw, Sparkles } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { MobileMenuButton } from '@/components/layout/MobileMenuButton';
+import { PageLoadingShell } from '@/components/layout/PageLoadingShell';
+import { SidebarDndBoundary } from '@/components/layout/SidebarDndBoundary';
+import { ProfileDialog } from '@/components/profile/ProfileDialog';
+import { BibbiSetupGuide } from '@/components/bibbi/BibbiSetupGuide';
+import { ChatComposer } from '@/components/bibbi/ChatComposer';
+import { ChatMessages } from '@/components/bibbi/ChatMessages';
+import { ConversationList } from '@/components/bibbi/ConversationList';
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { Button } from '@/components/ui/button';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { PageLoader } from '@/components/ui/loading';
+import { useAuth } from '@/hooks/useAuth';
+import { useBibbiChat } from '@/hooks/useBibbiChat';
+import { useBibbiSetup } from '@/hooks/useBibbiSetup';
+import { useDocumentTitle } from '@/hooks/useDocumentTitle';
+import { useProfile } from '@/hooks/useProfile';
+import { useVaults } from '@/hooks/useVaults';
+import { createConversation, deleteConversation, downloadConversation, listConversations, type ConversationSummary } from '@/lib/bibbi';
+import { showError, showSuccess } from '@/lib/toast';
+
+const SUGGESTIONS = ["what's in this vault?", 'which papers compare methods?', 'summarize the most cited papers'];
+const KEY_ERRORS = new Set(['llm_key_rejected', 'bibbi_not_set_up', 'llm_rate_limited']);
+
+/** bibbi's chat (refhub-io/refhub.io#447): signed in only (the route wraps it in AuthWrapper). */
+export default function BibbiChat() {
+  useDocumentTitle('bibbi');
+  const { conversationId } = useParams();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const { user, session } = useAuth();
+  const token = session?.access_token;
+  const { profile } = useProfile();
+  const { ownedVaults, sharedVaults } = useVaults();
+  const setup = useBibbiSetup(token);
+  const chat = useBibbiChat(setup.ready ? token : undefined, conversationId ?? null);
+  const [conversations, setConversations] = useState<ConversationSummary[]>([]);
+  const [deleting, setDeleting] = useState<string | null>(null);
+  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+  const [isProfileDialogOpen, setIsProfileDialogOpen] = useState(false);
+  const feedbackRef = useRef<HTMLDivElement>(null);
+  const bottomRef = useRef<HTMLDivElement>(null);
+  const vaults = ownedVaults.filter((v) => !v.archived_at).map((v) => ({ id: v.id, name: v.name }));
+
+  const refreshList = useCallback(async () => {
+    if (!token || !setup.ready) return;
+    try { setConversations(await listConversations(token)); } catch { /* the list stays as it was */ }
+  }, [token, setup.ready]);
+
+  useEffect(() => { void refreshList(); }, [refreshList]);
+  useEffect(() => { if (chat.status === 'idle' || chat.status === 'error') void refreshList(); }, [chat.status, refreshList]);
+  useEffect(() => { bottomRef.current?.scrollIntoView?.({ block: 'end' }); }, [chat.messages.length, chat.streamingText, chat.activity.length]);
+
+  const startChat = useCallback(async (vaultId: string | null) => {
+    if (!token) return;
+    try {
+      const created = await createConversation(token, vaultId);
+      setConversations((prev) => [created, ...prev]);
+      navigate(`/bibbi/chat/${created.id}`);
+    } catch (error) {
+      showError('Could not start a chat', (error as Error).message, { source: feedbackRef });
+    }
+  }, [token, navigate]);
+
+  // "ask bibbi" on a vault page: /bibbi/chat?vault=<id> starts a chat about it.
+  const askVault = searchParams.get('vault');
+  useEffect(() => {
+    if (!askVault || !setup.ready) return;
+    setSearchParams({}, { replace: true });
+    void startChat(askVault);
+  }, [askVault, setup.ready, setSearchParams, startChat]);
+
+  const confirmDelete = async () => {
+    if (!token || !deleting) return;
+    const id = deleting;
+    setDeleting(null);
+    try {
+      await deleteConversation(token, id);
+      setConversations((prev) => prev.filter((c) => c.id !== id));
+      if (id === conversationId) navigate('/bibbi/chat');
+      showSuccess('Chat deleted', undefined, { source: feedbackRef });
+    } catch (error) {
+      showError('Could not delete chat', (error as Error).message, { source: feedbackRef });
+    }
+  };
+
+  const exportChat = async (format: 'markdown' | 'json') => {
+    if (!token || !conversationId) return;
+    try { await downloadConversation(token, conversationId, format); } catch (error) { showError('Could not export chat', (error as Error).message, { source: feedbackRef }); }
+  };
+
+  if (!user) return null;
+  if (setup.loading) return <PageLoadingShell message="waking_bibbi" />;
+  const busy = chat.status === 'streaming' || chat.status === 'running_tools';
+  const scopeName = vaults.find((v) => v.id === chat.conversation?.vault_id)?.name;
+
+  return (
+    <div className="flex min-h-screen bg-background">
+      <SidebarDndBoundary
+        vaults={ownedVaults}
+        sharedVaults={sharedVaults}
+        selectedVaultId={null}
+        onSelectVault={(vaultId) => navigate(vaultId ? `/vault/${vaultId}` : '/dashboard')}
+        onCreateVault={() => navigate('/dashboard?createVault=1')}
+        isMobileOpen={isMobileSidebarOpen}
+        onMobileClose={() => setIsMobileSidebarOpen(false)}
+        profile={profile}
+        onEditProfile={() => setIsProfileDialogOpen(true)}
+        onEditVault={(vault) => navigate(`/dashboard?openVault=${vault.id}`)}
+      />
+      <main className="flex min-w-0 flex-1 flex-col lg:pl-72">
+        {!isMobileSidebarOpen && <MobileMenuButton onClick={() => setIsMobileSidebarOpen(true)} className="absolute left-2 top-2 z-10 sm:left-4 sm:top-4" />}
+        <div className="border-b border-border bg-gradient-to-b from-primary/10 to-background px-4 py-4 text-center sm:py-6">
+          <div className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3 py-1.5">
+            <Sparkles className="size-3.5 text-primary" />
+            <span className="font-mono text-xs font-medium text-primary">// bibbi • preview</span>
+          </div>
+          {setup.ready && setup.settings && (
+            <p className="mt-2 font-mono text-xs text-muted-foreground">
+              {setup.settings.provider} • {setup.settings.model}{setup.settings.reasoning_effort ? ` • ${setup.settings.reasoning_effort}` : ''}
+            </p>
+          )}
+        </div>
+        <div ref={feedbackRef} />
+
+        {!setup.ready ? (
+          <BibbiSetupGuide rejectedProvider={setup.rejectedProvider} />
+        ) : (
+          <div className="grid min-h-0 flex-1 lg:grid-cols-[17rem_1fr]">
+            <aside className="border-b border-border lg:border-b-0 lg:border-r">
+              <ConversationList conversations={conversations} activeId={conversationId ?? null} vaults={vaults} onNew={(id) => void startChat(id)} onDelete={setDeleting} />
+            </aside>
+            <section className="flex min-h-[60vh] min-w-0 flex-col">
+              {!conversationId ? (
+                <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
+                  <img src="/assets/bibbi/thinking.webp" width={96} height={96} alt="" className="size-24 rounded-full" />
+                  <p className="font-mono text-sm text-muted-foreground">// pick a chat, or start a new one about a vault</p>
+                </div>
+              ) : chat.status === 'loading' ? (
+                <PageLoader message="loading_chat" />
+              ) : (
+                <>
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2">
+                    <p className="min-w-0 truncate font-mono text-xs text-muted-foreground">
+                      {scopeName ? `// about ${scopeName}` : '// all my vaults'}
+                    </p>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="sm" className="font-mono"><Download className="mr-1 size-4" />export</Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem onSelect={() => void exportChat('markdown')}>markdown</DropdownMenuItem>
+                        <DropdownMenuItem onSelect={() => void exportChat('json')}>json</DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </div>
+                  <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5">
+                    {chat.messages.length === 0 && !chat.pendingUserText ? (
+                      <div className="flex flex-col items-center gap-3 py-8 text-center">
+                        <img src="/assets/bibbi/thinking.webp" width={80} height={80} alt="" className="size-20 rounded-full" />
+                        <p className="font-mono text-xs text-muted-foreground">// ask bibbi something</p>
+                        <div className="flex flex-wrap justify-center gap-2">
+                          {SUGGESTIONS.map((s) => (
+                            <Button key={s} variant="outline" size="sm" onClick={() => void chat.send(s)}>{s}</Button>
+                          ))}
+                        </div>
+                      </div>
+                    ) : (
+                      <ChatMessages
+                        messages={chat.messages}
+                        pendingUserText={chat.pendingUserText}
+                        streamingText={chat.streamingText}
+                        streamingReasoning={chat.streamingReasoning}
+                        status={chat.status}
+                        activity={chat.activity}
+                        thinkingSeconds={chat.thinkingSeconds}
+                      />
+                    )}
+                    {chat.error && (
+                      <div role="alert" className="mt-4 rounded-xl border border-destructive/40 bg-destructive/5 p-3 text-sm">
+                        <p className="font-mono text-xs text-destructive">
+                          {chat.error.code === 'stream_cut' ? '// bibbi was cut off — try again' : `// ${chat.error.message}`}
+                        </p>
+                        <div className="mt-2 flex flex-wrap gap-2">
+                          {KEY_ERRORS.has(chat.error.code) && (
+                            <Button asChild size="sm" variant="outline" className="font-mono"><Link to="/profile-edit#bibbi-keys"><KeyRound className="mr-1 size-4" />open key settings</Link></Button>
+                          )}
+                          {(chat.error.code === 'stream_cut' || chat.error.code === 'turn_too_long' || chat.error.code === 'llm_unreachable') && (
+                            <Button size="sm" variant="outline" className="font-mono" onClick={() => void chat.continueTurn()}><RotateCcw className="mr-1 size-4" />try again</Button>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                    <div ref={bottomRef} />
+                  </div>
+                  <ChatComposer busy={busy} onSend={(text) => void chat.send(text)} onStop={chat.stop} />
+                  <p className="px-4 pb-3 font-mono text-[11px] text-muted-foreground">
+                    // your messages and the paper details bibbi reads go to {setup.settings?.provider ?? 'your provider'} under your key and its terms. chats are deleted 7 days after the last message.
+                  </p>
+                </>
+              )}
+            </section>
+          </div>
+        )}
+      </main>
+
+      <AlertDialog open={deleting !== null} onOpenChange={(open) => { if (!open) setDeleting(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="font-mono">delete this chat?</AlertDialogTitle>
+            <AlertDialogDescription>it's gone for good; export it first if you want to keep it.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="font-mono">cancel</AlertDialogCancel>
+            <AlertDialogAction className="font-mono" onClick={() => void confirmDelete()}>delete</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      <ProfileDialog open={isProfileDialogOpen} onOpenChange={setIsProfileDialogOpen} />
+    </div>
+  );
+}
