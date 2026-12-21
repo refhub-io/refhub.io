@@ -37,8 +37,9 @@ export function ConversationList({ conversations, activeId, vaults, onNew, onDel
           <li key={c.id} className={cn('group flex items-center gap-1 rounded-lg', c.id === activeId && 'bg-muted')}>
             <Link to={`/bibbi/chat/${c.id}`} aria-current={c.id === activeId ? 'page' : undefined} className="min-w-0 flex-1 px-2 py-1.5">
               <p className="truncate text-sm">{c.title || 'new chat'}</p>
-              <p className="truncate font-mono text-[11px] text-muted-foreground">
-                {vaultName(c.vault_id) ?? 'all_vaults'} • expires_in_{daysLeft(c.expires_at)}d
+              <p className="flex min-w-0 gap-1 font-mono text-[11px] text-muted-foreground">
+                <span className="truncate">{vaultName(c.vault_id) ?? 'all_vaults'}</span>
+                <span className="shrink-0">• expires_in_{daysLeft(c.expires_at)}d</span>
               </p>
             </Link>
             <Button variant="ghost" size="icon" className="size-8 shrink-0 opacity-60 hover:opacity-100" aria-label={`delete chat ${c.title || 'new chat'}`} onClick={() => onDelete(c.id)}>

@@ -31,7 +31,7 @@ export function ThinkingBlock({ reasoning, seedKey, seconds, streaming = false }
   const [present, past] = wordFor(seedKey);
   const label = streaming
     ? `// ${calm ? present : THINKING_WORDS[(THINKING_WORDS.findIndex(([p]) => p === present) + tick) % THINKING_WORDS.length][0]}...`
-    : `// ${past}${seconds !== undefined ? ` • ${seconds}s` : ''}`;
+    : `// ${past}${seconds !== undefined && seconds >= 1 ? ` • ${seconds}s` : ''}`;
 
   return (
     <div className="mt-1">

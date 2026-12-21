@@ -18,7 +18,7 @@ export function ChatComposer({ busy, onSend, onStop, disabled = false }: {
     setText('');
   };
   return (
-    <div className="flex items-end gap-2 border-t border-border bg-background p-3 sm:p-4">
+    <div className="flex items-end gap-2 border-t border-border bg-background p-3 sm:p-4 sm:pr-20">
       <Textarea
         aria-label="message bibbi"
         value={text}

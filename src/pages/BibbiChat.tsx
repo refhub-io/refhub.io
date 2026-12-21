@@ -200,7 +200,7 @@ export default function BibbiChat() {
                     <div ref={bottomRef} />
                   </div>
                   <ChatComposer busy={busy} onSend={(text) => void chat.send(text)} onStop={chat.stop} />
-                  <p className="px-4 pb-3 font-mono text-[11px] text-muted-foreground">
+                  <p className="px-4 pb-3 font-mono text-[11px] text-muted-foreground sm:pr-20">
                     // your messages and the paper details bibbi reads go to {setup.settings?.provider ?? 'your provider'} under your key and its terms. chats are deleted 7 days after the last message.
                   </p>
                 </>

@@ -52,6 +52,11 @@ describe('ThinkingBlock', () => {
     expect(screen.getByRole('button').textContent).toBe(calm);
   });
 
+  it('leaves the seconds out when the thinking took under a second', () => {
+    render(<ThinkingBlock reasoning="quick" seedKey="m2" seconds={0} />);
+    expect(screen.getByRole('button').textContent).not.toMatch(/0s/);
+  });
+
   it('shows nothing without reasoning', () => {
     const { container } = render(<ThinkingBlock reasoning="" seedKey="m" />);
     expect(container.textContent).toBe('');

@@ -6,6 +6,26 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.5.0] - 2026-12-21
+
+### Added
+- **bibbi, refhub's research assistant, in preview** (#447). Chat with your vaults on your own language model key at `/bibbi/chat` (signed in only).
+  - bibbi searches and reads the papers in vaults you own and answers with citation chips that link to the papers.
+  - Answers stream as they're written, and the tools bibbi uses show as activity lines.
+  - When the model shares its thinking, it appears collapsed under the reply as `// <word> • <n>s`, with refhub's own octopus-flavoured words.
+  - Chats are listed with when they're deleted (7 days after the last message), and can be exported as Markdown or JSON or deleted.
+  - Until bibbi can run, the page shows bibbi and a step-by-step setup guide.
+  - Replies render without images or raw HTML, so text planted in paper notes can't send anything anywhere.
+- An `llm_provider_keys` card under api keys in settings: openai, mistral, deepseek and gemini keys, with where to get each, and the model picker (provider, model from the provider's list or typed, reasoning effort, checked when saved).
+- A `bibbi` link with a preview badge in the sidebar, an `ask bibbi` button on vaults you own, and bibbi's keys in the keyboard help.
+- A "What's New" entry for bibbi.
+
+### Changed
+- The public intro moves from `/bibbi` to `/meet-bibbi`, now in preview, with an `open bibbi` link (or sign in). `/bibbi` forwards to the chat when you're signed in, and to `/meet-bibbi` when you're not.
+- Artwork moves from `public/bibbi`, `public/chicken` and `public/promo` to `public/assets/`, so asset folders no longer clash with page addresses; the prerender's `/bibbi` folder workaround goes. `public/email` stays where it is, because sent emails load those images. A test guards the paths.
+
+Needs API 3.3.0 (refhub-io/.netlify#106), which needs this repo's 3.4.3 migration (#448).
+
 ## [3.4.2] - 2026-12-20
 
 ### Changed
