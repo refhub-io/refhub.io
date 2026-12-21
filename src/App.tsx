@@ -1,3 +1,4 @@
+import { KeyedByUser } from '@/components/auth/KeyedByUser';
 import { Suspense, useEffect, useState } from "react";
 import { InlineFeedbackHost } from "@/components/ui/inline-feedback";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -103,8 +104,8 @@ const App = () => {
                 <Route path="/about" element={<Landing />} />
                 <Route path="/meet-bibbi" element={<Bibbi />} />
                 <Route path="/bibbi" element={<BibbiRedirect />} />
-                <Route path="/bibbi/chat" element={<AuthWrapper><BibbiChat /></AuthWrapper>} />
-                <Route path="/bibbi/chat/:conversationId" element={<AuthWrapper><BibbiChat /></AuthWrapper>} />
+                <Route path="/bibbi/chat" element={<AuthWrapper><KeyedByUser><BibbiChat /></KeyedByUser></AuthWrapper>} />
+                <Route path="/bibbi/chat/:conversationId" element={<AuthWrapper><KeyedByUser><BibbiChat /></KeyedByUser></AuthWrapper>} />
                 <Route path="/privacy" element={<PrivacyPolicy />} />
                 <Route path="/tos" element={<TermsOfService />} />
                 <Route path="*" element={<NotFound />} />

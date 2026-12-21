@@ -13,6 +13,7 @@ import { showError, showSuccess, showToast } from '@/lib/toast';
 import { ApiKeyManagementPanel } from '@/components/profile/ApiKeyManagementPanel';
 import { ProviderKeysPanel } from '@/components/profile/ProviderKeysPanel';
 import { LlmKeysPanel } from '@/components/profile/LlmKeysPanel';
+import { KeyedByUser } from '@/components/auth/KeyedByUser';
 import { GoogleDriveSettingsPanel } from '@/components/profile/GoogleDriveSettingsPanel';
 import { Loader2 as LoadingIcon, User, Lock, Mail, ArrowLeft, KeyRound, HardDrive } from 'lucide-react';
 import { resolvePostAuthRedirect } from '@/lib/authRedirect';
@@ -488,7 +489,7 @@ export default function ProfileEdit() {
               accessToken={session?.access_token}
             />
             <ProviderKeysPanel accessToken={session?.access_token} />
-            <LlmKeysPanel accessToken={session?.access_token} />
+            <KeyedByUser><LlmKeysPanel accessToken={session?.access_token} /></KeyedByUser>
           </TabsContent>
 
           <TabsContent value="storage" className="space-y-6">
