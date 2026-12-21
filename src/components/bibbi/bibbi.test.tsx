@@ -85,7 +85,7 @@ describe('BibbiSetupGuide', () => {
       'https://console.mistral.ai/api-keys',
       'https://platform.deepseek.com/api_keys',
       'https://aistudio.google.com/app/apikey',
-      '/profile-edit#bibbi-keys',
+      '/profile-edit?tab=api-keys#bibbi-keys',
     ]));
     expect(screen.getByRole('img').getAttribute('alt')).toMatch(/octopus/);
     expect(document.body.textContent).toMatch(/deleted after 7 days/);

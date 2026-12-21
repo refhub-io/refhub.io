@@ -189,7 +189,7 @@ export default function BibbiChat() {
                         </p>
                         <div className="mt-2 flex flex-wrap gap-2">
                           {KEY_ERRORS.has(chat.error.code) && (
-                            <Button asChild size="sm" variant="outline" className="font-mono"><Link to="/profile-edit#bibbi-keys"><KeyRound className="mr-1 size-4" />open key settings</Link></Button>
+                            <Button asChild size="sm" variant="outline" className="font-mono"><Link to="/profile-edit?tab=api-keys#bibbi-keys"><KeyRound className="mr-1 size-4" />open key settings</Link></Button>
                           )}
                           {(chat.error.code === 'stream_cut' || chat.error.code === 'turn_too_long' || chat.error.code === 'llm_unreachable') && (
                             <Button size="sm" variant="outline" className="font-mono" onClick={() => void chat.continueTurn()}><RotateCcw className="mr-1 size-4" />try again</Button>

@@ -52,7 +52,7 @@ export function BibbiSetupGuide({ rejectedProvider }: { rejectedProvider: LlmPro
           <p className="font-mono text-sm font-semibold">3. paste it into refhub</p>
           <p className="mt-1 text-sm text-muted-foreground">refhub checks it with the provider and stores it encrypted. you only ever see its last four characters.</p>
           <Button asChild className="mt-2 font-mono">
-            <Link to="/profile-edit#bibbi-keys"><KeyRound className="mr-2 size-4" />open key settings</Link>
+            <Link to="/profile-edit?tab=api-keys#bibbi-keys"><KeyRound className="mr-2 size-4" />open key settings</Link>
           </Button>
         </li>
         <li>
