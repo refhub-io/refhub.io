@@ -30,7 +30,7 @@ describe('useBibbiChat', () => {
     await act(async () => { await result.current.send('find maps'); });
 
     expect(api.startTurn.mock.calls.map((c) => [c[1], c[2]])).toEqual([['c1', 'find maps'], ['c1', null]]);
-    expect(api.runToolCall).toHaveBeenCalledWith('tok', 'c1', 'call_1');
+    expect(api.runToolCall).toHaveBeenCalledWith('tok', 'c1', 'call_1', expect.any(AbortSignal));
     expect(result.current.activity).toEqual(['searching_papers: "maps"']);
     expect(result.current.status).toBe('idle');
     expect(result.current.error).toBeNull();
@@ -52,7 +52,7 @@ describe('useBibbiChat', () => {
     api.runToolCall.mockResolvedValue({ tool_call_id: 'call_9', name: 'list_vaults', ok: true, summary: 'listing_vaults' });
     const { result } = renderHook(() => useBibbiChat('tok', 'c1'));
     await act(async () => { await result.current.send('next question'); });
-    expect(api.runToolCall).toHaveBeenCalledWith('tok', 'c1', 'call_9');
+    expect(api.runToolCall).toHaveBeenCalledWith('tok', 'c1', 'call_9', expect.any(AbortSignal));
     expect(api.startTurn.mock.calls.map((c) => c[2])).toEqual(['next question', 'next question']);
     expect(result.current.status).toBe('idle');
   });
@@ -91,6 +91,25 @@ describe('useBibbiChat', () => {
     expect(result.current.conversation?.id).toBe('c2');
     expect(result.current.messages.map((m) => m.content)).toEqual(['from b']);
     expect(result.current.status).toBe('idle');
+  });
+
+  it('stop() during tool calls cancels the one running and starts none of the rest, nor another turn', async () => {
+    api.startTurn.mockResolvedValueOnce(ndjson([{ type: 'start', conversation_id: 'c1' }, { type: 'tool_calls', calls: [{ id: 'call_1', name: 'a', arguments: '{}' }, { id: 'call_2', name: 'b', arguments: '{}' }] }, { type: 'done', message_id: 'm', usage: null }]));
+    let toolSignal: AbortSignal | undefined;
+    api.runToolCall.mockImplementationOnce((_t: string, _c: string, _id: string, signal: AbortSignal) => {
+      toolSignal = signal;
+      return new Promise((_resolve, reject) => signal.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' }))));
+    });
+    const { result } = renderHook(() => useBibbiChat('tok', 'c1'));
+    let sending: Promise<void> = Promise.resolve();
+    act(() => { sending = result.current.send('go'); });
+    await waitFor(() => expect(toolSignal).toBeDefined());
+    await act(async () => { result.current.stop(); await sending; });
+    expect(toolSignal?.aborted).toBe(true);
+    expect(api.runToolCall).toHaveBeenCalledTimes(1);
+    expect(api.startTurn).toHaveBeenCalledTimes(1);
+    expect(result.current.status).toBe('idle');
+    expect(result.current.error).toBeNull();
   });
 
   it('stop() aborts the running turn', async () => {

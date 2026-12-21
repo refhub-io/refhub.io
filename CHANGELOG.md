@@ -20,6 +20,7 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
   - It lists your saved keys. You add one by picking the provider from a dropdown (openai, mistral, deepseek, gemini), with a link to where to get that key.
   - You can also add one custom OpenAI-compatible endpoint (https only, key optional; a model on your own computer can't be reached).
   - Below the keys is the model picker: provider, model from the provider's list or typed, and reasoning effort, checked when saved.
+- Stop cancels everything: the answer and any tool calls still running or queued. After a stop or a reload, your next message closes the pending tool calls as cancelled (API 3.3.0) instead of running them.
 - The chat is one compact column: a slim bar with a `chats ▾` switcher (with each chat's expiry, delete and export) and `+ new` (pick the vault), and the send button inside the text box.
 - A `bibbi` link with the octopus icon and a preview badge in the sidebar, an `ask bibbi` button on vaults you own, and bibbi's keys in the keyboard help.
 - A "What's New" entry for bibbi.

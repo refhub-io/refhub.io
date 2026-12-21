@@ -67,12 +67,15 @@ export function useBibbiChat(accessToken: string | undefined, conversationId: st
     return () => { current = false; abortRef.current?.abort(); };
   }, [accessToken, conversationId]);
 
-  const runCalls = useCallback(async (callIds: string[]) => {
+  const runCalls = useCallback(async (callIds: string[], signal: AbortSignal) => {
     if (!accessToken || !conversationId) return;
     setStatus('running_tools');
     for (const id of callIds) {
+      // Stop cancels the call running now and every one after it; the next message closes them
+      // on the server as cancelled.
+      if (signal.aborted) throw Object.assign(new Error('stopped'), { name: 'AbortError' });
       try {
-        const result = await runToolCall(accessToken, conversationId, id);
+        const result = await runToolCall(accessToken, conversationId, id, signal);
         setActivity((prev) => [...prev, result.summary]);
       } catch (caught) {
         // Already ran (a retry, or another tab): its result is stored, carry on.
@@ -102,7 +105,7 @@ export function useBibbiChat(accessToken: string | undefined, conversationId: st
         } catch (caught) {
           const e = caught as BibbiRequestError;
           if (e.code === 'tool_calls_pending') {
-            await runCalls((e.details?.tool_call_ids as string[] | undefined) ?? []);
+            await runCalls((e.details?.tool_call_ids as string[] | undefined) ?? [], controller.signal);
             continue;
           }
           throw caught;
@@ -143,7 +146,8 @@ export function useBibbiChat(accessToken: string | undefined, conversationId: st
         setStreamingText('');
         setStreamingReasoning('');
         if (!calls.length) { setStatus('idle'); return; }
-        await runCalls(calls.map((c) => c.id));
+        await runCalls(calls.map((c) => c.id), controller.signal);
+        if (controller.signal.aborted) throw Object.assign(new Error('stopped'), { name: 'AbortError' });
       }
       setStatus('idle');
     } catch (caught) {

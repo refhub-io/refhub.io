@@ -78,9 +78,10 @@ async function errorFrom(response: Response): Promise<BibbiRequestError> {
   );
 }
 
-async function request<T>(accessToken: string, path: string, init?: { method?: string; body?: unknown }): Promise<{ data: T; meta?: Record<string, unknown> }> {
+async function request<T>(accessToken: string, path: string, init?: { method?: string; body?: unknown; signal?: AbortSignal }): Promise<{ data: T; meta?: Record<string, unknown> }> {
   const response = await fetch(`${getBackendApiBaseUrl()}${path}`, {
     method: init?.method ?? 'GET',
+    signal: init?.signal,
     headers: authHeaders(accessToken, init?.body !== undefined),
     ...(init?.body !== undefined ? { body: JSON.stringify(init.body) } : {}),
   });
@@ -117,11 +118,11 @@ export async function deleteConversation(accessToken: string, id: string): Promi
   await request(accessToken, `/bibbi/conversations/${encodeURIComponent(id)}`, { method: 'DELETE' });
 }
 
-export async function runToolCall(accessToken: string, conversationId: string, callId: string): Promise<{ tool_call_id: string; name: string; ok: boolean; summary: string }> {
+export async function runToolCall(accessToken: string, conversationId: string, callId: string, signal?: AbortSignal): Promise<{ tool_call_id: string; name: string; ok: boolean; summary: string }> {
   return (await request<{ tool_call_id: string; name: string; ok: boolean; summary: string }>(
     accessToken,
     `/bibbi/conversations/${encodeURIComponent(conversationId)}/tool-calls/${encodeURIComponent(callId)}`,
-    { method: 'POST', body: {} },
+    { method: 'POST', body: {}, signal },
   )).data;
 }
 
