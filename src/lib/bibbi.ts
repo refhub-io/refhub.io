@@ -6,8 +6,9 @@ import { getBackendApiBaseUrl } from '@/lib/apiKeys';
  * session's access token; the user's LLM key never reaches the browser.
  */
 
-export type LlmProvider = 'openai' | 'mistral' | 'deepseek' | 'gemini';
-export const LLM_PROVIDERS: LlmProvider[] = ['openai', 'mistral', 'deepseek', 'gemini'];
+/** A preset, or 'custom': the user's one OpenAI-compatible endpoint (https, set with its URL). */
+export type LlmProvider = 'openai' | 'mistral' | 'deepseek' | 'gemini' | 'custom';
+export const LLM_PROVIDERS: LlmProvider[] = ['openai', 'mistral', 'deepseek', 'gemini', 'custom'];
 
 export interface BibbiSettings {
   provider: LlmProvider;

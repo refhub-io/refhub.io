@@ -26,7 +26,7 @@ import {
 import { SortableContext, verticalListSortingStrategy, sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import { DndContext, DragOverlay, PointerSensor, KeyboardSensor, useSensor, useSensors, DragStartEvent, DragEndEvent } from '@dnd-kit/core';
 import { snapCenterToCursor } from '@dnd-kit/modifiers';
-import { Wordmark } from '@/components/branding/BrandMark';
+import { BrandMark, Wordmark } from '@/components/branding/BrandMark';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
@@ -311,7 +311,7 @@ export function Sidebar({
             aria-current={isBibbiActive ? 'page' : undefined}
             className={navigationLink}
           >
-            <Sparkles className="size-[18px] shrink-0" />
+            <BrandMark alt="" className="size-5 rounded-full bg-[hsl(var(--blush))] p-px" />
             <span className="font-mono flex-1">bibbi</span>
             <span className="rounded-full border border-current px-1.5 py-px font-mono text-[10px] leading-4 opacity-70">preview</span>
           </Link>

@@ -33,7 +33,7 @@ const changelog: ChangelogEntry[] = [
         tag: 'feature',
         title: 'chat with your vaults',
         description:
-          "ask bibbi about the papers in your vaults: it searches them, reads what you've saved and answers with citations that link to the papers. it runs on your own openai, mistral, deepseek or gemini key, and shows its thinking when the model shares it. chats are kept for 7 days and can be exported.",
+          "ask bibbi about the papers in your vaults: it searches them, reads what you've saved and answers with citations that link to the papers. it runs on your own openai, mistral, deepseek or gemini key, or any openai-compatible https endpoint, and shows its thinking when the model shares it. chats are kept for 7 days and can be exported.",
         href: '/bibbi/chat',
         linkLabel: 'open bibbi',
       },

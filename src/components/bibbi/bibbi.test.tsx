@@ -6,6 +6,8 @@ import { THINKING_WORDS } from './thinkingWords';
 import { BibbiMarkdown } from './BibbiMarkdown';
 import { BibbiSetupGuide } from './BibbiSetupGuide';
 import { ChatComposer } from './ChatComposer';
+import { ChatSwitcher } from './ChatSwitcher';
+import { NewChatMenu } from './NewChatMenu';
 import { ChatMessages } from './ChatMessages';
 import { paperIndexFrom } from './paperIndex';
 import type { BibbiMessage } from '@/lib/bibbi';
@@ -116,6 +118,53 @@ describe('ChatComposer', () => {
     rerender(<ChatComposer busy onSend={onSend} onStop={onStop} />);
     fireEvent.keyDown(screen.getByLabelText('message bibbi'), { key: 'Escape' });
     expect(onStop).toHaveBeenCalled();
+  });
+});
+
+describe('ChatComposer layout', () => {
+  it('puts the send button inside the text box, and swaps it for stop while bibbi is busy', () => {
+    const { rerender } = render(<ChatComposer busy={false} onSend={() => {}} onStop={() => {}} />);
+    const box = screen.getByLabelText('message bibbi');
+    const wrapper = box.closest('[data-composer]')!;
+    expect(wrapper.contains(screen.getByRole('button', { name: 'send' }))).toBe(true);
+    rerender(<ChatComposer busy onSend={() => {}} onStop={() => {}} />);
+    expect(wrapper.contains(screen.getByRole('button', { name: 'stop bibbi' }))).toBe(true);
+  });
+});
+
+describe('ChatSwitcher', () => {
+  const conversations = [
+    { id: 'c1', title: 'maps vs charts', vault_id: 'v1', created_at: '', last_message_at: '', expires_at: new Date(Date.now() + 3 * 86400000).toISOString() },
+    { id: 'c2', title: '', vault_id: null, created_at: '', last_message_at: '', expires_at: new Date(Date.now() + 7 * 86400000).toISOString() },
+  ];
+
+  it('shows the open chat, and lists chats with their vault and expiry, delete and export', () => {
+    const onDelete = vi.fn();
+    const onExport = vi.fn();
+    inRouter(<ChatSwitcher conversations={conversations} activeId="c1" vaults={[{ id: 'v1', name: 'vis papers' }]} onDelete={onDelete} onExport={onExport} />);
+    const trigger = screen.getByRole('button', { name: /maps vs charts/ });
+    fireEvent.click(trigger);
+    expect(screen.getByRole('link', { name: /maps vs charts/ }).getAttribute('href')).toBe('/bibbi/chat/c1');
+    expect(document.body.textContent).toContain('vis papers • expires_in_3d');
+    expect(document.body.textContent).toContain('all_vaults • expires_in_7d');
+    fireEvent.click(screen.getByRole('button', { name: 'delete chat maps vs charts' }));
+    expect(onDelete).toHaveBeenCalledWith('c1');
+    fireEvent.click(screen.getByRole('button', { name: /maps vs charts/ }));
+    fireEvent.click(screen.getByRole('button', { name: /export markdown/ }));
+    expect(onExport).toHaveBeenCalledWith('markdown');
+  });
+});
+
+describe('NewChatMenu', () => {
+  it('starts a chat about a chosen vault, or all of them', () => {
+    const onNew = vi.fn();
+    render(<NewChatMenu vaults={[{ id: 'v1', name: 'vis papers' }]} onNew={onNew} />);
+    fireEvent.click(screen.getByRole('button', { name: /new/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'vis papers' }));
+    expect(onNew).toHaveBeenCalledWith('v1');
+    fireEvent.click(screen.getByRole('button', { name: /new/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'all my vaults' }));
+    expect(onNew).toHaveBeenCalledWith(null);
   });
 });
 

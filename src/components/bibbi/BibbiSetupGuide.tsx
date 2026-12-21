@@ -35,6 +35,7 @@ export function BibbiSetupGuide({ rejectedProvider }: { rejectedProvider: LlmPro
           <p className="font-mono text-sm font-semibold">1. pick a provider</p>
           <ul className="mt-2 space-y-1 text-sm text-muted-foreground">
             {PROVIDERS.map((p) => <li key={p.id}><span className="font-mono text-foreground">{p.id}</span> — {p.what}</li>)}
+            <li><span className="font-mono text-foreground">custom endpoint</span> — any openai-compatible api over https (openrouter, together, groq, your own server). a model on your own computer (localhost) can&apos;t be reached.</li>
           </ul>
         </li>
         <li>

@@ -15,6 +15,7 @@ import {
 } from '@/lib/bibbi';
 import type { ProviderKeyStatus } from '@/lib/providerKeys';
 
+const hostLabel = (url: string | null | undefined) => { try { return url ? new URL(url).host : 'endpoint'; } catch { return 'endpoint'; } };
 const selectClass = 'h-10 w-full rounded-md border border-input bg-background px-3 font-mono text-base sm:text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
 /**
@@ -90,7 +91,7 @@ export function BibbiModelPicker({ accessToken, keys }: {
         <div className="space-y-1">
           <Label htmlFor="bibbi-provider" className="font-mono text-xs">provider</Label>
           <select id="bibbi-provider" className={selectClass} value={chosen} onChange={(e) => { setProvider(e.target.value as LlmProvider); setModel(''); setEffort(''); }}>
-            {available.map((p) => <option key={p} value={p}>{p}</option>)}
+            {available.map((p) => <option key={p} value={p}>{p === 'custom' ? `custom • ${hostLabel(keys.custom?.baseUrl)}` : p}</option>)}
           </select>
         </div>
         <div className="space-y-1">

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Download, KeyRound, RotateCcw, Sparkles } from 'lucide-react';
+import { KeyRound, RotateCcw } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { MobileMenuButton } from '@/components/layout/MobileMenuButton';
 import { PageLoadingShell } from '@/components/layout/PageLoadingShell';
@@ -9,12 +9,13 @@ import { ProfileDialog } from '@/components/profile/ProfileDialog';
 import { BibbiSetupGuide } from '@/components/bibbi/BibbiSetupGuide';
 import { ChatComposer } from '@/components/bibbi/ChatComposer';
 import { ChatMessages } from '@/components/bibbi/ChatMessages';
-import { ConversationList } from '@/components/bibbi/ConversationList';
+import { ChatSwitcher } from '@/components/bibbi/ChatSwitcher';
+import { NewChatMenu } from '@/components/bibbi/NewChatMenu';
+import { BrandMark } from '@/components/branding/BrandMark';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { PageLoader } from '@/components/ui/loading';
 import { useAuth } from '@/hooks/useAuth';
 import { useBibbiChat } from '@/hooks/useBibbiChat';
@@ -114,99 +115,100 @@ export default function BibbiChat() {
         onEditProfile={() => setIsProfileDialogOpen(true)}
         onEditVault={(vault) => navigate(`/dashboard?openVault=${vault.id}`)}
       />
-      <main className="flex min-w-0 flex-1 flex-col lg:pl-72">
-        {!isMobileSidebarOpen && <MobileMenuButton onClick={() => setIsMobileSidebarOpen(true)} className="absolute left-2 top-2 z-10 sm:left-4 sm:top-4" />}
-        <div className="border-b border-border bg-gradient-to-b from-primary/10 to-background px-4 py-4 text-center sm:py-6">
-          <div className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3 py-1.5">
-            <Sparkles className="size-3.5 text-primary" />
-            <span className="font-mono text-xs font-medium text-primary">// bibbi • preview</span>
-          </div>
-          {setup.ready && setup.settings && (
-            <p className="mt-2 font-mono text-xs text-muted-foreground">
-              {setup.settings.provider} • {setup.settings.model}{setup.settings.reasoning_effort ? ` • ${setup.settings.reasoning_effort}` : ''}
-            </p>
+      <main className="flex h-screen min-w-0 flex-1 flex-col lg:pl-72">
+        {/* one slim bar: bibbi, the chat switcher, a new chat, the model in use */}
+        <header className="flex shrink-0 items-center gap-2 border-b border-border bg-background/80 px-3 py-2 pl-14 backdrop-blur sm:px-4 lg:pl-4">
+          {!isMobileSidebarOpen && <MobileMenuButton onClick={() => setIsMobileSidebarOpen(true)} className="absolute left-2 top-2 z-10" />}
+          <span className="hidden items-center gap-1.5 sm:inline-flex">
+            <BrandMark alt="" className="size-6" />
+            <span className="font-mono text-sm font-semibold">bibbi</span>
+            <span className="rounded-full border border-primary/30 px-1.5 font-mono text-[10px] leading-4 text-primary">preview</span>
+          </span>
+          {setup.ready && (
+            <>
+              <ChatSwitcher conversations={conversations} activeId={conversationId ?? null} vaults={vaults} onDelete={setDeleting} onExport={(f) => void exportChat(f)} />
+              <div className="ml-auto flex items-center gap-2">
+                {setup.settings && (
+                  <span className="hidden max-w-[16rem] truncate font-mono text-[11px] text-muted-foreground md:inline">
+                    {setup.settings.provider} • {setup.settings.model}{setup.settings.reasoning_effort ? ` • ${setup.settings.reasoning_effort}` : ''}
+                  </span>
+                )}
+                <NewChatMenu vaults={vaults} onNew={(id) => void startChat(id)} />
+              </div>
+            </>
           )}
-        </div>
+        </header>
         <div ref={feedbackRef} />
 
         {!setup.ready ? (
-          <BibbiSetupGuide rejectedProvider={setup.rejectedProvider} />
-        ) : (
-          <div className="grid min-h-0 flex-1 lg:grid-cols-[17rem_1fr]">
-            <aside className="border-b border-border lg:border-b-0 lg:border-r">
-              <ConversationList conversations={conversations} activeId={conversationId ?? null} vaults={vaults} onNew={(id) => void startChat(id)} onDelete={setDeleting} />
-            </aside>
-            <section className="flex min-h-[60vh] min-w-0 flex-col">
-              {!conversationId ? (
-                <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
-                  <img src="/assets/bibbi/thinking.webp" width={96} height={96} alt="" className="size-24 rounded-full" />
-                  <p className="font-mono text-sm text-muted-foreground">// pick a chat, or start a new one about a vault</p>
-                </div>
-              ) : chat.status === 'loading' ? (
-                <PageLoader message="loading_chat" />
-              ) : (
-                <>
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2">
-                    <p className="min-w-0 truncate font-mono text-xs text-muted-foreground">
-                      {scopeName ? `// about ${scopeName}` : '// all my vaults'}
-                    </p>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="sm" className="font-mono"><Download className="mr-1 size-4" />export</Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem onSelect={() => void exportChat('markdown')}>markdown</DropdownMenuItem>
-                        <DropdownMenuItem onSelect={() => void exportChat('json')}>json</DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </div>
-                  <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5">
-                    {chat.messages.length === 0 && !chat.pendingUserText ? (
-                      <div className="flex flex-col items-center gap-3 py-8 text-center">
-                        <img src="/assets/bibbi/thinking.webp" width={80} height={80} alt="" className="size-20 rounded-full" />
-                        <p className="font-mono text-xs text-muted-foreground">// ask bibbi something</p>
-                        <div className="flex flex-wrap justify-center gap-2">
-                          {SUGGESTIONS.map((s) => (
-                            <Button key={s} variant="outline" size="sm" onClick={() => void chat.send(s)}>{s}</Button>
-                          ))}
-                        </div>
-                      </div>
-                    ) : (
-                      <ChatMessages
-                        messages={chat.messages}
-                        pendingUserText={chat.pendingUserText}
-                        streamingText={chat.streamingText}
-                        streamingReasoning={chat.streamingReasoning}
-                        status={chat.status}
-                        activity={chat.activity}
-                        thinkingSeconds={chat.thinkingSeconds}
-                      />
-                    )}
-                    {chat.error && (
-                      <div role="alert" className="mt-4 rounded-xl border border-destructive/40 bg-destructive/5 p-3 text-sm">
-                        <p className="font-mono text-xs text-destructive">
-                          {chat.error.code === 'stream_cut' ? '// bibbi was cut off — try again' : `// ${chat.error.message}`}
-                        </p>
-                        <div className="mt-2 flex flex-wrap gap-2">
-                          {KEY_ERRORS.has(chat.error.code) && (
-                            <Button asChild size="sm" variant="outline" className="font-mono"><Link to="/profile-edit?tab=api-keys#bibbi-keys"><KeyRound className="mr-1 size-4" />open key settings</Link></Button>
-                          )}
-                          {(chat.error.code === 'stream_cut' || chat.error.code === 'turn_too_long' || chat.error.code === 'llm_unreachable') && (
-                            <Button size="sm" variant="outline" className="font-mono" onClick={() => void chat.continueTurn()}><RotateCcw className="mr-1 size-4" />try again</Button>
-                          )}
-                        </div>
-                      </div>
-                    )}
-                    <div ref={bottomRef} />
-                  </div>
-                  <ChatComposer busy={busy} onSend={(text) => void chat.send(text)} onStop={chat.stop} />
-                  <p className="px-4 pb-3 font-mono text-[11px] text-muted-foreground sm:pr-20">
-                    // your messages and the paper details bibbi reads go to {setup.settings?.provider ?? 'your provider'} under your key and its terms. chats are deleted 7 days after the last message.
-                  </p>
-                </>
-              )}
-            </section>
+          <div className="min-h-0 flex-1 overflow-y-auto"><BibbiSetupGuide rejectedProvider={setup.rejectedProvider} /></div>
+        ) : !conversationId ? (
+          <div className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
+            <img src="/assets/bibbi/idea.webp" width={120} height={120} alt="" className="size-28 rounded-[45%_30%_42%_33%]" />
+            <p className="font-mono text-sm text-muted-foreground">// start a chat about one of your vaults</p>
+            <div className="flex max-w-xl flex-wrap justify-center gap-2">
+              {vaults.slice(0, 6).map((v) => (
+                <Button key={v.id} variant="outline" size="sm" onClick={() => void startChat(v.id)}>{v.name}</Button>
+              ))}
+            </div>
           </div>
+        ) : chat.status === 'loading' ? (
+          <PageLoader message="loading_chat" />
+        ) : (
+          <>
+            <div className="min-h-0 flex-1 overflow-y-auto">
+              <div className="mx-auto w-full max-w-3xl px-4 py-5">
+                {scopeName !== undefined || chat.conversation ? (
+                  <p className="mb-4 font-mono text-xs text-muted-foreground">{scopeName ? `// about ${scopeName}` : '// all my vaults'}</p>
+                ) : null}
+                {chat.messages.length === 0 && !chat.pendingUserText ? (
+                  <div className="flex flex-col items-center gap-3 py-8 text-center">
+                    <img src="/assets/bibbi/thinking.webp" width={80} height={80} alt="" className="size-20 rounded-full" />
+                    <p className="font-mono text-xs text-muted-foreground">// ask bibbi something</p>
+                    <div className="flex flex-wrap justify-center gap-2">
+                      {SUGGESTIONS.map((s) => (
+                        <Button key={s} variant="outline" size="sm" onClick={() => void chat.send(s)}>{s}</Button>
+                      ))}
+                    </div>
+                  </div>
+                ) : (
+                  <ChatMessages
+                    messages={chat.messages}
+                    pendingUserText={chat.pendingUserText}
+                    streamingText={chat.streamingText}
+                    streamingReasoning={chat.streamingReasoning}
+                    status={chat.status}
+                    activity={chat.activity}
+                    thinkingSeconds={chat.thinkingSeconds}
+                  />
+                )}
+                {chat.error && (
+                  <div role="alert" className="mt-4 rounded-xl border border-destructive/40 bg-destructive/5 p-3 text-sm">
+                    <p className="font-mono text-xs text-destructive">
+                      {chat.error.code === 'stream_cut' ? '// bibbi was cut off — try again' : `// ${chat.error.message}`}
+                    </p>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {KEY_ERRORS.has(chat.error.code) && (
+                        <Button asChild size="sm" variant="outline" className="font-mono"><Link to="/profile-edit?tab=api-keys#bibbi-keys"><KeyRound className="mr-1 size-4" />open key settings</Link></Button>
+                      )}
+                      {(chat.error.code === 'stream_cut' || chat.error.code === 'turn_too_long' || chat.error.code === 'llm_unreachable') && (
+                        <Button size="sm" variant="outline" className="font-mono" onClick={() => void chat.continueTurn()}><RotateCcw className="mr-1 size-4" />try again</Button>
+                      )}
+                    </div>
+                  </div>
+                )}
+                <div ref={bottomRef} />
+              </div>
+            </div>
+            <div className="shrink-0 border-t border-border bg-background px-4 pb-3 pt-3 sm:pr-20">
+              <div className="mx-auto w-full max-w-3xl">
+                <ChatComposer busy={busy} onSend={(text) => void chat.send(text)} onStop={chat.stop} />
+                <p className="mt-1.5 px-1 font-mono text-[11px] text-muted-foreground">
+                  // goes to {setup.settings?.provider === 'custom' ? 'your endpoint' : setup.settings?.provider ?? 'your provider'} under your key and its terms • chats are deleted 7 days after the last message
+                </p>
+              </div>
+            </div>
+          </>
         )}
       </main>
 

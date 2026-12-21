@@ -16,8 +16,12 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
   - Chats are listed with when they're deleted (7 days after the last message), and can be exported as Markdown or JSON or deleted.
   - Until bibbi can run, the page shows bibbi and a step-by-step setup guide.
   - Replies render without images or raw HTML, so text planted in paper notes can't send anything anywhere.
-- An `llm_provider_keys` card under api keys in settings: openai, mistral, deepseek and gemini keys, with where to get each, and the model picker (provider, model from the provider's list or typed, reasoning effort, checked when saved).
-- A `bibbi` link with a preview badge in the sidebar, an `ask bibbi` button on vaults you own, and bibbi's keys in the keyboard help.
+- An `llm_provider_keys` card under api keys in settings.
+  - It lists your saved keys. You add one by picking the provider from a dropdown (openai, mistral, deepseek, gemini), with a link to where to get that key.
+  - You can also add one custom OpenAI-compatible endpoint (https only, key optional; a model on your own computer can't be reached).
+  - Below the keys is the model picker: provider, model from the provider's list or typed, and reasoning effort, checked when saved.
+- The chat is one compact column: a slim bar with a `chats ▾` switcher (with each chat's expiry, delete and export) and `+ new` (pick the vault), and the send button inside the text box.
+- A `bibbi` link with the octopus icon and a preview badge in the sidebar, an `ask bibbi` button on vaults you own, and bibbi's keys in the keyboard help.
 - A "What's New" entry for bibbi.
 
 ### Changed
