@@ -9,6 +9,7 @@ import { ProfileDialog } from '@/components/profile/ProfileDialog';
 import { BibbiSetupGuide } from '@/components/bibbi/BibbiSetupGuide';
 import { ChatComposer } from '@/components/bibbi/ChatComposer';
 import { ChatMessages } from '@/components/bibbi/ChatMessages';
+import { ChatGone } from '@/components/bibbi/ChatGone';
 import { ChatSwitcher } from '@/components/bibbi/ChatSwitcher';
 import { NewChatMenu } from '@/components/bibbi/NewChatMenu';
 import { BrandMark } from '@/components/branding/BrandMark';
@@ -154,6 +155,8 @@ export default function BibbiChat() {
           </div>
         ) : chat.status === 'loading' ? (
           <PageLoader message="loading_chat" />
+        ) : chat.error?.code === 'conversation_not_found' && !chat.conversation ? (
+          <ChatGone />
         ) : (
           <>
             <div className="min-h-0 flex-1 overflow-y-auto">

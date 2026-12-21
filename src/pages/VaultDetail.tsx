@@ -612,7 +612,7 @@ function VaultDetailPage() {
                     onClick={() => navigate(`/bibbi/chat?vault=${currentVault.id}`)}
                     className="font-mono size-10 sm:w-auto sm:h-8"
                     title="ask bibbi about this vault"
-                    aria-label="Ask bibbi about this vault"
+                    aria-label="ask bibbi about this vault"
                   >
                     <Sparkles className="w-4 h-4" />
                     <span className="ml-2 hidden md:inline">ask bibbi</span>

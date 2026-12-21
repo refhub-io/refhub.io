@@ -26,7 +26,7 @@ const PAGE_META = {
   },
   '/meet-bibbi': {
     title: 'meet bibbi | refhub.io',
-    description: 'Meet Bibbi, refhub’s research octopus: chat with your vaults and papers on your own language model key, with answers that cite your library. In preview.',
+    description: 'Meet Bibbi, refhub’s research octopus: chat with your vaults and papers on your own language model key (OpenAI, Mistral, DeepSeek, Gemini or any OpenAI-compatible endpoint), with answers that cite your library. In preview.',
     url: 'https://refhub.io/meet-bibbi',
   },
   '/codex': {

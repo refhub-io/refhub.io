@@ -71,6 +71,28 @@ describe('useBibbiChat', () => {
     expect(result.current.thinkingSeconds.m9).toBeGreaterThanOrEqual(0);
   });
 
+  it('switching to another chat mid-answer never shows the old chat in the new one', async () => {
+    const convoB = { ...conversation, id: 'c2', title: 'b' };
+    let releaseA: (r: Response) => void = () => {};
+    api.startTurn.mockImplementationOnce(async (_t: string, _c: string, _m: string, signal: AbortSignal) => new Promise<Response>((resolve, reject) => {
+      releaseA = resolve;
+      signal.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' })));
+    }));
+    let slowA: (v: unknown) => void = () => {};
+    api.getConversation.mockImplementation(async (_t: string, id: string) => (id === 'c1'
+      ? new Promise((resolve) => { slowA = resolve; })
+      : { conversation: convoB, messages: [{ id: 'b1', seq: 1, role: 'user', content: 'from b' }] }));
+    const { result, rerender } = renderHook(({ id }) => useBibbiChat('tok', id), { initialProps: { id: 'c1' } });
+    let sending: Promise<void> = Promise.resolve();
+    act(() => { sending = result.current.send('hi'); });
+    rerender({ id: 'c2' });
+    await waitFor(() => expect(result.current.conversation?.id).toBe('c2'));
+    await act(async () => { slowA({ conversation, messages: [{ id: 'a1', seq: 1, role: 'user', content: 'from a' }] }); releaseA(ndjson([])); await sending; });
+    expect(result.current.conversation?.id).toBe('c2');
+    expect(result.current.messages.map((m) => m.content)).toEqual(['from b']);
+    expect(result.current.status).toBe('idle');
+  });
+
   it('stop() aborts the running turn', async () => {
     let seenSignal: AbortSignal | undefined;
     api.startTurn.mockImplementationOnce(async (_t: string, _c: string, _m: string, signal: AbortSignal) => {

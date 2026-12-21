@@ -32,14 +32,21 @@ export function useBibbiChat(accessToken: string | undefined, conversationId: st
   const [error, setError] = useState<{ code: string; message: string } | null>(null);
   const [thinkingSeconds, setThinkingSeconds] = useState<Record<string, number>>({});
   const abortRef = useRef<AbortController | null>(null);
+  // The chat on screen. A turn or a reload for another chat (the user switched mid-answer) must
+  // never write into this one.
+  const currentIdRef = useRef(conversationId);
+  currentIdRef.current = conversationId;
 
   const reload = useCallback(async () => {
     if (!accessToken || !conversationId) return;
+    const id = conversationId;
     try {
-      const data = await getConversation(accessToken, conversationId);
+      const data = await getConversation(accessToken, id);
+      if (currentIdRef.current !== id) return;
       setConversation(data.conversation);
       setMessages(data.messages);
     } catch (caught) {
+      if (currentIdRef.current !== id) return;
       const e = caught as BibbiRequestError;
       setError({ code: e.code ?? 'request_failed', message: e.message });
       setStatus('error');
@@ -78,6 +85,8 @@ export function useBibbiChat(accessToken: string | undefined, conversationId: st
     if (!accessToken || !conversationId) return;
     const controller = new AbortController();
     abortRef.current = controller;
+    const myId = conversationId;
+    const stale = () => currentIdRef.current !== myId;
     setError(null);
     setActivity([]);
     setPendingUserText(firstMessage);
@@ -138,6 +147,7 @@ export function useBibbiChat(accessToken: string | undefined, conversationId: st
       }
       setStatus('idle');
     } catch (caught) {
+      if (stale()) return;
       if ((caught as Error).name === 'AbortError' || controller.signal.aborted) {
         setStatus('idle');
         return;
@@ -147,10 +157,12 @@ export function useBibbiChat(accessToken: string | undefined, conversationId: st
       setStatus('error');
     } finally {
       if (abortRef.current === controller) abortRef.current = null;
-      setPendingUserText(null);
-      setStreamingText('');
-      setStreamingReasoning('');
-      await reload();
+      if (!stale()) {
+        setPendingUserText(null);
+        setStreamingText('');
+        setStreamingReasoning('');
+        await reload();
+      }
     }
   }, [accessToken, conversationId, reload, runCalls]);
 

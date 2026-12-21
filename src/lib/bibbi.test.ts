@@ -3,7 +3,6 @@ import {
   BibbiRequestError,
   bibbiTurnUrl,
   createConversation,
-  parseCitations,
   readNdjson,
   runToolCall,
   saveBibbiSettings,
@@ -43,15 +42,6 @@ describe('readNdjson', () => {
     const events = [];
     for await (const event of readNdjson(ndjsonResponse(['{"type":"text","delta":"a"}']))) events.push(event);
     expect(events).toEqual([{ type: 'text', delta: 'a' }]);
-  });
-});
-
-describe('parseCitations', () => {
-  it('splits text around [[item:…]] markers, with an optional place', () => {
-    expect(parseCitations('maps win [[item:abc-1]] and [[item:def-2|p.4]].')).toEqual([
-      'maps win ', { itemId: 'abc-1' }, ' and ', { itemId: 'def-2', where: 'p.4' }, '.',
-    ]);
-    expect(parseCitations('no citations')).toEqual(['no citations']);
   });
 });
 

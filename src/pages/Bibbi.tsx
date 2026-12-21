@@ -79,7 +79,7 @@ export default function Bibbi() {
               </Link>
               <div className="mx-auto mt-6 flex max-w-md items-start gap-3 text-left text-sm leading-6 md:mx-0">
                 <KeyRound aria-hidden="true" className="mt-1 size-4 shrink-0 text-primary" />
-                <p>bring your own language model API key. <span className="block text-muted-foreground">openai, mistral, deepseek or gemini; you pay your provider directly.</span></p>
+                <p>bring your own language model API key. <span className="block text-muted-foreground">openai, mistral, deepseek, gemini, or any openai-compatible endpoint over https; you pay your provider directly.</span></p>
               </div>
             </div>
 

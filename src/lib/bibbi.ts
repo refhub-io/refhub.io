@@ -138,7 +138,8 @@ export async function downloadConversation(accessToken: string, id: string, form
   link.href = url;
   link.download = filename;
   link.click();
-  URL.revokeObjectURL(url);
+  // Revoking at once can cancel the download in Firefox and Safari.
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
 
 /** Starts a turn: the streaming response, or a BibbiRequestError for a refusal before streaming. */
@@ -172,19 +173,4 @@ export async function* readNdjson(response: Response): AsyncGenerator<TurnEvent>
   }
   const rest = (buffer + decoder.decode()).trim();
   if (rest) yield JSON.parse(rest) as TurnEvent;
-}
-
-const CITATION = /\[\[item:([0-9a-zA-Z-]+)(?:\|([^\]]{1,40}))?\]\]/g;
-
-/** Splits bibbi's text around its [[item:<id>]] / [[item:<id>|p.4]] citations. */
-export function parseCitations(text: string): (string | { itemId: string; where?: string })[] {
-  const parts: (string | { itemId: string; where?: string })[] = [];
-  let last = 0;
-  for (const match of text.matchAll(CITATION)) {
-    if (match.index! > last) parts.push(text.slice(last, match.index));
-    parts.push(match[2] ? { itemId: match[1], where: match[2] } : { itemId: match[1] });
-    last = match.index! + match[0].length;
-  }
-  if (last < text.length) parts.push(text.slice(last));
-  return parts.length ? parts : [text];
 }

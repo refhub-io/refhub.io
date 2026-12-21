@@ -76,6 +76,13 @@ describe('BibbiMarkdown', () => {
     expect(links.find((a) => a.textContent === 'bad')).toBeUndefined();
   });
 
+  it('never treats a link bibbi wrote itself as a citation, and never crashes on a malformed one', () => {
+    const renderCitation = vi.fn(() => <span>cite</span>);
+    expect(() => inRouter(<BibbiMarkdown text={'see [x](bibbi-item:abc?%E0%A4%A) and [y](bibbi-item:def)'} renderCitation={renderCitation} />)).not.toThrow();
+    expect(renderCitation).not.toHaveBeenCalled();
+    expect(document.body.textContent).toContain('x');
+  });
+
   it('renders citations through the given renderer', () => {
     inRouter(<BibbiMarkdown text="maps win [[item:abc-1|p.4]]." renderCitation={(id, where) => <span data-testid="cite">{id}:{where}</span>} />);
     expect(screen.getByTestId('cite').textContent).toBe('abc-1:p.4');
@@ -159,10 +166,10 @@ describe('NewChatMenu', () => {
   it('starts a chat about a chosen vault, or all of them', () => {
     const onNew = vi.fn();
     render(<NewChatMenu vaults={[{ id: 'v1', name: 'vis papers' }]} onNew={onNew} />);
-    fireEvent.click(screen.getByRole('button', { name: /new/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'new_chat' }));
     fireEvent.click(screen.getByRole('button', { name: 'vis papers' }));
     expect(onNew).toHaveBeenCalledWith('v1');
-    fireEvent.click(screen.getByRole('button', { name: /new/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'new_chat' }));
     fireEvent.click(screen.getByRole('button', { name: 'all my vaults' }));
     expect(onNew).toHaveBeenCalledWith(null);
   });

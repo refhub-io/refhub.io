@@ -153,7 +153,7 @@ export function LlmKeysPanel({ accessToken }: { accessToken: string | undefined 
                   {custom && (
                     <>
                       <Label htmlFor="llm-add-url" className="font-mono text-xs">endpoint url</Label>
-                      <Input id="llm-add-url" value={baseUrl} onChange={(e) => setBaseUrl(e.target.value)} placeholder="https://openrouter.ai/api/v1" className="font-mono text-base sm:text-sm" autoComplete="off" spellCheck={false} />
+                      <Input id="llm-add-url" value={baseUrl} onChange={(e) => setBaseUrl(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void save(); } }} placeholder="https://openrouter.ai/api/v1" className="font-mono text-base sm:text-sm" autoComplete="off" spellCheck={false} />
                     </>
                   )}
                   <Label htmlFor="llm-add-key" className="font-mono text-xs">{custom ? 'api key (optional)' : 'api key'}</Label>
