@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { showError, showSuccess } from '@/lib/toast';
 import { LLM_PROVIDERS, type LlmProvider } from '@/lib/bibbi';
 import { deleteProviderKey, fetchProviderKeys, saveProviderKey, type ProviderKeys, type ProviderKeyStatus } from '@/lib/providerKeys';
@@ -19,7 +20,6 @@ const LLM_LABELS: Record<LlmProvider, { name: string; uses: string; getKeyUrl?: 
   custom: { name: 'custom endpoint', uses: 'any openai-compatible api over https: openrouter, together, groq, your own server' },
 };
 
-const selectClass = 'h-10 w-full rounded-md border border-input bg-background px-3 font-mono text-base sm:text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 const isHttpsUrl = (value: string) => { try { return new URL(value.trim()).protocol === 'https:'; } catch { return false; } };
 const hostOf = (url: string | null | undefined) => { try { return url ? new URL(url).host : ''; } catch { return url ?? ''; } };
 
@@ -61,18 +61,22 @@ export function LlmKeysPanel({ accessToken }: { accessToken: string | undefined 
   const [baseUrl, setBaseUrl] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const cardRef = useRef<HTMLDivElement>(null);
+  // Session refreshes change the token; only sign-in/out should reload the keys.
+  const tokenRef = useRef(accessToken);
+  tokenRef.current = accessToken;
+  const hasToken = Boolean(accessToken);
   const feedbackRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!accessToken) { setLoading(false); return; }
+    if (!tokenRef.current) { setLoading(false); return; }
     let live = true;
     setLoading(true);
-    fetchProviderKeys(accessToken)
+    fetchProviderKeys(tokenRef.current)
       .then((next) => { if (live) setData(next); })
       .catch((error) => showError('Failed to load language model keys', (error as Error).message, { source: feedbackRef }))
       .finally(() => { if (live) setLoading(false); });
     return () => { live = false; };
-  }, [accessToken]);
+  }, [hasToken]);
 
   useEffect(() => {
     if (window.location.hash === '#bibbi-keys') cardRef.current?.scrollIntoView?.({ block: 'start' });
@@ -145,9 +149,12 @@ export function LlmKeysPanel({ accessToken }: { accessToken: string | undefined 
               <div className="grid gap-3 sm:grid-cols-[12rem_1fr]">
                 <div className="space-y-1">
                   <Label htmlFor="llm-add-provider" className="font-mono text-xs">add a key for</Label>
-                  <select id="llm-add-provider" className={selectClass} value={provider} onChange={(e) => { setProvider(e.target.value as LlmProvider); setApiKey(''); setBaseUrl(''); }}>
-                    {LLM_PROVIDERS.map((p) => <option key={p} value={p}>{LLM_LABELS[p].name}</option>)}
-                  </select>
+                  <Select value={provider} onValueChange={(value) => { setProvider(value as LlmProvider); setApiKey(''); setBaseUrl(''); }}>
+                    <SelectTrigger id="llm-add-provider" className="font-mono"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {LLM_PROVIDERS.map((p) => <SelectItem key={p} value={p} className="font-mono">{LLM_LABELS[p].name}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
                 </div>
                 <div className="space-y-1">
                   {custom && (

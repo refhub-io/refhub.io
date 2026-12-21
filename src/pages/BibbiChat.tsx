@@ -38,11 +38,15 @@ export default function BibbiChat() {
   const navigate = useNavigate();
   const { user, session } = useAuth();
   const token = session?.access_token;
+  // Session refreshes change the token; read the latest without re-running anything.
+  const tokenRef = useRef(token);
+  tokenRef.current = token;
   const { profile } = useProfile();
   const { ownedVaults, sharedVaults } = useVaults();
   const setup = useBibbiSetup(token);
   const chat = useBibbiChat(setup.ready ? token : undefined, conversationId ?? null);
-  const [conversations, setConversations] = useState<ConversationSummary[]>([]);
+  // null until the first list arrives, so the switcher says "loading", not "no chats yet".
+  const [conversations, setConversations] = useState<ConversationSummary[] | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [isProfileDialogOpen, setIsProfileDialogOpen] = useState(false);
@@ -51,24 +55,24 @@ export default function BibbiChat() {
   const vaults = ownedVaults.filter((v) => !v.archived_at).map((v) => ({ id: v.id, name: v.name }));
 
   const refreshList = useCallback(async () => {
-    if (!token || !setup.ready) return;
-    try { setConversations(await listConversations(token)); } catch { /* the list stays as it was */ }
-  }, [token, setup.ready]);
+    if (!tokenRef.current || !setup.ready) return;
+    try { setConversations(await listConversations(tokenRef.current)); } catch { /* the list stays as it was */ }
+  }, [setup.ready]);
 
   useEffect(() => { void refreshList(); }, [refreshList]);
   useEffect(() => { if (chat.status === 'idle' || chat.status === 'error') void refreshList(); }, [chat.status, refreshList]);
   useEffect(() => { bottomRef.current?.scrollIntoView?.({ block: 'end' }); }, [chat.messages.length, chat.streamingText, chat.activity.length]);
 
   const startChat = useCallback(async (vaultId: string | null) => {
-    if (!token) return;
+    if (!tokenRef.current) return;
     try {
-      const created = await createConversation(token, vaultId);
-      setConversations((prev) => [created, ...prev]);
+      const created = await createConversation(tokenRef.current, vaultId);
+      setConversations((prev) => [created, ...(prev ?? [])]);
       navigate(`/bibbi/chat/${created.id}`);
     } catch (error) {
       showError('Could not start a chat', (error as Error).message, { source: feedbackRef });
     }
-  }, [token, navigate]);
+  }, [navigate]);
 
   // "ask bibbi" on a vault page: /bibbi/chat?vault=<id> starts a chat about it.
   const askVault = searchParams.get('vault');
@@ -84,7 +88,7 @@ export default function BibbiChat() {
     setDeleting(null);
     try {
       await deleteConversation(token, id);
-      setConversations((prev) => prev.filter((c) => c.id !== id));
+      setConversations((prev) => (prev ?? []).filter((c) => c.id !== id));
       if (id === conversationId) navigate('/bibbi/chat');
       showSuccess('Chat deleted', undefined, { source: feedbackRef });
     } catch (error) {
@@ -180,6 +184,8 @@ export default function BibbiChat() {
                     pendingUserText={chat.pendingUserText}
                     streamingText={chat.streamingText}
                     streamingReasoning={chat.streamingReasoning}
+                    streamingMessageId={chat.streamingMessageId}
+                    onSettled={chat.settle}
                     status={chat.status}
                     activity={chat.activity}
                     thinkingSeconds={chat.thinkingSeconds}
