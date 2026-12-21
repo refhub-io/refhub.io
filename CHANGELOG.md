@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.4.3] - 2026-12-21
+
+### Added
+- Tables for bibbi's chat (`bibbi_settings`, `bibbi_conversations`, `bibbi_messages`; refhub-io/refhub.io#447), readable by the API only, like `user_provider_keys`. Settings hold the provider, model and reasoning effort; messages can hold the model's reasoning; conversations are kept 7 days after their last message (the API deletes older ones). No visible change yet. Deploy before API 3.3.0.
+
 ## [3.4.2] - 2026-12-20
 
 ### Changed
