@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Loader2 as LoadingIcon, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { ModelInput } from './ModelInput';
 import { showSuccess } from '@/lib/toast';
 import {
   BibbiRequestError,
@@ -16,7 +17,6 @@ import {
 import type { ProviderKeyStatus } from '@/lib/providerKeys';
 
 const hostLabel = (url: string | null | undefined) => { try { return url ? new URL(url).host : 'endpoint'; } catch { return 'endpoint'; } };
-const selectClass = 'h-10 w-full rounded-md border border-input bg-background px-3 font-mono text-base sm:text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
 /**
  * Which provider, model and reasoning effort bibbi uses (refhub-io/refhub.io#447). Only providers
@@ -37,10 +37,12 @@ export function BibbiModelPicker({ accessToken, keys }: {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const feedbackRef = useRef<HTMLDivElement>(null);
+  const tokenRef = useRef(accessToken);
+  tokenRef.current = accessToken;
 
   useEffect(() => {
     let live = true;
-    fetchBibbiSettings(accessToken)
+    fetchBibbiSettings(tokenRef.current)
       .then(({ settings, reasoningEfforts }) => {
         if (!live) return;
         setCurrent(settings);
@@ -49,16 +51,16 @@ export function BibbiModelPicker({ accessToken, keys }: {
       })
       .catch(() => { /* the panel still works: the API answers again on save */ });
     return () => { live = false; };
-  }, [accessToken]);
+  }, []);
 
   const chosen: LlmProvider | '' = provider && keys[provider] ? provider : (available[0] ?? '');
   useEffect(() => {
     if (!chosen) return;
     let live = true;
     setModels([]);
-    fetchBibbiModels(accessToken, chosen).then((list) => { if (live) setModels(list); }).catch(() => { if (live) setModels([]); });
+    fetchBibbiModels(tokenRef.current, chosen).then((list) => { if (live) setModels(list); }).catch(() => { if (live) setModels([]); });
     return () => { live = false; };
-  }, [accessToken, chosen]);
+  }, [chosen]);
 
   if (!available.length) {
     return <p className="font-mono text-xs text-muted-foreground">// save a key above to choose a model</p>;
@@ -90,23 +92,26 @@ export function BibbiModelPicker({ accessToken, keys }: {
       <div className="grid gap-3 sm:grid-cols-3">
         <div className="space-y-1">
           <Label htmlFor="bibbi-provider" className="font-mono text-xs">provider</Label>
-          <select id="bibbi-provider" className={selectClass} value={chosen} onChange={(e) => { setProvider(e.target.value as LlmProvider); setModel(''); setEffort(''); }}>
-            {available.map((p) => <option key={p} value={p}>{p === 'custom' ? `custom • ${hostLabel(keys.custom?.baseUrl)}` : p}</option>)}
-          </select>
+          <Select value={chosen} onValueChange={(value) => { setProvider(value as LlmProvider); setModel(''); setEffort(''); }}>
+            <SelectTrigger id="bibbi-provider" className="font-mono"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {available.map((p) => <SelectItem key={p} value={p} className="font-mono">{p === 'custom' ? `custom • ${hostLabel(keys.custom?.baseUrl)}` : p}</SelectItem>)}
+            </SelectContent>
+          </Select>
         </div>
         <div className="space-y-1">
           <Label htmlFor="bibbi-model" className="font-mono text-xs">model</Label>
-          <Input id="bibbi-model" list="bibbi-models" value={model} onChange={(e) => setModel(e.target.value)} placeholder={models.length ? 'pick or type a model id' : 'type a model id'} className="font-mono text-base sm:text-sm" autoComplete="off" spellCheck={false} />
-          <datalist id="bibbi-models">
-            {models.map((m) => <option key={m} value={m} />)}
-          </datalist>
+          <ModelInput id="bibbi-model" value={model} onChange={setModel} models={models} />
         </div>
         <div className="space-y-1">
           <Label htmlFor="bibbi-effort" className="font-mono text-xs">reasoning effort</Label>
-          <select id="bibbi-effort" className={selectClass} value={effort} onChange={(e) => setEffort(e.target.value)}>
-            <option value="">model default</option>
-            {(chosen ? efforts[chosen] ?? [] : []).map((level) => <option key={level} value={level}>{level}</option>)}
-          </select>
+          <Select value={effort || 'default'} onValueChange={(value) => setEffort(value === 'default' ? '' : value)}>
+            <SelectTrigger id="bibbi-effort" className="font-mono"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="default" className="font-mono">model default</SelectItem>
+              {(chosen ? efforts[chosen] ?? [] : []).map((level) => <SelectItem key={level} value={level} className="font-mono">{level}</SelectItem>)}
+            </SelectContent>
+          </Select>
         </div>
       </div>
       <p className="font-mono text-xs text-muted-foreground">

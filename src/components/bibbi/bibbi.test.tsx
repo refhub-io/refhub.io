@@ -162,6 +162,29 @@ describe('ChatSwitcher', () => {
   });
 });
 
+describe('ChatMessages while an answer finishes', () => {
+  it('shows the finishing answer once, not also the stored copy', () => {
+    const messages: BibbiMessage[] = [
+      { id: 'u1', seq: 1, role: 'user', content: 'go' },
+      { id: 'm7', seq: 2, role: 'assistant', content: 'final words' },
+    ];
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('reduce'), media: q, addEventListener: () => {}, removeEventListener: () => {} }));
+    inRouter(<ChatMessages messages={messages} pendingUserText={null} streamingText="final words" streamingReasoning="" streamingMessageId="m7" onSettled={() => {}} status="idle" activity={[]} thinkingSeconds={{}} />);
+    expect(document.body.textContent?.split('final words').length).toBe(2);
+  });
+});
+
+describe('ChatSwitcher while loading', () => {
+  it('says it is loading, never "no chats yet", until the list has arrived', () => {
+    const { rerender } = inRouter(<ChatSwitcher conversations={null} activeId={null} vaults={[]} onDelete={() => {}} onExport={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: /chats/ }));
+    expect(document.body.textContent).toContain('// loading chats...');
+    expect(document.body.textContent).not.toContain('no chats yet');
+    rerender(<MemoryRouter><ChatSwitcher conversations={[]} activeId={null} vaults={[]} onDelete={() => {}} onExport={() => {}} /></MemoryRouter>);
+    expect(document.body.textContent).toContain('// no chats yet');
+  });
+});
+
 describe('NewChatMenu', () => {
   it('starts a chat about a chosen vault, or all of them', () => {
     const onNew = vi.fn();

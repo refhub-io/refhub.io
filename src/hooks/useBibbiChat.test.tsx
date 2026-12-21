@@ -112,6 +112,34 @@ describe('useBibbiChat', () => {
     expect(result.current.error).toBeNull();
   });
 
+  it('keeps the chat as it is when the session token refreshes (alt-tab, hourly refresh)', async () => {
+    api.getConversation.mockResolvedValue({ conversation, messages: [{ id: 'm1', seq: 1, role: 'user', content: 'hello' }] });
+    const { result, rerender } = renderHook(({ token }) => useBibbiChat(token, 'c1'), { initialProps: { token: 'tok-1' } });
+    await waitFor(() => expect(result.current.messages).toHaveLength(1));
+    const calls = api.getConversation.mock.calls.length;
+    rerender({ token: 'tok-2' });
+    expect(result.current.status).toBe('idle');
+    expect(result.current.messages).toHaveLength(1);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(api.getConversation.mock.calls.length).toBe(calls);
+    api.startTurn.mockResolvedValueOnce(ndjson([{ type: 'start', conversation_id: 'c1' }, { type: 'done', message_id: 'm', usage: null }]));
+    await act(async () => { await result.current.send('next'); });
+    expect(api.startTurn.mock.calls.at(-1)?.[0]).toBe('tok-2');
+  });
+
+  it('keeps the finished answer on screen until its reveal catches up, then settles', async () => {
+    api.startTurn.mockResolvedValueOnce(ndjson([{ type: 'start', conversation_id: 'c1' }, { type: 'text', delta: 'a long answer' }, { type: 'done', message_id: 'm7', usage: null }]));
+    api.getConversation.mockResolvedValue({ conversation, messages: [{ id: 'm7', seq: 2, role: 'assistant', content: 'a long answer' }] });
+    const { result } = renderHook(() => useBibbiChat('tok', 'c1'));
+    await act(async () => { await result.current.send('go'); });
+    expect(result.current.status).toBe('idle');
+    expect(result.current.streamingText).toBe('a long answer');
+    expect(result.current.streamingMessageId).toBe('m7');
+    act(() => { result.current.settle(); });
+    expect(result.current.streamingText).toBe('');
+    expect(result.current.streamingMessageId).toBeNull();
+  });
+
   it('stop() aborts the running turn', async () => {
     let seenSignal: AbortSignal | undefined;
     api.startTurn.mockImplementationOnce(async (_t: string, _c: string, _m: string, signal: AbortSignal) => {
