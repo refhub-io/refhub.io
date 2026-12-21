@@ -14,7 +14,7 @@ export function NotFoundMessage({ subject, children }: NotFoundMessageProps) {
       <div aria-hidden="true" className="flex items-center justify-center gap-[0.08em] text-[clamp(5rem,27vw,13rem)] font-extrabold leading-none text-primary">
         4
         <img
-          src="/bibbi/thinking.webp"
+          src="/assets/bibbi/thinking.webp"
           width={220}
           height={220}
           alt=""

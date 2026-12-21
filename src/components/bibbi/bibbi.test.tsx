@@ -1,0 +1,198 @@
+import { describe, expect, it, vi, afterEach } from 'vitest';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { ThinkingBlock } from './ThinkingBlock';
+import { THINKING_WORDS } from './thinkingWords';
+import { BibbiMarkdown } from './BibbiMarkdown';
+import { BibbiSetupGuide } from './BibbiSetupGuide';
+import { ChatComposer } from './ChatComposer';
+import { ChatSwitcher } from './ChatSwitcher';
+import { NewChatMenu } from './NewChatMenu';
+import { ChatMessages } from './ChatMessages';
+import { paperIndexFrom } from './paperIndex';
+import type { BibbiMessage } from '@/lib/bibbi';
+
+const inRouter = (ui: React.ReactNode) => render(<MemoryRouter>{ui}</MemoryRouter>);
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+
+describe('thinking words', () => {
+  it('are refhub\'s own lowercase present/past pairs, about twenty of them', () => {
+    expect(THINKING_WORDS.length).toBeGreaterThanOrEqual(18);
+    for (const [present, past] of THINKING_WORDS) {
+      expect(present).toBe(present.toLowerCase());
+      expect(past).toBe(past.toLowerCase());
+    }
+    expect(THINKING_WORDS.map(([p]) => p)).toEqual(expect.arrayContaining(['pondering', 'inking', 'tentacling']));
+  });
+});
+
+describe('ThinkingBlock', () => {
+  it('is collapsed under a reply, shows a past-tense word and the seconds, and opens on click', () => {
+    render(<ThinkingBlock reasoning="first I looked at the abstracts" seedKey="m1" seconds={12} />);
+    const toggle = screen.getByRole('button');
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(toggle.textContent).toMatch(/^\/\/ [a-z -]+ • 12s/);
+    expect(screen.queryByText('first I looked at the abstracts')).toBeNull();
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByText('first I looked at the abstracts')).toBeTruthy();
+  });
+
+  it('cycles present-tense words while thinking, unless the user prefers less motion', () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: false, media: q, addEventListener: () => {}, removeEventListener: () => {} }));
+    const { rerender } = render(<ThinkingBlock reasoning="hm" seedKey="live" streaming />);
+    const first = screen.getByRole('button').textContent;
+    expect(first).toMatch(/^\/\/ [a-z -]+\.\.\./);
+    act(() => { vi.advanceTimersByTime(2600); });
+    expect(screen.getByRole('button').textContent).not.toBe(first);
+
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('reduce'), media: q, addEventListener: () => {}, removeEventListener: () => {} }));
+    rerender(<ThinkingBlock reasoning="hm" seedKey="still" streaming />);
+    const calm = screen.getByRole('button').textContent;
+    act(() => { vi.advanceTimersByTime(6000); });
+    expect(screen.getByRole('button').textContent).toBe(calm);
+  });
+
+  it('leaves the seconds out when the thinking took under a second', () => {
+    render(<ThinkingBlock reasoning="quick" seedKey="m2" seconds={0} />);
+    expect(screen.getByRole('button').textContent).not.toMatch(/0s/);
+  });
+
+  it('shows nothing without reasoning', () => {
+    const { container } = render(<ThinkingBlock reasoning="" seedKey="m" />);
+    expect(container.textContent).toBe('');
+  });
+});
+
+describe('BibbiMarkdown', () => {
+  it('never loads an image from bibbi\'s text, and only links http(s) with safe rel', () => {
+    inRouter(<BibbiMarkdown text={'see ![leak](https://evil.example/a.png?q=secret) and [site](https://ok.example) and [bad](javascript:alert(1))'} renderCitation={() => null} />);
+    expect(document.querySelector('img')).toBeNull();
+    const links = [...document.querySelectorAll('a')];
+    const ok = links.find((a) => a.textContent === 'site')!;
+    expect(ok.getAttribute('href')).toBe('https://ok.example/');
+    expect(ok.getAttribute('rel')).toBe('noopener noreferrer nofollow');
+    expect(links.find((a) => a.textContent === 'bad')).toBeUndefined();
+  });
+
+  it('never treats a link bibbi wrote itself as a citation, and never crashes on a malformed one', () => {
+    const renderCitation = vi.fn(() => <span>cite</span>);
+    expect(() => inRouter(<BibbiMarkdown text={'see [x](bibbi-item:abc?%E0%A4%A) and [y](bibbi-item:def)'} renderCitation={renderCitation} />)).not.toThrow();
+    expect(renderCitation).not.toHaveBeenCalled();
+    expect(document.body.textContent).toContain('x');
+  });
+
+  it('renders citations through the given renderer', () => {
+    inRouter(<BibbiMarkdown text="maps win [[item:abc-1|p.4]]." renderCitation={(id, where) => <span data-testid="cite">{id}:{where}</span>} />);
+    expect(screen.getByTestId('cite').textContent).toBe('abc-1:p.4');
+  });
+});
+
+describe('BibbiSetupGuide', () => {
+  it('explains the steps, links every provider\'s key page and the key settings', () => {
+    inRouter(<BibbiSetupGuide rejectedProvider={null} />);
+    expect(screen.getByText('// set_up_bibbi')).toBeTruthy();
+    const hrefs = screen.getAllByRole('link').map((a) => a.getAttribute('href'));
+    expect(hrefs).toEqual(expect.arrayContaining([
+      'https://platform.openai.com/api-keys',
+      'https://console.mistral.ai/api-keys',
+      'https://platform.deepseek.com/api_keys',
+      'https://aistudio.google.com/app/apikey',
+      '/profile-edit?tab=api-keys#bibbi-keys',
+    ]));
+    expect(screen.getByRole('img').getAttribute('alt')).toMatch(/octopus/);
+    expect(document.body.textContent).toMatch(/deleted after 7 days/);
+  });
+
+  it('says when the saved key was rejected', () => {
+    inRouter(<BibbiSetupGuide rejectedProvider="openai" />);
+    expect(document.body.textContent).toContain('// your openai key was rejected');
+  });
+});
+
+describe('ChatComposer', () => {
+  it('sends on Enter, adds a line on Shift+Enter, and stops on Escape while bibbi is busy', () => {
+    const onSend = vi.fn();
+    const onStop = vi.fn();
+    const { rerender } = render(<ChatComposer busy={false} onSend={onSend} onStop={onStop} />);
+    const box = screen.getByLabelText('message bibbi');
+    fireEvent.change(box, { target: { value: 'hello' } });
+    fireEvent.keyDown(box, { key: 'Enter', shiftKey: true });
+    expect(onSend).not.toHaveBeenCalled();
+    fireEvent.keyDown(box, { key: 'Enter' });
+    expect(onSend).toHaveBeenCalledWith('hello');
+    rerender(<ChatComposer busy onSend={onSend} onStop={onStop} />);
+    fireEvent.keyDown(screen.getByLabelText('message bibbi'), { key: 'Escape' });
+    expect(onStop).toHaveBeenCalled();
+  });
+});
+
+describe('ChatComposer layout', () => {
+  it('puts the send button inside the text box, and swaps it for stop while bibbi is busy', () => {
+    const { rerender } = render(<ChatComposer busy={false} onSend={() => {}} onStop={() => {}} />);
+    const box = screen.getByLabelText('message bibbi');
+    const wrapper = box.closest('[data-composer]')!;
+    expect(wrapper.contains(screen.getByRole('button', { name: 'send' }))).toBe(true);
+    rerender(<ChatComposer busy onSend={() => {}} onStop={() => {}} />);
+    expect(wrapper.contains(screen.getByRole('button', { name: 'stop bibbi' }))).toBe(true);
+  });
+});
+
+describe('ChatSwitcher', () => {
+  const conversations = [
+    { id: 'c1', title: 'maps vs charts', vault_id: 'v1', created_at: '', last_message_at: '', expires_at: new Date(Date.now() + 3 * 86400000).toISOString() },
+    { id: 'c2', title: '', vault_id: null, created_at: '', last_message_at: '', expires_at: new Date(Date.now() + 7 * 86400000).toISOString() },
+  ];
+
+  it('shows the open chat, and lists chats with their vault and expiry, delete and export', () => {
+    const onDelete = vi.fn();
+    const onExport = vi.fn();
+    inRouter(<ChatSwitcher conversations={conversations} activeId="c1" vaults={[{ id: 'v1', name: 'vis papers' }]} onDelete={onDelete} onExport={onExport} />);
+    const trigger = screen.getByRole('button', { name: /maps vs charts/ });
+    fireEvent.click(trigger);
+    expect(screen.getByRole('link', { name: /maps vs charts/ }).getAttribute('href')).toBe('/bibbi/chat/c1');
+    expect(document.body.textContent).toContain('vis papers • expires_in_3d');
+    expect(document.body.textContent).toContain('all_vaults • expires_in_7d');
+    fireEvent.click(screen.getByRole('button', { name: 'delete chat maps vs charts' }));
+    expect(onDelete).toHaveBeenCalledWith('c1');
+    fireEvent.click(screen.getByRole('button', { name: /maps vs charts/ }));
+    fireEvent.click(screen.getByRole('button', { name: /export markdown/ }));
+    expect(onExport).toHaveBeenCalledWith('markdown');
+  });
+});
+
+describe('NewChatMenu', () => {
+  it('starts a chat about a chosen vault, or all of them', () => {
+    const onNew = vi.fn();
+    render(<NewChatMenu vaults={[{ id: 'v1', name: 'vis papers' }]} onNew={onNew} />);
+    fireEvent.click(screen.getByRole('button', { name: 'new_chat' }));
+    fireEvent.click(screen.getByRole('button', { name: 'vis papers' }));
+    expect(onNew).toHaveBeenCalledWith('v1');
+    fireEvent.click(screen.getByRole('button', { name: 'new_chat' }));
+    fireEvent.click(screen.getByRole('button', { name: 'all my vaults' }));
+    expect(onNew).toHaveBeenCalledWith(null);
+  });
+});
+
+describe('ChatMessages citations', () => {
+  const messages: BibbiMessage[] = [
+    { id: 'm1', seq: 1, role: 'user', content: 'find maps' },
+    { id: 'm2', seq: 2, role: 'assistant', content: '', tool_calls: [{ id: 'call_1', name: 'search_papers', arguments: '{"vault_id":"v1","q":"maps"}' }] },
+    { id: 'm3', seq: 3, role: 'tool', content: '{"papers":[{"id":"p1","title":"Maps beat charts?"}],"total":1,"page":1}', tool_call_id: 'call_1', tool_name: 'search_papers' },
+    { id: 'm4', seq: 4, role: 'assistant', content: 'this one [[item:p1]], not [[item:zz]]', reasoning: 'checking' },
+  ];
+
+  it('knows each cited paper\'s title and vault from the tool results', () => {
+    expect(paperIndexFrom(messages).get('p1')).toEqual({ title: 'Maps beat charts?', vaultId: 'v1' });
+  });
+
+  it('shows a cited paper as a chip linking to its vault, and an unknown one as plain text', () => {
+    inRouter(<ChatMessages messages={messages} pendingUserText={null} streamingText="" streamingReasoning="" status="idle" activity={[]} thinkingSeconds={{}} />);
+    const chip = screen.getByRole('link', { name: /Maps beat charts\?/ });
+    expect(chip.getAttribute('href')).toBe('/vault/v1');
+    expect(document.body.textContent).toContain('[paper not in your vaults]');
+    expect(screen.getByText('find maps')).toBeTruthy();
+    expect(document.body.textContent).not.toContain('"papers"');
+  });
+});

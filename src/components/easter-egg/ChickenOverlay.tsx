@@ -7,10 +7,10 @@ interface Props {
 }
 
 const SPRITES = [
-  "/chicken/chicken_fall.png",
-  "/chicken/chicken_impact.png",
-  "/chicken/chicken_idle.png",
-  "/chicken/chicken_flex.png",
+  "/assets/chicken/chicken_fall.png",
+  "/assets/chicken/chicken_impact.png",
+  "/assets/chicken/chicken_idle.png",
+  "/assets/chicken/chicken_flex.png",
 ];
 
 const LETTERS = ["C", "L", "U", "C", "K"];

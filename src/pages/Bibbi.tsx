@@ -1,11 +1,12 @@
 import { useEffect } from 'react';
-import { ArrowUpRight, FilePenLine, KeyRound, Search, Terminal } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, FilePenLine, KeyRound, Search, Terminal } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Wordmark } from '@/components/branding/BrandMark';
 import { AnimatedGradientBackdrop } from '@/components/layout/AnimatedGradientBackdrop';
 import { ThemeToggle } from '@/components/layout/ThemeToggle';
 import { Card } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useAuth } from '@/hooks/useAuth';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 
 const EXAMPLES = [
@@ -35,6 +36,7 @@ const EXAMPLES = [
 
 export default function Bibbi() {
   useDocumentTitle('meet bibbi');
+  const { user } = useAuth();
   useEffect(() => { window.scrollTo(0, 0); }, []);
 
   return (
@@ -54,7 +56,7 @@ export default function Bibbi() {
         <main className="pb-14">
           <section className="grid items-center gap-8 pb-12 pt-5 text-center md:grid-cols-[1.25fr_1fr] md:gap-x-12 md:gap-y-7 md:pb-16 md:pt-8 md:text-left">
             <div className="md:self-end">
-              <p className="font-mono text-xs font-medium text-primary sm:text-sm">// research_agent • planned</p>
+              <p className="font-mono text-xs font-medium text-primary sm:text-sm">// research_agent • preview</p>
               <h1 className="mt-4 text-[clamp(2.75rem,12vw,4.75rem)] font-extrabold leading-tight tracking-[-0.045em] [word-spacing:0.06em] md:text-[clamp(3rem,7vw,4.75rem)]">
                 hi, i’m <span className="relative inline-block text-primary">
                   bibbi!
@@ -67,18 +69,24 @@ export default function Bibbi() {
             <div className="md:self-start">
               <p className="text-xl font-bold tracking-tight sm:text-2xl">eight arms, one reading list.</p>
               <p className="mx-auto mt-3 max-w-md leading-relaxed text-muted-foreground md:mx-0 lg:text-lg">
-                i’m refhub’s little octopus. one day we’ll search your vaults, turn notes into drafts, and run refhub commands together.
+                i’m refhub’s little octopus. chat with me about your vaults: i find papers, read what you’ve saved and answer with citations to your own library. drafting comes next.
               </p>
+              <Link
+                to={user ? '/bibbi/chat' : '/auth'}
+                className="mx-auto mt-6 inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 font-mono text-sm font-semibold text-primary-foreground shadow-lg shadow-primary/20 hover:bg-primary/90 md:mx-0"
+              >
+                {user ? 'open bibbi' : 'sign in to chat with bibbi'} <ArrowRight aria-hidden="true" className="size-4" />
+              </Link>
               <div className="mx-auto mt-6 flex max-w-md items-start gap-3 text-left text-sm leading-6 md:mx-0">
                 <KeyRound aria-hidden="true" className="mt-1 size-4 shrink-0 text-primary" />
-                <p>you’ll bring your own language model API key. <span className="block text-muted-foreground">no key needed for this preview.</span></p>
+                <p>bring your own language model API key. <span className="block text-muted-foreground">openai, mistral, deepseek, gemini, or any openai-compatible endpoint over https; you pay your provider directly.</span></p>
               </div>
             </div>
 
             <div className="relative row-start-2 mx-auto w-[68%] max-w-60 md:col-start-2 md:row-span-2 md:row-start-1 md:w-full md:max-w-[22rem]">
               <div aria-hidden="true" className="absolute -inset-2 rotate-6 rounded-[45%_30%_42%_33%] border border-primary/50" />
               <img
-                src="/bibbi/idea.webp"
+                src="/assets/bibbi/idea.webp"
                 alt="bibbi the purple octopus holding up a glowing light bulb"
                 width={1254}
                 height={1254}
@@ -108,7 +116,7 @@ export default function Bibbi() {
                     {question}
                   </div>
                   <div className="mt-5 flex items-start gap-3 sm:gap-4">
-                    <img alt="" src="/bibbi/curious.webp" width={48} height={48} className="size-10 rounded-full sm:size-12" />
+                    <img alt="" src="/assets/bibbi/curious.webp" width={48} height={48} className="size-10 rounded-full sm:size-12" />
                     <div className="min-w-0">
                       <h3 className="font-mono text-sm font-semibold text-primary">bibbi</h3>
                       <p className="mt-1 max-w-xl text-sm leading-relaxed sm:text-base">{answer}</p>

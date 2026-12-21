@@ -124,7 +124,7 @@ Use the semantic Tailwind colors defined in `src/index.css` and `tailwind.config
 
 ### Mark and illustrations
 
-Use `Wordmark` from `src/components/branding/BrandMark.tsx` for the octopus beside lowercase **refhub.io**. Use `BrandMark` alone where space is limited. The supplied vector lives at `public/bibbi/mark.svg`. The dark theme puts it on blush for contrast.
+Use `Wordmark` from `src/components/branding/BrandMark.tsx` for the octopus beside lowercase **refhub.io**. Use `BrandMark` alone where space is limited. The supplied vector lives at `public/assets/bibbi/mark.svg`. The dark theme puts it on blush for contrast.
 
 Bibbi is the purple octopus. Use the reading illustration on the landing page and the laptop scene on sign-in. Use small curious and thinking poses for an empty library and a search with no results. Keep populated lists, tables and graphs clear of decorative illustrations. Give informative art a short description and decorative art an empty alt attribute.
 

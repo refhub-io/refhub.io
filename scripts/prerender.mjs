@@ -16,7 +16,7 @@ import { openBrowser, render, serve } from './prerender-browser.mjs';
 import { pageFile, renderProblem, withPageMeta, withRenderedRoot } from './prerender-html.mjs';
 
 // /tos and /privacy are hand-written pages in public/, served as /tos/ and /privacy/ already.
-const PAGES = ['/about', '/bibbi', '/codex'];
+const PAGES = ['/about', '/meet-bibbi', '/codex'];
 // Each prerendered page's own head, in place of the shell's (#319).
 const PAGE_META = {
   '/about': {
@@ -24,10 +24,10 @@ const PAGE_META = {
     description: 'refhub is a reference manager for researchers: organize papers into vaults, tag and annotate them, map how they cite each other, and share curated collections.',
     url: 'https://refhub.io/about',
   },
-  '/bibbi': {
+  '/meet-bibbi': {
     title: 'meet bibbi | refhub.io',
-    description: 'Meet Bibbi, the little octopus behind refhub’s planned research agent. Preview paper searches, writing help and CLI commands using your own model API key.',
-    url: 'https://refhub.io/bibbi',
+    description: 'Meet Bibbi, refhub’s research octopus: chat with your vaults and papers on your own language model key (OpenAI, Mistral, DeepSeek, Gemini or any OpenAI-compatible endpoint), with answers that cite your library. In preview.',
+    url: 'https://refhub.io/meet-bibbi',
   },
   '/codex': {
     title: 'the codex | refhub.io',
@@ -68,8 +68,6 @@ try {
     }
     const html = withRenderedRoot(withPageMeta(template, PAGE_META[page]), result.html);
     writeFileSync(join(dist, pageFile(page)), html);
-    // The existing /bibbi artwork directory can make a static host redirect to /bibbi/.
-    if (page === '/bibbi') writeFileSync(join(dist, 'bibbi/index.html'), html);
     console.log(`prerendered ${page} -> ${pageFile(page)} (${Math.round(result.html.length / 1024)} KB)`);
   }
 } finally {

@@ -25,6 +25,27 @@ export interface ChangelogEntry {
 
 const changelog: ChangelogEntry[] = [
   {
+    id: 32,
+    date: '2026-12-21',
+    title: 'meet bibbi • your research octopus (preview)',
+    features: [
+      {
+        tag: 'feature',
+        title: 'chat with your vaults',
+        description:
+          "ask bibbi about the papers in your vaults: it searches them, reads what you've saved and answers with citations that link to the papers. it runs on your own openai, mistral, deepseek or gemini key, or any openai-compatible https endpoint, and shows its thinking when the model shares it. chats are kept for 7 days and can be exported.",
+        href: '/bibbi/chat',
+        linkLabel: 'open bibbi',
+      },
+      {
+        tag: 'feature',
+        title: 'bring your own model key',
+        description:
+          'add a language model key and choose a model and reasoning effort under api keys in your settings. keys are checked with the provider and stored encrypted. this is a preview: bibbi reads your own vaults and can\'t change anything yet.',
+      },
+    ],
+  },
+  {
     id: 31,
     date: '2026-12-20',
     title: 'tags • suggested for you, and easier to find',

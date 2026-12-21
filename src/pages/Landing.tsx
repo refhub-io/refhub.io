@@ -47,7 +47,7 @@ export default function Landing() {
   useDocumentTitle(useLocation().pathname === '/about' ? 'about' : null);
   const isDark = useIsDarkMode();
   const isMobile = useIsMobile();
-  const promoBase = isDark ? '/promo/dark' : '/promo/light';
+  const promoBase = isDark ? '/assets/promo/dark' : '/assets/promo/light';
   // poster is a single attribute on <video>, unlike <source>, so it can't
   // follow a media-query-based pick the way the sources below do - drive
   // both from the same isMobile state instead, so they always match.
@@ -105,7 +105,7 @@ export default function Landing() {
             <div className="relative mx-auto w-[94%] max-w-[29rem] md:w-full">
               <div aria-hidden="true" className="absolute -inset-2 rotate-[5deg] rounded-[36%_46%_26%_32%] border border-primary/40" />
               <img
-                src="/bibbi/reading.webp"
+                src="/assets/bibbi/reading.webp"
                 width={1024}
                 height={1024}
                 className="relative w-full rounded-[36%_46%_26%_32%] shadow-xl shadow-[hsl(var(--violet)/0.15)]"
@@ -126,7 +126,7 @@ export default function Landing() {
                 <h2 className="break-words font-mono text-sm font-semibold">// {label}</h2>
                 <p className="mt-2 text-sm leading-6 text-muted-foreground">{body}</p>
                 {label === 'agentic_workflows' && (
-                  <Link to="/bibbi" className="mt-2 inline-flex items-center gap-2 rounded-md py-2 text-sm font-semibold text-primary hover:underline">
+                  <Link to="/meet-bibbi" className="mt-2 inline-flex items-center gap-2 rounded-md py-2 text-sm font-semibold text-primary hover:underline">
                     meet bibbi <ArrowRight className="size-4" aria-hidden="true" />
                   </Link>
                 )}

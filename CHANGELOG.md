@@ -6,6 +6,30 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.5.0] - 2026-12-21
+
+### Added
+- **bibbi, refhub's research assistant, in preview** (#447). Chat with your vaults on your own language model key at `/bibbi/chat` (signed in only).
+  - bibbi searches and reads the papers in vaults you own and answers with citation chips that link to the papers.
+  - Answers stream as they're written, and the tools bibbi uses show as activity lines.
+  - When the model shares its thinking, it appears collapsed under the reply as `// <word> • <n>s`, with refhub's own octopus-flavoured words.
+  - Chats are listed with when they're deleted (7 days after the last message), and can be exported as Markdown or JSON or deleted.
+  - Until bibbi can run, the page shows bibbi and a step-by-step setup guide.
+  - Replies render without images or raw HTML, so text planted in paper notes can't send anything anywhere.
+- An `llm_provider_keys` card under api keys in settings.
+  - It lists your saved keys. You add one by picking the provider from a dropdown (openai, mistral, deepseek, gemini), with a link to where to get that key.
+  - You can also add one custom OpenAI-compatible endpoint (https only, key optional; a model on your own computer can't be reached).
+  - Below the keys is the model picker: provider, model from the provider's list or typed, and reasoning effort, checked when saved.
+- Stop cancels everything: the answer and any tool calls still running or queued. After a stop or a reload, your next message closes the pending tool calls as cancelled (API 3.3.0) instead of running them.
+- The chat is one compact column: a slim bar with a `chats ▾` switcher (with each chat's expiry, delete and export) and `+ new` (pick the vault), and the send button inside the text box.
+- A `bibbi` link with the octopus icon and a preview badge in the sidebar, an `ask bibbi` button on vaults you own, and bibbi's keys in the keyboard help.
+- A "What's New" entry for bibbi.
+
+### Changed
+- The public intro moves from `/bibbi` to `/meet-bibbi`, now in preview, with an `open bibbi` link (or sign in). `/bibbi` forwards to the chat when you're signed in, and to `/meet-bibbi` when you're not.
+- Artwork moves from `public/bibbi`, `public/chicken` and `public/promo` to `public/assets/`, so asset folders no longer clash with page addresses; the prerender's `/bibbi` folder workaround goes. `public/email` stays where it is, because sent emails load those images. A test guards the paths.
+
+Needs API 3.3.0 (refhub-io/.netlify#106), which needs this repo's 3.4.3 migration (#448).
 ## [3.4.3] - 2026-12-21
 
 ### Added

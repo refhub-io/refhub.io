@@ -30,6 +30,7 @@ export interface KbdConfig {
   dialog: ContextShortcuts;
   editor: ContextShortcuts;
   export: ContextShortcuts;
+  'bibbi-chat': ContextShortcuts;
 }
 
 const kbdConfig: KbdConfig = {
@@ -206,6 +207,12 @@ const kbdConfig: KbdConfig = {
       combo: 'Ctrl+E',
       description: 'Open export dialog',
     },
+  },
+  // ─── bibbi chat (refhub.io#447) ─────────────────────────────────────────
+  'bibbi-chat': {
+    send: { combo: 'Enter', description: 'Send to bibbi' },
+    newline: { combo: 'Shift+Enter', description: 'New line' },
+    stop: { combo: 'Escape', description: 'Stop bibbi' },
   },
 };
 

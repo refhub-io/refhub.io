@@ -12,6 +12,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { showError, showSuccess, showToast } from '@/lib/toast';
 import { ApiKeyManagementPanel } from '@/components/profile/ApiKeyManagementPanel';
 import { ProviderKeysPanel } from '@/components/profile/ProviderKeysPanel';
+import { LlmKeysPanel } from '@/components/profile/LlmKeysPanel';
 import { GoogleDriveSettingsPanel } from '@/components/profile/GoogleDriveSettingsPanel';
 import { Loader2 as LoadingIcon, User, Lock, Mail, ArrowLeft, KeyRound, HardDrive } from 'lucide-react';
 import { resolvePostAuthRedirect } from '@/lib/authRedirect';
@@ -487,6 +488,7 @@ export default function ProfileEdit() {
               accessToken={session?.access_token}
             />
             <ProviderKeysPanel accessToken={session?.access_token} />
+            <LlmKeysPanel accessToken={session?.access_token} />
           </TabsContent>
 
           <TabsContent value="storage" className="space-y-6">

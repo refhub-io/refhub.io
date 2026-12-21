@@ -30,7 +30,7 @@ function SitePreview() {
         </h1>
         <p className="font-mono text-2xl text-muted-foreground">// collect • link • share • cite</p>
       </div>
-      <img src="/bibbi/reading.webp" width={464} height={464} alt="" className="rounded-[36%_46%_26%_32%]" />
+      <img src="/assets/bibbi/reading.webp" width={464} height={464} alt="" className="rounded-[36%_46%_26%_32%]" />
     </PreviewFrame>
   );
 }
@@ -72,7 +72,7 @@ function VaultPreview({ vaultId }: { vaultId: string }) {
           </p>
         )}
       </div>
-      <img src="/bibbi/reading.webp" width={320} height={320} alt="" className="shrink-0 rounded-[36%_46%_26%_32%]" />
+      <img src="/assets/bibbi/reading.webp" width={320} height={320} alt="" className="shrink-0 rounded-[36%_46%_26%_32%]" />
     </PreviewFrame>
   );
 }
