@@ -49,6 +49,11 @@ CREATE TABLE IF NOT EXISTS public.bibbi_messages (
   CONSTRAINT bibbi_messages_tool_call_id_check CHECK ((role = 'tool') = (tool_call_id IS NOT NULL))
 );
 
+-- A tool call has at most one result: a double click or a retry can't store two, which would
+-- leave the conversation unusable (the provider refuses two results for one call).
+CREATE UNIQUE INDEX IF NOT EXISTS bibbi_messages_one_result_per_call_idx
+  ON public.bibbi_messages (conversation_id, tool_call_id) WHERE tool_call_id IS NOT NULL;
+
 ALTER TABLE public.bibbi_settings ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.bibbi_conversations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.bibbi_messages ENABLE ROW LEVEL SECURITY;

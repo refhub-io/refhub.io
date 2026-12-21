@@ -14,6 +14,10 @@ BEGIN
   RAISE NOTICE 'ok - %', p_name;
 END $$;
 
+-- Start from no bibbi data for alex (rolled back like everything else).
+DELETE FROM public.bibbi_conversations WHERE user_id = :'alex';
+DELETE FROM public.bibbi_settings WHERE user_id = :'alex';
+
 -- As the API (service role)
 INSERT INTO public.bibbi_settings (user_id, provider, model) VALUES (:'alex', 'openai', 'some-model');
 UPDATE public.bibbi_settings SET reasoning_effort = 'high' WHERE user_id = :'alex';
@@ -60,6 +64,11 @@ DO $$ BEGIN
   INSERT INTO public.bibbi_messages (conversation_id, seq, role, content) VALUES ('00000000-0000-4000-8000-0000000c0001', 1, 'user', 'again');
   RAISE EXCEPTION 'FAIL: a duplicate seq accepted';
 EXCEPTION WHEN unique_violation THEN RAISE NOTICE 'ok - seq is unique within a conversation';
+END $$;
+DO $$ BEGIN
+  INSERT INTO public.bibbi_messages (conversation_id, seq, role, content, tool_call_id, tool_name) VALUES ('00000000-0000-4000-8000-0000000c0001', 9, 'tool', '{}', 'call_1', 'list_vaults');
+  RAISE EXCEPTION 'FAIL: a second result for the same tool call accepted';
+EXCEPTION WHEN unique_violation THEN RAISE NOTICE 'ok - a tool call has at most one result';
 END $$;
 ROLLBACK TO bad;
 
