@@ -1,0 +1,62 @@
+-- bibbi's chat (refhub-io/refhub.io#447): bibbi is refhub's research assistant, run on the user's
+-- own LLM key. These tables hold each user's model settings, conversations and messages.
+--
+-- Like user_provider_keys, they're the API's alone: RLS is on with no policies, and anon and
+-- authenticated have no grants, so the browser goes through the API for everything. Messages can
+-- hold paper metadata and the model's reasoning; nothing else needs to read them.
+--
+-- Conversations are kept for 7 days after their last message. The API hides older ones at once
+-- and a daily scheduled function deletes them; last_message_at is indexed for that.
+
+CREATE TABLE IF NOT EXISTS public.bibbi_settings (
+  user_id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+  -- The LLM presets of user_provider_keys; anthropic comes later (refhub-io/.netlify#103).
+  provider text NOT NULL CHECK (provider IN ('openai', 'mistral', 'deepseek', 'gemini')),
+  model text NOT NULL CHECK (char_length(model) BETWEEN 1 AND 100),
+  -- NULL is "model default": the request leaves reasoning_effort out. Which values a provider
+  -- accepts is the API's check; this is the union.
+  reasoning_effort text CHECK (reasoning_effort IN ('none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max')),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS public.bibbi_conversations (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  title text NOT NULL DEFAULT '',
+  -- The vault the chat is about, if any; the chat outlives the vault.
+  vault_id uuid REFERENCES public.vaults(id) ON DELETE SET NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  last_message_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS bibbi_conversations_user_recent_idx ON public.bibbi_conversations (user_id, last_message_at DESC);
+CREATE INDEX IF NOT EXISTS bibbi_conversations_last_message_idx ON public.bibbi_conversations (last_message_at);
+
+CREATE TABLE IF NOT EXISTS public.bibbi_messages (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  conversation_id uuid NOT NULL REFERENCES public.bibbi_conversations(id) ON DELETE CASCADE,
+  seq integer NOT NULL,
+  role text NOT NULL CHECK (role IN ('user', 'assistant', 'tool')),
+  content text NOT NULL DEFAULT '',
+  -- The model's thinking, when its provider shares it. DeepSeek needs it sent back on tool turns.
+  reasoning text,
+  -- An assistant message's tool calls: [{ id, name, arguments }].
+  tool_calls jsonb,
+  tool_call_id text,
+  tool_name text,
+  usage jsonb,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (conversation_id, seq),
+  CONSTRAINT bibbi_messages_tool_call_id_check CHECK ((role = 'tool') = (tool_call_id IS NOT NULL))
+);
+
+ALTER TABLE public.bibbi_settings ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.bibbi_conversations ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.bibbi_messages ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.bibbi_settings FROM anon, authenticated;
+REVOKE ALL ON public.bibbi_conversations FROM anon, authenticated;
+REVOKE ALL ON public.bibbi_messages FROM anon, authenticated;
+
+DROP TRIGGER IF EXISTS bibbi_settings_updated_at ON public.bibbi_settings;
+CREATE TRIGGER bibbi_settings_updated_at
+  BEFORE UPDATE ON public.bibbi_settings
+  FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();

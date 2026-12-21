@@ -103,6 +103,60 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"bibbi_conversations": {
+                  Row: {
+                    "created_at": string,"id": string,"last_message_at": string,"title": string,"user_id": string,"vault_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"last_message_at"?: string,"title"?: string,"user_id": string,"vault_id"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"last_message_at"?: string,"title"?: string,"user_id"?: string,"vault_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "bibbi_conversations_vault_id_fkey"
+      columns: ["vault_id"]
+isOneToOne: false
+      referencedRelation: "vaults"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"bibbi_messages": {
+                  Row: {
+                    "content": string,"conversation_id": string,"created_at": string,"id": string,"reasoning": string | null,"role": string,"seq": number,"tool_call_id": string | null,"tool_calls": Json | null,"tool_name": string | null,"usage": Json | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "content"?: string,"conversation_id": string,"created_at"?: string,"id"?: string,"reasoning"?: string | null,"role": string,"seq": number,"tool_call_id"?: string | null,"tool_calls"?: Json | null,"tool_name"?: string | null,"usage"?: Json | null
+                  }
+                  Update: {
+                    "content"?: string,"conversation_id"?: string,"created_at"?: string,"id"?: string,"reasoning"?: string | null,"role"?: string,"seq"?: number,"tool_call_id"?: string | null,"tool_calls"?: Json | null,"tool_name"?: string | null,"usage"?: Json | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "bibbi_messages_conversation_id_fkey"
+      columns: ["conversation_id"]
+isOneToOne: false
+      referencedRelation: "bibbi_conversations"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"bibbi_settings": {
+                  Row: {
+                    "model": string,"provider": string,"reasoning_effort": string | null,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "model": string,"provider": string,"reasoning_effort"?: string | null,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "model"?: string,"provider"?: string,"reasoning_effort"?: string | null,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"inbox_items": {
                   Row: {
                     "created_at": string,"duplicate_of_publication_id": string | null,"filed_publication_id": string | null,"id": string,"parsed_fields": NonNullable<Json>,"sort_order": number,"source_ref": string,"source_type": string,"status": string,"suggested_tag_ids": (string)[] | null,"suggested_vault_id": string | null,"updated_at": string,"user_id": string
