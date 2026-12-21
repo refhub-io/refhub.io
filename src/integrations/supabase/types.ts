@@ -399,14 +399,14 @@ isOneToOne: false
                   ]
                 },"user_provider_keys": {
                   Row: {
-                    "created_at": string,"encrypted_key": string,"key_hint": string,"last_error": string | null,"last_used_at": string | null,"provider": string,"status": string,"updated_at": string,"user_id": string
+                    "base_url": string | null,"created_at": string,"encrypted_key": string | null,"key_hint": string | null,"last_error": string | null,"last_used_at": string | null,"provider": string,"status": string,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"encrypted_key": string,"key_hint": string,"last_error"?: string | null,"last_used_at"?: string | null,"provider": string,"status"?: string,"updated_at"?: string,"user_id": string
+                    "base_url"?: string | null,"created_at"?: string,"encrypted_key"?: string | null,"key_hint"?: string | null,"last_error"?: string | null,"last_used_at"?: string | null,"provider": string,"status"?: string,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "created_at"?: string,"encrypted_key"?: string,"key_hint"?: string,"last_error"?: string | null,"last_used_at"?: string | null,"provider"?: string,"status"?: string,"updated_at"?: string,"user_id"?: string
+                    "base_url"?: string | null,"created_at"?: string,"encrypted_key"?: string | null,"key_hint"?: string | null,"last_error"?: string | null,"last_used_at"?: string | null,"provider"?: string,"status"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     

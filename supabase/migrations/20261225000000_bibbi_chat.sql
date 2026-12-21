@@ -8,10 +8,26 @@
 -- Conversations are kept for 7 days after their last message. The API hides older ones at once
 -- and a daily scheduled function deletes them; last_message_at is indexed for that.
 
+-- One custom OpenAI-compatible endpoint per user, beside the presets: its base URL, always https
+-- (the API also keeps it to public addresses and never follows redirects), and an optional key
+-- (some gateways need none). Presets still always have a key and never a URL.
+ALTER TABLE public.user_provider_keys
+  ADD COLUMN IF NOT EXISTS base_url text,
+  ALTER COLUMN encrypted_key DROP NOT NULL,
+  ALTER COLUMN key_hint DROP NOT NULL,
+  DROP CONSTRAINT IF EXISTS user_provider_keys_provider_check,
+  ADD CONSTRAINT user_provider_keys_provider_check
+    CHECK (provider IN ('semantic_scholar', 'openalex', 'openai', 'mistral', 'deepseek', 'gemini', 'custom')),
+  ADD CONSTRAINT user_provider_keys_base_url_check
+    CHECK ((provider = 'custom') = (base_url IS NOT NULL) AND (base_url IS NULL OR (base_url ~ '^https://' AND char_length(base_url) <= 300))),
+  ADD CONSTRAINT user_provider_keys_key_check
+    CHECK (provider = 'custom' OR (encrypted_key IS NOT NULL AND key_hint IS NOT NULL));
+
 CREATE TABLE IF NOT EXISTS public.bibbi_settings (
   user_id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
-  -- The LLM presets of user_provider_keys; anthropic comes later (refhub-io/.netlify#103).
-  provider text NOT NULL CHECK (provider IN ('openai', 'mistral', 'deepseek', 'gemini')),
+  -- The LLM presets of user_provider_keys, or the user's custom endpoint; anthropic comes later
+  -- (refhub-io/.netlify#103).
+  provider text NOT NULL CHECK (provider IN ('openai', 'mistral', 'deepseek', 'gemini', 'custom')),
   model text NOT NULL CHECK (char_length(model) BETWEEN 1 AND 100),
   -- NULL is "model default": the request leaves reasoning_effort out. Which values a provider
   -- accepts is the API's check; this is the union.

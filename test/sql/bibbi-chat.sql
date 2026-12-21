@@ -34,6 +34,13 @@ INSERT INTO public.bibbi_messages (conversation_id, seq, role, content, tool_cal
 SELECT pg_temp.expect('the API can store a conversation and its messages',
   (SELECT count(*) FROM public.bibbi_messages WHERE conversation_id = '00000000-0000-4000-8000-0000000c0001') = 3);
 
+-- One custom OpenAI-compatible endpoint per user: https only, key optional.
+INSERT INTO public.user_provider_keys (user_id, provider, base_url) VALUES (:'alex', 'custom', 'https://llm.example.org/v1');
+SELECT pg_temp.expect('a custom endpoint is stored with its https URL and no key',
+  (SELECT base_url FROM public.user_provider_keys WHERE user_id = :'alex' AND provider = 'custom') = 'https://llm.example.org/v1');
+UPDATE public.bibbi_settings SET provider = 'custom' WHERE user_id = :'alex';
+SELECT pg_temp.expect('bibbi can use the custom endpoint', (SELECT provider FROM public.bibbi_settings WHERE user_id = :'alex') = 'custom');
+
 SAVEPOINT bad;
 DO $$ BEGIN
   UPDATE public.bibbi_settings SET provider = 'anthropic';
@@ -69,6 +76,26 @@ DO $$ BEGIN
   INSERT INTO public.bibbi_messages (conversation_id, seq, role, content, tool_call_id, tool_name) VALUES ('00000000-0000-4000-8000-0000000c0001', 9, 'tool', '{}', 'call_1', 'list_vaults');
   RAISE EXCEPTION 'FAIL: a second result for the same tool call accepted';
 EXCEPTION WHEN unique_violation THEN RAISE NOTICE 'ok - a tool call has at most one result';
+END $$;
+DO $$ BEGIN
+  UPDATE public.user_provider_keys SET base_url = 'http://llm.example.org/v1' WHERE provider = 'custom';
+  RAISE EXCEPTION 'FAIL: an http endpoint accepted';
+EXCEPTION WHEN check_violation THEN RAISE NOTICE 'ok - a custom endpoint must be https';
+END $$;
+DO $$ BEGIN
+  UPDATE public.user_provider_keys SET base_url = NULL WHERE provider = 'custom';
+  RAISE EXCEPTION 'FAIL: a custom endpoint without a URL accepted';
+EXCEPTION WHEN check_violation THEN RAISE NOTICE 'ok - a custom endpoint needs its URL';
+END $$;
+DO $$ BEGIN
+  INSERT INTO public.user_provider_keys (user_id, provider, encrypted_key, key_hint, base_url) SELECT user_id, 'openai', 'x', 'x', 'https://evil.example' FROM who;
+  RAISE EXCEPTION 'FAIL: a preset with a URL accepted';
+EXCEPTION WHEN check_violation OR unique_violation THEN RAISE NOTICE 'ok - only the custom endpoint has a URL';
+END $$;
+DO $$ BEGIN
+  INSERT INTO public.user_provider_keys (user_id, provider) SELECT user_id, 'mistral' FROM who;
+  RAISE EXCEPTION 'FAIL: a preset without a key accepted';
+EXCEPTION WHEN check_violation OR not_null_violation THEN RAISE NOTICE 'ok - a preset still needs its key';
 END $$;
 ROLLBACK TO bad;
 
