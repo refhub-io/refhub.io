@@ -1,4 +1,4 @@
--- user_provider_keys (.netlify#31) is the API's alone: no user, signed in or not, can read or
+-- user_provider_keys (.netlify#31, LLM providers for bibbi in .netlify#103) is the API's alone: no user, signed in or not, can read or
 -- write a row, not even their own. Run with test/sql/run.sh. Everything rolls back.
 \set ON_ERROR_STOP 1
 \set QUIET 1
@@ -18,9 +18,11 @@ INSERT INTO public.user_provider_keys (user_id, provider, encrypted_key, key_hin
 VALUES (:'alex', 'semantic_scholar', 'ciphertext', 'abcd');
 SELECT pg_temp.expect('the API can store a key', (SELECT count(*) FROM public.user_provider_keys WHERE user_id = :'alex') = 1);
 
-SELECT pg_temp.expect('only the two providers are accepted',
-  NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = 'public.user_provider_keys'::regclass AND contype = 'c'
-              AND pg_get_constraintdef(oid) LIKE '%provider%' AND pg_get_constraintdef(oid) NOT LIKE '%semantic_scholar%openalex%'));
+-- bibbi's LLM keys (refhub-io/.netlify#103): the four OpenAI-style presets are accepted too
+INSERT INTO public.user_provider_keys (user_id, provider, encrypted_key, key_hint)
+SELECT :'alex', p, 'ciphertext', 'abcd' FROM unnest(ARRAY['openai', 'mistral', 'deepseek', 'gemini']) AS p;
+SELECT pg_temp.expect('the four llm presets are accepted',
+  (SELECT count(*) FROM public.user_provider_keys WHERE user_id = :'alex') = 5);
 SAVEPOINT bad_provider;
 DO $$ BEGIN
   INSERT INTO public.user_provider_keys (user_id, provider, encrypted_key, key_hint)
@@ -29,6 +31,14 @@ DO $$ BEGIN
 EXCEPTION WHEN check_violation THEN RAISE NOTICE 'ok - an unknown provider is refused';
 END $$;
 ROLLBACK TO bad_provider;
+SAVEPOINT anthropic_provider;
+DO $$ BEGIN
+  INSERT INTO public.user_provider_keys (user_id, provider, encrypted_key, key_hint)
+  SELECT user_id, 'anthropic', 'x', 'x' FROM who;
+  RAISE EXCEPTION 'FAIL: anthropic was accepted before #103 phase 2';
+EXCEPTION WHEN check_violation THEN RAISE NOTICE 'ok - anthropic is refused for now';
+END $$;
+ROLLBACK TO anthropic_provider;
 
 SELECT pg_temp.expect('RLS is on', (SELECT relrowsecurity FROM pg_class WHERE oid = 'public.user_provider_keys'::regclass));
 SELECT pg_temp.expect('no policy lets anyone in', NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'user_provider_keys'));
