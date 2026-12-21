@@ -1,8 +1,13 @@
 import { getBackendApiBaseUrl } from '@/lib/apiKeys';
 
+import type { LlmProvider } from '@/lib/bibbi';
+
 /** The discovery providers a user can bring their own key for (refhub-io/.netlify#31). */
 export type DiscoveryProvider = 'semantic_scholar' | 'openalex';
 export const DISCOVERY_PROVIDERS: DiscoveryProvider[] = ['semantic_scholar', 'openalex'];
+/** Every provider a key can be saved for: discovery, and bibbi's LLM providers (refhub.io#447). */
+export type KeyProvider = DiscoveryProvider | LlmProvider;
+const KEY_PROVIDERS: KeyProvider[] = ['semantic_scholar', 'openalex', 'openai', 'mistral', 'deepseek', 'gemini'];
 
 export interface ProviderKeyStatus {
   /** The key's last four characters; the key itself is never sent back. */
@@ -17,7 +22,7 @@ export interface ProviderKeyStatus {
 export interface ProviderKeys {
   /** False when the server isn't set up for users' own keys: everyone uses the shared ones. */
   available: boolean;
-  keys: Record<DiscoveryProvider, ProviderKeyStatus | null>;
+  keys: Record<KeyProvider, ProviderKeyStatus | null>;
 }
 
 export class ProviderKeyRequestError extends Error {
@@ -61,16 +66,16 @@ export async function fetchProviderKeys(accessToken: string): Promise<ProviderKe
   const keys = payload?.data?.keys ?? {};
   return {
     available: Boolean(payload?.data?.available),
-    keys: { semantic_scholar: mapKey(keys.semantic_scholar), openalex: mapKey(keys.openalex) },
+    keys: Object.fromEntries(KEY_PROVIDERS.map((p) => [p, mapKey(keys[p])])) as Record<KeyProvider, ProviderKeyStatus | null>,
   };
 }
 
 /** Checks the key with the provider, then saves it. Throws ProviderKeyRequestError when refused. */
-export async function saveProviderKey(accessToken: string, provider: DiscoveryProvider, apiKey: string): Promise<ProviderKeyStatus> {
+export async function saveProviderKey(accessToken: string, provider: KeyProvider, apiKey: string): Promise<ProviderKeyStatus> {
   const payload = await request(accessToken, `/${provider}`, { method: 'POST', body: JSON.stringify({ api_key: apiKey }) }) as { data?: Record<string, unknown> };
   return mapKey(payload?.data) as ProviderKeyStatus;
 }
 
-export async function deleteProviderKey(accessToken: string, provider: DiscoveryProvider): Promise<void> {
+export async function deleteProviderKey(accessToken: string, provider: KeyProvider): Promise<void> {
   await request(accessToken, `/${provider}`, { method: 'DELETE' });
 }

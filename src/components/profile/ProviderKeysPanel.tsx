@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { KeyRound, Loader2 as LoadingIcon, Shield, Trash2 } from 'lucide-react';
+import { ArrowUpRight, KeyRound, Loader2 as LoadingIcon, Shield, Trash2 } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -13,6 +13,7 @@ import {
   fetchProviderKeys,
   saveProviderKey,
   type DiscoveryProvider,
+  type KeyProvider,
   type ProviderKeys,
   type ProviderKeyStatus,
 } from '@/lib/providerKeys';
@@ -22,6 +23,22 @@ const PROVIDER_LABELS: Record<DiscoveryProvider, { name: string; uses: string }>
   openalex: { name: 'openalex', uses: 'doi metadata, search and related papers, tried before semantic scholar' },
 };
 
+/** How a key row reads: discovery keys fall back to refhub's shared key; bibbi's LLM keys have none. */
+export interface ProviderKeyCopy {
+  kind: 'discovery' | 'llm';
+  name: string;
+  uses: string;
+  getKeyUrl?: string;
+}
+
+function llmBadge(key: ProviderKeyStatus | null) {
+  if (!key) return <Badge variant="secondary" className="font-mono">no_key</Badge>;
+  if (key.status === 'failing') {
+    return <Badge variant="destructive" className="font-mono">{key.lastError === 'rate_limited' ? 'key_rate_limited' : 'key_rejected'}</Badge>;
+  }
+  return <Badge className="font-mono">key_saved</Badge>;
+}
+
 function statusBadge(key: ProviderKeyStatus | null) {
   if (!key) return <Badge variant="secondary" className="font-mono">using_shared_key</Badge>;
   if (key.status === 'failing') {
@@ -30,16 +47,18 @@ function statusBadge(key: ProviderKeyStatus | null) {
   return <Badge className="font-mono">using_your_key</Badge>;
 }
 
-function ProviderKeyRow({ provider, current, accessToken, onChange }: {
-  provider: DiscoveryProvider;
+export function ProviderKeyRow({ provider, current, accessToken, onChange, copy }: {
+  provider: KeyProvider;
   current: ProviderKeyStatus | null;
   accessToken: string;
   onChange: (next: ProviderKeyStatus | null) => void;
+  copy?: ProviderKeyCopy;
 }) {
   const [value, setValue] = useState('');
   const [busy, setBusy] = useState<'save' | 'remove' | null>(null);
   const feedbackRef = useRef<HTMLDivElement>(null);
-  const { name, uses } = PROVIDER_LABELS[provider];
+  const { kind, name, uses, getKeyUrl } = copy ?? { kind: 'discovery' as const, ...PROVIDER_LABELS[provider as DiscoveryProvider] };
+  const llm = kind === 'llm';
 
   const save = async () => {
     if (!value.trim()) return;
@@ -47,7 +66,7 @@ function ProviderKeyRow({ provider, current, accessToken, onChange }: {
     try {
       onChange(await saveProviderKey(accessToken, provider, value.trim()));
       setValue('');
-      showSuccess(`${name} key saved`, 'your discovery requests use it from now on.', { source: feedbackRef });
+      showSuccess(`${name} key saved`, llm ? 'bibbi can use it for your chats.' : 'your discovery requests use it from now on.', { source: feedbackRef });
     } catch (error) {
       showError(`${name} key not saved`, (error as Error).message, { source: feedbackRef });
     } finally {
@@ -60,7 +79,7 @@ function ProviderKeyRow({ provider, current, accessToken, onChange }: {
     try {
       await deleteProviderKey(accessToken, provider);
       onChange(null);
-      showSuccess(`${name} key removed`, "refhub's shared key is used again.", { source: feedbackRef });
+      showSuccess(`${name} key removed`, llm ? "bibbi can't use this provider until you add a key again." : "refhub's shared key is used again.", { source: feedbackRef });
     } catch (error) {
       showError(`${name} key not removed`, (error as Error).message, { source: feedbackRef });
     } finally {
@@ -74,15 +93,24 @@ function ProviderKeyRow({ provider, current, accessToken, onChange }: {
         <div>
           <p className="font-mono text-sm font-semibold">{name}</p>
           <p className="font-mono text-xs text-muted-foreground">// {uses}</p>
+          {getKeyUrl && (
+            <a href={getKeyUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-mono text-xs text-primary hover:underline">
+              // get a key <ArrowUpRight aria-hidden="true" className="size-3" />
+            </a>
+          )}
         </div>
-        {statusBadge(current)}
+        {llm ? llmBadge(current) : statusBadge(current)}
       </div>
       {current && (
         <p className="font-mono text-xs text-muted-foreground">
           saved key ····{current.hint}
-          {current.status === 'failing' && (current.lastError === 'rate_limited'
-            ? ' · it hit its own rate limit; refhub\'s shared key covered for it'
-            : ' · the provider rejected it; refhub\'s shared key is used until you replace it')}
+          {current.status === 'failing' && (llm
+            ? (current.lastError === 'rate_limited'
+              ? ' · it hit its rate limit; bibbi works again once it resets'
+              : ' · the provider rejected it; replace it to chat with bibbi')
+            : (current.lastError === 'rate_limited'
+              ? ' · it hit its own rate limit; refhub\'s shared key covered for it'
+              : ' · the provider rejected it; refhub\'s shared key is used until you replace it'))}
         </p>
       )}
       <div className="flex flex-col gap-2 sm:flex-row">
