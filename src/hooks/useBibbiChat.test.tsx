@@ -1,0 +1,89 @@
+import { act, renderHook, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { useBibbiChat } from './useBibbiChat';
+
+const api = vi.hoisted(() => ({
+  getConversation: vi.fn(),
+  startTurn: vi.fn(),
+  runToolCall: vi.fn(),
+}));
+vi.mock('@/lib/bibbi', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/bibbi')>()), ...api }));
+const { BibbiRequestError } = await import('@/lib/bibbi');
+
+const ndjson = (events: unknown[]) => new Response(events.map((e) => JSON.stringify(e)).join('\n') + '\n');
+const conversation = { id: 'c1', title: 't', vault_id: 'v1', created_at: '', last_message_at: '', expires_at: '' };
+
+beforeEach(() => {
+  for (const fn of Object.values(api)) fn.mockReset();
+  api.getConversation.mockResolvedValue({ conversation, messages: [] });
+});
+
+describe('useBibbiChat', () => {
+  it('runs the tool loop: turn, each tool call, turn again, until bibbi answers', async () => {
+    api.startTurn
+      .mockResolvedValueOnce(ndjson([{ type: 'start', conversation_id: 'c1' }, { type: 'tool_calls', calls: [{ id: 'call_1', name: 'search_papers', arguments: '{}' }] }, { type: 'done', message_id: 'm2', usage: null }]))
+      .mockResolvedValueOnce(ndjson([{ type: 'start', conversation_id: 'c1' }, { type: 'text', delta: 'found [[item:i1]]' }, { type: 'done', message_id: 'm4', usage: null }]));
+    api.runToolCall.mockResolvedValue({ tool_call_id: 'call_1', name: 'search_papers', ok: true, summary: 'searching_papers: "maps"' });
+    const { result } = renderHook(() => useBibbiChat('tok', 'c1'));
+    await waitFor(() => expect(api.getConversation).toHaveBeenCalled());
+
+    await act(async () => { await result.current.send('find maps'); });
+
+    expect(api.startTurn.mock.calls.map((c) => [c[1], c[2]])).toEqual([['c1', 'find maps'], ['c1', null]]);
+    expect(api.runToolCall).toHaveBeenCalledWith('tok', 'c1', 'call_1');
+    expect(result.current.activity).toEqual(['searching_papers: "maps"']);
+    expect(result.current.status).toBe('idle');
+    expect(result.current.error).toBeNull();
+    expect(api.getConversation.mock.calls.length).toBeGreaterThan(1);
+  });
+
+  it('shows an error event from the relay', async () => {
+    api.startTurn.mockResolvedValueOnce(ndjson([{ type: 'start', conversation_id: 'c1' }, { type: 'error', code: 'llm_key_rejected', message: 'Your openai key was rejected.' }]));
+    const { result } = renderHook(() => useBibbiChat('tok', 'c1'));
+    await act(async () => { await result.current.send('hi'); });
+    expect(result.current.status).toBe('error');
+    expect(result.current.error).toEqual({ code: 'llm_key_rejected', message: 'Your openai key was rejected.' });
+  });
+
+  it('runs pending tool calls first when the relay says some are waiting, then sends the message', async () => {
+    api.startTurn
+      .mockRejectedValueOnce(new BibbiRequestError(409, 'tool_calls_pending', 'pending', { tool_call_ids: ['call_9'] }))
+      .mockResolvedValueOnce(ndjson([{ type: 'start', conversation_id: 'c1' }, { type: 'text', delta: 'ok' }, { type: 'done', message_id: 'm', usage: null }]));
+    api.runToolCall.mockResolvedValue({ tool_call_id: 'call_9', name: 'list_vaults', ok: true, summary: 'listing_vaults' });
+    const { result } = renderHook(() => useBibbiChat('tok', 'c1'));
+    await act(async () => { await result.current.send('next question'); });
+    expect(api.runToolCall).toHaveBeenCalledWith('tok', 'c1', 'call_9');
+    expect(api.startTurn.mock.calls.map((c) => c[2])).toEqual(['next question', 'next question']);
+    expect(result.current.status).toBe('idle');
+  });
+
+  it('treats a stream that ends without done or error as cut off', async () => {
+    api.startTurn.mockResolvedValueOnce(ndjson([{ type: 'start', conversation_id: 'c1' }, { type: 'text', delta: 'half' }]));
+    const { result } = renderHook(() => useBibbiChat('tok', 'c1'));
+    await act(async () => { await result.current.send('hi'); });
+    expect(result.current.error?.code).toBe('stream_cut');
+  });
+
+  it('keeps the streamed reasoning until the answer is stored, and times it', async () => {
+    api.startTurn.mockResolvedValueOnce(ndjson([{ type: 'start', conversation_id: 'c1' }, { type: 'reasoning', delta: 'hmm' }, { type: 'text', delta: 'answer' }, { type: 'done', message_id: 'm9', usage: null }]));
+    const { result } = renderHook(() => useBibbiChat('tok', 'c1'));
+    await act(async () => { await result.current.send('think'); });
+    expect(result.current.thinkingSeconds.m9).toBeGreaterThanOrEqual(0);
+  });
+
+  it('stop() aborts the running turn', async () => {
+    let seenSignal: AbortSignal | undefined;
+    api.startTurn.mockImplementationOnce(async (_t: string, _c: string, _m: string, signal: AbortSignal) => {
+      seenSignal = signal;
+      return new Promise((_resolve, reject) => signal.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' }))));
+    });
+    const { result } = renderHook(() => useBibbiChat('tok', 'c1'));
+    let sending: Promise<void>;
+    act(() => { sending = result.current.send('hi'); });
+    await waitFor(() => expect(seenSignal).toBeDefined());
+    await act(async () => { result.current.stop(); await sending; });
+    expect(seenSignal?.aborted).toBe(true);
+    expect(result.current.status).toBe('idle');
+    expect(result.current.error).toBeNull();
+  });
+});
