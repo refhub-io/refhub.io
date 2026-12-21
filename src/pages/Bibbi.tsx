@@ -78,7 +78,7 @@ export default function Bibbi() {
             <div className="relative row-start-2 mx-auto w-[68%] max-w-60 md:col-start-2 md:row-span-2 md:row-start-1 md:w-full md:max-w-[22rem]">
               <div aria-hidden="true" className="absolute -inset-2 rotate-6 rounded-[45%_30%_42%_33%] border border-primary/50" />
               <img
-                src="/bibbi/idea.webp"
+                src="/assets/bibbi/idea.webp"
                 alt="bibbi the purple octopus holding up a glowing light bulb"
                 width={1254}
                 height={1254}
@@ -108,7 +108,7 @@ export default function Bibbi() {
                     {question}
                   </div>
                   <div className="mt-5 flex items-start gap-3 sm:gap-4">
-                    <img alt="" src="/bibbi/curious.webp" width={48} height={48} className="size-10 rounded-full sm:size-12" />
+                    <img alt="" src="/assets/bibbi/curious.webp" width={48} height={48} className="size-10 rounded-full sm:size-12" />
                     <div className="min-w-0">
                       <h3 className="font-mono text-sm font-semibold text-primary">bibbi</h3>
                       <p className="mt-1 max-w-xl text-sm leading-relaxed sm:text-base">{answer}</p>

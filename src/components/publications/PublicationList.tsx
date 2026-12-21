@@ -918,7 +918,7 @@ export function PublicationList({
           ) : (
             <div className="flex flex-col items-center justify-center py-20 text-center">
               <img
-                src={searchQuery || filters.length > 0 ? '/bibbi/thinking.webp' : '/bibbi/curious.webp'}
+                src={searchQuery || filters.length > 0 ? '/assets/bibbi/thinking.webp' : '/assets/bibbi/curious.webp'}
                 width={144}
                 height={144}
                 alt=""

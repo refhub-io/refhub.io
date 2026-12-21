@@ -8,7 +8,7 @@ interface BrandMarkProps {
 export function BrandMark({ className, alt = 'refhub logo' }: BrandMarkProps) {
   return (
     <img
-      src="/bibbi/mark.svg"
+      src="/assets/bibbi/mark.svg"
       alt={alt}
       width={40}
       height={40}

@@ -68,8 +68,6 @@ try {
     }
     const html = withRenderedRoot(withPageMeta(template, PAGE_META[page]), result.html);
     writeFileSync(join(dist, pageFile(page)), html);
-    // The existing /bibbi artwork directory can make a static host redirect to /bibbi/.
-    if (page === '/bibbi') writeFileSync(join(dist, 'bibbi/index.html'), html);
     console.log(`prerendered ${page} -> ${pageFile(page)} (${Math.round(result.html.length / 1024)} KB)`);
   }
 } finally {
