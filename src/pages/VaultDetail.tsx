@@ -10,6 +10,7 @@ import { Publication, Vault } from '@/types/database';
 import { DndContext, DragOverlay } from '@dnd-kit/core';
 import { snapCenterToCursor } from '@dnd-kit/modifiers';
 import { isEditableRole } from '@/lib/vaultSidebarDnd';
+import { canAskBibbi } from '@/lib/bibbiVaults';
 import { useVaultDragAndDrop } from '@/hooks/useVaultDragAndDrop';
 import { VaultDragOverlayContent } from '@/components/dnd/VaultDragOverlayContent';
 import { formatTimeAgo } from '@/lib/utils';
@@ -605,8 +606,8 @@ function VaultDetailPage() {
 
                 {currentVault && <QRCodeDialog vault={currentVault} onVaultUpdate={refetchVault} />}
 
-                {/* bibbi reads only vaults their owner owns, for now (refhub.io#447) */}
-                {isOwner && currentVault && !isArchived && (
+                {/* bibbi: the owner's vaults, and shared ones whose owner allowed it (refhub.io#447) */}
+                {currentVault && !isArchived && canAskBibbi(isOwner, currentVault, userRole) && (
                   <Button
                     variant="outline"
                     size="sm"

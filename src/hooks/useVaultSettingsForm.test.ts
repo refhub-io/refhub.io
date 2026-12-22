@@ -95,7 +95,7 @@ describe('useVaultSettingsForm', () => {
     const { result } = setup({ vault: vault({ description: '' }), open: true });
     let payload: Partial<Vault> = {};
     await act(async () => { payload = await result.current.buildSavePayload(); });
-    expect(payload).toEqual({ name: 'My Vault', description: null, color: '#3b82f6', category: null, abstract: null, visibility: 'private', public_slug: null });
+    expect(payload).toEqual({ name: 'My Vault', description: null, color: '#3b82f6', category: null, abstract: null, visibility: 'private', public_slug: null, bibbi_allowed: false });
 
     takenSlugs.set('my-vault', 'other-vault');
     takenSlugs.set('my-vault-2', 'other-vault');
@@ -103,5 +103,14 @@ describe('useVaultSettingsForm', () => {
     await act(async () => { payload = await result.current.buildSavePayload(); });
     expect(payload).toMatchObject({ visibility: 'public', public_slug: 'my-vault-3' });
     expect(result.current.publicSlug).toBe('my-vault-3');
+  });
+  it("carries the owner's bibbi switch: from the vault, as an unsaved change, into the save", async () => {
+    const { result } = setup({ vault: vault({ bibbi_allowed: false }), open: true });
+    expect(result.current.bibbiAllowed).toBe(false);
+    act(() => result.current.setBibbiAllowed(true));
+    expect(result.current.hasUnsavedChanges).toBe(true);
+    expect(await result.current.buildSavePayload()).toMatchObject({ bibbi_allowed: true });
+    const fresh = setup({ vault: null, open: true });
+    expect(fresh.result.current.bibbiAllowed).toBe(false);
   });
 });

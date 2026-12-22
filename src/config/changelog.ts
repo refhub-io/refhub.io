@@ -25,6 +25,27 @@ export interface ChangelogEntry {
 
 const changelog: ChangelogEntry[] = [
   {
+    id: 33,
+    date: '2026-12-22',
+    title: 'bibbi on shared vaults (preview)',
+    features: [
+      {
+        tag: 'feature',
+        title: 'let your vault members use bibbi',
+        description:
+          "own a shared vault? switch on \"let members use bibbi\" in its settings, and the people you share it with can chat with bibbi about it. it's off until you turn it on, and what they ask goes to their own model provider under their own key.",
+      },
+      {
+        tag: 'feature',
+        title: 'ask bibbi about vaults shared with you',
+        description:
+          "when a vault's owner allows it, ask bibbi shows on that vault for you too, and it joins your vaults in the bibbi chat.",
+        href: '/bibbi/chat',
+        linkLabel: 'open bibbi',
+      },
+    ],
+  },
+  {
     id: 32,
     date: '2026-12-21',
     title: 'meet bibbi • your research octopus (preview)',

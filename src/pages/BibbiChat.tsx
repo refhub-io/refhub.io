@@ -10,6 +10,7 @@ import { BibbiSetupGuide } from '@/components/bibbi/BibbiSetupGuide';
 import { ChatComposer } from '@/components/bibbi/ChatComposer';
 import { ChatMessages } from '@/components/bibbi/ChatMessages';
 import { ChatGone } from '@/components/bibbi/ChatGone';
+import { SharedVaultNotice } from '@/components/bibbi/SharedVaultNotice';
 import { ChatSwitcher } from '@/components/bibbi/ChatSwitcher';
 import { NewChatMenu } from '@/components/bibbi/NewChatMenu';
 import { BrandMark } from '@/components/branding/BrandMark';
@@ -24,6 +25,7 @@ import { useBibbiSetup } from '@/hooks/useBibbiSetup';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useProfile } from '@/hooks/useProfile';
 import { useVaults } from '@/hooks/useVaults';
+import { bibbiVaults } from '@/lib/bibbiVaults';
 import { createConversation, deleteConversation, downloadConversation, listConversations, type ConversationSummary } from '@/lib/bibbi';
 import { showError, showSuccess } from '@/lib/toast';
 
@@ -52,7 +54,8 @@ export default function BibbiChat() {
   const [isProfileDialogOpen, setIsProfileDialogOpen] = useState(false);
   const feedbackRef = useRef<HTMLDivElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
-  const vaults = ownedVaults.filter((v) => !v.archived_at).map((v) => ({ id: v.id, name: v.name }));
+  // the user's own vaults, then shared ones whose owner allowed bibbi
+  const vaults = bibbiVaults(ownedVaults, sharedVaults);
 
   const refreshList = useCallback(async () => {
     if (!tokenRef.current || !setup.ready) return;
@@ -104,7 +107,8 @@ export default function BibbiChat() {
   if (!user) return null;
   if (setup.loading) return <PageLoadingShell message="waking_bibbi" />;
   const busy = chat.status === 'streaming' || chat.status === 'running_tools';
-  const scopeName = vaults.find((v) => v.id === chat.conversation?.vault_id)?.name;
+  const scope = vaults.find((v) => v.id === chat.conversation?.vault_id);
+  const scopeName = scope?.name;
 
   return (
     <div className="flex min-h-screen bg-background">
@@ -168,6 +172,7 @@ export default function BibbiChat() {
                 {scopeName !== undefined || chat.conversation ? (
                   <p className="mb-4 font-mono text-xs text-muted-foreground">{scopeName ? `// about ${scopeName}` : '// all my vaults'}</p>
                 ) : null}
+                {scope?.shared && <div className="mb-4"><SharedVaultNotice key={scope.id} vaultId={scope.id} vaultName={scope.name} /></div>}
                 {chat.messages.length === 0 && !chat.pendingUserText ? (
                   <div className="flex flex-col items-center gap-3 py-8 text-center">
                     <img src="/assets/bibbi/thinking.webp" width={80} height={80} alt="" className="size-20 rounded-full" />

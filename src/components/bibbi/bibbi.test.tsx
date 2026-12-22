@@ -1,5 +1,6 @@
 import { describe, expect, it, vi, afterEach } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { ThinkingBlock } from './ThinkingBlock';
 import { THINKING_WORDS } from './thinkingWords';
@@ -217,5 +218,21 @@ describe('ChatMessages citations', () => {
     expect(document.body.textContent).toContain('[paper not in your vaults]');
     expect(screen.getByText('find maps')).toBeTruthy();
     expect(document.body.textContent).not.toContain('"papers"');
+  });
+});
+
+describe('SharedVaultNotice', () => {
+  it('says once, per vault, that the owner allowed bibbi and where questions go', async () => {
+    localStorage.clear();
+    const { SharedVaultNotice } = await import('./SharedVaultNotice');
+    const { unmount } = render(<SharedVaultNotice vaultId="v1" vaultName="lab reading list" />);
+    expect(screen.getByText(/lab reading list is shared with you: its owner allowed bibbi here/)).toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole('button', { name: 'got it' }));
+    expect(screen.queryByText(/its owner allowed bibbi here/)).not.toBeInTheDocument();
+    unmount();
+    render(<SharedVaultNotice vaultId="v1" vaultName="lab reading list" />);
+    expect(screen.queryByText(/its owner allowed bibbi here/)).not.toBeInTheDocument();
+    render(<SharedVaultNotice vaultId="v2" vaultName="another" />);
+    expect(screen.getByText(/another is shared with you/)).toBeInTheDocument();
   });
 });

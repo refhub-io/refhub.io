@@ -34,6 +34,7 @@ import { VaultPublicLinkField } from './VaultPublicLinkField';
 import { useHotkeys, useDialogKeyboardContext } from '@/hooks/useKeyboardNavigation';
 import { Trash2, Link2, X, Save, Plus, Bell, ChevronDown, Archive, Settings, Layers } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { VaultBibbiSwitch } from './VaultBibbiSwitch';
 import { showToast } from '@/lib/toast';
 
 
@@ -75,7 +76,7 @@ export function VaultDialog({ open, onOpenChange, vault, initialRequestId, onSav
   // The settings form: its fields, the public slug and its check, and whether anything is unsaved.
   const {
     name, setName, description, setDescription, color, setColor, category, setCategory, abstract, setAbstract,
-    visibility, setVisibility, publicSlug, setPublicSlug, slugAvailable, checkingSlug,
+    visibility, setVisibility, publicSlug, setPublicSlug, slugAvailable, checkingSlug, bibbiAllowed, setBibbiAllowed,
     isForkedVault, hasUnsavedChanges, buildSavePayload, markSaved, discardChanges,
   } = useVaultSettingsForm(vault, open);
   const [saving, setSaving] = useState(false);
@@ -410,6 +411,10 @@ export function VaultDialog({ open, onOpenChange, vault, initialRequestId, onSav
                 onRemove={(shareId) => void sharing.remove(shareId)}
                 onUpdateRole={(shareId, role) => void sharing.updateRole(shareId, role)}
               />
+              {/* only the owner decides whether members may use bibbi here (refhub.io#447) */}
+              {vault.user_id === user?.id && (
+                <VaultBibbiSwitch checked={bibbiAllowed} onCheckedChange={setBibbiAllowed} disabled={isArchived} />
+              )}
               <VaultAccessRequestsSection
                 sectionRef={accessRequestsSectionRef}
                 requests={accessRequests.requests}
