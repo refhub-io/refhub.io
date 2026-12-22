@@ -4,7 +4,7 @@ import type { Proposal } from '@/lib/bibbi';
 import type { VaultAudience } from '@/lib/bibbiVaults';
 import { ProposalCard } from './ProposalCard';
 
-/** The changes bibbi suggested in one reply, with "approve all" when two or more are waiting. */
+/** The changes bibbi suggested in one reply, with "approve all" when two or more are waiting (visibility changes never count). */
 export function ProposalGroup({ proposals, vaults, deciding, onDecide, onApproveAll }: {
   proposals: Proposal[];
   /** The user's vaults: names, and whether other members use them. Left out, cards name no vault. */
@@ -14,6 +14,8 @@ export function ProposalGroup({ proposals, vaults, deciding, onDecide, onApprove
   onApproveAll: (ids: string[]) => void;
 }) {
   const pending = proposals.filter((p) => p.status === 'pending').map((p) => p.id);
+  // Who can see a vault is never changed in bulk: each visibility change is approved on its own.
+  const bulk = proposals.filter((p) => p.status === 'pending' && p.kind !== 'visibility').map((p) => p.id);
   const anyBusy = pending.some((id) => deciding.includes(id));
   return (
     <div className="mt-2 space-y-2">
@@ -27,10 +29,13 @@ export function ProposalGroup({ proposals, vaults, deciding, onDecide, onApprove
           onReject={(id) => onDecide(id, 'reject')}
         />
       ))}
-      {pending.length >= 2 && (
-        <Button type="button" size="sm" variant="outline" className="h-7 gap-1 px-2.5 font-mono text-xs" disabled={anyBusy} onClick={() => onApproveAll(pending)}>
-          <CheckCheck aria-hidden="true" className="size-3.5" />approve all ({pending.length})
+      {bulk.length >= 2 && (
+        <Button type="button" size="sm" variant="outline" className="h-7 gap-1 px-2.5 font-mono text-xs" disabled={anyBusy} onClick={() => onApproveAll(bulk)}>
+          <CheckCheck aria-hidden="true" className="size-3.5" />approve all ({bulk.length})
         </Button>
+      )}
+      {bulk.length >= 2 && bulk.length < pending.length && (
+        <span className="ml-2 font-mono text-xs text-muted-foreground">// who can see the vault is approved on its own</span>
       )}
     </div>
   );

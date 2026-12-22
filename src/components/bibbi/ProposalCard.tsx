@@ -9,9 +9,45 @@ const KIND_LABELS: Record<ProposalKind, string> = {
   inbox: 'inbox',
   note: 'research note',
   paper_state: 'star and status',
+  sections: 'curated sections',
+  visibility: 'who can see this vault',
 };
 
+/** How many titles a section shows before "+n more". */
+const SECTION_TITLES_SHOWN = 3;
+
+type SectionPlan = { section_id: string | null; name: string; description: string | null; item_ids: string[]; titles: string[]; renamed_from: string | null };
+
 const strings = (value: unknown): string[] => (Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : []);
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+function SectionsDetails({ payload }: { payload: Record<string, unknown> }) {
+  const sections = (Array.isArray(payload.sections) ? payload.sections : []) as SectionPlan[];
+  const removed = (Array.isArray(payload.removed) ? payload.removed : []) as { id: string; name: string }[];
+  return (
+    <>
+      <ol className="mt-1 space-y-1.5">
+        {sections.map((x, i) => {
+          const more = x.item_ids.length - Math.min(x.titles.length, SECTION_TITLES_SHOWN);
+          const titles = [...x.titles.slice(0, SECTION_TITLES_SHOWN), ...(more > 0 ? [`+${more} more`] : [])].join(' · ');
+          return (
+            <li key={x.section_id ?? `new-${i}`} className="rounded-lg border border-border bg-background/60 px-2.5 py-1.5">
+              <div className="flex flex-wrap items-baseline gap-x-2">
+                <span className="text-sm font-medium">{x.name}</span>
+                <span className="font-mono text-xs text-muted-foreground">{plural(x.item_ids.length, 'paper')}</span>
+                {x.renamed_from && <span className="font-mono text-xs text-muted-foreground">renamed from {x.renamed_from}</span>}
+              </div>
+              {x.description && <p className="text-xs text-muted-foreground">{x.description}</p>}
+              {titles && <p className="truncate text-xs">{titles}</p>}
+            </li>
+          );
+        })}
+      </ol>
+      {removed.length > 0 && <p className="mt-1.5 font-mono text-xs text-destructive">// removes: {removed.map((r) => r.name).join(', ')}</p>}
+    </>
+  );
+}
+
 const after = (text: string, prefix: string) => (text.startsWith(prefix) ? text.slice(prefix.length) : text);
 
 /** The paper a tags or note proposal is about, out of the server's summary ("… on <title>"). */
@@ -55,6 +91,18 @@ function Details({ proposal: p, members }: { proposal: Proposal; members: boolea
       <>
         <p className="break-words text-sm">{after(p.summary, 'inbox: ')}</p>
         <p className="mt-0.5 font-mono text-xs text-muted-foreground">// add to your inbox, to sort into a vault later</p>
+      </>
+    );
+  }
+  if (p.kind === 'sections') return <SectionsDetails payload={p.payload} />;
+  if (p.kind === 'visibility') {
+    const to = String(p.payload.visibility ?? '');
+    const from = String(p.payload.from ?? '');
+    return (
+      <>
+        <p className="text-sm">{p.summary}</p>
+        <p className="mt-0.5 font-mono text-xs text-muted-foreground">{from} → {to}</p>
+        {to === 'public' && <p className="mt-0.5 font-mono text-xs text-destructive">// anyone will be able to find and read this vault in the codex</p>}
       </>
     );
   }

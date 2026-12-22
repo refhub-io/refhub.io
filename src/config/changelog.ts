@@ -25,6 +25,27 @@ export interface ChangelogEntry {
 
 const changelog: ChangelogEntry[] = [
   {
+    id: 35,
+    date: '2026-12-22',
+    title: 'bibbi curates your vaults (preview)',
+    features: [
+      {
+        tag: 'feature',
+        title: 'curated sections, suggested by bibbi',
+        description:
+          "ask bibbi to lay out a vault's curated sections by its tags and themes, from scratch or by reworking the ones you made. it suggests the whole layout as one card: each section, its papers in order, what it renames and what it removes. nothing changes until you approve.",
+        href: '/bibbi/chat',
+        linkLabel: 'open bibbi',
+      },
+      {
+        tag: 'feature',
+        title: 'change who can see a vault',
+        description:
+          "ask bibbi to make a vault private, shared with specific people or public. it's always its own card, never part of approve all, and only for vaults you own.",
+      },
+    ],
+  },
+  {
     id: 34,
     date: '2026-12-22',
     title: 'bibbi can suggest changes (preview)',
