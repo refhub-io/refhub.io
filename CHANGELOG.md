@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.9.1] - 2026-12-22
+
+### Added
+- Database: bibbi's proposals can be curated sections or a vault's visibility (part of #447). Migration `20261228000000_bibbi_proposals_sections_visibility.sql` widens `bibbi_proposals.kind` to add `sections` and `visibility`; each needs its vault. Nothing uses them until the API and web PRs land. SQL tests: 2 new checks in `test/sql/bibbi-proposals.sql`.
+
 ## [3.9.0] - 2026-12-22
 
 ### Changed

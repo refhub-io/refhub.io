@@ -31,7 +31,19 @@ INSERT INTO public.bibbi_proposals (user_id, conversation_id, tool_call_id, kind
 INSERT INTO public.bibbi_proposals (user_id, conversation_id, tool_call_id, kind, vault_id, payload, summary)
   VALUES (:'alex', '00000000-0000-4000-8000-0000000c0002', 'call_3', 'paper_state', '00000000-0000-4000-8000-00000000b2bb', '{"all":true,"reading_state":"read"}', 'mark all papers as read');
 SELECT pg_temp.expect('an inbox proposal has no vault; a paper-state one has one',
-  (SELECT count(*) FROM public.bibbi_proposals WHERE conversation_id = '00000000-0000-4000-8000-0000000c0002') = 3);
+  (SELECT count(*) FROM public.bibbi_proposals WHERE conversation_id = '00000000-0000-4000-8000-0000000c0002' AND kind IN ('tags','inbox','paper_state')) = 3);
+INSERT INTO public.bibbi_proposals (user_id, conversation_id, tool_call_id, kind, vault_id, payload, summary)
+  VALUES (:'alex', '00000000-0000-4000-8000-0000000c0002', 'call_4', 'sections', '00000000-0000-4000-8000-00000000b2bb', '{"sections":[]}', 'sections in a vault');
+INSERT INTO public.bibbi_proposals (user_id, conversation_id, tool_call_id, kind, vault_id, payload, summary)
+  VALUES (:'alex', '00000000-0000-4000-8000-0000000c0002', 'call_5', 'visibility', '00000000-0000-4000-8000-00000000b2bb', '{"visibility":"public"}', 'make a vault public');
+SELECT pg_temp.expect('curated sections and visibility can be proposed, each for a vault',
+  (SELECT count(*) FROM public.bibbi_proposals WHERE kind IN ('sections', 'visibility') AND vault_id IS NOT NULL) = 2);
+DO $$ BEGIN
+  INSERT INTO public.bibbi_proposals (user_id, conversation_id, tool_call_id, kind, payload, summary)
+    VALUES ((SELECT user_id FROM who), '00000000-0000-4000-8000-0000000c0002', 'call_z', 'visibility', '{}', 'x');
+  RAISE EXCEPTION 'FAIL: a visibility proposal without a vault accepted';
+EXCEPTION WHEN check_violation THEN RAISE NOTICE 'ok - a visibility proposal needs its vault';
+END $$;
 UPDATE public.bibbi_proposals SET status = 'approved', decided_at = now(), result = '{"ok":true}' WHERE tool_call_id = 'call_1';
 SELECT pg_temp.expect('a decision is recorded with its time and result',
   (SELECT status = 'approved' AND decided_at IS NOT NULL FROM public.bibbi_proposals WHERE tool_call_id = 'call_1'));
