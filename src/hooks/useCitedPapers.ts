@@ -30,7 +30,8 @@ export function useCitedPapers(messages: BibbiMessage[], fromTools: PaperIndex):
   useEffect(() => {
     if (!key) return;
     const ids = key.split(',');
-    for (const id of ids) asked.current.add(id);
+    const askedIds = asked.current;
+    for (const id of ids) askedIds.add(id);
     let current = true;
     let finished = false;
     void Promise.resolve(
@@ -54,7 +55,7 @@ export function useCitedPapers(messages: BibbiMessage[], fromTools: PaperIndex):
       });
     }, () => { finished = true; /* unknown ids stay unknown */ });
     // Cut short (StrictMode's second run, new citations arriving): ask for these again next time.
-    return () => { current = false; if (!finished) for (const id of ids) asked.current.delete(id); };
+    return () => { current = false; if (!finished) for (const id of ids) askedIds.delete(id); };
   }, [key]);
 
   return useMemo(() => (found.size ? new Map([...found, ...fromTools]) : fromTools), [found, fromTools]);
