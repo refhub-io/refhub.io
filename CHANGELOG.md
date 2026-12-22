@@ -14,6 +14,11 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
 ### Changed
 - The landing page video has a new, more upbeat background track, set at the same quiet level under the narration as before.
 
+## [3.6.1] - 2026-12-22
+
+### Added
+- `vaults.bibbi_allowed` (#447): a vault's owner can let the people it's shared with use bibbi on it. Off by default, and only the owner can switch it; members can see whether it's on. The switch itself comes in the app with the next release.
+
 ## [3.5.1] - 2026-12-21
 
 ### Fixed
