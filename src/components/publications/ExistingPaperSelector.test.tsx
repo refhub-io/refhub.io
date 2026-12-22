@@ -129,7 +129,7 @@ const mockVault: Vault = {
   abstract: '',
   visibility: 'private',
   public_slug: null,
-  archived_at: null,
+  bibbi_allowed: false, archived_at: null,
   created_at: '2026-01-01T00:00:00.000Z',
   updated_at: '2026-01-01T00:00:00.000Z',
 };
