@@ -31,9 +31,10 @@ export interface VaultAudience {
 
 /**
  * Each of the user's vaults by id, with whether other members use it. What bibbi changes there
- * (notes, tags, links, star and status) is seen by every member. Public visitors don't count: they
- * never see notes, star or status. An own public vault that also has members is missed, since the
- * vault list doesn't say who is shared in.
+ * (notes, tags, links, star and status) is seen by every member. Public vaults are left out by
+ * choice: the public page hides notes, star and status, though the database still lets anyone read
+ * them for a public vault. An own public vault that also has members is missed, since the vault list
+ * doesn't say who is shared in.
  */
 export function vaultAudiences(owned: Vault[], shared: Vault[]): Map<string, VaultAudience> {
   return new Map([
