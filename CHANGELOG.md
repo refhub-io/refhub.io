@@ -6,6 +6,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.7.0] - 2026-12-22
+
+### Added
+- **bibbi on shared vaults** (#447). A vault's owner can switch on "let members use bibbi" in the vault's settings, next to sharing. The help text says that members' questions, and the papers bibbi reads to answer, go to the member's own AI provider. Only the owner sees the switch.
+  - Members (viewers and editors) of a vault that allows it get **ask bibbi** on the vault page, and the vault in bibbi's vault list and new-chat menu.
+  - The first time a member opens a chat about a shared vault, a one-line notice says the owner allowed bibbi there and where their questions go. "got it" hides it for that vault.
+  - A "What's New" entry.
+
 ## [3.6.2] - 2026-12-22
 
 ### Fixed

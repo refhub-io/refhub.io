@@ -27,6 +27,8 @@ interface FormValues {
   abstract: string;
   visibility: VaultVisibility;
   publicSlug: string;
+  /** The owner lets the vault's members use bibbi on it (refhub-io/refhub.io#447). */
+  bibbiAllowed: boolean;
 }
 
 /** The form for a vault, or for a new one (with a random color). */
@@ -34,7 +36,7 @@ function valuesFor(vault: Vault | null | undefined): FormValues {
   if (!vault) {
     return {
       name: '', description: '', color: VAULT_COLORS[Math.floor(Math.random() * VAULT_COLORS.length)],
-      category: '', abstract: '', visibility: 'private', publicSlug: '',
+      category: '', abstract: '', visibility: 'private', publicSlug: '', bibbiAllowed: false,
     };
   }
   return {
@@ -45,6 +47,7 @@ function valuesFor(vault: Vault | null | undefined): FormValues {
     abstract: vault.abstract || '',
     visibility: vault.visibility || 'private',
     publicSlug: vault.public_slug || createVaultPublicSlugCandidate(vault.name),
+    bibbiAllowed: vault.bibbi_allowed ?? false,
   };
 }
 
@@ -62,7 +65,8 @@ async function freePublicSlug(desired: string, fallbackName: string, vaultId: st
 }
 
 /**
- * The vault settings form: name, category, tagline, abstract, color, visibility and public slug.
+ * The vault settings form: name, category, tagline, abstract, color, visibility, public slug and
+ * whether members may use bibbi.
  * It starts over from the vault (or empty, for a new one) each time the dialog opens; tracks
  * whether it differs from what's saved; checks the slug is free while typing; and keeps a forked
  * vault public, as forks always are.
@@ -75,7 +79,7 @@ export function useVaultSettingsForm(vault: Vault | null | undefined, open: bool
   const [checkingSlug, setCheckingSlug] = useState(false);
   const savedRef = useRef<FormValues | null>(null);
   const isInitialLoadRef = useRef(true);
-  const { name, description, color, category, abstract, visibility, publicSlug } = values;
+  const { name, description, color, category, abstract, visibility, publicSlug, bibbiAllowed } = values;
 
   const set = useCallback(<K extends keyof FormValues>(key: K, value: FormValues[K]) => {
     setValues((prev) => (prev[key] === value ? prev : { ...prev, [key]: value }));
@@ -170,8 +174,9 @@ export function useVaultSettingsForm(vault: Vault | null | undefined, open: bool
       abstract: abstract || null,
       visibility: isForkedVault ? 'public' : visibility,
       public_slug: resolvedPublicSlug,
+      bibbi_allowed: bibbiAllowed,
     };
-  }, [abstract, category, color, description, isForkedVault, name, publicSlug, visibility, vaultId, set]);
+  }, [abstract, bibbiAllowed, category, color, description, isForkedVault, name, publicSlug, visibility, vaultId, set]);
 
   /** The form is saved as it stands. */
   const markSaved = useCallback(() => {
@@ -194,6 +199,7 @@ export function useVaultSettingsForm(vault: Vault | null | undefined, open: bool
     setCategory: useCallback((v: string) => set('category', v), [set]),
     setAbstract: useCallback((v: string) => set('abstract', v), [set]),
     setVisibility: useCallback((v: VaultVisibility) => set('visibility', v), [set]),
+    setBibbiAllowed: useCallback((v: boolean) => set('bibbiAllowed', v), [set]),
     setPublicSlug,
     isForkedVault, hasUnsavedChanges, slugAvailable, checkingSlug,
     buildSavePayload, markSaved, discardChanges,
