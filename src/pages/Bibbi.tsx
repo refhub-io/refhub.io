@@ -2,12 +2,15 @@ import { useEffect } from 'react';
 import { ArrowRight, ArrowUpRight, FilePenLine, KeyRound, Search, Terminal } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Wordmark } from '@/components/branding/BrandMark';
+import { PromoVideoPlayer } from '@/components/landing/PromoVideoPlayer';
 import { AnimatedGradientBackdrop } from '@/components/layout/AnimatedGradientBackdrop';
 import { ThemeToggle } from '@/components/layout/ThemeToggle';
 import { Card } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/hooks/useAuth';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
+import { useIsDarkMode } from '@/hooks/useIsDarkMode';
+import { useIsMobile } from '@/hooks/use-mobile';
 
 const EXAMPLES = [
   {
@@ -38,6 +41,9 @@ export default function Bibbi() {
   useDocumentTitle('meet bibbi');
   const { user } = useAuth();
   useEffect(() => { window.scrollTo(0, 0); }, []);
+  // the same 24 s clip in each theme: wide on larger screens, 4:5 on phones
+  const videoBase = `/assets/promo/bibbi/${useIsDarkMode() ? 'dark' : 'light'}`;
+  const videoFormat = useIsMobile() ? 'portrait' : 'wide';
 
   return (
     <div className="brand-page relative min-h-screen overflow-hidden bg-background">
@@ -95,6 +101,18 @@ export default function Bibbi() {
               <svg aria-hidden="true" viewBox="0 0 64 68" fill="currentColor" className="absolute -left-[6%] top-[12%] w-[16%] text-primary">
                 <path d="M25 0Q28 23 48 26Q28 29 25 52Q22 29 2 26Q22 23 25 0M51 40Q53 52 63 54Q53 56 51 68Q49 56 39 54Q49 52 51 40" />
               </svg>
+            </div>
+          </section>
+
+          <section className="pb-12 md:pb-16">
+            <h2 className="mb-4 font-mono text-sm font-semibold text-primary">// see_bibbi_in_action</h2>
+            <div data-testid="bibbi-video" className="mx-auto max-w-md overflow-hidden rounded-3xl border border-border shadow-xl shadow-primary/10 md:max-w-none">
+              <PromoVideoPlayer
+                key={`${videoBase}-${videoFormat}`}
+                poster={`${videoBase}/${videoFormat}-poster.jpg`}
+                src={`${videoBase}/${videoFormat}.mp4`}
+                className="aspect-[4/5] w-full md:aspect-video"
+              />
             </div>
           </section>
 
