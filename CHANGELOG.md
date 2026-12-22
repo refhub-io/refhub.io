@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.5.1] - 2026-12-21
+
+### Fixed
+- bibbi's chat page, setup check and llm keys card now start fresh when a different account signs in on the same tab, so one account's chats, settings or keys can't stay on screen for the next (#447).
+
 ## [3.5.0] - 2026-12-21
 
 ### Added
