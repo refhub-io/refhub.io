@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.7.1] - 2026-12-22
+
+### Added
+- `bibbi_proposals` (#447): changes bibbi suggests in a chat (tags, a relation, a paper for the inbox, a research note, a paper's star or reading status). Nothing changes until the user approves one, through the API. Only the API can read or write the table, and proposals are deleted with their chat. The approve and reject cards come with a later release.
+
 ## [3.7.0] - 2026-12-22
 
 ### Added
