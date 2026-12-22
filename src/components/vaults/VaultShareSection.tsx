@@ -160,9 +160,9 @@ export function VaultShareSection({ shares, adding, searchEnabled, userId, onAdd
           {shares.map((share) => (
             <div
               key={share.id}
-              className="flex items-center justify-between p-3 rounded-lg bg-background/50 border border-border"
+              className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 p-3 rounded-lg bg-background/50 border border-border"
             >
-              <div className="flex items-center gap-3">
+              <div className="flex flex-1 basis-40 items-center gap-3 min-w-0">
                 <div className="w-8 h-8 rounded-md bg-gradient-primary flex items-center justify-center text-sm font-bold text-white shrink-0">
                   {(share.shared_with_name || share.shared_with_email || 'U').charAt(0).toUpperCase()}
                 </div>
@@ -184,7 +184,7 @@ export function VaultShareSection({ shares, adding, searchEnabled, userId, onAdd
                   </span>
                 </div>
               </div>
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex items-center gap-2 shrink-0 ml-auto">
                 <Select
                   value={share.role || 'viewer'}
                   onValueChange={(value) => onUpdateRole(share.id, value as ShareRole)}

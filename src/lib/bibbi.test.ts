@@ -1,9 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   BibbiRequestError,
+  approveProposal,
+  approveProposals,
   bibbiTurnUrl,
   createConversation,
   readNdjson,
+  rejectProposal,
   runToolCall,
   saveBibbiSettings,
 } from './bibbi';
@@ -70,5 +73,20 @@ describe('API calls', () => {
     vi.stubGlobal('fetch', fetchMock);
     expect((await runToolCall('tok', 'c1', 'call_1')).summary).toBe('listing_vaults');
     expect(fetchMock.mock.calls[0][0]).toBe('https://api.example/api/v1/bibbi/conversations/c1/tool-calls/call_1');
+  });
+
+  it('approve, reject and approve all proposals at their routes', async () => {
+    const proposal = { id: 'p1', status: 'approved' };
+    const fetchMock = vi.fn().mockImplementation(async () => new Response(JSON.stringify({ data: proposal })));
+    vi.stubGlobal('fetch', fetchMock);
+    expect(await approveProposal('tok', 'p1')).toEqual(proposal);
+    await rejectProposal('tok', 'p2');
+    fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ data: [proposal] })));
+    expect(await approveProposals('tok', 'c1', ['p1', 'p3'])).toEqual([proposal]);
+    expect(fetchMock.mock.calls.map((c) => [c[0], c[1].method, c[1].body])).toEqual([
+      ['https://api.example/api/v1/bibbi/proposals/p1/approve', 'POST', '{}'],
+      ['https://api.example/api/v1/bibbi/proposals/p2/reject', 'POST', '{}'],
+      ['https://api.example/api/v1/bibbi/conversations/c1/proposals/approve', 'POST', '{"proposal_ids":["p1","p3"]}'],
+    ]);
   });
 });
