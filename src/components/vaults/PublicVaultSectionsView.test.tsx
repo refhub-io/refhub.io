@@ -14,7 +14,7 @@ function makeVault(overrides: Partial<Vault> = {}): Vault {
   return {
     id: 'v1', user_id: 'u1', name: 'treemaps_lab', description: null, color: '#a855f7',
     visibility: 'public', public_slug: 'treemaps-lab', category: null, abstract: null,
-    created_at: '', updated_at: '', archived_at: null, ...overrides,
+    created_at: '', updated_at: '', bibbi_allowed: false, archived_at: null, ...overrides,
   };
 }
 

@@ -597,14 +597,14 @@ isOneToOne: true
                   ]
                 },"vaults": {
                   Row: {
-                    "abstract": string | null,"archived_at": string | null,"category": string | null,"color": string | null,"created_at": string,"description": string | null,"id": string,"name": string,"public_slug": string | null,"updated_at": string,"user_id": string,"visibility": Database["public"]['Enums']["vault_visibility"]
+                    "abstract": string | null,"archived_at": string | null,"bibbi_allowed": boolean,"category": string | null,"color": string | null,"created_at": string,"description": string | null,"id": string,"name": string,"public_slug": string | null,"updated_at": string,"user_id": string,"visibility": Database["public"]['Enums']["vault_visibility"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "abstract"?: string | null,"archived_at"?: string | null,"category"?: string | null,"color"?: string | null,"created_at"?: string,"description"?: string | null,"id"?: string,"name": string,"public_slug"?: string | null,"updated_at"?: string,"user_id": string,"visibility"?: Database["public"]['Enums']["vault_visibility"]
+                    "abstract"?: string | null,"archived_at"?: string | null,"bibbi_allowed"?: boolean,"category"?: string | null,"color"?: string | null,"created_at"?: string,"description"?: string | null,"id"?: string,"name": string,"public_slug"?: string | null,"updated_at"?: string,"user_id": string,"visibility"?: Database["public"]['Enums']["vault_visibility"]
                   }
                   Update: {
-                    "abstract"?: string | null,"archived_at"?: string | null,"category"?: string | null,"color"?: string | null,"created_at"?: string,"description"?: string | null,"id"?: string,"name"?: string,"public_slug"?: string | null,"updated_at"?: string,"user_id"?: string,"visibility"?: Database["public"]['Enums']["vault_visibility"]
+                    "abstract"?: string | null,"archived_at"?: string | null,"bibbi_allowed"?: boolean,"category"?: string | null,"color"?: string | null,"created_at"?: string,"description"?: string | null,"id"?: string,"name"?: string,"public_slug"?: string | null,"updated_at"?: string,"user_id"?: string,"visibility"?: Database["public"]['Enums']["vault_visibility"]
                   }
                   Relationships: [
                     

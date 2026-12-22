@@ -33,7 +33,7 @@ function makeVault(overrides: Partial<Vault> = {}): Vault {
     id: 'vault-1', user_id: 'owner-1', name: 'Test Vault', description: null,
     color: '#6366f1', visibility: 'private', public_slug: null, category: null,
     abstract: null, created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z',
-    archived_at: null, ...overrides,
+    bibbi_allowed: false, archived_at: null, ...overrides,
   };
 }
 

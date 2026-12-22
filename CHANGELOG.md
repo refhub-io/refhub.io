@@ -14,6 +14,10 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
   - Switching back to the tab (a session refresh) no longer reloads the chat, the setup check or the key card.
   - The chat list says it's loading until it has loaded, instead of "no chats yet".
   - The provider, model and reasoning-effort pickers use the app's own styled dropdowns. The `ask bibbi` button shows the octopus.
+## [3.6.1] - 2026-12-22
+
+### Added
+- `vaults.bibbi_allowed` (#447): a vault's owner can let the people it's shared with use bibbi on it. Off by default, and only the owner can switch it; members can see whether it's on. The switch itself comes in the app with the next release.
 
 ## [3.6.0] - 2026-12-22
 
