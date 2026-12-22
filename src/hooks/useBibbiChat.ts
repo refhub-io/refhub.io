@@ -31,6 +31,14 @@ export function useBibbiChat(accessToken: string | undefined, conversationId: st
   const [status, setStatus] = useState<BibbiChatStatus>('loading');
   const [error, setError] = useState<{ code: string; message: string } | null>(null);
   const [thinkingSeconds, setThinkingSeconds] = useState<Record<string, number>>({});
+  // The answer that just finished: kept on screen (the stored copy hidden) until its steady
+  // reveal catches up, so the end of an answer never jumps. settle() hands over.
+  const [streamingMessageId, setStreamingMessageId] = useState<string | null>(null);
+  // The session token changes on every refresh (alt-tab, hourly): requests read the latest from
+  // here, and nothing reloads or resets because of it, only on sign-in/out or another chat.
+  const tokenRef = useRef(accessToken);
+  tokenRef.current = accessToken;
+  const hasToken = Boolean(accessToken);
   const abortRef = useRef<AbortController | null>(null);
   // The chat on screen. A turn or a reload for another chat (the user switched mid-answer) must
   // never write into this one.
@@ -38,10 +46,10 @@ export function useBibbiChat(accessToken: string | undefined, conversationId: st
   currentIdRef.current = conversationId;
 
   const reload = useCallback(async () => {
-    if (!accessToken || !conversationId) return;
+    if (!tokenRef.current || !conversationId) return;
     const id = conversationId;
     try {
-      const data = await getConversation(accessToken, id);
+      const data = await getConversation(tokenRef.current, id);
       if (currentIdRef.current !== id) return;
       setConversation(data.conversation);
       setMessages(data.messages);
@@ -51,41 +59,41 @@ export function useBibbiChat(accessToken: string | undefined, conversationId: st
       setError({ code: e.code ?? 'request_failed', message: e.message });
       setStatus('error');
     }
-  }, [accessToken, conversationId]);
+  }, [conversationId]);
 
   useEffect(() => {
     setMessages([]);
     setConversation(null);
     setActivity([]);
     setError(null);
-    if (!accessToken || !conversationId) { setStatus('idle'); return; }
+    if (!tokenRef.current || !conversationId) { setStatus('idle'); return; }
     setStatus('loading');
     let current = true;
-    getConversation(accessToken, conversationId)
+    getConversation(tokenRef.current, conversationId)
       .then((data) => { if (current) { setConversation(data.conversation); setMessages(data.messages); setStatus('idle'); } })
       .catch((caught: BibbiRequestError) => { if (current) { setError({ code: caught.code ?? 'request_failed', message: caught.message }); setStatus('error'); } });
     return () => { current = false; abortRef.current?.abort(); };
-  }, [accessToken, conversationId]);
+  }, [hasToken, conversationId]);
 
   const runCalls = useCallback(async (callIds: string[], signal: AbortSignal) => {
-    if (!accessToken || !conversationId) return;
+    if (!tokenRef.current || !conversationId) return;
     setStatus('running_tools');
     for (const id of callIds) {
       // Stop cancels the call running now and every one after it; the next message closes them
       // on the server as cancelled.
       if (signal.aborted) throw Object.assign(new Error('stopped'), { name: 'AbortError' });
       try {
-        const result = await runToolCall(accessToken, conversationId, id, signal);
+        const result = await runToolCall(tokenRef.current, conversationId, id, signal);
         setActivity((prev) => [...prev, result.summary]);
       } catch (caught) {
         // Already ran (a retry, or another tab): its result is stored, carry on.
         if ((caught as BibbiRequestError).code !== 'tool_call_done') throw caught;
       }
     }
-  }, [accessToken, conversationId]);
+  }, [conversationId]);
 
   const loop = useCallback(async (firstMessage: string | null) => {
-    if (!accessToken || !conversationId) return;
+    if (!tokenRef.current || !conversationId) return;
     const controller = new AbortController();
     abortRef.current = controller;
     const myId = conversationId;
@@ -94,14 +102,16 @@ export function useBibbiChat(accessToken: string | undefined, conversationId: st
     setActivity([]);
     setPendingUserText(firstMessage);
     let message = firstMessage;
+    let keepAnswer = false;
     try {
       for (let turn = 0; turn < MAX_TURNS; turn += 1) {
         setStatus('streaming');
         setStreamingText('');
         setStreamingReasoning('');
+        setStreamingMessageId(null);
         let response: Response;
         try {
-          response = await startTurn(accessToken, conversationId, message, controller.signal);
+          response = await startTurn(tokenRef.current, conversationId, message, controller.signal);
         } catch (caught) {
           const e = caught as BibbiRequestError;
           if (e.code === 'tool_calls_pending') {
@@ -125,6 +135,7 @@ export function useBibbiChat(accessToken: string | undefined, conversationId: st
           if (event.type === 'tool_calls') calls = event.calls;
           if (event.type === 'done') {
             finished = true;
+            setStreamingMessageId(event.message_id);
             if (reasoningStart !== null && reasoningEnd !== null) {
               const seconds = Math.max(0, Math.round((reasoningEnd - reasoningStart) / 1000));
               setThinkingSeconds((prev) => ({ ...prev, [event.message_id]: seconds }));
@@ -143,9 +154,10 @@ export function useBibbiChat(accessToken: string | undefined, conversationId: st
         }
         await reload();
         setPendingUserText(null);
+        if (!calls.length) { keepAnswer = true; setStatus('idle'); return; }
         setStreamingText('');
         setStreamingReasoning('');
-        if (!calls.length) { setStatus('idle'); return; }
+        setStreamingMessageId(null);
         await runCalls(calls.map((c) => c.id), controller.signal);
         if (controller.signal.aborted) throw Object.assign(new Error('stopped'), { name: 'AbortError' });
       }
@@ -163,16 +175,24 @@ export function useBibbiChat(accessToken: string | undefined, conversationId: st
       if (abortRef.current === controller) abortRef.current = null;
       if (!stale()) {
         setPendingUserText(null);
-        setStreamingText('');
-        setStreamingReasoning('');
+        if (!keepAnswer) {
+          setStreamingText('');
+          setStreamingReasoning('');
+          setStreamingMessageId(null);
+        }
         await reload();
       }
     }
-  }, [accessToken, conversationId, reload, runCalls]);
+  }, [conversationId, reload, runCalls]);
 
   const send = useCallback((text: string) => loop(text), [loop]);
   const continueTurn = useCallback(() => loop(null), [loop]);
   const stop = useCallback(() => { abortRef.current?.abort(); }, []);
+  const settle = useCallback(() => {
+    setStreamingText('');
+    setStreamingReasoning('');
+    setStreamingMessageId(null);
+  }, []);
 
   return {
     conversation,
@@ -180,6 +200,8 @@ export function useBibbiChat(accessToken: string | undefined, conversationId: st
     pendingUserText,
     streamingText,
     streamingReasoning,
+    streamingMessageId,
+    settle,
     activity,
     status,
     error,

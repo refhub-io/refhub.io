@@ -6,6 +6,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.6.2] - 2026-12-22
+
+### Fixed
+- bibbi fixes from hands-on testing that missed 3.5.0 (#447):
+  - Answers appear at a steady typing pace, however unevenly the provider's chunks arrive, with no jump when an answer finishes. Everything shows at once for people who prefer reduced motion.
+  - Switching back to the tab (a session refresh) no longer reloads the chat, the setup check or the key card.
+  - The chat list says it's loading until it has loaded, instead of "no chats yet".
+  - The provider, model and reasoning-effort pickers use the app's own styled dropdowns. The `ask bibbi` button shows the octopus.
 ## [3.6.1] - 2026-12-22
 
 ### Added

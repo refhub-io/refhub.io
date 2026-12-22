@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { fetchBibbiSettings, type BibbiSettings, type LlmProvider } from '@/lib/bibbi';
 import { fetchProviderKeys, type ProviderKeyStatus } from '@/lib/providerKeys';
 
@@ -12,12 +12,19 @@ export function useBibbiSetup(accessToken: string | undefined) {
   const [reasoningEfforts, setReasoningEfforts] = useState<Record<LlmProvider, string[]>>({} as Record<LlmProvider, string[]>);
   const [keys, setKeys] = useState<Record<LlmProvider, ProviderKeyStatus | null>>({ openai: null, mistral: null, deepseek: null, gemini: null, custom: null });
   const [failed, setFailed] = useState(false);
+  // The token changes on every session refresh: read the latest, and refetch only on sign-in/out.
+  // Only the first load shows a loader; later reloads update quietly.
+  const tokenRef = useRef(accessToken);
+  tokenRef.current = accessToken;
+  const hasToken = Boolean(accessToken);
+  const loadedRef = useRef(false);
 
   const reload = useCallback(async () => {
-    if (!accessToken) { setLoading(false); return; }
-    setLoading(true);
+    const token = tokenRef.current;
+    if (!token) { setLoading(false); return; }
+    if (!loadedRef.current) setLoading(true);
     try {
-      const [providerKeys, bibbi] = await Promise.all([fetchProviderKeys(accessToken), fetchBibbiSettings(accessToken)]);
+      const [providerKeys, bibbi] = await Promise.all([fetchProviderKeys(token), fetchBibbiSettings(token)]);
       setKeys({ openai: providerKeys.keys.openai, mistral: providerKeys.keys.mistral, deepseek: providerKeys.keys.deepseek, gemini: providerKeys.keys.gemini, custom: providerKeys.keys.custom });
       setSettings(bibbi.settings);
       setReasoningEfforts(bibbi.reasoningEfforts);
@@ -25,9 +32,10 @@ export function useBibbiSetup(accessToken: string | undefined) {
     } catch {
       setFailed(true);
     } finally {
+      loadedRef.current = true;
       setLoading(false);
     }
-  }, [accessToken]);
+  }, [hasToken]); // eslint-disable-line react-hooks/exhaustive-deps -- the token is read from tokenRef
 
   useEffect(() => { void reload(); }, [reload]);
 

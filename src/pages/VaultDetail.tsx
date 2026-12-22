@@ -1,6 +1,7 @@
 import { QRCodeDialog } from '@/components/vaults/QRCodeDialog';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { Link, useParams, useNavigate, useLocation } from 'react-router-dom';
+import { BrandMark } from '@/components/branding/BrandMark';
 import { useAuth } from '@/hooks/useAuth';
 import { useProfile } from '@/hooks/useProfile';
 import { useVaults, useInvalidateVaults } from '@/hooks/useVaults';
@@ -44,7 +45,7 @@ import { useVaultFork } from '@/hooks/useVaultFork';
 import { VaultContentProvider, useVaultContent, useVaultContentActions } from '@/contexts/VaultContentContext';
 import { useReloadWhenAccessArrives } from '@/hooks/useReloadWhenAccessArrives';
 import { getForkSourceHref, getForkSourceLabel } from '@/lib/vaultFork';
-import { Lock, Globe, Shield, Clock, Crown, Edit, Eye, Heart, GitFork, PencilLine, Stethoscope, Archive, Sparkles } from 'lucide-react';
+import { Lock, Globe, Shield, Clock, Crown, Edit, Eye, Heart, GitFork, PencilLine, Stethoscope, Archive } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -614,7 +615,7 @@ function VaultDetailPage() {
                     title="ask bibbi about this vault"
                     aria-label="ask bibbi about this vault"
                   >
-                    <Sparkles className="w-4 h-4" />
+                    <BrandMark alt="" className="size-5 rounded-full bg-[hsl(var(--blush))] p-px" />
                     <span className="ml-2 hidden md:inline">ask bibbi</span>
                   </Button>
                 )}

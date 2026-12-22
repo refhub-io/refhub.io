@@ -1,8 +1,9 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { FileText } from 'lucide-react';
 import type { BibbiMessage } from '@/lib/bibbi';
 import type { BibbiChatStatus } from '@/hooks/useBibbiChat';
+import { useSmoothText } from '@/hooks/useSmoothText';
 import { BibbiMarkdown } from './BibbiMarkdown';
 import { ThinkingBlock } from './ThinkingBlock';
 import { paperIndexFrom, type PaperIndex } from './paperIndex';
@@ -33,12 +34,28 @@ function BibbiTurn({ text, reasoning, seedKey, seconds, streaming, papers }: {
   );
 }
 
+/**
+ * The answer being written, revealed at a steady pace however the provider's chunks arrive. Once
+ * the answer is complete and fully shown, onSettled hands over to the stored message.
+ */
+function StreamingTurn({ text, reasoning, papers, complete, onSettled, seedKey }: {
+  text: string; reasoning: string; papers: PaperIndex; complete: boolean; onSettled: () => void; seedKey: string;
+}) {
+  const shown = useSmoothText(text);
+  const caughtUp = shown.length >= text.length;
+  useEffect(() => { if (complete && caughtUp) onSettled(); }, [complete, caughtUp, onSettled]);
+  return <BibbiTurn text={shown} reasoning={reasoning} seedKey={seedKey} streaming={!complete || !caughtUp} papers={papers} />;
+}
+
 /** The conversation: your messages, bibbi's answers with thinking and citations, tool activity. */
-export function ChatMessages({ messages, pendingUserText, streamingText, streamingReasoning, status, activity, thinkingSeconds }: {
+export function ChatMessages({ messages, pendingUserText, streamingText, streamingReasoning, streamingMessageId = null, onSettled = () => {}, status, activity, thinkingSeconds }: {
   messages: BibbiMessage[];
   pendingUserText: string | null;
   streamingText: string;
   streamingReasoning: string;
+  /** The finished answer still being revealed: its stored copy waits until onSettled. */
+  streamingMessageId?: string | null;
+  onSettled?: () => void;
   status: BibbiChatStatus;
   activity: string[];
   thinkingSeconds: Record<string, number>;
@@ -53,6 +70,7 @@ export function ChatMessages({ messages, pendingUserText, streamingText, streami
         }
         if (m.role === 'assistant') {
           if (!m.content && !m.reasoning) return null;
+          if (m.id === streamingMessageId && streamingText) return null;
           return <BibbiTurn key={m.id} text={m.content} reasoning={m.reasoning} seedKey={m.id} seconds={thinkingSeconds[m.id]} papers={papers} />;
         }
         return null;
@@ -65,8 +83,8 @@ export function ChatMessages({ messages, pendingUserText, streamingText, streami
           {activity.map((line, i) => <li key={`${i}-${line}`}>// {line}</li>)}
         </ul>
       )}
-      {busy && (streamingText || streamingReasoning || status === 'streaming') && (
-        <BibbiTurn text={streamingText} reasoning={streamingReasoning} seedKey="streaming" streaming papers={papers} />
+      {(busy || streamingMessageId) && (streamingText || streamingReasoning || status === 'streaming') && (
+        <StreamingTurn text={streamingText} reasoning={streamingReasoning} papers={papers} complete={!busy} onSettled={onSettled} seedKey={streamingMessageId ?? 'streaming'} />
       )}
     </div>
   );

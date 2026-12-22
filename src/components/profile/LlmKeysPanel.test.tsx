@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { renderHook } from '@testing-library/react';
 
 vi.mock('@/lib/toast', () => ({ showError: vi.fn(), showSuccess: vi.fn() }));
@@ -45,9 +46,10 @@ describe('LlmKeysPanel', () => {
     await waitFor(() => expect(row('mistral')).toBeTruthy());
     expect(row('openai')).toBeNull();
     expect(row('mistral').textContent).toContain('····ab12');
-    const provider = screen.getByLabelText('add a key for') as HTMLSelectElement;
-    expect([...provider.options].map((o) => o.value)).toEqual(['openai', 'mistral', 'deepseek', 'gemini', 'custom']);
-    fireEvent.change(provider, { target: { value: 'gemini' } });
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('combobox', { name: 'add a key for' }));
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['openai', 'mistral', 'deepseek', 'gemini', 'custom endpoint']);
+    await user.click(screen.getByRole('option', { name: 'gemini' }));
     expect(screen.getByRole('link', { name: /get a gemini key/ }).getAttribute('href')).toBe('https://aistudio.google.com/app/apikey');
     fireEvent.change(screen.getByLabelText('api key'), { target: { value: 'gm-secret-9876' } });
     fireEvent.click(screen.getByRole('button', { name: /save_key/ }));
@@ -62,7 +64,9 @@ describe('LlmKeysPanel', () => {
     vi.mocked(fetchProviderKeys).mockResolvedValue(keys());
     vi.mocked(saveProviderKey).mockResolvedValue({ ...saved(''), hint: null, baseUrl: 'https://openrouter.ai/api/v1' });
     render(<LlmKeysPanel accessToken="jwt" />);
-    fireEvent.change(await screen.findByLabelText('add a key for'), { target: { value: 'custom' } });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('combobox', { name: 'add a key for' }));
+    await user.click(screen.getByRole('option', { name: 'custom endpoint' }));
     expect(document.body.textContent).toMatch(/localhost/);
     fireEvent.change(screen.getByLabelText('endpoint url'), { target: { value: 'http://openrouter.ai/api/v1' } });
     expect(screen.getByRole('button', { name: /save_endpoint/ })).toHaveProperty('disabled', true);
@@ -90,13 +94,17 @@ describe('model picker', () => {
     vi.mocked(fetchProviderKeys).mockResolvedValue(keys({ deepseek: saved() }));
     vi.mocked(saveBibbiSettings).mockResolvedValue({ provider: 'deepseek', model: 'model-b', reasoning_effort: 'max' });
     render(<LlmKeysPanel accessToken="jwt" />);
-    const provider = await screen.findByLabelText('provider') as HTMLSelectElement;
-    expect([...provider.options].map((o) => o.value)).toEqual(['deepseek']);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('combobox', { name: 'provider' }));
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['deepseek']);
+    await user.keyboard('{Escape}');
     await waitFor(() => expect(fetchBibbiModels).toHaveBeenCalledWith('jwt', 'deepseek'));
-    fireEvent.change(screen.getByLabelText('model'), { target: { value: 'model-b' } });
-    const effort = screen.getByLabelText('reasoning effort') as HTMLSelectElement;
-    expect([...effort.options].map((o) => o.value)).toEqual(['', 'none', 'low', 'high', 'max']);
-    fireEvent.change(effort, { target: { value: 'max' } });
+    await user.click(screen.getByLabelText('model'));
+    await user.click(await screen.findByRole('option', { name: 'model-b' }));
+    expect((screen.getByLabelText('model') as HTMLInputElement).value).toBe('model-b');
+    await user.click(screen.getByRole('combobox', { name: 'reasoning effort' }));
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['model default', 'none', 'low', 'high', 'max']);
+    await user.click(screen.getByRole('option', { name: 'max' }));
     fireEvent.click(screen.getByRole('button', { name: /save_model/ }));
     await waitFor(() => expect(saveBibbiSettings).toHaveBeenCalledWith('jwt', { provider: 'deepseek', model: 'model-b', reasoning_effort: 'max' }));
     await waitFor(() => expect(document.body.textContent).toContain('using deepseek • model-b • max'));
@@ -106,9 +114,11 @@ describe('model picker', () => {
     vi.mocked(fetchProviderKeys).mockResolvedValue(keys({ openai: saved() }));
     vi.mocked(saveBibbiSettings).mockRejectedValue(new BibbiRequestError(422, 'reasoning_effort_unsupported', "This model doesn't accept that reasoning effort"));
     render(<LlmKeysPanel accessToken="jwt" />);
-    await screen.findByLabelText('provider');
+    const user = userEvent.setup();
+    await screen.findByRole('combobox', { name: 'provider' });
     fireEvent.change(screen.getByLabelText('model'), { target: { value: 'model-a' } });
-    fireEvent.change(screen.getByLabelText('reasoning effort'), { target: { value: 'xhigh' } });
+    await user.click(screen.getByRole('combobox', { name: 'reasoning effort' }));
+    await user.click(screen.getByRole('option', { name: 'xhigh' }));
     fireEvent.click(screen.getByRole('button', { name: /save_model/ }));
     expect(await screen.findByText(/doesn't accept that reasoning effort/)).toBeTruthy();
   });
@@ -138,5 +148,18 @@ describe('useBibbiSetup', () => {
     const none = renderHook(() => useBibbiSetup('jwt'));
     await waitFor(() => expect(none.result.current.loading).toBe(false));
     expect(none.result.current.ready).toBe(false);
+  });
+
+  it('stays put when the session token refreshes: no loader, no refetch', async () => {
+    vi.mocked(fetchProviderKeys).mockReset().mockResolvedValue(keys({ openai: saved() }));
+    vi.mocked(fetchBibbiSettings).mockResolvedValue({ settings: { provider: 'openai', model: 'm', reasoning_effort: null }, reasoningEfforts: EFFORTS });
+    const hook = renderHook(({ token }) => useBibbiSetup(token), { initialProps: { token: 'tok-1' } });
+    await waitFor(() => expect(hook.result.current.loading).toBe(false));
+    const calls = vi.mocked(fetchProviderKeys).mock.calls.length;
+    hook.rerender({ token: 'tok-2' });
+    expect(hook.result.current.loading).toBe(false);
+    expect(hook.result.current.ready).toBe(true);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(vi.mocked(fetchProviderKeys).mock.calls.length).toBe(calls);
   });
 });

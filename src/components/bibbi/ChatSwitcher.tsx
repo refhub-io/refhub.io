@@ -13,14 +13,16 @@ const daysLeft = (expiresAt: string) => Math.max(0, Math.ceil((new Date(expiresA
  * and the open chat's export. Replaces a sidebar: the chat keeps the whole width.
  */
 export function ChatSwitcher({ conversations, activeId, vaults, onDelete, onExport }: {
-  conversations: ConversationSummary[];
+  /** null until the list has loaded. */
+  conversations: ConversationSummary[] | null;
   activeId: string | null;
   vaults: { id: string; name: string }[];
   onDelete: (id: string) => void;
   onExport: (format: 'markdown' | 'json') => void;
 }) {
   const [open, setOpen] = useState(false);
-  const active = conversations.find((c) => c.id === activeId);
+  const list = conversations ?? [];
+  const active = list.find((c) => c.id === activeId);
   const vaultName = (id: string | null) => vaults.find((v) => v.id === id)?.name ?? 'all_vaults';
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -44,8 +46,9 @@ export function ChatSwitcher({ conversations, activeId, vaults, onDelete, onExpo
         )}
         <p className="px-2 pb-1 font-mono text-[11px] text-muted-foreground">// chats • deleted 7 days after their last message</p>
         <ul className="max-h-80 space-y-0.5 overflow-y-auto">
-          {conversations.length === 0 && <li className="px-2 py-1.5 font-mono text-xs text-muted-foreground">// no chats yet</li>}
-          {conversations.map((c) => (
+          {conversations === null && <li className="px-2 py-1.5 font-mono text-xs text-muted-foreground">// loading chats...</li>}
+          {conversations !== null && list.length === 0 && <li className="px-2 py-1.5 font-mono text-xs text-muted-foreground">// no chats yet</li>}
+          {list.map((c) => (
             <li key={c.id} className={cn('flex items-center gap-1 rounded-lg', c.id === activeId && 'bg-muted')}>
               <Link to={`/bibbi/chat/${c.id}`} onClick={() => setOpen(false)} aria-current={c.id === activeId ? 'page' : undefined} className="min-w-0 flex-1 px-2 py-1.5">
                 <p className="truncate text-sm">{c.title || 'new chat'}</p>
