@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.7.3] - 2026-12-22
+
+### Fixed
+- In a vault's settings on a phone, each person's role dropdown and remove button stay inside the dialog. A long email address kept the row from shrinking, so they were pushed past the edge; now the name and email shorten, and on narrow screens the dropdown and button sit on their own line.
+
 ## [3.7.2] - 2026-12-22
 
 ### Fixed
