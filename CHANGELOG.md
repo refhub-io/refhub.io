@@ -6,6 +6,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.6.2] - 2026-12-22
+
+### Fixed
+- bibbi fixes from hands-on testing that missed 3.5.0 (#447):
+  - Answers appear at a steady typing pace, however unevenly the provider's chunks arrive, with no jump when an answer finishes. Everything shows at once for people who prefer reduced motion.
+  - Switching back to the tab (a session refresh) no longer reloads the chat, the setup check or the key card.
+  - The chat list says it's loading until it has loaded, instead of "no chats yet".
+  - The provider, model and reasoning-effort pickers use the app's own styled dropdowns. The `ask bibbi` button shows the octopus.
+
 ## [3.6.0] - 2026-12-22
 
 ### Added
@@ -33,10 +42,6 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
   - It lists your saved keys. You add one by picking the provider from a dropdown (openai, mistral, deepseek, gemini), with a link to where to get that key.
   - You can also add one custom OpenAI-compatible endpoint (https only, key optional; a model on your own computer can't be reached).
   - Below the keys is the model picker: provider, model from the provider's list or typed, and reasoning effort, checked when saved.
-- Answers appear at a steady typing pace, however unevenly the provider's chunks arrive, with no jump when an answer finishes. Everything shows at once for people who prefer reduced motion.
-- Switching back to the tab (a session refresh) no longer reloads the chat, the setup check or the key card.
-- The chat list says it's loading until it has loaded, instead of "no chats yet".
-- The provider, model and reasoning-effort pickers use the app's own styled dropdowns. The `ask bibbi` button shows the octopus.
 - Stop cancels everything: the answer and any tool calls still running or queued. After a stop or a reload, your next message closes the pending tool calls as cancelled (API 3.3.0) instead of running them.
 - The chat is one compact column: a slim bar with a `chats ▾` switcher (with each chat's expiry, delete and export) and `+ new` (pick the vault), and the send button inside the text box.
 - A `bibbi` link with the octopus icon and a preview badge in the sidebar, an `ask bibbi` button on vaults you own, and bibbi's keys in the keyboard help.
