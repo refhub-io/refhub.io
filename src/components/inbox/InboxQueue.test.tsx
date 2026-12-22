@@ -17,7 +17,7 @@ function makeItem(id: string, title: string): InboxItem {
 const vault: Vault = {
   id: 'vault-1', user_id: 'user-1', name: 'My Vault', description: '', color: '#000',
   category: 'research', abstract: '', visibility: 'private', public_slug: null,
-  archived_at: null, created_at: '2026-01-01T00:00:00.000Z', updated_at: '2026-01-01T00:00:00.000Z',
+  bibbi_allowed: false, archived_at: null, created_at: '2026-01-01T00:00:00.000Z', updated_at: '2026-01-01T00:00:00.000Z',
 };
 
 describe('InboxQueue', () => {
