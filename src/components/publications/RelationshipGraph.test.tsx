@@ -94,6 +94,30 @@ describe('RelationshipGraphPanel', () => {
     expect((latest().linkVisibility as (link: Link) => boolean)(citesLink)).toBe(true);
   });
 
+  // The library hovers whichever paper's area was painted last, so an area reaching a neighbour's
+  // centre made that neighbour impossible to hover (dense graphs, seen zoomed out).
+  it("paints each paper's hover area short of every other paper's centre, also after a drag", async () => {
+    const props = await renderGraph();
+    const paint = props.nodePointerAreaPaint as (node: Node, color: string, ctx: CanvasRenderingContext2D, scale: number) => void;
+    const areaOf = (node: Node, scale: number) => {
+      const arc = vi.fn();
+      paint(node, '#000', { beginPath() {}, arc, fill() {}, fillStyle: '' } as unknown as CanvasRenderingContext2D, scale);
+      return arc.mock.calls[0][2] as number; // graph units
+    };
+    const { nodes } = props.graphData;
+    const gap = (a: Node) => Math.min(...nodes.filter((b) => b !== a).map((b) => Math.hypot(a.x - b.x, a.y - b.y)));
+    for (const scale of [0.05, 0.3, 1, 4]) for (const node of nodes) expect(areaOf(node, scale)).toBeLessThan(gap(node));
+
+    // drag a close to b: both areas shrink to stay short of the other's centre
+    const [a, b] = nodes;
+    const before = areaOf(a, 1);
+    Object.assign(a, { x: b.x + 6, y: b.y, fx: b.x + 6, fy: b.y });
+    act(() => (props.onNodeDragEnd as (node: Node) => void)(a));
+    expect(areaOf(a, 1)).toBeLessThan(before);
+    expect(areaOf(a, 1)).toBeLessThan(6);
+    expect(areaOf(b, 1)).toBeLessThan(6);
+  });
+
   it('fades the edges away from a hovered paper', async () => {
     const props = await renderGraph();
     const links = props.graphData.links;

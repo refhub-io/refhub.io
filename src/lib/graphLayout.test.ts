@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { computeGraphLayout, computeLabelZooms, LABEL_CHAR_PX, LABEL_HEIGHT_PX } from './graphLayout';
+import { computeGraphLayout, computeLabelZooms, LABEL_CHAR_PX, LABEL_HEIGHT_PX, nearestNeighbourDistances, pointerRadius, screenRadius } from './graphLayout';
 
 let seed = 5;
 const rand = () => (seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31;
@@ -73,5 +73,49 @@ describe('computeLabelZooms', () => {
         }
       }
     }
+  });
+});
+
+describe('nearestNeighbourDistances', () => {
+  it("gives each node the distance to its closest other node", () => {
+    const d = nearestNeighbourDistances([0, 3, 10], [0, 4, 0]);
+    expect(d[0]).toBeCloseTo(5);
+    expect(d[1]).toBeCloseTo(5);
+    expect(d[2]).toBeCloseTo(Math.hypot(7, 4));
+  });
+
+  it('is Infinity for a node on its own, and matches a brute-force search on a real layout', () => {
+    expect(nearestNeighbourDistances([1], [2])).toEqual([Infinity]);
+    const { x, y } = computeGraphLayout(graph(300, 1500));
+    const fast = nearestNeighbourDistances(x, y);
+    const slow = x.map((_, i) => Math.min(...x.map((_, j) => (i === j ? Infinity : Math.hypot(x[i] - x[j], y[i] - y[j])))));
+    fast.forEach((d, i) => expect(d).toBeCloseTo(slow[i]));
+  });
+});
+
+describe('pointerRadius', () => {
+  // The hover area of a node painted later must never reach the centre of another node, or that node
+  // can't be hovered at all: this is what happened in big, dense graphs viewed zoomed out.
+  it("never lets one node's hover area cover another node's centre, at any zoom", () => {
+    const { x, y, radius } = computeGraphLayout(graph(300, 1500));
+    const nearest = nearestNeighbourDistances(x, y);
+    const covered: string[] = [];
+    for (const zoom of [0.05, 0.2, 0.5, 1, 3]) {
+      for (let i = 0; i < x.length; i++) {
+        const area = pointerRadius(radius[i], nearest[i], zoom); // screen px
+        for (let j = 0; j < x.length; j++) {
+          if (i !== j && Math.hypot(x[i] - x[j], y[i] - y[j]) * zoom <= area) covered.push(`zoom ${zoom}: ${i} covers ${j}`);
+        }
+      }
+    }
+    expect(covered).toEqual([]);
+  });
+
+  it("is generous where there's room, and never smaller than the dot itself", () => {
+    expect(pointerRadius(3, 100, 1)).toBe(6); // a small dot far from others: 6px to aim at
+    expect(pointerRadius(10, 100, 1)).toBe(10); // a big dot: the dot
+    expect(pointerRadius(3, 8, 1)).toBe(4); // tight: half the gap to the nearest node
+    expect(pointerRadius(3, 8, 0.1)).toBeCloseTo(0.4); // zoomed far out: half the gap, still more than the dot
+    expect(pointerRadius(3, 4, 0.1)).toBeCloseTo(screenRadius(3, 0.1)); // never less than the dot
   });
 });

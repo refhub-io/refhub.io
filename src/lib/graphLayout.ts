@@ -122,3 +122,38 @@ export function computeLabelZooms(x: number[], y: number[], degree: number[], ra
   }
   return zoom;
 }
+
+/** The most a small node's hover area reaches beyond its dot, in screen pixels, when there's room. */
+export const POINTER_MIN_PX = 6;
+
+/**
+ * Each node's distance to its closest other node, in layout units (Infinity for a lone node). A
+ * sweep over nodes sorted by x, stopping once the x gap alone is farther than the best so far.
+ */
+export function nearestNeighbourDistances(x: number[], y: number[]): number[] {
+  const order = x.map((_, i) => i).sort((a, b) => x[a] - x[b]);
+  return order.reduce((best, i, at) => {
+    let nearest = Infinity;
+    // outwards from i in x order, each way, until the x gap alone is no closer
+    for (const step of [1, -1]) {
+      for (let k = at + step; k >= 0 && k < order.length; k += step) {
+        const j = order[k];
+        if (Math.abs(x[j] - x[i]) >= nearest) break;
+        nearest = Math.min(nearest, Math.hypot(x[j] - x[i], y[j] - y[i]));
+      }
+    }
+    best[i] = nearest;
+    return best;
+  }, x.map(() => Infinity));
+}
+
+/**
+ * How far from a node's centre the pointer still hovers it, in screen pixels. Small dots get up to
+ * POINTER_MIN_PX to aim at, but never more than half the distance to the nearest node: the graph
+ * library hovers whichever node was painted last, so a bigger area would cover a neighbour's centre,
+ * and in a dense graph seen zoomed out some papers couldn't be hovered at all. Never less than the
+ * dot itself.
+ */
+export function pointerRadius(radius: number, nearest: number, zoom: number): number {
+  return Math.max(screenRadius(radius, zoom), Math.min(POINTER_MIN_PX, (nearest * zoom) / 2));
+}
