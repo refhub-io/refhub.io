@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, afterEach } from 'vitest';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { ThinkingBlock } from './ThinkingBlock';
@@ -12,6 +12,19 @@ import { NewChatMenu } from './NewChatMenu';
 import { ChatMessages } from './ChatMessages';
 import { paperIndexFrom } from './paperIndex';
 import type { BibbiMessage } from '@/lib/bibbi';
+
+// The paper card loads tags; cited papers the tools don't cover are looked up. Neither reaches a server here.
+vi.mock('@/integrations/supabase/client', () => {
+  const rows = (table: string) => (table === 'publication_tags' ? [{ tags: { id: 't1', name: 'graphs', color: '#7c3aed', parent_id: null } }] : []);
+  return {
+    supabase: {
+      from: (table: string) => {
+        const query = { select: () => query, eq: () => Promise.resolve({ data: rows(table), error: null }), in: () => Promise.resolve({ data: rows(table), error: null }) };
+        return query;
+      },
+    },
+  };
+});
 
 const inRouter = (ui: React.ReactNode) => render(<MemoryRouter>{ui}</MemoryRouter>);
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
@@ -203,21 +216,39 @@ describe('ChatMessages citations', () => {
   const messages: BibbiMessage[] = [
     { id: 'm1', seq: 1, role: 'user', content: 'find maps' },
     { id: 'm2', seq: 2, role: 'assistant', content: '', tool_calls: [{ id: 'call_1', name: 'search_papers', arguments: '{"vault_id":"v1","q":"maps"}' }] },
-    { id: 'm3', seq: 3, role: 'tool', content: '{"papers":[{"id":"p1","title":"Maps beat charts?"}],"total":1,"page":1}', tool_call_id: 'call_1', tool_name: 'search_papers' },
+    { id: 'm3', seq: 3, role: 'tool', content: JSON.stringify({ papers: [{ id: 'p1', title: 'Maps beat charts?', authors: ['Ada Lovelace', 'Alan Turing'], year: 2021, venue: 'CHI', doi: '10.1000/maps', abstract: 'we compare maps and charts' }], total: 1, page: 1 }), tool_call_id: 'call_1', tool_name: 'search_papers' },
     { id: 'm4', seq: 4, role: 'assistant', content: 'this one [[item:p1]], not [[item:zz]]', reasoning: 'checking' },
   ];
 
-  it('knows each cited paper\'s title and vault from the tool results', () => {
-    expect(paperIndexFrom(messages).get('p1')).toEqual({ title: 'Maps beat charts?', vaultId: 'v1' });
+  it('knows each cited paper\'s details and vault from the tool results', () => {
+    expect(paperIndexFrom(messages).get('p1')).toEqual({
+      title: 'Maps beat charts?', vaultId: 'v1', authors: ['Ada Lovelace', 'Alan Turing'], year: 2021, venue: 'CHI', doi: '10.1000/maps', abstract: 'we compare maps and charts',
+    });
   });
 
-  it('shows a cited paper as a chip linking to its vault, and an unknown one as plain text', () => {
+  it('shows a cited paper as a chip, and an unknown one as plain text', () => {
     inRouter(<ChatMessages messages={messages} pendingUserText={null} streamingText="" streamingReasoning="" status="idle" activity={[]} thinkingSeconds={{}} />);
-    const chip = screen.getByRole('link', { name: /Maps beat charts\?/ });
-    expect(chip.getAttribute('href')).toBe('/vault/v1');
+    expect(screen.getByRole('button', { name: /Maps beat charts\?/ })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: /Maps beat charts\?/ })).toBeNull();
     expect(document.body.textContent).toContain('[paper not in your vaults]');
     expect(screen.getByText('find maps')).toBeTruthy();
     expect(document.body.textContent).not.toContain('"papers"');
+  });
+
+  it('clicking a cited paper shows its details, with a link that opens it in a new tab', async () => {
+    inRouter(<ChatMessages messages={messages} pendingUserText={null} streamingText="" streamingReasoning="" status="idle" activity={[]} thinkingSeconds={{}} />);
+    await userEvent.setup().click(screen.getByRole('button', { name: /Maps beat charts\?/ }));
+    const card = await screen.findByRole('dialog');
+    expect(within(card).getByText('Maps beat charts?')).toBeTruthy();
+    expect(within(card).getByText('Ada Lovelace, Alan Turing')).toBeTruthy();
+    expect(within(card).getByText('2021 · CHI')).toBeTruthy();
+    expect(within(card).getByText('we compare maps and charts')).toBeTruthy();
+    expect(await within(card).findByText('#graphs')).toBeTruthy();
+    const open = within(card).getByRole('link', { name: /open paper/ });
+    expect(open.getAttribute('href')).toBe('/vault/v1?paper=p1');
+    expect(open.getAttribute('target')).toBe('_blank');
+    expect(open.getAttribute('rel')).toContain('noopener');
+    expect(within(card).getByRole('link', { name: '10.1000/maps' }).getAttribute('href')).toBe('https://doi.org/10.1000/maps');
   });
 });
 

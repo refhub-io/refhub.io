@@ -6,6 +6,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.9.0] - 2026-12-22
+
+### Changed
+- In the bibbi chat, clicking a paper bibbi cited shows a card with its details (title, authors, year and venue, its tags in their colours, abstract, DOI) and an "open paper" button that opens it in a new tab, instead of leaving the chat (part of #447).
+- The vault page opens a paper's details from its address: `/vault/<id>?paper=<paper id>` (the address then drops `?paper=`). It finds papers beyond the loaded page too.
+
+### Fixed
+- bibbi's citations showed as "[paper not in your vaults]" when the tool result they came from was long. The API cuts tool results over 12,000 characters when it stores them, which left them unreadable to the chat. A cited paper the chat doesn't recognise is now looked up in the vaults you can open, so it shows as a chip with its card; only a paper you really can't see stays unknown. The API side, which stops results being cut mid-way, is a separate .netlify PR.
+
 ## [3.7.2] - 2026-12-22
 
 ### Fixed

@@ -1,22 +1,12 @@
 import { useEffect, useMemo } from 'react';
-import { Link } from 'react-router-dom';
-import { FileText } from 'lucide-react';
 import type { BibbiMessage } from '@/lib/bibbi';
 import type { BibbiChatStatus } from '@/hooks/useBibbiChat';
 import { useSmoothText } from '@/hooks/useSmoothText';
+import { useCitedPapers } from '@/hooks/useCitedPapers';
 import { BibbiMarkdown } from './BibbiMarkdown';
 import { ThinkingBlock } from './ThinkingBlock';
+import { PaperCitation } from './PaperCitation';
 import { paperIndexFrom, type PaperIndex } from './paperIndex';
-
-function Citation({ itemId, where, papers }: { itemId: string; where?: string; papers: PaperIndex }) {
-  const paper = papers.get(itemId);
-  if (!paper) return <span className="font-mono text-xs text-muted-foreground" title="bibbi cited a paper that isn't in what it read">[paper not in your vaults]</span>;
-  const label = `${paper.title}${where ? ` (${where})` : ''}`;
-  const chip = 'mx-0.5 inline-flex max-w-full items-center gap-1 rounded-md border border-primary/30 bg-primary/10 px-1.5 py-0.5 align-baseline text-xs font-medium text-primary no-underline hover:bg-primary/20';
-  return paper.vaultId
-    ? <Link to={`/vault/${paper.vaultId}`} className={chip}><FileText aria-hidden="true" className="size-3 shrink-0" /><span className="truncate">{label}</span></Link>
-    : <span className={chip}><FileText aria-hidden="true" className="size-3 shrink-0" /><span className="truncate">{label}</span></span>;
-}
 
 function BibbiTurn({ text, reasoning, seedKey, seconds, streaming, papers }: {
   text: string; reasoning?: string | null; seedKey: string; seconds?: number; streaming?: boolean; papers: PaperIndex;
@@ -27,7 +17,7 @@ function BibbiTurn({ text, reasoning, seedKey, seconds, streaming, papers }: {
       <div className="min-w-0 flex-1">
         <p className="font-mono text-xs font-semibold text-primary">bibbi</p>
         {reasoning ? <ThinkingBlock reasoning={reasoning} seedKey={seedKey} seconds={seconds} streaming={streaming && !text} /> : null}
-        {text && <BibbiMarkdown text={text} renderCitation={(id, where) => <Citation itemId={id} where={where} papers={papers} />} />}
+        {text && <BibbiMarkdown text={text} renderCitation={(id, where) => <PaperCitation itemId={id} where={where} papers={papers} />} />}
         {streaming && <span aria-hidden="true" className="ml-0.5 inline-block h-4 w-1.5 animate-pulse bg-primary align-middle" />}
       </div>
     </div>
@@ -60,7 +50,8 @@ export function ChatMessages({ messages, pendingUserText, streamingText, streami
   activity: string[];
   thinkingSeconds: Record<string, number>;
 }) {
-  const papers = useMemo(() => paperIndexFrom(messages), [messages]);
+  const fromTools = useMemo(() => paperIndexFrom(messages), [messages]);
+  const papers = useCitedPapers(messages, fromTools);
   const busy = status === 'streaming' || status === 'running_tools';
   return (
     <div className="space-y-5">

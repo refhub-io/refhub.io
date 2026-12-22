@@ -42,6 +42,7 @@ import { useVaultHeaderInfo } from '@/hooks/useVaultHeaderInfo';
 import { useVaultPaperHandlers } from '@/hooks/useVaultPaperHandlers';
 import { VaultAccessDeniedScreen, VaultAccessErrorScreen, VaultNotFoundScreen, VaultRequestAccessScreen, VaultRequestPendingScreen } from '@/components/vaults/VaultAccessScreens';
 import { useVaultFavorites } from '@/hooks/useVaultFavorites';
+import { usePaperFromUrl } from '@/hooks/usePaperFromUrl';
 import { useVaultFork } from '@/hooks/useVaultFork';
 import { VaultContentProvider, useVaultContent, useVaultContentActions } from '@/contexts/VaultContentContext';
 import { useReloadWhenAccessArrives } from '@/hooks/useReloadWhenAccessArrives';
@@ -222,6 +223,8 @@ function VaultDetailPage() {
   const goBack = () => navigate(user ? '/dashboard' : '/');
 
   const publicationTagsMap = useMemo(() => tagIdsByPaper(publicationTags, publications), [publicationTags, publications]);
+  // bibbi's "open paper" link: /vault/<id>?paper=<paper id> opens that paper's details.
+  usePaperFromUrl({ ready: dataReady && currentVault?.id === vaultId, publications, ensureWholeVault: contentActions.ensureWholeVault, open: setViewingPublication });
 
   // Build relations count map (bidirectional)
   // In the copy-based model, we need to map relations to vault publication IDs
