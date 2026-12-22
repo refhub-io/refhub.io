@@ -143,6 +143,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"bibbi_proposals": {
+                  Row: {
+                    "conversation_id": string,"created_at": string,"decided_at": string | null,"error": string | null,"id": string,"kind": string,"payload": NonNullable<Json>,"result": Json | null,"status": string,"summary": string,"tool_call_id": string,"user_id": string,"vault_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "conversation_id": string,"created_at"?: string,"decided_at"?: string | null,"error"?: string | null,"id"?: string,"kind": string,"payload": NonNullable<Json>,"result"?: Json | null,"status"?: string,"summary": string,"tool_call_id": string,"user_id": string,"vault_id"?: string | null
+                  }
+                  Update: {
+                    "conversation_id"?: string,"created_at"?: string,"decided_at"?: string | null,"error"?: string | null,"id"?: string,"kind"?: string,"payload"?: NonNullable<Json>,"result"?: Json | null,"status"?: string,"summary"?: string,"tool_call_id"?: string,"user_id"?: string,"vault_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "bibbi_proposals_conversation_id_fkey"
+      columns: ["conversation_id"]
+isOneToOne: false
+      referencedRelation: "bibbi_conversations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "bibbi_proposals_vault_id_fkey"
+      columns: ["vault_id"]
+isOneToOne: false
+      referencedRelation: "vaults"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"bibbi_settings": {
                   Row: {
                     "model": string,"provider": string,"reasoning_effort": string | null,"updated_at": string,"user_id": string

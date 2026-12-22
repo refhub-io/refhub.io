@@ -10,6 +10,10 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
 
 ### Fixed
 - In the vault graph, every paper can be hovered again in big, dense networks. Each paper's hover area was at least 6 pixels wide, and the graph hovers whichever area was drawn last. Zoomed out, a dot surrounded by neighbours could be completely covered by theirs: on a 600-paper test graph fitted to the screen, 455 to 554 papers couldn't be hovered at their centre. A hover area now stops at half the distance to the nearest paper (never smaller than the dot), worked out again after a drag.
+## [3.7.1] - 2026-12-22
+
+### Added
+- `bibbi_proposals` (#447): changes bibbi suggests in a chat (tags, a relation, a paper for the inbox, a research note, a paper's star or reading status). Nothing changes until the user approves one, through the API. Only the API can read or write the table, and proposals are deleted with their chat. The approve and reject cards come with a later release.
 
 ## [3.7.0] - 2026-12-22
 
