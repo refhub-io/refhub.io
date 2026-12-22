@@ -11,6 +11,9 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
 ### Added
 - `/meet-bibbi` now has a short video of bibbi at work (#447): a refhub intro, then a question about a vault, the papers bibbi reads, an answer with citations, and a switch to your own model endpoint. It plays in the page's theme, wide on larger screens and 4:5 on phones, and starts paused and muted like the landing page video.
 
+### Changed
+- The landing page video has a new, more upbeat background track, set at the same quiet level under the narration as before.
+
 ## [3.5.0] - 2026-12-21
 
 ### Added
