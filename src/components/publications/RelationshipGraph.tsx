@@ -2,7 +2,7 @@ import { useRef, useEffect, useCallback, useMemo, useState, useLayoutEffect } fr
 import ForceGraph2D, { ForceGraphMethods, LinkObject, NodeObject } from 'react-force-graph-2d';
 import { Publication, PublicationRelation, RELATION_TYPES } from '@/types/database';
 import { RELATION_COLORS, relationColor } from '@/lib/relationColors';
-import { GraphLayoutInput, LABEL_FONT_PX, screenRadius } from '@/lib/graphLayout';
+import { GraphLayoutInput, LABEL_FONT_PX, nearestNeighbourDistances, pointerRadius, screenRadius } from '@/lib/graphLayout';
 import { useGraphLayout } from '@/hooks/useGraphLayout';
 import { Progress } from '@/components/ui/progress';
 import { SpinnerLoader } from '@/components/ui/loading';
@@ -17,6 +17,8 @@ interface GraphNode {
   radius: number;
   /** The zoom from which this node's label shows (see computeLabelZooms). */
   labelZoom: number;
+  /** Distance to the closest other node, in layout units: caps the hover area (see pointerRadius). */
+  nearest: number;
 }
 
 interface GraphLink {
@@ -129,6 +131,7 @@ export function RelationshipGraphPanel({
   // Positions are pinned (fx/fy): the layout is done, so the graph library has nothing to simulate.
   const graphData = useMemo(() => {
     if (!layout) return null;
+    const nearest = nearestNeighbourDistances(layout.x, layout.y);
     const nodes: GraphNode[] = graph.ids.map((id, i) => ({
       id,
       name: graph.names[i],
@@ -138,6 +141,7 @@ export function RelationshipGraphPanel({
       fy: layout.y[i],
       radius: layout.radius[i],
       labelZoom: layout.labelZoom[i],
+      nearest: nearest[i],
     }));
     return { nodes, links: graph.links.map((link) => ({ ...link })) };
   }, [graph, layout]);
@@ -219,11 +223,20 @@ export function RelationshipGraphPanel({
   const linkArrowLength = useCallback((link: GraphLink) => (touchesHovered(link) ? 4 : 0), [touchesHovered]);
   const linkArrowColor = useCallback((link: GraphLink) => relationColor(link.type), []);
   const handleNodeHover = useCallback((node: GraphNode | null) => setHoveredId(node?.id ?? null), []);
+  // A paper's hover area stops short of every other paper's centre: the library hovers whichever
+  // area was painted last, so a wider one would hide a neighbour (dense graphs, seen zoomed out).
   const nodePointerAreaPaint = useCallback((node: GraphNode, color: string, ctx: CanvasRenderingContext2D, globalScale: number) => {
     ctx.beginPath();
-    ctx.arc(node.x, node.y, Math.max(screenRadius(node.radius, globalScale) + 1, 6) / globalScale, 0, 2 * Math.PI);
+    ctx.arc(node.x, node.y, pointerRadius(node.radius, node.nearest, globalScale) / globalScale, 0, 2 * Math.PI);
     ctx.fillStyle = color;
     ctx.fill();
+  }, []);
+  // A dragged paper has new neighbours: work the gaps out again.
+  const handleNodeDragEnd = useCallback(() => {
+    const nodes = graphDataRef.current?.nodes;
+    if (!nodes) return;
+    const nearest = nearestNeighbourDistances(nodes.map((n) => n.x), nodes.map((n) => n.y));
+    nodes.forEach((node, i) => { node.nearest = nearest[i]; });
   }, []);
   // Hiding a type changes no callback (they read the ref): ask for one redraw.
   useEffect(() => {
@@ -340,6 +353,7 @@ export function RelationshipGraphPanel({
             onNodeClick={handleNodeClick}
             onNodeHover={handleNodeHover}
             nodePointerAreaPaint={nodePointerAreaPaint}
+            onNodeDragEnd={handleNodeDragEnd}
             linkColor={linkColor}
             linkWidth={linkWidth}
             linkVisibility={linkVisibility}

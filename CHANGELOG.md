@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.7.2] - 2026-12-22
+
+### Fixed
+- In the vault graph, every paper can be hovered again in big, dense networks. Each paper's hover area was at least 6 pixels wide, and the graph hovers whichever area was drawn last. Zoomed out, a dot surrounded by neighbours could be completely covered by theirs: on a 600-paper test graph fitted to the screen, 455 to 554 papers couldn't be hovered at their centre. A hover area now stops at half the distance to the nearest paper (never smaller than the dot), worked out again after a drag.
+
 ## [3.7.0] - 2026-12-22
 
 ### Added
