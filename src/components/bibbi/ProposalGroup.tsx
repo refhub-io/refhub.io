@@ -1,13 +1,14 @@
 import { CheckCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { Proposal } from '@/lib/bibbi';
+import type { VaultAudience } from '@/lib/bibbiVaults';
 import { ProposalCard } from './ProposalCard';
 
 /** The changes bibbi suggested in one reply, with "approve all" when two or more are waiting. */
-export function ProposalGroup({ proposals, sharedVaultIds, deciding, onDecide, onApproveAll }: {
+export function ProposalGroup({ proposals, vaults, deciding, onDecide, onApproveAll }: {
   proposals: Proposal[];
-  /** Vaults other people use too: a star or status change there applies for everyone. */
-  sharedVaultIds?: ReadonlySet<string>;
+  /** The user's vaults: names, and whether other members use them. Left out, cards name no vault. */
+  vaults?: ReadonlyMap<string, VaultAudience>;
   deciding: string[];
   onDecide: (id: string, decision: 'approve' | 'reject') => void;
   onApproveAll: (ids: string[]) => void;
@@ -20,7 +21,7 @@ export function ProposalGroup({ proposals, sharedVaultIds, deciding, onDecide, o
         <ProposalCard
           key={p.id}
           proposal={p}
-          sharedVault={Boolean(p.vault_id && sharedVaultIds?.has(p.vault_id))}
+          vault={vaults && p.vault_id ? vaults.get(p.vault_id) ?? null : undefined}
           busy={deciding.includes(p.id)}
           onApprove={(id) => onDecide(id, 'approve')}
           onReject={(id) => onDecide(id, 'reject')}

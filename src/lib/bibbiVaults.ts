@@ -23,12 +23,21 @@ export function canAskBibbi(isOwner: boolean, vault: Pick<Vault, 'bibbi_allowed'
   return Boolean(vault?.bibbi_allowed) && (role === 'viewer' || role === 'editor');
 }
 
+export interface VaultAudience {
+  name: string;
+  /** Other members use it too: shared with the user, or their own shared with specific people. */
+  members: boolean;
+}
+
 /**
- * Vaults other members use too: shared with the user, or their own shared with specific people. A
- * paper's star and reading status live on the vault's copy, so changing them there changes them for
- * every member. Public visitors never see star or status, so a public vault doesn't count (one that
- * also has members is missed: the vault list doesn't say who is shared in).
+ * Each of the user's vaults by id, with whether other members use it. What bibbi changes there
+ * (notes, tags, links, star and status) is seen by every member. Public visitors don't count: they
+ * never see notes, star or status. An own public vault that also has members is missed, since the
+ * vault list doesn't say who is shared in.
  */
-export function sharedVaultIds(owned: Vault[], shared: Vault[]): Set<string> {
-  return new Set([...owned.filter((v) => v.visibility === 'protected').map((v) => v.id), ...shared.map((v) => v.id)]);
+export function vaultAudiences(owned: Vault[], shared: Vault[]): Map<string, VaultAudience> {
+  return new Map([
+    ...owned.map((v) => [v.id, { name: v.name, members: v.visibility === 'protected' }] as const),
+    ...shared.map((v) => [v.id, { name: v.name, members: true }] as const),
+  ]);
 }

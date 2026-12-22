@@ -25,7 +25,7 @@ import { useBibbiSetup } from '@/hooks/useBibbiSetup';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useProfile } from '@/hooks/useProfile';
 import { useVaults } from '@/hooks/useVaults';
-import { bibbiVaults, sharedVaultIds } from '@/lib/bibbiVaults';
+import { bibbiVaults, vaultAudiences } from '@/lib/bibbiVaults';
 import { createConversation, deleteConversation, downloadConversation, listConversations, type ConversationSummary } from '@/lib/bibbi';
 import { showError, showSuccess } from '@/lib/toast';
 
@@ -56,7 +56,7 @@ export default function BibbiChat() {
   const bottomRef = useRef<HTMLDivElement>(null);
   // the user's own vaults, then shared ones whose owner allowed bibbi
   const vaults = bibbiVaults(ownedVaults, sharedVaults);
-  const sharedIds = useMemo(() => sharedVaultIds(ownedVaults, sharedVaults), [ownedVaults, sharedVaults]);
+  const audiences = useMemo(() => vaultAudiences(ownedVaults, sharedVaults), [ownedVaults, sharedVaults]);
   const { decide, approveAll } = chat;
   const decideProposal = useCallback((id: string, decision: 'approve' | 'reject') => {
     decide(id, decision).catch((error: Error) => showError(decision === 'approve' ? 'Could not approve the suggestion' : 'Could not reject the suggestion', error.message, { source: feedbackRef }));
@@ -203,7 +203,7 @@ export default function BibbiChat() {
                     activity={chat.activity}
                     thinkingSeconds={chat.thinkingSeconds}
                     proposals={chat.proposals}
-                    sharedVaultIds={sharedIds}
+                    vaults={audiences}
                     deciding={chat.deciding}
                     onDecide={decideProposal}
                     onApproveAll={approveAllProposals}

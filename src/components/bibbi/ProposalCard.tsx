@@ -1,7 +1,7 @@
 import { Check, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { Proposal, ProposalKind } from '@/lib/bibbi';
-import { BibbiMarkdown } from './BibbiMarkdown';
+import type { VaultAudience } from '@/lib/bibbiVaults';
 
 const KIND_LABELS: Record<ProposalKind, string> = {
   tags: 'tags',
@@ -20,7 +20,8 @@ function tagsPaper(p: Proposal, add: string[], remove: string[]): string {
   return p.summary.startsWith(prefix) ? p.summary.slice(prefix.length) : p.summary;
 }
 
-function Details({ proposal: p, sharedVault }: { proposal: Proposal; sharedVault: boolean }) {
+function Details({ proposal: p, members }: { proposal: Proposal; members: boolean }) {
+  const seen = members && <p className="mt-0.5 font-mono text-xs text-muted-foreground">// members of this vault will see this</p>;
   if (p.kind === 'tags') {
     const add = strings(p.payload.add);
     const remove = strings(p.payload.remove);
@@ -31,6 +32,7 @@ function Details({ proposal: p, sharedVault }: { proposal: Proposal; sharedVault
           {add.map((n) => <span key={`+${n}`} className="rounded-md border border-primary/30 bg-primary/10 px-1.5 py-0.5 font-mono text-xs text-primary">+{n}</span>)}
           {remove.map((n) => <span key={`-${n}`} className="rounded-md border border-border bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-foreground line-through decoration-1">−{n}</span>)}
         </div>
+        {seen}
       </>
     );
   }
@@ -41,8 +43,10 @@ function Details({ proposal: p, sharedVault }: { proposal: Proposal; sharedVault
         <p className="text-sm">{p.summary.startsWith('note on ') ? `on ${after(p.summary, 'note on ')}` : p.summary}</p>
         <div className="mt-1.5 rounded-lg border border-border bg-background/60 px-3 py-2">
           <p className="font-mono text-xs text-muted-foreground">## bibbi's research notes</p>
-          <BibbiMarkdown text={text} renderCitation={() => null} />
+          {/* exactly what will be saved, unrendered: an image or link in it shows as text, not hidden */}
+          <p className="mt-1 whitespace-pre-wrap break-words font-mono text-xs">{text}</p>
         </div>
+        {seen}
       </>
     );
   }
@@ -54,11 +58,11 @@ function Details({ proposal: p, sharedVault }: { proposal: Proposal; sharedVault
       </>
     );
   }
-  if (p.kind === 'relation') return <p className="text-sm">{after(p.summary, 'relation: ')}</p>;
+  if (p.kind === 'relation') return <><p className="text-sm">{after(p.summary, 'relation: ')}</p>{seen}</>;
   return (
     <>
       <p className="text-sm">{p.summary}</p>
-      {sharedVault && <p className="mt-0.5 font-mono text-xs text-muted-foreground">// changes it for everyone in this vault</p>}
+      {members && <p className="mt-0.5 font-mono text-xs text-muted-foreground">// changes it for everyone in this vault</p>}
     </>
   );
 }
@@ -67,19 +71,21 @@ function Details({ proposal: p, sharedVault }: { proposal: Proposal; sharedVault
  * One change bibbi suggested (refhub-io/refhub.io#447). Nothing happens until the user approves;
  * then the card shows how it went.
  */
-export function ProposalCard({ proposal, sharedVault = false, busy = false, onApprove, onReject }: {
+export function ProposalCard({ proposal, vault, busy = false, onApprove, onReject }: {
   proposal: Proposal;
-  /** The vault is shared, so a star or status change applies for every member. */
-  sharedVault?: boolean;
+  /** The vault it changes; null when it isn't among the user's vaults (then treated as shared). */
+  vault?: VaultAudience | null;
   busy?: boolean;
   onApprove: (id: string) => void;
   onReject: (id: string) => void;
 }) {
   const p = proposal;
+  const where = !p.vault_id || vault === undefined ? '' : ` · in ${vault?.name ?? 'a vault not in your list'}`;
+  const members = Boolean(p.vault_id) && (vault === null || Boolean(vault?.members));
   return (
     <div data-testid="proposal-card" role="group" aria-label={`suggestion: ${p.summary}`} className="rounded-xl border border-border bg-card/60 px-3 py-2.5">
-      <p className="mb-1 font-mono text-xs text-primary">// bibbi suggests · {KIND_LABELS[p.kind]}</p>
-      <Details proposal={p} sharedVault={sharedVault} />
+      <p className="mb-1 font-mono text-xs text-primary">// bibbi suggests · {KIND_LABELS[p.kind]}{where}</p>
+      <Details proposal={p} members={members} />
       <div className="mt-2 flex flex-wrap items-center gap-2">
         {p.status === 'pending' ? (
           <>

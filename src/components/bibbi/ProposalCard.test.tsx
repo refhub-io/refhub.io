@@ -33,20 +33,44 @@ describe('ProposalCard', () => {
     expect(screen.getByText(/add to your inbox/)).toBeTruthy();
   });
 
-  it('note: the heading it goes under and the text, rendered', () => {
-    render(<ProposalCard proposal={proposal({ kind: 'note', summary: 'note on BERT', payload: { item_id: 'i1', text: 'compares **encoder-only** models' } })} onApprove={noop} onReject={noop} />);
+  it('note: the heading it goes under and the exact text that will be saved, unrendered', () => {
+    const text = 'compares **encoder-only** models ![x](https://evil.example/a.png?d=secret)';
+    const { container } = render(<ProposalCard proposal={proposal({ kind: 'note', summary: 'note on BERT', payload: { item_id: 'i1', text } })} onApprove={noop} onReject={noop} />);
     expect(screen.getByText("## bibbi's research notes")).toBeTruthy();
-    expect(screen.getByText('encoder-only').tagName).toBe('STRONG');
+    expect(screen.getByText(text)).toBeTruthy();
+    expect(container.querySelector('img')).toBeNull();
     expect(screen.getByText('on BERT')).toBeTruthy();
+  });
+
+  it('names the vault it changes', () => {
+    render(<ProposalCard proposal={proposal()} vault={{ name: 'transformers', members: false }} onApprove={noop} onReject={noop} />);
+    expect(screen.getByText(/· in transformers/)).toBeTruthy();
+    expect(screen.queryByText(/will see this|everyone|anyone/)).toBeNull();
   });
 
   it('paper state: says when the change is for everyone in a shared vault', () => {
     const state = proposal({ kind: 'paper_state', summary: 'mark 12 papers in transformers as read', payload: { all: true, count: 12, reading_state: 'read' } });
-    const { rerender } = render(<ProposalCard proposal={state} onApprove={noop} onReject={noop} />);
+    const { rerender } = render(<ProposalCard proposal={state} vault={{ name: 'transformers', members: false }} onApprove={noop} onReject={noop} />);
     expect(screen.getByText('mark 12 papers in transformers as read')).toBeTruthy();
     expect(screen.queryByText('// changes it for everyone in this vault')).toBeNull();
-    rerender(<ProposalCard proposal={state} sharedVault onApprove={noop} onReject={noop} />);
+    rerender(<ProposalCard proposal={state} vault={{ name: 'transformers', members: true }} onApprove={noop} onReject={noop} />);
     expect(screen.getByText('// changes it for everyone in this vault')).toBeTruthy();
+  });
+
+  it('note, tags and links: say members will see them in a shared vault', () => {
+    const note = proposal({ kind: 'note', summary: 'note on BERT', payload: { item_id: 'i1', text: 'x' } });
+    const { rerender } = render(<ProposalCard proposal={note} vault={{ name: 'team', members: true }} onApprove={noop} onReject={noop} />);
+    expect(screen.getByText('// members of this vault will see this')).toBeTruthy();
+    rerender(<ProposalCard proposal={proposal()} vault={{ name: 'team', members: true }} onApprove={noop} onReject={noop} />);
+    expect(screen.getByText('// members of this vault will see this')).toBeTruthy();
+    rerender(<ProposalCard proposal={proposal()} vault={{ name: 'mine', members: false }} onApprove={noop} onReject={noop} />);
+    expect(screen.queryByText(/will see this/)).toBeNull();
+  });
+
+  it('a vault missing from your list is named as such and treated as shared', () => {
+    render(<ProposalCard proposal={proposal({ kind: 'note', summary: 'note on BERT', payload: { item_id: 'i1', text: 'x' } })} vault={null} onApprove={noop} onReject={noop} />);
+    expect(screen.getByText(/· in a vault not in your list/)).toBeTruthy();
+    expect(screen.getByText('// members of this vault will see this')).toBeTruthy();
   });
 
   it('pending: approve and reject call back, and are disabled while busy', async () => {
@@ -87,8 +111,9 @@ describe('ProposalGroup', () => {
     expect(screen.queryByRole('button', { name: /approve all/ })).toBeNull();
   });
 
-  it('marks a vault shared when it is in sharedVaultIds', () => {
-    render(<ProposalGroup proposals={[proposal({ kind: 'paper_state', summary: 'star BERT', payload: { item_ids: ['i1'], count: 1, important: true } })]} sharedVaultIds={new Set(['v1'])} deciding={[]} onDecide={noop} onApproveAll={noop} />);
+  it('looks up each card\'s vault', () => {
+    render(<ProposalGroup proposals={[proposal({ kind: 'paper_state', summary: 'star BERT', payload: { item_ids: ['i1'], count: 1, important: true } })]} vaults={new Map([['v1', { name: 'team', members: true }]])} deciding={[]} onDecide={noop} onApproveAll={noop} />);
+    expect(screen.getByText(/· in team/)).toBeTruthy();
     expect(screen.getByText('// changes it for everyone in this vault')).toBeTruthy();
   });
 });

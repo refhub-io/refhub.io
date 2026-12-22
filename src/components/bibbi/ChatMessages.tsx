@@ -2,6 +2,7 @@ import { useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { FileText } from 'lucide-react';
 import type { BibbiMessage, Proposal } from '@/lib/bibbi';
+import type { VaultAudience } from '@/lib/bibbiVaults';
 import type { BibbiChatStatus } from '@/hooks/useBibbiChat';
 import { useSmoothText } from '@/hooks/useSmoothText';
 import { BibbiMarkdown } from './BibbiMarkdown';
@@ -56,7 +57,7 @@ const NO_PROPOSALS: Proposal[] = [];
  */
 export function ChatMessages({
   messages, pendingUserText, streamingText, streamingReasoning, streamingMessageId = null, onSettled = () => {}, status, activity, thinkingSeconds,
-  proposals = NO_PROPOSALS, sharedVaultIds, deciding = [], onDecide = () => {}, onApproveAll = () => {},
+  proposals = NO_PROPOSALS, vaults, deciding = [], onDecide = () => {}, onApproveAll = () => {},
 }: {
   messages: BibbiMessage[];
   pendingUserText: string | null;
@@ -69,7 +70,7 @@ export function ChatMessages({
   activity: string[];
   thinkingSeconds: Record<string, number>;
   proposals?: Proposal[];
-  sharedVaultIds?: ReadonlySet<string>;
+  vaults?: ReadonlyMap<string, VaultAudience>;
   deciding?: string[];
   onDecide?: (id: string, decision: 'approve' | 'reject') => void;
   onApproveAll?: (ids: string[]) => void;
@@ -92,7 +93,7 @@ export function ChatMessages({
               {!hidden && <BibbiTurn text={m.content} reasoning={m.reasoning} seedKey={m.id} seconds={thinkingSeconds[m.id]} papers={papers} />}
               {suggested.length > 0 && (
                 <div className="pl-12 sm:pl-[52px]">
-                  <ProposalGroup proposals={suggested} sharedVaultIds={sharedVaultIds} deciding={deciding} onDecide={onDecide} onApproveAll={onApproveAll} />
+                  <ProposalGroup proposals={suggested} vaults={vaults} deciding={deciding} onDecide={onDecide} onApproveAll={onApproveAll} />
                 </div>
               )}
             </div>
