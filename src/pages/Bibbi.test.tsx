@@ -36,3 +36,20 @@ it('links a signed-in visitor straight to the chat', () => {
   expect(screen.getByText('// research_agent • preview')).toBeInTheDocument();
   auth.value = { user: null };
 });
+
+it('shows the bibbi video in the theme and shape that fit the screen', async () => {
+  vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+  const { unmount } = render(<MemoryRouter><Bibbi /></MemoryRouter>);
+  const video = await screen.findByTestId('bibbi-video');
+  expect(video.querySelector('video')).toHaveAttribute('src', '/assets/promo/bibbi/light/wide.mp4');
+  expect(video.querySelector('video')).toHaveAttribute('poster', '/assets/promo/bibbi/light/wide-poster.jpg');
+  unmount();
+
+  document.documentElement.classList.add('dark');
+  const width = window.innerWidth;
+  Object.defineProperty(window, 'innerWidth', { configurable: true, value: 390 });
+  render(<MemoryRouter><Bibbi /></MemoryRouter>);
+  const phone = await screen.findByTestId('bibbi-video');
+  await vi.waitFor(() => expect(phone.querySelector('video')).toHaveAttribute('src', '/assets/promo/bibbi/dark/portrait.mp4'));
+  Object.defineProperty(window, 'innerWidth', { configurable: true, value: width });
+});
