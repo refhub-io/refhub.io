@@ -6,6 +6,9 @@ const api = vi.hoisted(() => ({
   getConversation: vi.fn(),
   startTurn: vi.fn(),
   runToolCall: vi.fn(),
+  approveProposal: vi.fn(),
+  rejectProposal: vi.fn(),
+  approveProposals: vi.fn(),
 }));
 vi.mock('@/lib/bibbi', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/bibbi')>()), ...api }));
 const { BibbiRequestError } = await import('@/lib/bibbi');
@@ -15,7 +18,7 @@ const conversation = { id: 'c1', title: 't', vault_id: 'v1', created_at: '', las
 
 beforeEach(() => {
   for (const fn of Object.values(api)) fn.mockReset();
-  api.getConversation.mockResolvedValue({ conversation, messages: [] });
+  api.getConversation.mockResolvedValue({ conversation, messages: [], proposals: [] });
 });
 
 describe('useBibbiChat', () => {
@@ -154,5 +157,74 @@ describe('useBibbiChat', () => {
     expect(seenSignal?.aborted).toBe(true);
     expect(result.current.status).toBe('idle');
     expect(result.current.error).toBeNull();
+  });
+
+  describe('proposals', () => {
+    const pending = (id: string, extra = {}) => ({ id, tool_call_id: `call_${id}`, kind: 'tags', vault_id: 'v1', summary: `s ${id}`, payload: {}, status: 'pending', result: null, error: null, created_at: '', decided_at: null, ...extra });
+
+    it('come from the stored conversation', async () => {
+      api.getConversation.mockResolvedValue({ conversation, messages: [], proposals: [pending('p1')] });
+      const { result } = renderHook(() => useBibbiChat('tok', 'c1'));
+      await waitFor(() => expect(result.current.proposals.map((p) => p.id)).toEqual(['p1']));
+    });
+
+    it('a proposal from a tool call shows before the conversation is reloaded', async () => {
+      api.startTurn
+        .mockResolvedValueOnce(ndjson([{ type: 'start', conversation_id: 'c1' }, { type: 'tool_calls', calls: [{ id: 'call_p1', name: 'propose_tags', arguments: '{}' }] }, { type: 'done', message_id: 'm2', usage: null }]))
+        .mockReturnValueOnce(new Promise(() => {}));
+      api.runToolCall.mockResolvedValue({ tool_call_id: 'call_p1', name: 'propose_tags', ok: true, summary: 'proposing tags', proposal: pending('p1') });
+      const { result } = renderHook(() => useBibbiChat('tok', 'c1'));
+      await waitFor(() => expect(api.getConversation).toHaveBeenCalled());
+      act(() => { void result.current.send('tag it'); });
+      await waitFor(() => expect(result.current.proposals.map((p) => p.id)).toEqual(['p1']));
+    });
+
+    it('decide replaces the proposal with what the server answered', async () => {
+      api.getConversation.mockResolvedValue({ conversation, messages: [], proposals: [pending('p1'), pending('p2')] });
+      api.approveProposal.mockResolvedValue(pending('p1', { status: 'approved' }));
+      api.rejectProposal.mockResolvedValue(pending('p2', { status: 'rejected' }));
+      const { result } = renderHook(() => useBibbiChat('tok', 'c1'));
+      await waitFor(() => expect(result.current.proposals).toHaveLength(2));
+      await act(async () => { await result.current.decide('p1', 'approve'); });
+      await act(async () => { await result.current.decide('p2', 'reject'); });
+      expect(api.approveProposal).toHaveBeenCalledWith('tok', 'p1');
+      expect(api.rejectProposal).toHaveBeenCalledWith('tok', 'p2');
+      expect(result.current.proposals.map((p) => p.status)).toEqual(['approved', 'rejected']);
+      expect(result.current.deciding).toEqual([]);
+    });
+
+    it('approve all sends the ids and shows each outcome', async () => {
+      api.getConversation.mockResolvedValue({ conversation, messages: [], proposals: [pending('p1'), pending('p2')] });
+      api.approveProposals.mockResolvedValue([pending('p1', { status: 'approved' }), pending('p2', { status: 'failed', error: 'that paper isn\'t in this vault' })]);
+      const { result } = renderHook(() => useBibbiChat('tok', 'c1'));
+      await waitFor(() => expect(result.current.proposals).toHaveLength(2));
+      await act(async () => { await result.current.approveAll(['p1', 'p2']); });
+      expect(api.approveProposals).toHaveBeenCalledWith('tok', 'c1', ['p1', 'p2']);
+      expect(result.current.proposals.map((p) => [p.status, p.error])).toEqual([['approved', null], ['failed', 'that paper isn\'t in this vault']]);
+    });
+
+    it('an already decided proposal (another tab) reloads the conversation instead of failing', async () => {
+      api.getConversation
+        .mockResolvedValueOnce({ conversation, messages: [], proposals: [pending('p1')] })
+        .mockResolvedValue({ conversation, messages: [], proposals: [pending('p1', { status: 'approved' })] });
+      api.approveProposal.mockRejectedValue(new BibbiRequestError(409, 'proposal_decided', 'That proposal was already approved'));
+      const { result } = renderHook(() => useBibbiChat('tok', 'c1'));
+      await waitFor(() => expect(result.current.proposals).toHaveLength(1));
+      await act(async () => { await result.current.decide('p1', 'approve'); });
+      expect(result.current.proposals[0].status).toBe('approved');
+      expect(result.current.status).not.toBe('error');
+    });
+
+    it('other failures reach the caller and leave the card as it was', async () => {
+      api.getConversation.mockResolvedValue({ conversation, messages: [], proposals: [pending('p1')] });
+      api.approveProposal.mockRejectedValue(new BibbiRequestError(500, 'internal_error', 'boom'));
+      const { result } = renderHook(() => useBibbiChat('tok', 'c1'));
+      await waitFor(() => expect(result.current.proposals).toHaveLength(1));
+      let caught: unknown;
+      await act(async () => { await result.current.decide('p1', 'approve').catch((e) => { caught = e; }); });
+      expect((caught as Error).message).toBe('boom');
+      expect(result.current.proposals[0].status).toBe('pending');
+      expect(result.current.deciding).toEqual([]);
+    });
   });
 });

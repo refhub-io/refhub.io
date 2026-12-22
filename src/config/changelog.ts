@@ -25,6 +25,27 @@ export interface ChangelogEntry {
 
 const changelog: ChangelogEntry[] = [
   {
+    id: 34,
+    date: '2026-12-22',
+    title: 'bibbi can suggest changes (preview)',
+    features: [
+      {
+        tag: 'feature',
+        title: 'bibbi suggests, you approve',
+        description:
+          "bibbi can now suggest tags, links between papers, papers for your inbox, research notes, and stars or reading status (\"mark everything in this vault as read\"). each suggestion shows as a card in the chat, and nothing changes until you approve it, one at a time or with approve all.",
+        href: '/bibbi/chat',
+        linkLabel: 'open bibbi',
+      },
+      {
+        tag: 'feature',
+        title: "bibbi's research notes",
+        description:
+          "notes bibbi writes are added at the end of a paper's notes, under \"bibbi's research notes\". what you wrote stays exactly as it is.",
+      },
+    ],
+  },
+  {
     id: 33,
     date: '2026-12-22',
     title: 'bibbi on shared vaults (preview)',

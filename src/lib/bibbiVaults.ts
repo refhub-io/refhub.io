@@ -22,3 +22,13 @@ export function canAskBibbi(isOwner: boolean, vault: Pick<Vault, 'bibbi_allowed'
   if (isOwner) return true;
   return Boolean(vault?.bibbi_allowed) && (role === 'viewer' || role === 'editor');
 }
+
+/**
+ * Vaults other members use too: shared with the user, or their own shared with specific people. A
+ * paper's star and reading status live on the vault's copy, so changing them there changes them for
+ * every member. Public visitors never see star or status, so a public vault doesn't count (one that
+ * also has members is missed: the vault list doesn't say who is shared in).
+ */
+export function sharedVaultIds(owned: Vault[], shared: Vault[]): Set<string> {
+  return new Set([...owned.filter((v) => v.visibility === 'protected').map((v) => v.id), ...shared.map((v) => v.id)]);
+}

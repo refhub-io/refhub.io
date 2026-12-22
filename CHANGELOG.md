@@ -6,6 +6,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.8.0] - 2026-12-22
+
+### Added
+- bibbi can suggest changes, and nothing changes until you approve (part of #447). In the chat, each suggestion is a card under the reply that made it: tags to add or remove, a link between two papers, a paper for your inbox, a research note, or a star or reading status for one paper, several, or a whole vault. Approve or reject each, or "approve all" when a reply has two or more waiting; each card then shows how it went, including why one failed (for example a paper deleted since). A note card shows the text as it will appear under "bibbi's research notes". A star or status card in a vault shared with specific people says the change is for everyone in that vault, since those live on the vault's copy of a paper. Needs the API from refhub-io/.netlify#108.
+- What's New entry for bibbi's suggestions.
+
 ## [3.7.2] - 2026-12-22
 
 ### Fixed

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Vault } from '@/types/database';
-import { bibbiVaults, canAskBibbi } from './bibbiVaults';
+import { bibbiVaults, canAskBibbi, sharedVaultIds } from './bibbiVaults';
 
 const v = (id: string, extra: Partial<Vault> = {}) => ({ id, name: `vault ${id}`, bibbi_allowed: false, archived_at: null, ...extra }) as Vault;
 
@@ -26,5 +26,13 @@ describe('canAskBibbi', () => {
   it("doesn't let a visitor of a public vault ask, nor anyone before the vault loads", () => {
     expect(canAskBibbi(false, v('a', { bibbi_allowed: true }), null)).toBe(false);
     expect(canAskBibbi(false, null, 'viewer')).toBe(false);
+  });
+});
+
+describe('sharedVaultIds', () => {
+  it('is vaults shared with the user, and their own shared with specific people (public visitors never see star or status)', () => {
+    const owned = [v('mine', { visibility: 'private' }), v('team', { visibility: 'protected' }), v('open', { visibility: 'public' })];
+    const shared = [v('theirs', { visibility: 'private' })];
+    expect([...sharedVaultIds(owned, shared)].sort()).toEqual(['team', 'theirs']);
   });
 });

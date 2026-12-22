@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { KeyRound, RotateCcw } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -25,7 +25,7 @@ import { useBibbiSetup } from '@/hooks/useBibbiSetup';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useProfile } from '@/hooks/useProfile';
 import { useVaults } from '@/hooks/useVaults';
-import { bibbiVaults } from '@/lib/bibbiVaults';
+import { bibbiVaults, sharedVaultIds } from '@/lib/bibbiVaults';
 import { createConversation, deleteConversation, downloadConversation, listConversations, type ConversationSummary } from '@/lib/bibbi';
 import { showError, showSuccess } from '@/lib/toast';
 
@@ -56,6 +56,14 @@ export default function BibbiChat() {
   const bottomRef = useRef<HTMLDivElement>(null);
   // the user's own vaults, then shared ones whose owner allowed bibbi
   const vaults = bibbiVaults(ownedVaults, sharedVaults);
+  const sharedIds = useMemo(() => sharedVaultIds(ownedVaults, sharedVaults), [ownedVaults, sharedVaults]);
+  const { decide, approveAll } = chat;
+  const decideProposal = useCallback((id: string, decision: 'approve' | 'reject') => {
+    decide(id, decision).catch((error: Error) => showError(decision === 'approve' ? 'Could not approve the suggestion' : 'Could not reject the suggestion', error.message, { source: feedbackRef }));
+  }, [decide]);
+  const approveAllProposals = useCallback((ids: string[]) => {
+    approveAll(ids).catch((error: Error) => showError('Could not approve the suggestions', error.message, { source: feedbackRef }));
+  }, [approveAll]);
 
   const refreshList = useCallback(async () => {
     if (!tokenRef.current || !setup.ready) return;
@@ -194,6 +202,11 @@ export default function BibbiChat() {
                     status={chat.status}
                     activity={chat.activity}
                     thinkingSeconds={chat.thinkingSeconds}
+                    proposals={chat.proposals}
+                    sharedVaultIds={sharedIds}
+                    deciding={chat.deciding}
+                    onDecide={decideProposal}
+                    onApproveAll={approveAllProposals}
                   />
                 )}
                 {chat.error && (

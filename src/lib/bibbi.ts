@@ -45,6 +45,25 @@ export interface BibbiMessage {
   created_at?: string;
 }
 
+export type ProposalKind = 'tags' | 'relation' | 'inbox' | 'note' | 'paper_state';
+export type ProposalStatus = 'pending' | 'approved' | 'rejected' | 'failed';
+
+/** A change bibbi suggested. Nothing happens until the user approves it. */
+export interface Proposal {
+  id: string;
+  tool_call_id: string;
+  kind: ProposalKind;
+  /** null for an inbox capture. */
+  vault_id: string | null;
+  summary: string;
+  payload: Record<string, unknown>;
+  status: ProposalStatus;
+  result: unknown;
+  error: string | null;
+  created_at: string;
+  decided_at: string | null;
+}
+
 export type TurnEvent =
   | { type: 'start'; conversation_id: string }
   | { type: 'text'; delta: string }
@@ -110,20 +129,36 @@ export async function createConversation(accessToken: string, vaultId: string | 
   return (await request<ConversationSummary>(accessToken, '/bibbi/conversations', { method: 'POST', body: { vault_id: vaultId } })).data;
 }
 
-export async function getConversation(accessToken: string, id: string): Promise<{ conversation: ConversationSummary; messages: BibbiMessage[] }> {
-  return (await request<{ conversation: ConversationSummary; messages: BibbiMessage[] }>(accessToken, `/bibbi/conversations/${encodeURIComponent(id)}`)).data;
+export async function getConversation(accessToken: string, id: string): Promise<{ conversation: ConversationSummary; messages: BibbiMessage[]; proposals: Proposal[] }> {
+  const data = (await request<{ conversation: ConversationSummary; messages: BibbiMessage[]; proposals?: Proposal[] }>(accessToken, `/bibbi/conversations/${encodeURIComponent(id)}`)).data;
+  return { ...data, proposals: data.proposals ?? [] };
 }
 
 export async function deleteConversation(accessToken: string, id: string): Promise<void> {
   await request(accessToken, `/bibbi/conversations/${encodeURIComponent(id)}`, { method: 'DELETE' });
 }
 
-export async function runToolCall(accessToken: string, conversationId: string, callId: string, signal?: AbortSignal): Promise<{ tool_call_id: string; name: string; ok: boolean; summary: string }> {
-  return (await request<{ tool_call_id: string; name: string; ok: boolean; summary: string }>(
+export interface ToolCallResult { tool_call_id: string; name: string; ok: boolean; summary: string; proposal?: Proposal }
+
+export async function runToolCall(accessToken: string, conversationId: string, callId: string, signal?: AbortSignal): Promise<ToolCallResult> {
+  return (await request<ToolCallResult>(
     accessToken,
     `/bibbi/conversations/${encodeURIComponent(conversationId)}/tool-calls/${encodeURIComponent(callId)}`,
     { method: 'POST', body: {}, signal },
   )).data;
+}
+
+export async function approveProposal(accessToken: string, id: string): Promise<Proposal> {
+  return (await request<Proposal>(accessToken, `/bibbi/proposals/${encodeURIComponent(id)}/approve`, { method: 'POST', body: {} })).data;
+}
+
+export async function rejectProposal(accessToken: string, id: string): Promise<Proposal> {
+  return (await request<Proposal>(accessToken, `/bibbi/proposals/${encodeURIComponent(id)}/reject`, { method: 'POST', body: {} })).data;
+}
+
+/** Approves several in order: each comes back with its own outcome; ones already decided as they stand. */
+export async function approveProposals(accessToken: string, conversationId: string, ids: string[]): Promise<Proposal[]> {
+  return (await request<Proposal[]>(accessToken, `/bibbi/conversations/${encodeURIComponent(conversationId)}/proposals/approve`, { method: 'POST', body: { proposal_ids: ids } })).data;
 }
 
 /** Downloads a conversation as markdown or json. */

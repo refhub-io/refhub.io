@@ -1,10 +1,11 @@
 import { useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { FileText } from 'lucide-react';
-import type { BibbiMessage } from '@/lib/bibbi';
+import type { BibbiMessage, Proposal } from '@/lib/bibbi';
 import type { BibbiChatStatus } from '@/hooks/useBibbiChat';
 import { useSmoothText } from '@/hooks/useSmoothText';
 import { BibbiMarkdown } from './BibbiMarkdown';
+import { ProposalGroup } from './ProposalGroup';
 import { ThinkingBlock } from './ThinkingBlock';
 import { paperIndexFrom, type PaperIndex } from './paperIndex';
 
@@ -47,8 +48,16 @@ function StreamingTurn({ text, reasoning, papers, complete, onSettled, seedKey }
   return <BibbiTurn text={shown} reasoning={reasoning} seedKey={seedKey} streaming={!complete || !caughtUp} papers={papers} />;
 }
 
-/** The conversation: your messages, bibbi's answers with thinking and citations, tool activity. */
-export function ChatMessages({ messages, pendingUserText, streamingText, streamingReasoning, streamingMessageId = null, onSettled = () => {}, status, activity, thinkingSeconds }: {
+const NO_PROPOSALS: Proposal[] = [];
+
+/**
+ * The conversation: your messages, bibbi's answers with thinking and citations, tool activity, and
+ * the changes bibbi suggested, under the reply that suggested them.
+ */
+export function ChatMessages({
+  messages, pendingUserText, streamingText, streamingReasoning, streamingMessageId = null, onSettled = () => {}, status, activity, thinkingSeconds,
+  proposals = NO_PROPOSALS, sharedVaultIds, deciding = [], onDecide = () => {}, onApproveAll = () => {},
+}: {
   messages: BibbiMessage[];
   pendingUserText: string | null;
   streamingText: string;
@@ -59,8 +68,14 @@ export function ChatMessages({ messages, pendingUserText, streamingText, streami
   status: BibbiChatStatus;
   activity: string[];
   thinkingSeconds: Record<string, number>;
+  proposals?: Proposal[];
+  sharedVaultIds?: ReadonlySet<string>;
+  deciding?: string[];
+  onDecide?: (id: string, decision: 'approve' | 'reject') => void;
+  onApproveAll?: (ids: string[]) => void;
 }) {
   const papers = useMemo(() => paperIndexFrom(messages), [messages]);
+  const proposalsByCall = useMemo(() => new Map(proposals.map((p) => [p.tool_call_id, p])), [proposals]);
   const busy = status === 'streaming' || status === 'running_tools';
   return (
     <div className="space-y-5">
@@ -69,9 +84,19 @@ export function ChatMessages({ messages, pendingUserText, streamingText, streami
           return <div key={m.id} className="ml-auto w-fit max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-sm bg-primary px-4 py-2.5 text-sm text-primary-foreground">{m.content}</div>;
         }
         if (m.role === 'assistant') {
-          if (!m.content && !m.reasoning) return null;
-          if (m.id === streamingMessageId && streamingText) return null;
-          return <BibbiTurn key={m.id} text={m.content} reasoning={m.reasoning} seedKey={m.id} seconds={thinkingSeconds[m.id]} papers={papers} />;
+          const suggested = (m.tool_calls ?? []).flatMap((c) => proposalsByCall.get(c.id) ?? []);
+          const hidden = (!m.content && !m.reasoning) || (m.id === streamingMessageId && streamingText);
+          if (hidden && !suggested.length) return null;
+          return (
+            <div key={m.id}>
+              {!hidden && <BibbiTurn text={m.content} reasoning={m.reasoning} seedKey={m.id} seconds={thinkingSeconds[m.id]} papers={papers} />}
+              {suggested.length > 0 && (
+                <div className="pl-12 sm:pl-[52px]">
+                  <ProposalGroup proposals={suggested} sharedVaultIds={sharedVaultIds} deciding={deciding} onDecide={onDecide} onApproveAll={onApproveAll} />
+                </div>
+              )}
+            </div>
+          );
         }
         return null;
       })}

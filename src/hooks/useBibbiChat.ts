@@ -1,14 +1,26 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   BibbiRequestError,
+  approveProposal,
+  approveProposals,
   getConversation,
+  rejectProposal,
   readNdjson,
   runToolCall,
   startTurn,
   type BibbiMessage,
   type BibbiToolCall,
   type ConversationSummary,
+  type Proposal,
 } from '@/lib/bibbi';
+
+/** Replaces proposals by id with newer copies, adding any not there yet. */
+function mergeProposals(current: Proposal[], incoming: Proposal[]): Proposal[] {
+  const byId = new Map(incoming.map((p) => [p.id, p]));
+  const merged = current.map((p) => byId.get(p.id) ?? p);
+  const known = new Set(current.map((p) => p.id));
+  return [...merged, ...incoming.filter((p) => !known.has(p.id))];
+}
 
 /** Safety net: turns per message the browser drives (the relay stops offering tools after 8). */
 const MAX_TURNS = 12;
@@ -24,6 +36,8 @@ export type BibbiChatStatus = 'idle' | 'loading' | 'streaming' | 'running_tools'
 export function useBibbiChat(accessToken: string | undefined, conversationId: string | null) {
   const [conversation, setConversation] = useState<ConversationSummary | null>(null);
   const [messages, setMessages] = useState<BibbiMessage[]>([]);
+  const [proposals, setProposals] = useState<Proposal[]>([]);
+  const [deciding, setDeciding] = useState<string[]>([]);
   const [pendingUserText, setPendingUserText] = useState<string | null>(null);
   const [streamingText, setStreamingText] = useState('');
   const [streamingReasoning, setStreamingReasoning] = useState('');
@@ -53,6 +67,7 @@ export function useBibbiChat(accessToken: string | undefined, conversationId: st
       if (currentIdRef.current !== id) return;
       setConversation(data.conversation);
       setMessages(data.messages);
+      setProposals(data.proposals);
     } catch (caught) {
       if (currentIdRef.current !== id) return;
       const e = caught as BibbiRequestError;
@@ -63,6 +78,8 @@ export function useBibbiChat(accessToken: string | undefined, conversationId: st
 
   useEffect(() => {
     setMessages([]);
+    setProposals([]);
+    setDeciding([]);
     setConversation(null);
     setActivity([]);
     setError(null);
@@ -70,7 +87,7 @@ export function useBibbiChat(accessToken: string | undefined, conversationId: st
     setStatus('loading');
     let current = true;
     getConversation(tokenRef.current, conversationId)
-      .then((data) => { if (current) { setConversation(data.conversation); setMessages(data.messages); setStatus('idle'); } })
+      .then((data) => { if (current) { setConversation(data.conversation); setMessages(data.messages); setProposals(data.proposals); setStatus('idle'); } })
       .catch((caught: BibbiRequestError) => { if (current) { setError({ code: caught.code ?? 'request_failed', message: caught.message }); setStatus('error'); } });
     return () => { current = false; abortRef.current?.abort(); };
   }, [hasToken, conversationId]);
@@ -85,6 +102,7 @@ export function useBibbiChat(accessToken: string | undefined, conversationId: st
       try {
         const result = await runToolCall(tokenRef.current, conversationId, id, signal);
         setActivity((prev) => [...prev, result.summary]);
+        if (result.proposal) { const made = result.proposal; setProposals((prev) => mergeProposals(prev, [made])); }
       } catch (caught) {
         // Already ran (a retry, or another tab): its result is stored, carry on.
         if ((caught as BibbiRequestError).code !== 'tool_call_done') throw caught;
@@ -185,6 +203,32 @@ export function useBibbiChat(accessToken: string | undefined, conversationId: st
     }
   }, [conversationId, reload, runCalls]);
 
+  /**
+   * Runs approve/reject for some proposals and shows the server's answer for each. One already
+   * decided (another tab, a double click) reloads the chat to show how it stands; any other
+   * failure is thrown for the caller to report, and the cards stay as they were.
+   */
+  const settleProposals = useCallback(async (ids: string[], run: (token: string) => Promise<Proposal[]>) => {
+    if (!tokenRef.current || !conversationId) return;
+    const myId = conversationId;
+    setDeciding((prev) => [...prev, ...ids]);
+    try {
+      const updated = await run(tokenRef.current);
+      if (currentIdRef.current === myId) setProposals((prev) => mergeProposals(prev, updated));
+    } catch (caught) {
+      if ((caught as BibbiRequestError).code === 'proposal_decided') { await reload(); return; }
+      throw caught;
+    } finally {
+      setDeciding((prev) => prev.filter((id) => !ids.includes(id)));
+    }
+  }, [conversationId, reload]);
+
+  const decide = useCallback((id: string, decision: 'approve' | 'reject') =>
+    settleProposals([id], async (token) => [await (decision === 'approve' ? approveProposal : rejectProposal)(token, id)]), [settleProposals]);
+
+  const approveAll = useCallback((ids: string[]) =>
+    settleProposals(ids, (token) => approveProposals(token, conversationId as string, ids)), [settleProposals, conversationId]);
+
   const send = useCallback((text: string) => loop(text), [loop]);
   const continueTurn = useCallback(() => loop(null), [loop]);
   const stop = useCallback(() => { abortRef.current?.abort(); }, []);
@@ -197,6 +241,10 @@ export function useBibbiChat(accessToken: string | undefined, conversationId: st
   return {
     conversation,
     messages,
+    proposals,
+    deciding,
+    decide,
+    approveAll,
     pendingUserText,
     streamingText,
     streamingReasoning,
