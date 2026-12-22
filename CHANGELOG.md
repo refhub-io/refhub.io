@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.9.2] - 2026-12-22
+
+### Changed
+- In the bibbi chat, a cited paper's card also opens when the pointer rests on the paper (a fifth of a second), and stays open while the pointer moves onto the card, so its "open paper" link can be clicked. Clicking still opens it, and only then does the card take keyboard focus (part of #447).
+
 ## [3.9.1] - 2026-12-22
 
 ### Added

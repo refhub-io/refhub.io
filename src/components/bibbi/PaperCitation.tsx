@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 import { useHref } from 'react-router-dom';
 import { ExternalLink, FileText } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -5,6 +6,30 @@ import { HierarchicalTagBadge } from '@/components/tags/HierarchicalTagBadge';
 import { usePaperTags } from '@/hooks/usePaperTags';
 import { getValidHttpUrl } from '@/lib/safeUrl';
 import type { IndexedPaper, PaperIndex } from './paperIndex';
+
+/** How long the pointer rests before the card opens, and how long it may be away before it closes. */
+const OPEN_DELAY_MS = 200;
+const CLOSE_DELAY_MS = 250;
+
+/** Open on hover (with a short delay, and kept open while the pointer is on the card) or on click. */
+function useHoverOpen() {
+  const [open, setOpen] = useState(false);
+  // Opened by hover: the card doesn't take focus. By click or keyboard: it does, so its links are reachable.
+  const byHover = useRef(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const clear = () => { if (timer.current) { clearTimeout(timer.current); timer.current = null; } };
+  useEffect(() => clear, []);
+  const later = (value: boolean, ms: number) => { clear(); timer.current = setTimeout(() => setOpen(value), ms); };
+  return {
+    open,
+    setOpen: (value: boolean) => { clear(); byHover.current = false; setOpen(value); },
+    hover: {
+      onPointerEnter: () => { if (!open) byHover.current = true; later(true, OPEN_DELAY_MS); },
+      onPointerLeave: () => later(false, CLOSE_DELAY_MS),
+    },
+    onOpenAutoFocus: (event: Event) => { if (byHover.current) event.preventDefault(); },
+  };
+}
 
 const CHIP = 'mx-0.5 inline-flex max-w-full items-center gap-1 rounded-md border border-primary/30 bg-primary/10 px-1.5 py-0.5 align-baseline text-xs font-medium text-primary no-underline hover:bg-primary/20';
 
@@ -45,13 +70,18 @@ function PaperDetails({ itemId, paper }: { itemId: string; paper: IndexedPaper }
 export function PaperCitation({ itemId, where, papers }: { itemId: string; where?: string; papers: PaperIndex }) {
   const paper = papers.get(itemId);
   if (!paper) return <span className="font-mono text-xs text-muted-foreground" title="bibbi cited a paper that isn't in what it read">[paper not in your vaults]</span>;
+  return <CitationCard itemId={itemId} where={where} paper={paper} />;
+}
+
+function CitationCard({ itemId, where, paper }: { itemId: string; where?: string; paper: IndexedPaper }) {
+  const { open, setOpen, hover, onOpenAutoFocus } = useHoverOpen();
   const label = `${paper.title}${where ? ` (${where})` : ''}`;
   return (
-    <Popover>
+    <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <button type="button" className={CHIP}><FileText aria-hidden="true" className="size-3 shrink-0" /><span className="truncate">{label}</span></button>
+        <button type="button" className={CHIP} {...hover}><FileText aria-hidden="true" className="size-3 shrink-0" /><span className="truncate">{label}</span></button>
       </PopoverTrigger>
-      <PopoverContent role="dialog" aria-label={paper.title} className="w-80 max-w-[calc(100vw-2rem)]">
+      <PopoverContent role="dialog" aria-label={paper.title} className="w-80 max-w-[calc(100vw-2rem)]" {...hover} onOpenAutoFocus={onOpenAutoFocus}>
         <PaperDetails itemId={itemId} paper={paper} />
       </PopoverContent>
     </Popover>
