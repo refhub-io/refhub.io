@@ -1,5 +1,8 @@
 import { User } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
+import { fetchAllRows } from '@/lib/fetchAllRows';
+
+const FORK_INSERT_BATCH = 500;
 
 export interface VaultForkInfo {
   forkedFrom: {
@@ -109,10 +112,14 @@ export async function forkVault(originalVaultId: string, user: User): Promise<st
   // Copy the original vault's papers, as someone outside it may read them
   // (readable_vault_publications, #463). Notes, reading state and star stay behind: they are the
   // original vault's members' own, and a fork starts unread and unstarred.
-  const { data: originalPubs } = await supabase
+  // Paged: PostgREST answers an unpaged select with its first 1000 rows and no error.
+  const { data: originalPubs, error: readErr } = await fetchAllRows((from, to) => supabase
     .from('readable_vault_publications')
     .select('*')
-    .eq('vault_id', originalVaultId);
+    .eq('vault_id', originalVaultId)
+    .order('id')
+    .range(from, to));
+  if (readErr) throw new Error(readErr instanceof Error ? readErr.message : (readErr as { message?: string }).message ?? 'failed to read the vault\'s papers');
 
   if (originalPubs && originalPubs.length > 0) {
     const copies = originalPubs.map(p => ({
@@ -150,8 +157,11 @@ export async function forkVault(originalVaultId: string, user: User): Promise<st
       created_by: user.id,
     }));
 
-    const { error: pubErr } = await supabase.from('vault_publications').insert(copies);
-    if (pubErr) throw new Error(pubErr.message);
+    // In batches, so a large vault isn't one oversized request.
+    for (let i = 0; i < copies.length; i += FORK_INSERT_BATCH) {
+      const { error: pubErr } = await supabase.from('vault_publications').insert(copies.slice(i, i + FORK_INSERT_BATCH));
+      if (pubErr) throw new Error(pubErr.message);
+    }
   }
 
   return newVault.id;

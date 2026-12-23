@@ -26,11 +26,6 @@ function signalLabel(signal: TopicMatchSignal): string {
       return `tag: ${signal.value}`;
     case 'keyword':
       return `keyword: ${signal.value}`;
-    case 'notes':
-      // Intentionally short — this is provenance ("why did this match"), not
-      // content. The raw notes snippet can be arbitrarily long and belongs
-      // in the publication's own detail view, not a badge.
-      return 'mentioned in notes';
     case 'citation':
       // By construction this signal type never appears in a direct-match
       // list, but if used to annotate a citation-only section, label it

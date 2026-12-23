@@ -110,28 +110,14 @@ describe('MatchProvenanceList', () => {
       signals: [
         { type: 'tag', value: 'graph drawing' },
         { type: 'keyword', value: 'graph drawing' },
-        { type: 'notes', snippet: 'a very long note about graph drawing techniques, history, and applications across many fields' },
+        { type: 'citation', viaPublicationId: 'p2' },
       ],
     };
     renderList({ matches: [match], onOpenPublication: () => {} });
     openDisclosure();
     expect(screen.getByText('tag: graph drawing')).toBeInTheDocument();
     expect(screen.getByText('keyword: graph drawing')).toBeInTheDocument();
-    expect(screen.getByText('mentioned in notes')).toBeInTheDocument();
-  });
-
-  it('renders a short label for a notes-type signal, never the raw snippet text', () => {
-    const longSnippet = 'a very long note about graph drawing techniques, history, and applications across many fields';
-    const match: TopicMatch = {
-      publication: makePublication('p1', 'Paper One'),
-      vault,
-      signals: [{ type: 'notes', snippet: longSnippet }],
-    };
-    renderList({ matches: [match], onOpenPublication: () => {} });
-    openDisclosure();
-    expect(screen.getByText('mentioned in notes')).toBeInTheDocument();
-    expect(screen.queryByText(longSnippet)).not.toBeInTheDocument();
-    expect(screen.queryByText(/graph drawing techniques/)).not.toBeInTheDocument();
+    expect(screen.getByText('cited by a related match')).toBeInTheDocument();
   });
 
   it('renders a generic label for a citation signal, without resolving viaPublicationId to a title', () => {

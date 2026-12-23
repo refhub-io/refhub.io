@@ -6,6 +6,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.10.5] - 2026-12-23
+
+### Fixed
+- Forking a vault with more than 1,000 papers copied only the first 1,000, silently: the papers were read in one request, which PostgREST caps. The fork now reads them a page at a time, stops on a read error instead of making a partial fork, and inserts in batches of 500.
+- A paper's details on a public vault showed an always-empty "notes" tab to visitors (notes are for the vault's members since #463). The tab only appears when the paper has notes.
+
+### Removed
+- The codex's "mentioned in notes" match reason, which the database no longer sends (#463).
+
+### Changed
+- `test/sql/user-provider-keys.sql` starts from no saved keys, so it passes on a local database where the test user saved one.
+
 ## [3.10.4] - 2026-12-23
 
 ### Security
