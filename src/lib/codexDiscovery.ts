@@ -39,7 +39,6 @@ export function slugToTopic(slug: string): string {
 export type TopicMatchSignal =
   | { type: 'tag'; value: string }
   | { type: 'keyword'; value: string }
-  | { type: 'notes'; snippet: string }
   | { type: 'citation'; viaPublicationId: string };
 
 export interface TopicMatch {
