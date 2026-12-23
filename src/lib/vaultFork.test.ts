@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Each table answers one query; `from` records which tables were read. `.single()` answers come
-// from a per-table queue, list reads (awaited) from `lists`, and inserts are recorded.
+// from a per-table queue, list reads (awaited, or a .range() page) from `lists`, capped at 1000
+// rows like PostgREST, and inserts are recorded.
 const results: Record<string, unknown> = {};
 const singles: Record<string, unknown[]> = {};
 const lists: Record<string, unknown[]> = {};
@@ -15,7 +16,10 @@ vi.mock('@/integrations/supabase/client', () => {
       insert: (rows: unknown) => (inserts.push({ table, rows }), query),
       maybeSingle: async () => ({ data: results[table] ?? null, error: null }),
       single: async () => ({ data: singles[table]?.shift() ?? null, error: null }),
-      then: (resolve: (value: { data: unknown[]; error: null }) => unknown) => Promise.resolve({ data: lists[table] ?? [], error: null }).then(resolve),
+      then: (resolve: (value: { data: unknown[]; error: null }) => unknown) => Promise.resolve({ data: (lists[table] ?? []).slice(0, 1000), error: null }).then(resolve),
+      order: () => query,
+      // A page, capped at 1000 rows as PostgREST does.
+      range: (from: number, to: number) => Promise.resolve({ data: (lists[table] ?? []).slice(from, Math.min(to + 1, from + 1000)), error: null }),
     };
     return query;
   };
@@ -76,5 +80,23 @@ describe('forkVault', () => {
     expect(copies[0].notes ?? null).toBeNull();
     expect(copies[0]).not.toHaveProperty('reading_state');
     expect(copies[0]).not.toHaveProperty('important');
+  });
+});
+
+describe('forkVault, a large vault', () => {
+  beforeEach(() => {
+    for (const store of [results, singles, lists]) for (const key of Object.keys(store)) delete store[key];
+    tablesRead.length = 0;
+    inserts.length = 0;
+  });
+
+  // PostgREST answers an unpaged select with its first 1000 rows and no error.
+  it('copies every paper past 1000, not just the first page', async () => {
+    singles.vaults = [{ id: 'orig', name: 'big', description: null, color: '#000', category: null, abstract: null }, { id: 'fork' }];
+    lists.readable_vault_publications = Array.from({ length: 2500 }, (_, i) => ({ id: `p${i}`, original_publication_id: null, title: `Paper ${i}`, authors: [] }));
+    await forkVault('orig', { id: 'me' } as User);
+    const copies = inserts.filter((i) => i.table === 'vault_publications').flatMap((i) => i.rows as { title: string }[]);
+    expect(copies).toHaveLength(2500);
+    expect(new Set(copies.map((c) => c.title)).size).toBe(2500);
   });
 });
