@@ -6,6 +6,9 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { cn } from '@/lib/utils';
 import type { ConversationSummary } from '@/lib/bibbi';
 
+/** A chat's title for display: a mention marker left from before the API named mentions reads @paper. */
+const chatTitle = (title: string) => title.replace(/\[\[item:[0-9a-zA-Z-]+(?:\|[^\]]{1,40})?\]\]/g, '@paper') || 'new chat';
+
 const daysLeft = (expiresAt: string) => Math.max(0, Math.ceil((new Date(expiresAt).getTime() - Date.now()) / 86400000));
 
 /**
@@ -29,7 +32,7 @@ export function ChatSwitcher({ conversations, activeId, vaults, onDelete, onExpo
       <PopoverTrigger asChild>
         <Button variant="ghost" size="sm" className="min-w-0 max-w-[16rem] gap-1.5 font-mono sm:max-w-xs">
           <MessagesSquare aria-hidden="true" className="size-4 shrink-0" />
-          <span className="truncate">{active ? active.title || 'new chat' : 'chats'}</span>
+          <span className="truncate">{active ? chatTitle(active.title) : 'chats'}</span>
           <ChevronDown aria-hidden="true" className="size-3.5 shrink-0 opacity-60" />
         </Button>
       </PopoverTrigger>
@@ -51,13 +54,13 @@ export function ChatSwitcher({ conversations, activeId, vaults, onDelete, onExpo
           {list.map((c) => (
             <li key={c.id} className={cn('flex items-center gap-1 rounded-lg', c.id === activeId && 'bg-muted')}>
               <Link to={`/bibbi/chat/${c.id}`} onClick={() => setOpen(false)} aria-current={c.id === activeId ? 'page' : undefined} className="min-w-0 flex-1 px-2 py-1.5">
-                <p className="truncate text-sm">{c.title || 'new chat'}</p>
+                <p className="truncate text-sm">{chatTitle(c.title)}</p>
                 <p className="flex min-w-0 font-mono text-[11px] text-muted-foreground">
                   <span className="truncate">{vaultName(c.vault_id)}</span>
                   <span className="shrink-0 whitespace-pre">{` • expires_in_${daysLeft(c.expires_at)}d`}</span>
                 </p>
               </Link>
-              <Button variant="ghost" size="icon" className="size-8 shrink-0 opacity-60 hover:opacity-100" aria-label={`delete chat ${c.title || 'new chat'}`} onClick={() => { setOpen(false); onDelete(c.id); }}>
+              <Button variant="ghost" size="icon" className="size-8 shrink-0 opacity-60 hover:opacity-100" aria-label={`delete chat ${chatTitle(c.title)}`} onClick={() => { setOpen(false); onDelete(c.id); }}>
                 <Trash2 className="size-4" />
               </Button>
             </li>

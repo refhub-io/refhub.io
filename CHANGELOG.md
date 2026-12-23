@@ -10,6 +10,28 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
 
 ### Changed
 - A bibbi tags card for several papers (part of #447) says how many ("on 6 papers") and lists each paper: the first five, then all on request ("show all 6"), with "+n more" beyond the titles it carries. Needs refhub-io/.netlify#115, where bibbi proposes tags for several papers in one card. A card for one paper is unchanged.
+## [3.11.0] - 2026-12-23
+
+### Added
+- **@ mentions in the bibbi chat** (part of #447, bibbi reads PDFs).
+  - Typing `@` opens a list of your papers. It searches the chat's vault first (title, authors, venue), then the other vaults bibbi may use, by title, through `readable_vault_publications`. Up to 8 papers show, each with its year and vault.
+  - Arrow keys and Enter or Tab pick one, and so do a click or a tap. Escape closes the list without stopping bibbi, and it stays closed while you keep typing that @ (a literal @handle, say).
+  - A picked paper reads `@[its title]` in the box and shows as a chip above it, which you can remove. On send it becomes `[[item:<id>]]`, so bibbi knows exactly which paper you mean.
+  - Your own messages show mentions as paper chips with their card. Mentioned papers are looked up like citations.
+- The setup guide says that reading PDFs uses more of your key's tokens.
+- What's New: "bibbi reads your pdfs (preview)".
+- Needs the API from refhub-io/.netlify#113 (3.8.0) for bibbi's PDF tools.
+
+### Changed
+- Autocomplete results highlight in refhub's purple, not the green accent: bibbi's @ list, the model picker in bibbi's settings, the people search when sharing a vault, and the paper search when linking related papers. They share one set of classes (`src/lib/optionHighlight.ts`), and a test keeps the green accent out of them.
+
+### Fixed
+- A cited paper (or a mentioned one) could stay "[paper not in your vaults]" when bibbi's reply arrived while its lookup was running. The lookup was cancelled and never asked again. Now each id is asked once, and its answer is always kept. This was there since 3.9.0.
+- A chat whose title holds a mention marker (named before the API named mentions) shows `@paper` in the chat list, not the marker.
+## [3.10.6] - 2026-12-23
+
+### Added
+- Database: `bibbi_pdf_texts`, where bibbi keeps a paper's extracted PDF text for 7 days so follow-up questions don't download and parse the PDF again (part of #447, bibbi reads PDFs). One row per user, paper and source (your Drive copy or the paper's PDF link), with the source's version so a replaced file is extracted again. Like the other bibbi tables, it's the API's alone, and rows go with the paper and the account. Migration `20261230000000_bibbi_pdf_texts.sql`. Nothing uses it until the API PR lands. SQL tests: new `test/sql/bibbi-pdf-texts.sql` (6 checks). Types regenerated.
 
 ## [3.10.5] - 2026-12-23
 
