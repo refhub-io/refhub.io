@@ -838,6 +838,9 @@ isOneToOne: false
 "paper_filter_matches":
 { Args: { "paper": Json,"rule": Json,"tag_ids": (string)[],"vault_ids": (string)[] }; Returns: boolean
                            },
+"paper_matches_patterns":
+{ Args: { "paper": Json,"patterns": (string)[] }; Returns: boolean
+                           },
 "paper_search_matches":
 { Args: { "paper": Json,"query": string }; Returns: boolean
                            },
@@ -873,6 +876,17 @@ isOneToOne: false
       } },
 "rollup_paper_patch":
 { Args: { "p_except_copy_id": string,"p_original_id": string,"p_patch": Json }; Returns: undefined
+                           },
+"search_patterns":
+{ Args: { "query": string }; Returns: (string)[]
+                           },
+"search_vault_paper_ids":
+{ Args: { "p_query": string,"p_vault_id": string }; Returns: {
+              "id": string,"matched": number
+            }[]
+                           },
+"search_words":
+{ Args: { "query": string }; Returns: (string)[]
                            },
 "shared_vault_ids":
 { Args: Record<PropertyKey, never>; Returns: (string)[]
