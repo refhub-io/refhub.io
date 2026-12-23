@@ -229,7 +229,7 @@ export default function BibbiChat() {
             </div>
             <div className="shrink-0 border-t border-border bg-background px-4 pb-3 pt-3 sm:pr-20">
               <div className="mx-auto w-full max-w-3xl">
-                <ChatComposer busy={busy} onSend={(text) => void chat.send(text)} onStop={chat.stop} />
+                <ChatComposer busy={busy} onSend={(text) => void chat.send(text)} onStop={chat.stop} mentionScope={{ scopeVaultId: chat.conversation?.vault_id ?? null, vaults: vaults.map(({ id, name }) => ({ id, name })) }} />
                 <p className="mt-1.5 px-1 font-mono text-[11px] text-muted-foreground">
                   // goes to {setup.settings?.provider === 'custom' ? 'your endpoint' : setup.settings?.provider ?? 'your provider'} under your key and its terms • chats are deleted 7 days after the last message
                 </p>

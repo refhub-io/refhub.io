@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import type { VaultShare } from '@/types/database';
 import { useShareUserSearch } from '@/hooks/useShareUserSearch';
 import type { ShareRole, UserSuggestion } from '@/hooks/useVaultShares';
+import { OPTION_FOCUS, OPTION_HOVER } from '@/lib/optionHighlight';
 
 interface VaultShareSectionProps {
   shares: VaultShare[];
@@ -106,7 +107,7 @@ export function VaultShareSection({ shares, adding, searchEnabled, userId, onAdd
                         type="button"
                         onMouseDown={(event) => event.preventDefault()}
                         onClick={() => pick(profile)}
-                        className="flex w-full flex-col rounded-sm px-2 py-2 text-left font-mono text-sm hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-none disabled:opacity-40 disabled:cursor-not-allowed disabled:pointer-events-none"
+                        className={`flex w-full flex-col rounded-sm px-2 py-2 text-left font-mono text-sm ${OPTION_HOVER} ${OPTION_FOCUS} focus:outline-none disabled:opacity-40 disabled:cursor-not-allowed disabled:pointer-events-none`}
                       >
                         <span className="truncate">
                           {profile.display_name || profile.username || 'unnamed_user'}

@@ -16,6 +16,7 @@ import { Link2, Plus, X, Search } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { RelationshipSuggestionsList } from './RelationshipSuggestionsList';
 import type { RelationshipSuggestion } from '@/lib/relationshipSuggestions';
+import { OPTION_ACTIVE, OPTION_HOVER } from '@/lib/optionHighlight';
 
 interface RelatedPublication extends Publication {
   relation_type: string;
@@ -214,8 +215,8 @@ export function RelatedPapersSection({
                     onMouseEnter={() => setHighlightedIndex(idx)}
                     className={cn(
                       "px-3 py-2.5 rounded-sm cursor-pointer transition-colors",
-                      idx === highlightedIndex && "bg-accent text-accent-foreground",
-                      idx !== highlightedIndex && "hover:bg-accent/50",
+                      idx === highlightedIndex && OPTION_ACTIVE,
+                      idx !== highlightedIndex && OPTION_HOVER,
                       selectedPublicationId === pub.id && "ring-1 ring-primary/50"
                     )}
                   >

@@ -25,6 +25,33 @@ export interface ChangelogEntry {
 
 const changelog: ChangelogEntry[] = [
   {
+    id: 36,
+    date: '2026-12-23',
+    title: 'bibbi reads your pdfs (preview)',
+    features: [
+      {
+        tag: 'feature',
+        title: 'bibbi reads the paper, not just the abstract',
+        description:
+          "ask about a paper's contribution, how it was built or evaluated, its future work or where it's applied. bibbi opens the pdf's outline and reads only the sections the question needs, citing the page. it uses your own google drive copy, or the paper's pdf link.",
+        href: '/bibbi/chat',
+        linkLabel: 'open bibbi',
+      },
+      {
+        tag: 'feature',
+        title: 'mention papers with @',
+        description:
+          'type @ in the chat to pick a paper (or several) by title or author. bibbi goes straight to those papers. without one, it narrows the papers down first, then reads their pdfs.',
+      },
+      {
+        tag: 'feature',
+        title: 'papers worth following up',
+        description:
+          'bibbi can list what a paper cites, say which ones are already in your vaults, and suggest the others for your inbox.',
+      },
+    ],
+  },
+  {
     id: 35,
     date: '2026-12-22',
     title: 'bibbi curates your vaults (preview)',
