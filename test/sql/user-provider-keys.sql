@@ -6,6 +6,8 @@ BEGIN;
 CREATE TEMP TABLE who AS SELECT user_id FROM public.profiles WHERE username = 'alex_chen';
 DO $$ BEGIN IF (SELECT count(*) FROM who) <> 1 THEN RAISE EXCEPTION 'run test/seed.sh first'; END IF; END $$;
 SELECT user_id AS alex FROM who \gset
+-- Start from no keys: a local database may hold keys saved while trying the app. Rolled back.
+DELETE FROM public.user_provider_keys WHERE user_id = :'alex';
 
 CREATE FUNCTION pg_temp.expect(p_name text, p_ok boolean) RETURNS void LANGUAGE plpgsql AS $$
 BEGIN
