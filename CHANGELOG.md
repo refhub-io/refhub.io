@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.12.1] - 2026-12-23
+
+### Changed
+- A bibbi tags card for several papers (part of #447) says how many ("on 6 papers") and lists each paper: the first five, then all on request ("show all 6"), with "+n more" beyond the titles it carries. Needs refhub-io/.netlify#115, where bibbi proposes tags for several papers in one card. A card for one paper is unchanged.
+
 ## [3.10.5] - 2026-12-23
 
 ### Fixed

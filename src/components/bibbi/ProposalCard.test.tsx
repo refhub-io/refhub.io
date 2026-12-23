@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import type { BibbiMessage, Proposal } from '@/lib/bibbi';
@@ -20,6 +20,24 @@ describe('ProposalCard', () => {
     expect(screen.getByText('on Force-directed layouts')).toBeTruthy();
     expect(screen.getByText('+graphs')).toBeTruthy();
     expect(screen.getByText('−old')).toBeTruthy();
+  });
+
+  it('tags on several papers: says how many and lists each one, folding a long list after five', async () => {
+    const titles = ['Reformer', 'Longformer', 'FlashAttention', 'Performers', 'Sparse Transformers', 'Transformer-XL', 'Linformer'];
+    render(<ProposalCard proposal={proposal({ summary: 'tags: +efficient-attention on 7 papers: Reformer, Longformer, FlashAttention, +4 more', payload: { item_ids: titles.map((_, i) => `i${i}`), titles, add: ['efficient-attention'], remove: [] } })} onApprove={noop} onReject={noop} />);
+    expect(screen.getByText('on 7 papers')).toBeTruthy();
+    const list = screen.getByRole('list', { name: 'papers to tag' });
+    expect(within(list).getAllByRole('listitem').map((li) => li.textContent)).toEqual(titles.slice(0, 5));
+    await userEvent.click(screen.getByRole('button', { name: 'show all 7' }));
+    expect(within(list).getAllByRole('listitem').map((li) => li.textContent)).toEqual(titles);
+    expect(screen.getByText('+efficient-attention')).toBeTruthy();
+  });
+
+  it('tags on several papers, more than their titles: says how many more', () => {
+    const titles = Array.from({ length: 20 }, (_, i) => `Paper ${i}`);
+    render(<ProposalCard proposal={proposal({ summary: 'tags: +x on 30 papers: …', payload: { item_ids: Array.from({ length: 30 }, (_, i) => `i${i}`), titles, add: ['x'], remove: [] } })} onApprove={noop} onReject={noop} />);
+    fireEvent.click(screen.getByRole('button', { name: 'show all 30' }));
+    expect(screen.getByText('+10 more')).toBeTruthy();
   });
 
   it('relation: what links to what', () => {
