@@ -6,6 +6,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.10.0] - 2026-12-22
+
+### Added
+- bibbi can suggest a vault's curated sections and who can see it, on vaults you own (part of #447). Needs refhub-io/.netlify#110.
+  - A sections card shows the whole layout in order: each section's name, how many papers, its first titles, its description, what it renames ("renamed from …"), and in red what it removes.
+  - A visibility card shows the change ("public → private"), with a red warning when going public that anyone will be able to find and read the vault in the codex.
+  - A visibility change is never part of "approve all": it's approved on its own, and the group says so.
+- What's New entry for bibbi curating vaults.
 ## [3.9.2] - 2026-12-22
 
 ### Changed

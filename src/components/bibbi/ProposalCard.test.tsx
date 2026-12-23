@@ -73,6 +73,38 @@ describe('ProposalCard', () => {
     expect(screen.getByText('// members of this vault will see this')).toBeTruthy();
   });
 
+  it('sections: each section in order, what it renames, its papers, and what it removes', () => {
+    render(<ProposalCard proposal={proposal({
+      kind: 'sections', summary: 'sections in transformers: 2 (1 new, 1 kept), 5 papers placed, 1 removed',
+      payload: {
+        remove_others: true,
+        sections: [
+          { section_id: null, name: 'scaling', description: 'bigger and sparser', item_ids: ['a', 'b', 'c', 'd'], titles: ['Switch Transformers', 'GPT-3', 'Chinchilla', 'PaLM'], renamed_from: null },
+          { section_id: 's1', name: 'efficiency', description: null, item_ids: ['e'], titles: ['Reformer'], renamed_from: 'misc' },
+        ],
+        removed: [{ id: 's9', name: 'old stuff' }],
+      },
+    })} vault={{ name: 'transformers', members: false }} onApprove={noop} onReject={noop} />);
+    const sections = screen.getAllByRole('listitem');
+    expect(sections.map((li) => within(li).getByText(/^(scaling|efficiency)$/).textContent)).toEqual(['scaling', 'efficiency']);
+    expect(within(sections[0]).getByText('4 papers')).toBeTruthy();
+    expect(within(sections[0]).getByText('bigger and sparser')).toBeTruthy();
+    expect(within(sections[0]).getByText('Switch Transformers · GPT-3 · Chinchilla · +1 more')).toBeTruthy();
+    expect(within(sections[1]).getByText('1 paper')).toBeTruthy();
+    expect(within(sections[1]).getByText('renamed from misc')).toBeTruthy();
+    expect(screen.getByText('// removes: old stuff')).toBeTruthy();
+  });
+
+  it('visibility: from and to, with a warning when going public', () => {
+    const vis = (to: string, from: string) => proposal({ kind: 'visibility', summary: `make transformers ${to}`, payload: { visibility: to, from } });
+    const { rerender } = render(<ProposalCard proposal={vis('public', 'private')} vault={{ name: 'transformers', members: false }} onApprove={noop} onReject={noop} />);
+    expect(screen.getByText('private → public')).toBeTruthy();
+    expect(screen.getByText('// anyone will be able to find and read this vault in the codex')).toBeTruthy();
+    rerender(<ProposalCard proposal={vis('private', 'public')} vault={{ name: 'transformers', members: false }} onApprove={noop} onReject={noop} />);
+    expect(screen.getByText('public → private')).toBeTruthy();
+    expect(screen.queryByText(/anyone will be able/)).toBeNull();
+  });
+
   it('pending: approve and reject call back, and are disabled while busy', async () => {
     const onApprove = vi.fn();
     const onReject = vi.fn();
@@ -104,6 +136,17 @@ describe('ProposalGroup', () => {
     render(<ProposalGroup proposals={[proposal(), proposal({ id: 'p2' }), proposal({ id: 'p3', status: 'approved' })]} deciding={[]} onDecide={noop} onApproveAll={onApproveAll} />);
     await userEvent.click(screen.getByRole('button', { name: 'approve all (2)' }));
     expect(onApproveAll).toHaveBeenCalledWith(['p1', 'p2']);
+  });
+
+  it('leaves visibility changes out of approve all: each is approved on its own', async () => {
+    const onApproveAll = vi.fn();
+    const vis = proposal({ id: 'pv', kind: 'visibility', summary: 'make x public', payload: { visibility: 'public', from: 'private' } });
+    const { rerender } = render(<ProposalGroup proposals={[proposal(), proposal({ id: 'p2' }), vis]} deciding={[]} onDecide={noop} onApproveAll={onApproveAll} />);
+    await userEvent.click(screen.getByRole('button', { name: 'approve all (2)' }));
+    expect(onApproveAll).toHaveBeenCalledWith(['p1', 'p2']);
+    expect(screen.getByText('// who can see the vault is approved on its own')).toBeTruthy();
+    rerender(<ProposalGroup proposals={[proposal(), vis]} deciding={[]} onDecide={noop} onApproveAll={onApproveAll} />);
+    expect(screen.queryByRole('button', { name: /approve all/ })).toBeNull();
   });
 
   it('has no approve all with one pending', () => {
