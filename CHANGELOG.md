@@ -10,6 +10,7 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
 
 ### Security
 - Database: two functions that anyone with the public key could call are locked down (part of #463). `create_user_profile()` returns the whole profile row, and a signed-out caller could use it to read another person's profile; only signed-in users may call it now, and only for themselves. `has_vault_access()` answered access questions about any user and nothing used it, so only the server can call it now. Sign-up still makes the profile. Migration `20261229000000_lock_down_profile_and_access_functions.sql`; no app change, and it can be applied whenever. SQL tests: new `test/sql/function-access.sql` (6 checks).
+
 ## [3.10.0] - 2026-12-22
 
 ### Added
