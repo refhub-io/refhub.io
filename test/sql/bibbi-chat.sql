@@ -17,6 +17,7 @@ END $$;
 -- Start from no bibbi data for alex (rolled back like everything else).
 DELETE FROM public.bibbi_conversations WHERE user_id = :'alex';
 DELETE FROM public.bibbi_settings WHERE user_id = :'alex';
+DELETE FROM public.user_provider_keys WHERE user_id = :'alex';
 
 -- As the API (service role)
 INSERT INTO public.bibbi_settings (user_id, provider, model) VALUES (:'alex', 'openai', 'some-model');
