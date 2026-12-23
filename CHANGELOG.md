@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.10.4] - 2026-12-23
+
+### Security
+- Database: a vault's papers are readable from `vault_publications` by its members only, its owner and anyone it's shared with (part of #463, step 2 of 2). Everyone else, a public vault's visitors included, reads papers through `readable_vault_publications` (3.10.2), where notes, reading state and stars are blank. This also closes the table's realtime feed to non-members. Migration `20261229200000_vault_publications_members_only.sql`. Apply it only after the web app from #466 and the API from refhub-io/.netlify#111 are live: older ones read public vaults from the table and would find them empty.
+- SQL tests: `test/sql/vault-policies.sql` now expects outsiders to read a public vault's papers through the view only, and members to read the table.
 ## [3.10.3] - 2026-12-23
 
 ### Security
