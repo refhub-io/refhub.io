@@ -6,6 +6,19 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.12.0] - 2026-12-23
+
+### Changed
+- **Search by words, not one phrase.** A search used to match only as typed, so "trust uncertainty" found nothing unless those words sat side by side. The vault page's search, the library's and the codex topic filter now find papers with every word of the query somewhere in the title, abstract, authors, venue or keywords, in any order. Filler words ("and", "in", "the"…) are ignored, so a sentence works. A part of a word still matches as you type ("flash" finds FlashAttention).
+- Migration `20261231000000_word_search.sql`:
+  - `search_words` splits a query into words.
+  - `paper_matches_patterns` is the matcher, and `paper_search_matches` keeps its signature on top of it.
+  - The four searches that use it (`vault_paper_matches`, `library_paper_ids`, `list_library_papers`, `list_codex_topic_papers`) work the query's words out once per search, not once per paper. On a 20,000-paper vault a search takes 0.9 s, against about 0.75 s for the old phrase search, now covering abstracts and keywords too.
+- `search_vault_paper_ids(vault, query)`, for bibbi's search through the API: the papers you may read with every word, or, when none has them all, those with the most words, best first.
+
+### Fixed
+- `test/sql/bibbi-chat.sql` starts from no saved provider keys, so it passes on a local database where the test user saved one.
+- SQL tests: new `test/sql/word-search.sql` (10 checks).
 ## [3.11.0] - 2026-12-23
 
 ### Added
