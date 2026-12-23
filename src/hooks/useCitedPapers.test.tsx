@@ -5,8 +5,8 @@ import type { BibbiMessage } from '@/lib/bibbi';
 import type { PaperIndex } from '@/components/bibbi/paperIndex';
 
 const db = vi.hoisted(() => {
-  const state = { rows: [] as unknown[], calls: [] as unknown[][] };
-  const query = { select: vi.fn(() => query), in: vi.fn((_col: string, ids: string[]) => { state.calls.push(ids); return Promise.resolve({ data: state.rows, error: null }); }) };
+  const state = { rows: [] as unknown[], calls: [] as unknown[][], hold: null as null | Promise<void> };
+  const query = { select: vi.fn(() => query), in: vi.fn(async (_col: string, ids: string[]) => { state.calls.push(ids); if (state.hold) await state.hold; return { data: state.rows, error: null }; }) };
   return { state, from: vi.fn(() => query), query };
 });
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { from: db.from } }));
@@ -15,7 +15,7 @@ const { useCitedPapers } = await import('./useCitedPapers');
 const known: PaperIndex = new Map([['p1', { title: 'known', vaultId: 'v1', authors: [], year: null, venue: null, doi: null, abstract: null }]]);
 const answer = (content: string): BibbiMessage => ({ id: content, seq: 1, role: 'assistant', content });
 
-beforeEach(() => { db.state.rows = []; db.state.calls = []; db.from.mockClear(); });
+beforeEach(() => { db.state.rows = []; db.state.calls = []; db.state.hold = null; db.from.mockClear(); });
 
 describe('useCitedPapers', () => {
   it('looks up cited papers the tool results don\'t cover, and adds them to the index', async () => {
@@ -42,5 +42,17 @@ describe('useCitedPapers', () => {
     db.state.rows = [{ id: 'p5', title: 'Strict', vault_id: 'v1', authors: [], year: null, journal: null, booktitle: null, doi: null, abstract: null }];
     const { result } = renderHook(() => useCitedPapers([answer('[[item:p5]]')], known), { wrapper: StrictMode });
     await waitFor(() => expect(result.current.get('p5')?.title).toBe('Strict'));
+  });
+
+  it("keeps a lookup's answer when bibbi's reply arrives before it does", async () => {
+    let release = () => {};
+    db.state.hold = new Promise<void>((resolve) => { release = resolve; });
+    db.state.rows = [{ id: 'p9', title: 'Mentioned paper', vault_id: 'v1', authors: [], year: 2022, journal: null, booktitle: null, doi: null, abstract: null }];
+    const mine: BibbiMessage = { id: 'u1', seq: 1, role: 'user', content: 'about [[item:p9]]?' };
+    const { result, rerender } = renderHook(({ messages }) => useCitedPapers(messages, new Map()), { initialProps: { messages: [mine] } });
+    await waitFor(() => expect(db.state.calls.length).toBeGreaterThan(0));
+    rerender({ messages: [mine, answer('default answer')] });
+    release();
+    await waitFor(() => expect(result.current.get('p9')?.title).toBe('Mentioned paper'));
   });
 });

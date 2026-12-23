@@ -32,6 +32,8 @@ function useHoverOpen() {
 }
 
 const CHIP = 'mx-0.5 inline-flex max-w-full items-center gap-1 rounded-md border border-primary/30 bg-primary/10 px-1.5 py-0.5 align-baseline text-xs font-medium text-primary no-underline hover:bg-primary/20';
+/** The chip on a primary-coloured background (your own message): light, so it stays readable. */
+const CHIP_ON_PRIMARY = 'mx-0.5 inline-flex max-w-full items-center gap-1 rounded-md border border-primary-foreground/40 bg-primary-foreground/15 px-1.5 py-0.5 align-baseline text-xs font-medium text-primary-foreground no-underline hover:bg-primary-foreground/25';
 
 function OpenPaper({ vaultId, itemId }: { vaultId: string; itemId: string }) {
   const href = useHref(`/vault/${encodeURIComponent(vaultId)}?paper=${encodeURIComponent(itemId)}`);
@@ -67,19 +69,19 @@ function PaperDetails({ itemId, paper }: { itemId: string; paper: IndexedPaper }
 }
 
 /** A paper bibbi cited: a chip that opens a card with its details and a link to open it in a new tab. */
-export function PaperCitation({ itemId, where, papers }: { itemId: string; where?: string; papers: PaperIndex }) {
+export function PaperCitation({ itemId, where, papers, onPrimary = false }: { itemId: string; where?: string; papers: PaperIndex; onPrimary?: boolean }) {
   const paper = papers.get(itemId);
-  if (!paper) return <span className="font-mono text-xs text-muted-foreground" title="bibbi cited a paper that isn't in what it read">[paper not in your vaults]</span>;
-  return <CitationCard itemId={itemId} where={where} paper={paper} />;
+  if (!paper) return <span className={`font-mono text-xs ${onPrimary ? 'text-primary-foreground/80' : 'text-muted-foreground'}`} title="bibbi cited a paper that isn't in what it read">[paper not in your vaults]</span>;
+  return <CitationCard itemId={itemId} where={where} paper={paper} onPrimary={onPrimary} />;
 }
 
-function CitationCard({ itemId, where, paper }: { itemId: string; where?: string; paper: IndexedPaper }) {
+function CitationCard({ itemId, where, paper, onPrimary }: { itemId: string; where?: string; paper: IndexedPaper; onPrimary: boolean }) {
   const { open, setOpen, hover, onOpenAutoFocus } = useHoverOpen();
   const label = `${paper.title}${where ? ` (${where})` : ''}`;
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <button type="button" className={CHIP} {...hover}><FileText aria-hidden="true" className="size-3 shrink-0" /><span className="truncate">{label}</span></button>
+        <button type="button" className={onPrimary ? CHIP_ON_PRIMARY : CHIP} {...hover}><FileText aria-hidden="true" className="size-3 shrink-0" /><span className="truncate">{label}</span></button>
       </PopoverTrigger>
       <PopoverContent role="dialog" aria-label={paper.title} className="w-80 max-w-[calc(100vw-2rem)]" {...hover} onOpenAutoFocus={onOpenAutoFocus}>
         <PaperDetails itemId={itemId} paper={paper} />
