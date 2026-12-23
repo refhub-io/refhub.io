@@ -4,7 +4,7 @@
 -- test/seed.sh's users. Run with test/sql/run.sh. Everything rolls back.
 --
 -- alex's public vault P: "Alpha" tagged "Zeta Topic", "Beta" with the keyword "zeta-topic",
--- "Gamma" whose notes mention it, "Delta" related to Alpha and Beta, "Eps" unrelated. alex's
+-- "Gamma" whose notes mention it (notes are private, so that never counts: #463), "Delta" related to Alpha and Beta, "Eps" unrelated. alex's
 -- private vault H: "Hidden", tagged "Zeta Topic" and related to Alpha. The matching must be
 -- the browser's (matchPublicationsForTopic), as the parity check in the PR compared.
 \set ON_ERROR_STOP 1
@@ -67,36 +67,36 @@ CREATE FUNCTION pg_temp.page(p_direct boolean) RETURNS jsonb LANGUAGE sql AS $$
 
 -- What matches, and why.
 SELECT pg_temp.expect('normalize_topic lowercases and treats hyphens as spaces', public.normalize_topic('  Zeta-Topic  ') = 'zeta topic');
-SELECT pg_temp.expect('a tag, a keyword or notes match directly; a private vault''s paper never shows',
-  pg_temp.titles(true) = 'Alpha | Beta | Gamma');
-SELECT pg_temp.expect('each direct match says why: the tag, the keyword as written, notes without the notes',
+SELECT pg_temp.expect('a tag or a keyword matches directly; notes never do; a private vault''s paper never shows',
+  pg_temp.titles(true) = 'Alpha | Beta');
+SELECT pg_temp.expect('each direct match says why: the tag, the keyword as written',
   (SELECT s->(pg_temp.fx('alpha')::text) = '[{"type": "tag", "value": "Zeta Topic"}]'::jsonb
       AND s->(pg_temp.fx('beta')::text) = '[{"type": "keyword", "value": "zeta-topic"}]'::jsonb
-      AND s->(pg_temp.fx('gamma')::text) = '[{"type": "notes", "snippet": ""}]'::jsonb
+      AND NOT s ? (pg_temp.fx('gamma')::text)
    FROM (SELECT pg_temp.page(true)->'signals' AS s) AS t));
 SELECT pg_temp.expect('a public paper related to direct matches is listed apart, citing each once; unrelated ones aren''t',
   pg_temp.titles(false) = 'Delta'
   AND jsonb_array_length(pg_temp.page(false)->'signals'->(pg_temp.fx('delta')::text)) = 2);
 SELECT pg_temp.expect('a direct match counts the related papers matching through it',
   (pg_temp.page(true)->'citations'->>(pg_temp.fx('alpha')::text))::int = 1
-  AND (pg_temp.page(true)->'citations'->>(pg_temp.fx('gamma')::text))::int = 0);
+  AND (pg_temp.page(true)->'citations'->>(pg_temp.fx('beta')::text))::int = 1);
 SELECT pg_temp.expect('the page shows every paper unread and not important',
   (SELECT bool_and(p->>'reading_state' = 'unread' AND (p->>'important')::boolean = false) FROM jsonb_array_elements(pg_temp.page(true)->'papers') AS p));
 
 -- The list's search, filters, sorts and pages.
 SELECT pg_temp.expect('year descending, and a search within the topic',
-  pg_temp.titles(true, 'year', 'desc') = 'Beta | Alpha | Gamma' AND pg_temp.titles(true, 'title', 'asc', 'bob') = 'Beta');
+  pg_temp.titles(true, 'year', 'desc') = 'Beta | Alpha' AND pg_temp.titles(true, 'title', 'asc', 'bob') = 'Beta');
 SELECT pg_temp.expect('a tag filter uses the paper''s tags',
   pg_temp.titles(true, 'title', 'asc', NULL, json_build_array(json_build_object('field', 'tags', 'operator', 'contains', 'value', pg_temp.fx('tag')))::text) = 'Alpha');
-SELECT pg_temp.expect('pages of two chain by cursor, with the total on each',
-  (SELECT pg_temp.titles(true, 'title', 'asc', NULL, '[]', NULL, 2) = 'Alpha | Beta'
-      AND pg_temp.titles(true, 'title', 'asc', NULL, '[]', (first->'next_cursor')::text, 2) = 'Gamma'
-      AND (first->>'total')::int = 3
-   FROM (SELECT pg_temp.anon_json(format('SELECT public.list_codex_topic_papers(%L, true, NULL, ''[]'', ''title'', ''asc'', NULL, 2)', 'zeta topic')) AS first) AS t));
+SELECT pg_temp.expect('pages of one chain by cursor, with the total on each',
+  (SELECT pg_temp.titles(true, 'title', 'asc', NULL, '[]', NULL, 1) = 'Alpha'
+      AND pg_temp.titles(true, 'title', 'asc', NULL, '[]', (first->'next_cursor')::text, 1) = 'Beta'
+      AND (first->>'total')::int = 2
+   FROM (SELECT pg_temp.anon_json(format('SELECT public.list_codex_topic_papers(%L, true, NULL, ''[]'', ''title'', ''asc'', NULL, 1)', 'zeta topic')) AS first) AS t));
 
 -- The summary.
 SELECT pg_temp.expect('the summary counts both lists, the new ones, and the other topics the matches carry',
-  (SELECT (s->>'direct_total')::int = 3 AND (s->>'related_total')::int = 1 AND (s->>'new_in_30_days')::int = 2
+  (SELECT (s->>'direct_total')::int = 2 AND (s->>'related_total')::int = 1 AND (s->>'new_in_30_days')::int = 2
       AND s->'related_topics' = '["second theme"]'::jsonb
       AND s->'vaults' @> jsonb_build_array(jsonb_build_object('id', pg_temp.fx('P')))
       AND NOT s->'vaults' @> jsonb_build_array(jsonb_build_object('id', pg_temp.fx('H')))
