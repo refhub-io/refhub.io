@@ -116,6 +116,9 @@ describe('addToVaults / addPapersToVault', () => {
   it('tracks the library paper a vault copy came from', async () => {
     respond = (q) => (has(q, 'maybeSingle') ? { data: { id: 'copy', original_publication_id: 'p1', title: 't' }, error: null } : { data: [], error: null });
     await hook().addToVaults('copy', ['empty']);
+    // Looked up through readable_vault_publications (#463): the copy may be in a public vault the
+    // user only visits, and visitors can't read vault_publications itself.
+    expect(queries.find((q) => has(q, 'maybeSingle'))!.table).toBe('readable_vault_publications');
     expect(arg(queries.find((q) => has(q, 'or'))!, 'or')?.[0]).toBe('original_publication_id.eq.p1,id.eq.copy');
     expect(arg(queries.find((q) => has(q, 'insert'))!, 'insert')?.[0]).toMatchObject({ original_publication_id: 'p1' });
   });
@@ -131,7 +134,7 @@ describe('addToVaults / addPapersToVault', () => {
   });
 
   it('stops on a failed lookup instead of treating the id as a library paper', async () => {
-    respond = (q) => (has(q, 'maybeSingle') && q.table === 'vault_publications' ? { data: null, error: { message: 'lookup failed' } } : library(q));
+    respond = (q) => (has(q, 'maybeSingle') && q.table === 'readable_vault_publications' ? { data: null, error: { message: 'lookup failed' } } : library(q));
     await expect(hook().addToVaults('p1', ['empty'])).rejects.toMatchObject({ message: 'lookup failed' });
     expect(queries.some((q) => q.table === 'publications')).toBe(false);
     expect(lastToast()).toMatchObject({ title: 'Error adding paper', severity: 'error' });

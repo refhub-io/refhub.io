@@ -279,6 +279,12 @@ isOneToOne: false
       foreignKeyName: "publication_pdf_assets_vault_publication_id_fkey"
       columns: ["vault_publication_id"]
 isOneToOne: false
+      referencedRelation: "readable_vault_publications"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "publication_pdf_assets_vault_publication_id_fkey"
+      columns: ["vault_publication_id"]
+isOneToOne: false
       referencedRelation: "vault_publications"
       referencedColumns: ["id"]
     }
@@ -299,7 +305,19 @@ isOneToOne: false
       foreignKeyName: "publication_relations_publication_id_fkey"
       columns: ["publication_id"]
 isOneToOne: false
+      referencedRelation: "readable_vault_publications"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "publication_relations_publication_id_fkey"
+      columns: ["publication_id"]
+isOneToOne: false
       referencedRelation: "vault_publications"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "publication_relations_related_publication_id_fkey"
+      columns: ["related_publication_id"]
+isOneToOne: false
+      referencedRelation: "readable_vault_publications"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "publication_relations_related_publication_id_fkey"
@@ -332,6 +350,12 @@ isOneToOne: false
       columns: ["tag_id"]
 isOneToOne: false
       referencedRelation: "tags"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "publication_tags_vault_publication_id_fkey"
+      columns: ["vault_publication_id"]
+isOneToOne: false
+      referencedRelation: "readable_vault_publications"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "publication_tags_vault_publication_id_fkey"
@@ -638,7 +662,33 @@ isOneToOne: true
                 }
           }
           Views: {
-            [_ in never]: never
+            "readable_vault_publications": {
+                  Row: {
+                    "abstract": string | null,"authors": (string)[] | null,"bibtex_key": string | null,"booktitle": string | null,"chapter": string | null,"created_at": string | null,"created_by": string | null,"detached_at": string | null,"doi": string | null,"edition": string | null,"editor": (string)[] | null,"eid": string | null,"featured": boolean,"featured_note": string | null,"howpublished": string | null,"id": string,"important": boolean | null,"institution": string | null,"isbn": string | null,"issn": string | null,"issue": string | null,"journal": string | null,"keywords": (string)[] | null,"notes": string | null,"number": string | null,"organization": string | null,"original_publication_id": string | null,"pages": string | null,"pdf_url": string | null,"publication_type": string | null,"publisher": string | null,"reading_state": string | null,"school": string | null,"section_id": string | null,"section_position": number,"series": string | null,"title": string,"type": string | null,"updated_at": string | null,"updated_by": string | null,"url": string | null,"vault_id": string,"version": number | null,"volume": string | null,"year": number | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "vault_publications_original_publication_id_fkey"
+      columns: ["original_publication_id"]
+isOneToOne: false
+      referencedRelation: "publications"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "vault_publications_section_id_fkey"
+      columns: ["section_id"]
+isOneToOne: false
+      referencedRelation: "vault_sections"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "vault_publications_vault_id_fkey"
+      columns: ["vault_id"]
+isOneToOne: false
+      referencedRelation: "vaults"
+      referencedColumns: ["id"]
+    }
+                  ]
+                }
           }
           Functions: {
             "accept_inbox_item":

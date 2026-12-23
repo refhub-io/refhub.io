@@ -35,7 +35,7 @@ export function useCitedPapers(messages: BibbiMessage[], fromTools: PaperIndex):
     let current = true;
     let finished = false;
     void Promise.resolve(
-      supabase.from('vault_publications').select('id, title, vault_id, authors, year, journal, booktitle, doi, abstract').in('id', ids),
+      supabase.from('readable_vault_publications').select('id, title, vault_id, authors, year, journal, booktitle, doi, abstract').in('id', ids),
     ).then(({ data }) => {
       if (!current) return;
       finished = true;

@@ -22,7 +22,7 @@ describe('useCitedPapers', () => {
     db.state.rows = [{ id: 'p2', title: 'Found later', vault_id: 'v2', authors: ['Ada Lovelace'], year: 2020, journal: 'TVCG', booktitle: null, doi: '10.1/x', abstract: 'abs' }];
     const { result } = renderHook(() => useCitedPapers([answer('see [[item:p1]] and [[item:p2|p.3]] and [[item:p3]]')], known));
     await waitFor(() => expect(result.current.get('p2')).toEqual({ title: 'Found later', vaultId: 'v2', authors: ['Ada Lovelace'], year: 2020, venue: 'TVCG', doi: '10.1/x', abstract: 'abs' }));
-    expect(db.from).toHaveBeenCalledWith('vault_publications');
+    expect(db.from).toHaveBeenCalledWith('readable_vault_publications');
     expect(db.state.calls).toEqual([['p2', 'p3']]);
     expect(result.current.get('p1')?.title).toBe('known');
     expect(result.current.has('p3')).toBe(false);

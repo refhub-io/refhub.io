@@ -106,9 +106,11 @@ export async function forkVault(originalVaultId: string, user: User): Promise<st
 
   if (forkErr) throw new Error(forkErr.message);
 
-  // Copy all vault_publications from the original vault
+  // Copy the original vault's papers, as someone outside it may read them
+  // (readable_vault_publications, #463). Notes, reading state and star stay behind: they are the
+  // original vault's members' own, and a fork starts unread and unstarred.
   const { data: originalPubs } = await supabase
-    .from('vault_publications')
+    .from('readable_vault_publications')
     .select('*')
     .eq('vault_id', originalVaultId);
 
@@ -129,7 +131,6 @@ export async function forkVault(originalVaultId: string, user: User): Promise<st
       pdf_url: p.pdf_url,
       bibtex_key: p.bibtex_key,
       publication_type: p.publication_type,
-      notes: p.notes,
       booktitle: p.booktitle,
       chapter: p.chapter,
       edition: p.edition,
