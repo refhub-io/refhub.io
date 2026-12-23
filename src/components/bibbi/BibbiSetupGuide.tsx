@@ -69,6 +69,9 @@ export function BibbiSetupGuide({ rejectedProvider }: { rejectedProvider: LlmPro
       <p className="mt-8 font-mono text-xs text-muted-foreground">
         // your chats and the paper details bibbi reads go to the provider you choose, under its terms. chats are deleted after 7 days.
       </p>
+      <p className="mt-2 font-mono text-xs text-muted-foreground">
+        // bibbi can read your papers&apos; pdfs, a section at a time. that sends more text to the provider, so a question that reads pdfs uses more of your key&apos;s tokens than one that doesn&apos;t.
+      </p>
     </div>
   );
 }

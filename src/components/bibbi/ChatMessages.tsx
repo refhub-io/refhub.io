@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, type ReactNode } from 'react';
 import type { BibbiMessage, Proposal } from '@/lib/bibbi';
 import type { VaultAudience } from '@/lib/bibbiVaults';
 import type { BibbiChatStatus } from '@/hooks/useBibbiChat';
@@ -41,6 +41,22 @@ function StreamingTurn({ text, reasoning, papers, complete, onSettled, seedKey }
 
 const NO_PROPOSALS: Proposal[] = [];
 
+const MENTION = /\[\[item:([0-9a-zA-Z-]+)(?:\|[^\]]{1,40})?\]\]/g;
+
+/** Your own message, with each paper you mentioned ([[item:<id>]]) as its chip. */
+function WithMentions({ text, papers }: { text: string; papers: PaperIndex }) {
+  const parts: ReactNode[] = [];
+  let last = 0;
+  for (const match of text.matchAll(MENTION)) {
+    const at = match.index ?? 0;
+    if (at > last) parts.push(text.slice(last, at));
+    parts.push(<PaperCitation key={`${at}-${match[1]}`} itemId={match[1]} papers={papers} onPrimary />);
+    last = at + match[0].length;
+  }
+  if (last < text.length) parts.push(text.slice(last));
+  return <>{parts}</>;
+}
+
 /**
  * The conversation: your messages, bibbi's answers with thinking and citations, tool activity, and
  * the changes bibbi suggested, under the reply that suggested them.
@@ -73,7 +89,7 @@ export function ChatMessages({
     <div className="space-y-5">
       {messages.map((m) => {
         if (m.role === 'user') {
-          return <div key={m.id} className="ml-auto w-fit max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-sm bg-primary px-4 py-2.5 text-sm text-primary-foreground">{m.content}</div>;
+          return <div key={m.id} className="ml-auto w-fit max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-sm bg-primary px-4 py-2.5 text-sm text-primary-foreground"><WithMentions text={m.content} papers={papers} /></div>;
         }
         if (m.role === 'assistant') {
           const suggested = (m.tool_calls ?? []).flatMap((c) => proposalsByCall.get(c.id) ?? []);
@@ -93,7 +109,7 @@ export function ChatMessages({
         return null;
       })}
       {pendingUserText && (
-        <div className="ml-auto w-fit max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-sm bg-primary px-4 py-2.5 text-sm text-primary-foreground">{pendingUserText}</div>
+        <div className="ml-auto w-fit max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-sm bg-primary px-4 py-2.5 text-sm text-primary-foreground"><WithMentions text={pendingUserText} papers={papers} /></div>
       )}
       {activity.length > 0 && busy && (
         <ul aria-live="polite" className="space-y-0.5 pl-12 font-mono text-xs text-muted-foreground">

@@ -143,6 +143,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"bibbi_pdf_texts": {
+                  Row: {
+                    "created_at": string,"id": string,"page_count": number,"pages": NonNullable<Json>,"sections": NonNullable<Json>,"source": string,"source_version": string | null,"text_layer": boolean,"user_id": string,"vault_publication_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"page_count": number,"pages": NonNullable<Json>,"sections": NonNullable<Json>,"source": string,"source_version"?: string | null,"text_layer": boolean,"user_id": string,"vault_publication_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"page_count"?: number,"pages"?: NonNullable<Json>,"sections"?: NonNullable<Json>,"source"?: string,"source_version"?: string | null,"text_layer"?: boolean,"user_id"?: string,"vault_publication_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "bibbi_pdf_texts_vault_publication_id_fkey"
+      columns: ["vault_publication_id"]
+isOneToOne: false
+      referencedRelation: "readable_vault_publications"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "bibbi_pdf_texts_vault_publication_id_fkey"
+      columns: ["vault_publication_id"]
+isOneToOne: false
+      referencedRelation: "vault_publications"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"bibbi_proposals": {
                   Row: {
                     "conversation_id": string,"created_at": string,"decided_at": string | null,"error": string | null,"id": string,"kind": string,"payload": NonNullable<Json>,"result": Json | null,"status": string,"summary": string,"tool_call_id": string,"user_id": string,"vault_id": string | null

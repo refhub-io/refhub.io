@@ -20,7 +20,8 @@ export function useCitedPapers(messages: BibbiMessage[], fromTools: PaperIndex):
   const missing = useMemo(() => {
     const ids = new Set<string>();
     for (const m of messages) {
-      if (m.role !== 'assistant') continue;
+      // bibbi's citations, and the papers the user mentioned with @.
+      if (m.role !== 'assistant' && m.role !== 'user') continue;
       for (const match of m.content.matchAll(CITATION)) if (!fromTools.has(match[1])) ids.add(match[1]);
     }
     return [...ids].filter((id) => !asked.current.has(id)).slice(0, MAX_LOOKUP);
@@ -29,16 +30,15 @@ export function useCitedPapers(messages: BibbiMessage[], fromTools: PaperIndex):
 
   useEffect(() => {
     if (!key) return;
-    const ids = key.split(',');
+    // Each id is asked once, and its answer is always kept: a reply arriving while the lookup runs
+    // changes the messages and reruns this effect, and cancelling then dropped the answer for good.
     const askedIds = asked.current;
+    const ids = key.split(',').filter((id) => !askedIds.has(id));
+    if (!ids.length) return;
     for (const id of ids) askedIds.add(id);
-    let current = true;
-    let finished = false;
     void Promise.resolve(
       supabase.from('readable_vault_publications').select('id, title, vault_id, authors, year, journal, booktitle, doi, abstract').in('id', ids),
     ).then(({ data }) => {
-      if (!current) return;
-      finished = true;
       if (!data?.length) return;
       setFound((prev) => {
         const next = new Map(prev);
@@ -53,9 +53,7 @@ export function useCitedPapers(messages: BibbiMessage[], fromTools: PaperIndex):
         }
         return next;
       });
-    }, () => { finished = true; /* unknown ids stay unknown */ });
-    // Cut short (StrictMode's second run, new citations arriving): ask for these again next time.
-    return () => { current = false; if (!finished) for (const id of ids) askedIds.delete(id); };
+    }, () => { /* unknown ids stay unknown */ });
   }, [key]);
 
   return useMemo(() => (found.size ? new Map([...found, ...fromTools]) : fromTools), [found, fromTools]);
