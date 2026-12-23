@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.12.2] - 2026-12-23
+
+### Fixed
+- bibbi showed nothing while it worked with a model that doesn't share its thinking (qwen3-coder sends only its answer): the octopus thinking words only appeared inside the thinking block, which needs the model's reasoning. Now a working row cycles those words ("// mulling...", "// tentacling...") while bibbi waits for its first word and while it runs tools, above what it's doing, for every model. A model that shares its thinking still gets the thinking block, and the row goes as soon as the answer starts. With less motion preferred, it shows one word and doesn't pulse.
+
 ## [3.12.1] - 2026-12-23
 
 ### Changed

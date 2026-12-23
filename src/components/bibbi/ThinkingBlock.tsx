@@ -55,3 +55,25 @@ export function ThinkingBlock({ reasoning, seedKey, seconds, streaming = false }
     </div>
   );
 }
+
+/**
+ * bibbi at work before anything arrives: waiting for its first word, or running tools. Many models
+ * share no thinking (qwen3-coder sends only its answer), so this keeps the thinking words cycling
+ * for every model; a model that does share its thinking gets the ThinkingBlock instead.
+ */
+export function WorkingRow({ seedKey }: { seedKey: string }) {
+  const [tick, setTick] = useState(0);
+  const calm = prefersReducedMotion();
+  useEffect(() => {
+    if (calm) return;
+    const timer = window.setInterval(() => setTick((t) => t + 1), 2500);
+    return () => window.clearInterval(timer);
+  }, [calm]);
+  const [present] = wordFor(seedKey);
+  const word = calm ? present : THINKING_WORDS[(THINKING_WORDS.findIndex(([p]) => p === present) + tick) % THINKING_WORDS.length][0];
+  return (
+    <p role="status" aria-label="bibbi is working" className={cn('mt-1 font-mono text-xs text-muted-foreground', !calm && 'animate-pulse')}>
+      {`// ${word}...`}
+    </p>
+  );
+}
