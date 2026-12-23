@@ -99,13 +99,16 @@ export function usePaperActions({
 
     // The id may be a vault copy's (on a vault page, or a stand-in on the library) or a library
     // paper's. A new copy tracks the library paper behind it, when there is one: a copy whose
-    // library paper was deleted, or that never had one, has none to track.
-    const { data: vaultCopy, error: copyLookupError } = await supabase
-      .from('vault_publications')
+    // library paper was deleted, or that never had one, has none to track. Looked up through
+    // readable_vault_publications (#463): the copy may be in a public vault the user only visits.
+    const { data: readableCopy, error: copyLookupError } = await supabase
+      .from('readable_vault_publications')
       .select('*')
       .eq('id', publicationId)
       .maybeSingle();
     if (copyLookupError) throw copyLookupError;
+    // The view computes reading_state and important, so its types allow null; it never returns it.
+    const vaultCopy = readableCopy as VaultPublicationRow | null;
 
     let originalId: string | null;
     let source: VaultPublicationRow | PublicationRow;

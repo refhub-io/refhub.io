@@ -6,6 +6,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.10.3] - 2026-12-23
+
+### Security
+- The app reads papers outside your own vaults through `readable_vault_publications` (part of #463), so it keeps working once a vault's papers are readable only by its members (step 2). The public vault page's curated view, a fork's copy of the original's papers, copying a paper from a vault you only view, a paper's related papers, and bibbi's cited-paper lookup all read through it.
+- Forks no longer copy notes: a fork's papers start without notes, unread and unstarred (as reading state and stars already did). Notes belong to the original vault's members.
+- Needs #465's migration applied first. Types include the view (same as #465).
+
 ## [3.10.2] - 2026-12-23
 
 ### Security

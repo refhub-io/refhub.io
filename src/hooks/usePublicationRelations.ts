@@ -42,9 +42,10 @@ export function usePublicationRelations(publicationId: string | null, userId: st
         r.publication_id === publicationId ? r.related_publication_id : r.publication_id
       );
 
-      // Fetch the publication details from vault_publications (the actual table storing papers)
+      // The related papers, as the caller may read them (readable_vault_publications, #463): on a
+      // public vault's page that's a visitor, who can't read vault_publications itself.
       const { data: pubsData, error: pubsError } = await supabase
-        .from('vault_publications')
+        .from('readable_vault_publications')
         .select('*')
         .in('id', relatedIds);
 
