@@ -45,7 +45,7 @@ export interface BibbiMessage {
   created_at?: string;
 }
 
-export type ProposalKind = 'tags' | 'relation' | 'inbox' | 'note' | 'paper_state';
+export type ProposalKind = 'tags' | 'relation' | 'inbox' | 'note' | 'paper_state' | 'sections' | 'visibility';
 export type ProposalStatus = 'pending' | 'approved' | 'rejected' | 'failed';
 
 /** A change bibbi suggested. Nothing happens until the user approves it. */

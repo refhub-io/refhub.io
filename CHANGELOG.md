@@ -6,10 +6,22 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
-## [3.9.2] - 2026-12-23
+## [3.10.1] - 2026-12-23
 
 ### Security
 - Database: two functions that anyone with the public key could call are locked down (part of #463). `create_user_profile()` returns the whole profile row, and a signed-out caller could use it to read another person's profile; only signed-in users may call it now, and only for themselves. `has_vault_access()` answered access questions about any user and nothing used it, so only the server can call it now. Sign-up still makes the profile. Migration `20261229000000_lock_down_profile_and_access_functions.sql`; no app change, and it can be applied whenever. SQL tests: new `test/sql/function-access.sql` (6 checks).
+## [3.10.0] - 2026-12-22
+
+### Added
+- bibbi can suggest a vault's curated sections and who can see it, on vaults you own (part of #447). Needs refhub-io/.netlify#110.
+  - A sections card shows the whole layout in order: each section's name, how many papers, its first titles, its description, what it renames ("renamed from …"), and in red what it removes.
+  - A visibility card shows the change ("public → private"), with a red warning when going public that anyone will be able to find and read the vault in the codex.
+  - A visibility change is never part of "approve all": it's approved on its own, and the group says so.
+- What's New entry for bibbi curating vaults.
+## [3.9.2] - 2026-12-22
+
+### Changed
+- In the bibbi chat, a cited paper's card also opens when the pointer rests on the paper (a fifth of a second), and stays open while the pointer moves onto the card, so its "open paper" link can be clicked. Clicking still opens it, and only then does the card take keyboard focus (part of #447).
 
 ## [3.9.1] - 2026-12-22
 
