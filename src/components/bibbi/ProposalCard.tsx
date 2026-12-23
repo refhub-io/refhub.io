@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Check, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { Proposal, ProposalKind } from '@/lib/bibbi';
@@ -56,14 +57,34 @@ function tagsPaper(p: Proposal, add: string[], remove: string[]): string {
   return p.summary.startsWith(prefix) ? p.summary.slice(prefix.length) : p.summary;
 }
 
+/** How many papers a tags proposal covers, and each one: five, then all on request. */
+function TaggedPapers({ count, titles }: { count: number; titles: string[] }) {
+  const [all, setAll] = useState(false);
+  const shown = all ? titles : titles.slice(0, 5);
+  const beyond = count - titles.length;
+  return (
+    <>
+      <p className="text-sm">on {count} papers</p>
+      <ul aria-label="papers to tag" className="mt-1 list-disc space-y-0.5 pl-5 text-sm text-muted-foreground">
+        {shown.map((title, i) => <li key={`${i}-${title}`}>{title}</li>)}
+      </ul>
+      {all && beyond > 0 && <p className="pl-5 font-mono text-xs text-muted-foreground">+{beyond} more</p>}
+      {!all && count > 5 && (
+        <button type="button" onClick={() => setAll(true)} className="mt-0.5 pl-5 font-mono text-xs text-primary hover:underline">show all {count}</button>
+      )}
+    </>
+  );
+}
+
 function Details({ proposal: p, members }: { proposal: Proposal; members: boolean }) {
   const seen = members && <p className="mt-0.5 font-mono text-xs text-muted-foreground">// members of this vault will see this</p>;
   if (p.kind === 'tags') {
     const add = strings(p.payload.add);
     const remove = strings(p.payload.remove);
+    const ids = strings(p.payload.item_ids);
     return (
       <>
-        <p className="text-sm">on {tagsPaper(p, add, remove)}</p>
+        {ids.length > 1 ? <TaggedPapers count={ids.length} titles={strings(p.payload.titles)} /> : <p className="text-sm">on {tagsPaper(p, add, remove)}</p>}
         <div className="mt-1.5 flex flex-wrap gap-1.5">
           {add.map((n) => <span key={`+${n}`} className="rounded-md border border-primary/30 bg-primary/10 px-1.5 py-0.5 font-mono text-xs text-primary">+{n}</span>)}
           {remove.map((n) => <span key={`-${n}`} className="rounded-md border border-border bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-foreground line-through decoration-1">−{n}</span>)}
