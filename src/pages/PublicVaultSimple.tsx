@@ -129,9 +129,10 @@ export default function PublicVault() {
   );
 
   // The curated view's papers: those in a section, with their tag links. Curated sections are
-  // small by nature, so they come apart from all_papers' pages.
+  // small by nature, so they come apart from all_papers' pages. Read through
+  // readable_vault_publications, as visitors may (#463).
   const loadCurated = useCallback(async (vaultId: string) => {
-    const { data, error } = await supabase.from('vault_publications').select('*').eq('vault_id', vaultId).not('section_id', 'is', null);
+    const { data, error } = await supabase.from('readable_vault_publications').select('*').eq('vault_id', vaultId).not('section_id', 'is', null);
     if (error) {
       logger.error('PublicVaultSimple', 'Failed to load curated papers:', error);
       return;
