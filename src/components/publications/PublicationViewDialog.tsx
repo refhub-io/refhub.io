@@ -227,10 +227,11 @@ export function PublicationViewDialog({
 
           {(hasTags || hasRelations || hasNotes) && (
             <Tabs defaultValue={hasRelations ? 'relationships' : hasTags ? 'tags' : 'notes'} className="space-y-3">
-              <TabsList className="grid w-full grid-cols-3 font-mono">
+              {/* No notes tab without notes: a public vault's visitors never get them (#463). */}
+              <TabsList className={`grid w-full font-mono ${hasNotes ? 'grid-cols-3' : 'grid-cols-2'}`}>
                 <TabsTrigger value="relationships" disabled={!hasRelations}>relationships</TabsTrigger>
                 <TabsTrigger value="tags" disabled={!hasTags}>tags</TabsTrigger>
-                <TabsTrigger value="notes" disabled={!hasNotes}>notes</TabsTrigger>
+                {hasNotes && <TabsTrigger value="notes">notes</TabsTrigger>}
               </TabsList>
 
               <TabsContent value="relationships" className="space-y-2">
@@ -273,12 +274,14 @@ export function PublicationViewDialog({
                 </div>
               </TabsContent>
 
-              <TabsContent value="notes" className="space-y-2">
-                <h3 className="text-sm font-semibold font-mono">notes</h3>
-                <div className="rounded-lg border bg-muted/20 p-4">
-                  <MarkdownRenderer compact>{publication.notes || ''}</MarkdownRenderer>
-                </div>
-              </TabsContent>
+              {hasNotes && (
+                <TabsContent value="notes" className="space-y-2">
+                  <h3 className="text-sm font-semibold font-mono">notes</h3>
+                  <div className="rounded-lg border bg-muted/20 p-4">
+                    <MarkdownRenderer compact>{publication.notes || ''}</MarkdownRenderer>
+                  </div>
+                </TabsContent>
+              )}
             </Tabs>
           )}
 

@@ -35,3 +35,19 @@ describe('PublicationViewDialog links', () => {
     expect(linkTargets()).toContain('https://drive.google.com/file/d/abc/view');
   });
 });
+
+describe('PublicationViewDialog notes', () => {
+  const tag = { id: 't1', name: 'graphs', color: '#000', parent_id: null } as never;
+  const tabs = () => [...document.querySelectorAll('[role=tab]')].map((t) => t.textContent);
+
+  // A public vault's visitors never get notes (#463), so an always-empty tab is only noise.
+  it('has no notes tab when the paper has no notes', () => {
+    render(<PublicationViewDialog open onOpenChange={vi.fn()} publication={{ ...paper, notes: null }} tags={[tag]} allTags={[tag]} />);
+    expect(tabs()).toEqual(['relationships', 'tags']);
+  });
+
+  it('shows the notes tab when there are notes', () => {
+    render(<PublicationViewDialog open onOpenChange={vi.fn()} publication={{ ...paper, notes: 'my note' }} tags={[tag]} allTags={[tag]} />);
+    expect(tabs()).toEqual(['relationships', 'tags', 'notes']);
+  });
+});
