@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, afterEach } from 'vitest';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { ThinkingBlock } from './ThinkingBlock';
@@ -249,6 +249,36 @@ describe('ChatMessages citations', () => {
     expect(open.getAttribute('target')).toBe('_blank');
     expect(open.getAttribute('rel')).toContain('noopener');
     expect(within(card).getByRole('link', { name: '10.1000/maps' }).getAttribute('href')).toBe('https://doi.org/10.1000/maps');
+  });
+});
+
+describe('paper card on hover', () => {
+  const messages: BibbiMessage[] = [
+    { id: 'm2', seq: 2, role: 'assistant', content: '', tool_calls: [{ id: 'call_1', name: 'search_papers', arguments: '{"vault_id":"v1"}' }] },
+    { id: 'm3', seq: 3, role: 'tool', content: JSON.stringify({ papers: [{ id: 'p1', title: 'Maps beat charts?' }] }), tool_call_id: 'call_1', tool_name: 'search_papers' },
+    { id: 'm4', seq: 4, role: 'assistant', content: 'this one [[item:p1]]' },
+  ];
+
+  it('opens when the pointer rests on the paper, and closes when it leaves', async () => {
+    const user = userEvent.setup();
+    inRouter(<ChatMessages messages={messages} pendingUserText={null} streamingText="" streamingReasoning="" status="idle" activity={[]} thinkingSeconds={{}} />);
+    const pill = screen.getByRole('button', { name: /Maps beat charts\?/ });
+    await user.hover(pill);
+    expect(await screen.findByRole('dialog')).toBeTruthy();
+    await user.unhover(pill);
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  it('stays open while the pointer moves onto the card', async () => {
+    const user = userEvent.setup();
+    inRouter(<ChatMessages messages={messages} pendingUserText={null} streamingText="" streamingReasoning="" status="idle" activity={[]} thinkingSeconds={{}} />);
+    const pill = screen.getByRole('button', { name: /Maps beat charts\?/ });
+    await user.hover(pill);
+    const card = await screen.findByRole('dialog');
+    await user.unhover(pill);
+    await user.hover(card);
+    await new Promise((r) => setTimeout(r, 400));
+    expect(screen.getByRole('dialog')).toBeTruthy();
   });
 });
 
