@@ -13,6 +13,13 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
 - Forks no longer copy notes: a fork's papers start without notes, unread and unstarred (as reading state and stars already did). Notes belong to the original vault's members.
 - Needs #465's migration applied first. Types include the view (same as #465).
 
+## [3.10.2] - 2026-12-23
+
+### Security
+- Database: a paper's notes, reading state and star are for its vault's members only (part of #463, step 1 of 2). The public page hid them, but people outside a public vault, signed out or signed in, could still get them from the database. Migration `20261229100000_readable_vault_publications.sql` adds `readable_vault_publications`: the papers you may read (your vaults, vaults shared with you, public vaults), with those three fields blank (no notes, unread, no star) unless you belong to the vault. The highlight note stays public. The vault page's paging, search and filters, the vault summary, codex topics and the codex vault list, and copying a paper into a vault read through it, so filtering a public vault on notes finds nothing for outsiders. Who can see a public vault's actors and relations reads through it too.
+- Codex topics no longer match on notes: a paper is on a topic page by its tags and keywords only.
+- This step only adds things, so its migration can be applied any time. Step 2, after the web app and the API read public vaults through the view, takes outsiders' access to the table itself away.
+- SQL tests: new `test/sql/readable-vault-publications.sql` (15 checks); `test/sql/codex-topic-paging.sql` now expects notes not to match.
 ## [3.10.1] - 2026-12-23
 
 ### Security
