@@ -1,5 +1,6 @@
 -- Who may see vaults and read or change their papers (vault_publications), through the policies in
--- supabase/migrations/20261220000000_cheaper_vault_policies.sql, against the local stack with
+-- supabase/migrations/20261220000000_cheaper_vault_policies.sql and
+-- 20261229200000_vault_publications_members_only.sql, against the local stack with
 -- test/seed.sh's users. Run with test/sql/run.sh. Everything rolls back.
 --
 -- alex owns: R, private, with lin as editor and sara as viewer; A, archived, with sara as editor;
@@ -56,6 +57,9 @@ CREATE FUNCTION pg_temp.sees_vault(p_user text, v text) RETURNS boolean LANGUAGE
   SELECT pg_temp.as_user(p_user, format('SELECT count(*) FROM public.vaults WHERE id = %L', pg_temp.fx(v))) = 1 $$;
 CREATE FUNCTION pg_temp.reads(p_user text, v text) RETURNS boolean LANGUAGE sql AS $$
   SELECT pg_temp.as_user(p_user, format('SELECT count(*) FROM public.vault_publications WHERE vault_id = %L', pg_temp.fx(v))) > 0 $$;
+-- Reads them through readable_vault_publications, the view people outside a vault read (#463).
+CREATE FUNCTION pg_temp.reads_view(p_user text, v text) RETURNS boolean LANGUAGE sql AS $$
+  SELECT pg_temp.as_user(p_user, format('SELECT count(*) FROM public.readable_vault_publications WHERE vault_id = %L', pg_temp.fx(v))) > 0 $$;
 -- Whether an update reaches the vault's papers (a refused row is skipped, not an error).
 CREATE FUNCTION pg_temp.changes(p_user text, v text) RETURNS boolean LANGUAGE sql AS $$
   SELECT pg_temp.as_user(p_user, format(
@@ -92,11 +96,14 @@ SELECT pg_temp.expect('a share by email, before it''s linked, shows the vault bu
 SELECT pg_temp.expect('a stranger sees nothing of a private vault',
   NOT pg_temp.sees_vault('tom_becker', 'R') AND NOT pg_temp.reads('tom_becker', 'R') AND NOT pg_temp.changes('tom_becker', 'R')
   AND NOT pg_temp.adds('tom_becker', 'R'));
-SELECT pg_temp.expect('anyone reads a public vault''s papers, and only its owner changes them',
-  pg_temp.sees_vault('tom_becker', 'P') AND pg_temp.reads('tom_becker', 'P') AND NOT pg_temp.changes('tom_becker', 'P')
-  AND pg_temp.changes('alex_chen', 'P'));
-SELECT pg_temp.expect('signed out: a public vault''s papers, nothing private',
-  pg_temp.sees_vault(NULL, 'P') AND pg_temp.reads(NULL, 'P') AND NOT pg_temp.sees_vault(NULL, 'R') AND NOT pg_temp.reads(NULL, 'R'));
+SELECT pg_temp.expect('a stranger reads a public vault''s papers through the view only (#463), and only its owner changes them',
+  pg_temp.sees_vault('tom_becker', 'P') AND NOT pg_temp.reads('tom_becker', 'P') AND pg_temp.reads_view('tom_becker', 'P')
+  AND NOT pg_temp.changes('tom_becker', 'P') AND pg_temp.changes('alex_chen', 'P'));
+SELECT pg_temp.expect('signed out: a public vault''s papers through the view only, nothing private',
+  pg_temp.sees_vault(NULL, 'P') AND NOT pg_temp.reads(NULL, 'P') AND pg_temp.reads_view(NULL, 'P')
+  AND NOT pg_temp.sees_vault(NULL, 'R') AND NOT pg_temp.reads(NULL, 'R') AND NOT pg_temp.reads_view(NULL, 'R'));
+SELECT pg_temp.expect('members read the table: the owner, an editor and a viewer',
+  pg_temp.reads('alex_chen', 'P') AND pg_temp.reads('lin_zhou', 'R') AND pg_temp.reads('sara_kessler', 'R'));
 SELECT pg_temp.expect('the helpers aren''t open to signed-out visitors',
   pg_temp.as_user(NULL, 'SELECT cardinality(public.member_vault_ids())') = -1
   AND pg_temp.as_user(NULL, 'SELECT cardinality(public.editable_vault_ids())') = -1
