@@ -6,12 +6,15 @@ import { useSmoothText } from '@/hooks/useSmoothText';
 import { useCitedPapers } from '@/hooks/useCitedPapers';
 import { BibbiMarkdown } from './BibbiMarkdown';
 import { ProposalGroup } from './ProposalGroup';
-import { ThinkingBlock } from './ThinkingBlock';
+import { ThinkingBlock, WorkingRow } from './ThinkingBlock';
 import { PaperCitation } from './PaperCitation';
 import { paperIndexFrom, type PaperIndex } from './paperIndex';
 
-function BibbiTurn({ text, reasoning, seedKey, seconds, streaming, papers }: {
-  text: string; reasoning?: string | null; seedKey: string; seconds?: number; streaming?: boolean; papers: PaperIndex;
+function BibbiTurn({ text, reasoning, seedKey, seconds, streaming, waiting = false, papers }: {
+  text: string; reasoning?: string | null; seedKey: string; seconds?: number; streaming?: boolean;
+  /** Nothing has arrived yet: no text, no thinking (the text shown lags what has arrived). */
+  waiting?: boolean;
+  papers: PaperIndex;
 }) {
   return (
     <div className="flex items-start gap-3">
@@ -19,6 +22,7 @@ function BibbiTurn({ text, reasoning, seedKey, seconds, streaming, papers }: {
       <div className="min-w-0 flex-1">
         <p className="font-mono text-xs font-semibold text-primary">bibbi</p>
         {reasoning ? <ThinkingBlock reasoning={reasoning} seedKey={seedKey} seconds={seconds} streaming={streaming && !text} /> : null}
+        {waiting && <WorkingRow seedKey={seedKey} />}
         {text && <BibbiMarkdown text={text} renderCitation={(id, where) => <PaperCitation itemId={id} where={where} papers={papers} />} />}
         {streaming && <span aria-hidden="true" className="ml-0.5 inline-block h-4 w-1.5 animate-pulse bg-primary align-middle" />}
       </div>
@@ -36,7 +40,7 @@ function StreamingTurn({ text, reasoning, papers, complete, onSettled, seedKey }
   const shown = useSmoothText(text);
   const caughtUp = shown.length >= text.length;
   useEffect(() => { if (complete && caughtUp) onSettled(); }, [complete, caughtUp, onSettled]);
-  return <BibbiTurn text={shown} reasoning={reasoning} seedKey={seedKey} streaming={!complete || !caughtUp} papers={papers} />;
+  return <BibbiTurn text={shown} reasoning={reasoning} seedKey={seedKey} streaming={!complete || !caughtUp} waiting={!complete && !text && !reasoning} papers={papers} />;
 }
 
 const NO_PROPOSALS: Proposal[] = [];
@@ -111,6 +115,7 @@ export function ChatMessages({
       {pendingUserText && (
         <div className="ml-auto w-fit max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-sm bg-primary px-4 py-2.5 text-sm text-primary-foreground"><WithMentions text={pendingUserText} papers={papers} /></div>
       )}
+      {status === 'running_tools' && <div className="pl-12"><WorkingRow seedKey={streamingMessageId ?? 'tools'} /></div>}
       {activity.length > 0 && busy && (
         <ul aria-live="polite" className="space-y-0.5 pl-12 font-mono text-xs text-muted-foreground">
           {activity.map((line, i) => <li key={`${i}-${line}`}>// {line}</li>)}

@@ -297,3 +297,29 @@ describe('SharedVaultNotice', () => {
     expect(screen.getByText(/another is shared with you/)).toBeInTheDocument();
   });
 });
+
+describe('bibbi working, with a model that shares no thinking', () => {
+  const base = { messages: [] as never[], streamingText: '', streamingReasoning: '', streamingMessageId: null, pendingUserText: 'hi', thinkingSeconds: {} };
+  const word = () => screen.getByRole('status', { name: 'bibbi is working' }).textContent ?? '';
+  const isThinkingWord = (text: string) => THINKING_WORDS.some(([present]) => text === `// ${present}...`);
+
+  it('shows a thinking word while bibbi waits for its first word', () => {
+    inRouter(<ChatMessages {...base} status="streaming" activity={[]} />);
+    expect(isThinkingWord(word())).toBe(true);
+  });
+
+  it('shows it while tools run, above what bibbi is doing', () => {
+    inRouter(<ChatMessages {...base} status="running_tools" activity={['opening_pdf in graphs']} />);
+    expect(isThinkingWord(word())).toBe(true);
+    expect(screen.getByText('// opening_pdf in graphs')).toBeTruthy();
+  });
+
+  it('gives way to the answer, to the model\'s own thinking, and goes once bibbi is done', () => {
+    const { rerender } = inRouter(<ChatMessages {...base} status="streaming" activity={[]} streamingText="maps win" />);
+    expect(screen.queryByRole('status', { name: 'bibbi is working' })).toBeNull();
+    rerender(<MemoryRouter><ChatMessages {...base} status="streaming" activity={[]} streamingReasoning="let me look" /></MemoryRouter>);
+    expect(screen.queryByRole('status', { name: 'bibbi is working' })).toBeNull();
+    rerender(<MemoryRouter><ChatMessages {...base} status="idle" activity={[]} /></MemoryRouter>);
+    expect(screen.queryByRole('status', { name: 'bibbi is working' })).toBeNull();
+  });
+});
