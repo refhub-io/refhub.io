@@ -14,6 +14,10 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
   - A visibility card shows the change ("public → private"), with a red warning when going public that anyone will be able to find and read the vault in the codex.
   - A visibility change is never part of "approve all": it's approved on its own, and the group says so.
 - What's New entry for bibbi curating vaults.
+## [3.9.2] - 2026-12-22
+
+### Changed
+- In the bibbi chat, a cited paper's card also opens when the pointer rests on the paper (a fifth of a second), and stays open while the pointer moves onto the card, so its "open paper" link can be clicked. Clicking still opens it, and only then does the card take keyboard focus (part of #447).
 
 ## [3.9.1] - 2026-12-22
 
