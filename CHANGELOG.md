@@ -18,6 +18,9 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
 - What's New: "bibbi reads your pdfs (preview)".
 - Needs the API from refhub-io/.netlify#113 (3.8.0) for bibbi's PDF tools.
 
+### Changed
+- Autocomplete results highlight in refhub's purple, not the green accent: bibbi's @ list, the model picker in bibbi's settings, the people search when sharing a vault, and the paper search when linking related papers. They share one set of classes (`src/lib/optionHighlight.ts`), and a test keeps the green accent out of them.
+
 ### Fixed
 - A cited paper (or a mentioned one) could stay "[paper not in your vaults]" when bibbi's reply arrived while its lookup was running. The lookup was cancelled and never asked again. Now each id is asked once, and its answer is always kept. This was there since 3.9.0.
 - A chat whose title holds a mention marker (named before the API named mentions) shows `@paper` in the chat list, not the marker.

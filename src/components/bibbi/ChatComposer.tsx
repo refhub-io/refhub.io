@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { usePaperMentions } from '@/hooks/usePaperMentions';
 import { encodeMentions, insertMention, mentionLabel, mentionQueryAt, mentionsIn, type Mention } from '@/lib/mentions';
+import { OPTION_ACTIVE, OPTION_ACTIVE_META } from '@/lib/optionHighlight';
 
 /** Where @ looks for papers: the chat's vault first, then the other vaults bibbi may use. */
 export interface MentionScope {
@@ -114,10 +115,10 @@ export function ChatComposer({ busy, onSend, onStop, disabled = false, mentionSc
                   aria-selected={i === active}
                   onMouseDown={(e) => { e.preventDefault(); pick(i); }}
                   onMouseEnter={() => setActive(i)}
-                  className={`cursor-pointer px-3 py-2 text-sm ${i === active ? 'bg-accent text-accent-foreground' : ''}`}
+                  className={`cursor-pointer px-3 py-2 text-sm ${i === active ? OPTION_ACTIVE : ''}`}
                 >
                   <span className="line-clamp-1 font-medium">{paper.title}</span>
-                  <span className={`font-mono text-xs ${i === active ? 'text-accent-foreground/80' : 'text-muted-foreground'}`}>{[paper.year, paper.vaultName].filter(Boolean).join(' · ')}</span>
+                  <span className={`font-mono text-xs ${i === active ? OPTION_ACTIVE_META : 'text-muted-foreground'}`}>{[paper.year, paper.vaultName].filter(Boolean).join(' · ')}</span>
                 </li>
               ))}
             </ul>

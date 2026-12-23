@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { OPTION_ACTIVE } from '@/lib/optionHighlight';
 
 /**
  * A model id: typed, or picked from the provider's list in a dropdown styled like the app's
@@ -52,7 +53,7 @@ export function ModelInput({ id, value, onChange, models }: {
               aria-selected={i === active}
               onMouseDown={(e) => { e.preventDefault(); pick(model); }}
               onMouseEnter={() => setActive(i)}
-              className={cn('cursor-pointer truncate rounded-sm px-2 py-1.5 font-mono text-sm', i === active && 'bg-accent text-accent-foreground')}
+              className={cn('cursor-pointer truncate rounded-sm px-2 py-1.5 font-mono text-sm', i === active && OPTION_ACTIVE)}
             >
               {model}
             </li>
