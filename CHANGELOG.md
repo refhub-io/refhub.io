@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.10.6] - 2026-12-23
+
+### Added
+- Database: `bibbi_pdf_texts`, where bibbi keeps a paper's extracted PDF text for 7 days so follow-up questions don't download and parse the PDF again (part of #447, bibbi reads PDFs). One row per user, paper and source (your Drive copy or the paper's PDF link), with the source's version so a replaced file is extracted again. Like the other bibbi tables, it's the API's alone, and rows go with the paper and the account. Migration `20261230000000_bibbi_pdf_texts.sql`. Nothing uses it until the API PR lands. SQL tests: new `test/sql/bibbi-pdf-texts.sql` (6 checks). Types regenerated.
+
 ## [3.10.5] - 2026-12-23
 
 ### Fixed
