@@ -2,8 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import type { BibbiMessage } from '@/lib/bibbi';
 import { bibkeyOf, type IndexedPaper, type PaperIndex } from '@/components/bibbi/paperIndex';
+import { citedItemIds } from '@/lib/citations';
 
-const CITATION = /\[\[item:([0-9a-zA-Z-]+)(?:\|[^\]]{1,40})?\]\]/g;
 const MAX_LOOKUP = 100;
 
 type Row = { id: string; title: string | null; vault_id: string | null; authors: unknown; year: number | null; journal: string | null; booktitle: string | null; doi: string | null; abstract: string | null; bibtex_key?: string | null };
@@ -22,7 +22,7 @@ export function useCitedPapers(messages: BibbiMessage[], fromTools: PaperIndex):
     for (const m of messages) {
       // bibbi's citations, and the papers the user mentioned with @.
       if (m.role !== 'assistant' && m.role !== 'user') continue;
-      for (const match of m.content.matchAll(CITATION)) if (!fromTools.has(match[1])) ids.add(match[1]);
+      for (const id of citedItemIds(m.content)) if (!fromTools.has(id)) ids.add(id);
     }
     return [...ids].filter((id) => !asked.current.has(id)).slice(0, MAX_LOOKUP);
   }, [messages, fromTools]);

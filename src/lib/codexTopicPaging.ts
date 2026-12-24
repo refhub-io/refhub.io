@@ -4,10 +4,10 @@
 // related to them.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Publication, Vault } from '@/types/database';
-import type { Json } from '@/integrations/supabase/types';
 import { rawRowToPublication, type TopicMatchSignal, type VaultPopularity } from '@/lib/codexDiscovery';
 import type { RawVaultPublicationRow } from '@/lib/publicationAggregate';
 import { completeFilters, VAULT_PAGE_SIZE, type VaultCursor, type VaultQuery } from '@/lib/vaultPaging';
+import { fromJson, toJson } from '@/lib/json';
 
 export interface CodexTopicSummary {
   directTotal: number;
@@ -25,11 +25,11 @@ export interface CodexTopicSummary {
 export async function fetchCodexTopicSummary(supabase: SupabaseClient, topic: string): Promise<CodexTopicSummary> {
   const { data, error } = await supabase.rpc('get_codex_topic_summary', { p_topic: topic });
   if (error) throw error;
-  const raw = data as unknown as {
+  const raw = fromJson<{
     direct_total: number; related_total: number; new_in_30_days: number; related_topics: string[];
     vaults: Vault[]; popularity: Record<string, VaultPopularity>;
     curators: Record<string, { display_name: string | null; username: string | null }>;
-  };
+  }>(data);
   return {
     directTotal: raw.direct_total ?? 0,
     relatedTotal: raw.related_total ?? 0,
@@ -64,17 +64,17 @@ export async function fetchCodexTopicPage(
     p_topic: topic,
     p_direct: direct,
     p_query: query.search.trim() || null,
-    p_filters: completeFilters(query.filters) as unknown as Json,
+    p_filters: toJson(completeFilters(query.filters)),
     p_sort: query.sortBy,
     p_direction: query.sortDirection,
-    p_after: after as unknown as Json,
+    p_after: toJson(after),
     p_limit: limit,
   });
   if (error) throw error;
-  const raw = data as unknown as {
+  const raw = fromJson<{
     papers: RawVaultPublicationRow[]; signals: Record<string, TopicMatchSignal[]>; vaults: Record<string, string>;
     citations: Record<string, number>; total: number; next_cursor: VaultCursor | null;
-  };
+  }>(data);
   return {
     papers: (raw.papers ?? []).map(rawRowToPublication),
     signals: raw.signals ?? {},

@@ -3,11 +3,12 @@ import { describe, expect, it, vi, beforeEach } from 'vitest';
 const rpc = vi.hoisted(() => vi.fn());
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc } }));
 const { computeForkSyncReview, forkSyncToken, jsonbText, applyForkSync } = await import('./forkSync');
+const { toJson } = await import('./json');
 type Snapshot = Parameters<typeof computeForkSyncReview>[0];
 
 const row = (id: string, canon: string | null, fields: Record<string, unknown> = {}, created_at = '2026-01-01T00:00:00Z') =>
   ({ id, original_publication_id: canon, created_at, title: 'T', authors: ['Ann'], year: 2020, ...fields }) as Snapshot['forkRows'][number];
-const fieldsOf = (r: Record<string, unknown>) => ({ title: r.title ?? null, authors: r.authors ?? null, year: r.year ?? null });
+const fieldsOf = (r: Record<string, unknown>) => toJson({ title: r.title ?? null, authors: r.authors ?? null, year: r.year ?? null });
 const base = (over: Partial<Snapshot> = {}): Snapshot => ({
   forkRows: [], originalRows: [], baselines: [], forkTags: [], originalTags: [], forkAssignments: [], originalAssignments: [],
   forkRelations: [], originalRelations: [], syncBaseline: { known_papers: [], relations: [], declined_papers: [] }, ...over,

@@ -13,6 +13,7 @@ import typescript from 'highlight.js/lib/languages/typescript';
 import { getValidHttpUrl } from '@/lib/safeUrl';
 import { replaceCiteIdsInLatexBlocks } from '@/lib/bibbiCiteKeys';
 import { CodeBlock } from './CodeBlock';
+import { citationPattern } from '@/lib/citations';
 
 /** The languages bibbi's code blocks highlight; any other block shows as plain text. */
 const HIGHLIGHT = {
@@ -28,7 +29,6 @@ const languageOf = (children: ReactNode): string | null => {
   return /language-([\w+-]+)/.exec(child.props.className ?? '')?.[1] ?? null;
 };
 
-const CITATION = /\[\[item:([0-9a-zA-Z-]+)(?:\|([^\]]{1,40}))?\]\]/g;
 
 /**
  * bibbi's answer as Markdown (refhub-io/refhub.io#447), made safe for text a model wrote after
@@ -47,7 +47,7 @@ export function BibbiMarkdown({ text, renderCitation, bibkeyFor }: {
 }) {
   const citeScheme = useMemo(() => `bibbicite${Math.random().toString(36).slice(2, 12)}:`, []);
   const source = bibkeyFor ? replaceCiteIdsInLatexBlocks(text, bibkeyFor) : text;
-  const withCitations = source.replace(CITATION, (_m, id: string, where?: string) => `[cite](${citeScheme}${id}${where ? `?${encodeURIComponent(where)}` : ''})`);
+  const withCitations = source.replace(citationPattern(), (_m, id: string, where?: string) => `[cite](${citeScheme}${id}${where ? `?${encodeURIComponent(where)}` : ''})`);
   return (
     <div className="prose prose-sm max-w-none dark:prose-invert prose-p:my-2 prose-ul:my-2 prose-ol:my-2 prose-pre:my-2">
       <ReactMarkdown

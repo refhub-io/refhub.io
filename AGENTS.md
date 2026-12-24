@@ -47,6 +47,24 @@ While working, you will run into things that aren't the task at hand: stale or d
 
 Every PR description mentions the GitHub issue(s) it relates to — never leave a PR unlinked to its issue. Use GitHub's closing keywords (`Closes #N`, `Fixes #N`) **only** when the PR actually resolves the issue in full — those keywords auto-close the issue the moment the PR merges, so using one on a partial slice incorrectly closes work that isn't done. For a PR that's a partial slice, stacked increment, or otherwise doesn't fully resolve the issue, reference it without a closing keyword (e.g. `Part of #N`, `Addresses #N`) so the link is visible without triggering auto-close. When a PR spins off follow-up issues for deferred scope, list those too.
 
+## 9. Follow the engineering rules
+
+`CONTRIBUTING.md` → "Engineering rules" is the full list, with the reasons (they come from the 2026-11 audit). Before you call a change done, check it against them. In short:
+
+- one source of truth; copies that must exist are pinned by a test;
+- multi-row writes go through one database function that checks the caller and re-reads what it can;
+- reads that can pass 1,000 rows page;
+- errors surface and are never cached as data;
+- types come from the generated schema, with `jsonb` crossing through `src/lib/json.ts`;
+- access is decided by RLS and checking functions; outsiders read through `readable_vault_publications`;
+- outside lookups and exports go through the API;
+- one toast, loader and shortcut API;
+- database functions are measured at scale, under the 8 s timeout;
+- tests that fail first, SQL tests for migrations, a browser check for UI;
+- contracts across repos have a test or scheduled check.
+
+If a change can't follow one of them, say so in the PR and why.
+
 ## Anything else worth doing before you start
 
 - Check `git status` and recent `git log` before touching anything — know what's already in flight on the current branch versus what you're about to add.
