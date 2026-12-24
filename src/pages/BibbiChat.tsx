@@ -26,7 +26,8 @@ import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useProfile } from '@/hooks/useProfile';
 import { useVaults } from '@/hooks/useVaults';
 import { bibbiVaults, vaultAudiences } from '@/lib/bibbiVaults';
-import { createConversation, deleteConversation, downloadConversation, listConversations, type ConversationSummary } from '@/lib/bibbi';
+import { createConversation, deleteConversation, downloadConversation, seedNewConversation } from '@/lib/bibbi';
+import { useBibbiChatList } from '@/hooks/useBibbiChatList';
 import { showError, showSuccess } from '@/lib/toast';
 
 const SUGGESTIONS = ["what's in this vault?", 'which papers compare methods?', 'summarize the most cited papers'];
@@ -46,9 +47,10 @@ export default function BibbiChat() {
   const { profile } = useProfile();
   const { ownedVaults, sharedVaults } = useVaults();
   const setup = useBibbiSetup(token);
-  const chat = useBibbiChat(setup.ready ? token : undefined, conversationId ?? null);
-  // null until the first list arrives, so the switcher says "loading", not "no chats yet".
-  const [conversations, setConversations] = useState<ConversationSummary[] | null>(null);
+  // The chat and the list load alongside the key check, not after it: neither needs the key.
+  const chat = useBibbiChat(token, conversationId ?? null);
+  const chatList = useBibbiChatList(token, chat.status);
+  const { conversations, add: addChat, remove: removeChat, rename: renameInList } = chatList;
   const [deleting, setDeleting] = useState<string | null>(null);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [isProfileDialogOpen, setIsProfileDialogOpen] = useState(false);
@@ -66,33 +68,40 @@ export default function BibbiChat() {
     approveAll(ids).catch((error: Error) => showError('Could not approve the suggestions', error.message, { source: feedbackRef }));
   }, [approveAll]);
 
-  const refreshList = useCallback(async () => {
-    if (!tokenRef.current || !setup.ready) return;
-    try { setConversations(await listConversations(tokenRef.current)); } catch { /* the list stays as it was */ }
-  }, [setup.ready]);
-
-  useEffect(() => { void refreshList(); }, [refreshList]);
-  useEffect(() => { if (chat.status === 'idle' || chat.status === 'error') void refreshList(); }, [chat.status, refreshList]);
   useEffect(() => { bottomRef.current?.scrollIntoView?.({ block: 'end' }); }, [chat.messages.length, chat.streamingText, chat.finishedCallIds.length]);
 
   const startChat = useCallback(async (vaultId: string | null) => {
     if (!tokenRef.current) return;
     try {
       const created = await createConversation(tokenRef.current, vaultId);
-      setConversations((prev) => [created, ...(prev ?? [])]);
+      addChat(created);
+      // it's empty: the chat opens without fetching it again
+      seedNewConversation(created);
       navigate(`/bibbi/chat/${created.id}`);
     } catch (error) {
       showError('Could not start a chat', (error as Error).message, { source: feedbackRef });
     }
-  }, [navigate]);
+  }, [navigate, addChat]);
 
   // "ask bibbi" on a vault page: /bibbi/chat?vault=<id> starts a chat about it.
   const askVault = searchParams.get('vault');
+  // It starts at once, alongside the key check (making a chat doesn't need the key); once per link.
+  const askedRef = useRef<string | null>(null);
   useEffect(() => {
-    if (!askVault || !setup.ready) return;
+    if (!askVault || !token || askedRef.current === askVault) return;
+    askedRef.current = askVault;
     setSearchParams({}, { replace: true });
     void startChat(askVault);
-  }, [askVault, setup.ready, setSearchParams, startChat]);
+  }, [askVault, token, setSearchParams, startChat]);
+
+  const renameChat = useCallback(async (id: string, title: string) => {
+    try {
+      await renameInList(id, title);
+    } catch (error) {
+      showError('Could not rename the chat', (error as Error).message, { source: feedbackRef });
+      throw error;
+    }
+  }, [renameInList]);
 
   const confirmDelete = async () => {
     if (!token || !deleting) return;
@@ -100,7 +109,7 @@ export default function BibbiChat() {
     setDeleting(null);
     try {
       await deleteConversation(token, id);
-      setConversations((prev) => (prev ?? []).filter((c) => c.id !== id));
+      removeChat(id);
       if (id === conversationId) navigate('/bibbi/chat');
       showSuccess('Chat deleted', undefined, { source: feedbackRef });
     } catch (error) {
@@ -144,7 +153,7 @@ export default function BibbiChat() {
           </span>
           {setup.ready && (
             <>
-              <ChatSwitcher conversations={conversations} activeId={conversationId ?? null} vaults={vaults} onDelete={setDeleting} onExport={(f) => void exportChat(f)} />
+              <ChatSwitcher conversations={conversations} activeId={conversationId ?? null} vaults={vaults} onDelete={setDeleting} onExport={(f) => void exportChat(f)} onRename={renameChat} />
               <div className="ml-auto flex items-center gap-2">
                 {setup.settings && (
                   <span className="hidden max-w-[16rem] truncate font-mono text-[11px] text-muted-foreground md:inline">

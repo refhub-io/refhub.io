@@ -21,6 +21,21 @@ beforeEach(() => {
   api.getConversation.mockResolvedValue({ conversation, messages: [], proposals: [] });
 });
 
+describe('useBibbiChat with a chat just made', () => {
+  it("shows a seeded new chat at once, without fetching it", async () => {
+    const { seedNewConversation } = await import('@/lib/bibbi');
+    seedNewConversation({ ...conversation, id: 'c-new' });
+    const { result } = renderHook(() => useBibbiChat('tok', 'c-new'));
+    await waitFor(() => expect(result.current.status).toBe('idle'));
+    expect(result.current.conversation?.id).toBe('c-new');
+    expect(api.getConversation).not.toHaveBeenCalled();
+    // only once: opening it again later fetches it
+    const again = renderHook(() => useBibbiChat('tok', 'c-new'));
+    await waitFor(() => expect(again.result.current.status).toBe('idle'));
+    expect(api.getConversation).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('useBibbiChat', () => {
   it('runs the tool loop: turn, each tool call, turn again, until bibbi answers', async () => {
     api.startTurn

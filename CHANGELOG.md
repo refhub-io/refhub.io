@@ -6,6 +6,25 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.14.0] - 2026-12-24
+
+### Added
+- **Rename bibbi chats** (#447): a pencil next to the open chat's name in the header, and one on each chat in the list. Enter saves and Escape cancels; an empty or unchanged name saves nothing, and a failed save keeps the field open with an error. Names are 1–120 characters, and a chat you named keeps its name (needs API 3.11.0).
+
+### Changed
+- **Chats open faster.** Measured on the local stack:
+  - The chat and the chat list now load alongside the key check (provider keys + bibbi settings), not after it. Neither needs the key.
+  - The list is fetched once per visit, and again only when a turn ends, instead of on every chat switch and twice on load.
+  - A chat made with "ask bibbi" or "new chat" opens without being fetched again (it's empty). "ask bibbi" starts making the chat at once.
+  - Requests and waiting steps per route:
+
+    | route | requests | waiting steps |
+    |---|---|---|
+    | "ask bibbi" | 7 → 4 | 4 → 1 |
+    | open a chat link | 6 → 4 | 3 → 1 |
+    | pick a chat | 2 → 1 | 2 → 1 |
+
+  - On the live site each waiting step is a round trip to the API, roughly 0.3–0.6 s saved per open.
 ## [3.13.0] - 2026-12-24
 
 ### Added
