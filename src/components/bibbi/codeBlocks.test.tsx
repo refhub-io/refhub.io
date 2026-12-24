@@ -80,3 +80,13 @@ describe('copy answer', () => {
     expect(screen.queryByRole('button', { name: 'copy answer' })).toBeNull();
   });
 });
+
+describe('long lines', () => {
+  it('wraps latex and plain blocks, and keeps code on its lines', () => {
+    const { container } = md('```latex\nlong paragraph\n```\n\n```python\nx = 1\n```\n\n```\nplain\n```');
+    const [latexPre, pythonPre, plainPre] = [...container.querySelectorAll('pre')];
+    expect(latexPre.className).toContain('whitespace-pre-wrap');
+    expect(plainPre.className).toContain('whitespace-pre-wrap');
+    expect(pythonPre.className).not.toContain('whitespace-pre-wrap');
+  });
+});

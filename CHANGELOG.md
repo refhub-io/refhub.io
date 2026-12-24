@@ -6,6 +6,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.13.0] - 2026-12-24
+
+### Added
+- **bibbi's code blocks** (#447): syntax highlighting (latex, python, js/ts, bash, json, sql, r), a `// language` header and a `copy` button. LaTeX, BibTeX and plain blocks wrap their long lines; code scrolls.
+- **`\cite{}` uses the vault's bibkey**: in a latex/tex/bibtex block, a `\cite{<paper id>}` shows and copies as the paper's bibkey (its stored `bibtex_key`, else the key the vault's BibTeX export makes up). The API now hands bibbi each paper's bibkey (API 3.10.0), so this is a safety net.
+- **Copy answer**: a finished answer can be copied as markdown, with citations as "(Title, year, p.N)". The copy follows the chat's own rules: it's parsed with the same markdown parser, images become their alt text, only http(s) and email links are kept, and raw HTML is escaped. If anything a viewer could act on survives, it copies escaped plain text instead.
+- **Tool calls panel**: every tool call in the chat sits in a panel on top of the message box, collapsed by default. Each call names its paper, query, section or pages and its result ("→ 4 papers"), or why it failed. Clicking one jumps to the message that made it.
+
+### Changed
+- Each turn shows one tool line, its last call plus "· +N more", with the paper as its pill, instead of the list that disappeared once bibbi answered. Steps are labelled on the web from each call's arguments and results, so "reading_paper" now says which paper.
+
 ## [3.12.2] - 2026-12-23
 
 ### Fixed
