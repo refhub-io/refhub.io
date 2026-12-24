@@ -11,7 +11,7 @@ function dangerous(markdown: string): string[] {
   const found: string[] = [];
   visit(unified().use(remarkParse).use(remarkGfm).parse(markdown), (node) => {
     if (node.type === 'image' || node.type === 'imageReference' || node.type === 'html') found.push(node.type);
-    if ((node.type === 'link' || node.type === 'definition') && !getValidHttpUrl((node as { url: string }).url)) found.push(`${node.type}:${(node as { url: string }).url}`);
+    if ((node.type === 'link' || node.type === 'definition') && !getValidHttpUrl((node as { url: string }).url) && !/^mailto:/i.test((node as { url: string }).url)) found.push(`${node.type}:${(node as { url: string }).url}`);
   });
   return found;
 }
@@ -75,5 +75,25 @@ describe('answerAsMarkdown with raw html blocks', () => {
   ];
   it.each(inputs.flatMap((html) => [html, `> ${html}`, `- ${html}`]))('leaves nothing a viewer would act on: %s', (input) => {
     expect(dangerous(answerAsMarkdown(input, papers))).toEqual([]);
+  });
+});
+
+describe('answerAsMarkdown with email addresses and the plain-text fallback', () => {
+  it('keeps an email address as it is, without falling back', () => {
+    expect(answerAsMarkdown('write to **ada@example.org** please', papers)).toBe('write to **<ada@example.org>** please');
+  });
+  it.each([
+    'mail ada@example.org <img src=https://evil.example/h.png>',
+    'ada@example.org \\![x](https://evil.example/a.png) `code` [[item:p9]]',
+  ])('stays safe when mixed with an email: %s', (input) => {
+    const evil: PaperIndex = new Map([['p9', { title: '![x](https://evil.example/t.png) <b>', vaultId: 'v', authors: [], year: null, venue: null, doi: null, abstract: null, bibkey: null }]]);
+    expect(dangerous(answerAsMarkdown(input, evil))).toEqual([]);
+  });
+});
+
+describe('answerAsMarkdown fallback', () => {
+  it('escaping every punctuation mark leaves nothing a viewer acts on', async () => {
+    const { escapeAllForTest } = await import('./bibbiAnswerText');
+    expect(dangerous(escapeAllForTest('![x](https://evil.example/a.png) <img src=x> [c](javascript:1) `a`'))).toEqual([]);
   });
 });

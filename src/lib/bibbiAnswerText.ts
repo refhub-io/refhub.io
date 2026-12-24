@@ -18,6 +18,10 @@ const citationsAsText = (value: string, papers: PaperIndex) => value.replace(CIT
 });
 
 const text = (value: string): Text => ({ type: 'text', value });
+/** A link a pasted copy may keep: http(s), or an email address (GFM turns plain addresses into mailto links). */
+const keepsUrl = (url: string) => Boolean(getValidHttpUrl(url)) || /^mailto:[^\s<>()]+$/i.test(url);
+/** Every ASCII punctuation mark backslash-escaped: CommonMark then reads it all as plain text. */
+const escapeAll = (value: string) => value.replace(/[!-/:-@[-`{-~]/g, (c) => `\\${c}`);
 const FLOW = new Set(['root', 'blockquote', 'listItem', 'footnoteDefinition']);
 
 /**
@@ -45,9 +49,9 @@ export function answerAsMarkdown(markdown: string, papers: PaperIndex): string {
         // writer puts the text back unescaped and it's read as markdown again.
         return replace([FLOW.has(parent.type) ? { type: 'paragraph', children: [text(node.value)] } : text(node.value)]);
       case 'definition':
-        return getValidHttpUrl(node.url) ? undefined : replace([]);
+        return keepsUrl(node.url) ? undefined : replace([]);
       case 'link':
-        return getValidHttpUrl(node.url) ? undefined : replace(node.children);
+        return keepsUrl(node.url) ? undefined : replace(node.children);
       case 'text':
         node.value = citationsAsText(unmark(node.value), papers);
         return undefined;
@@ -57,15 +61,16 @@ export function answerAsMarkdown(markdown: string, papers: PaperIndex): string {
   });
   const out = processor.stringify(tree).replace(/\n+$/, '');
   // Belt and braces: read the copy back, and if anything a viewer would act on survived (some
-  // parser quirk), copy plain text instead.
-  return actsOn(processor.parse(out) as Root) ? toString(tree) : out;
+  // parser quirk), copy the plain text with every punctuation mark escaped, which fails closed.
+  if (!actsOn(processor.parse(out) as Root)) return out;
+  return escapeAll(toString(tree));
 }
 
 function actsOn(tree: Root): boolean {
   let found = false;
   visit(tree, (node) => {
     if (node.type === 'image' || node.type === 'imageReference' || node.type === 'html') found = true;
-    if ((node.type === 'link' || node.type === 'definition') && !getValidHttpUrl(node.url)) found = true;
+    if ((node.type === 'link' || node.type === 'definition') && !keepsUrl(node.url)) found = true;
     return found ? EXIT : undefined;
   });
   return found;
@@ -80,3 +85,6 @@ function citationsMarker(markdown: string): string {
 function unmark(value: string): string {
   return value.replace(new RegExp(`${MARK_OPEN}([^${MARK_CLOSE}]*)${MARK_CLOSE}`, 'gu'), '[[$1]]');
 }
+
+/** For tests: the fallback's escaping. */
+export const escapeAllForTest = escapeAll;
