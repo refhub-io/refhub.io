@@ -101,7 +101,7 @@ describe('fork sync fields (#297)', () => {
       .sort()
       .reverse()
       .map((file) => readFileSync(join(dir, file), 'utf8'))
-      .find((sql) => /FUNCTION public\._fork_sync_fields\(/.test(sql));
+      .find((sql) => /CREATE (OR REPLACE )?FUNCTION public\._fork_sync_fields\(/.test(sql)); // a GRANT on it elsewhere doesn't count
     const body = /FUNCTION public\._fork_sync_fields\(\)[\s\S]*?SELECT ARRAY\[([\s\S]*?)\]/.exec(newest ?? '')?.[1] ?? '';
     const fields = [...body.matchAll(/'([a-z_]+)'/g)].map((match) => match[1]);
     expect(fields.length).toBe(29);

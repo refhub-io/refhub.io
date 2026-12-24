@@ -931,6 +931,9 @@ isOneToOne: false
 "member_vault_ids":
 { Args: Record<PropertyKey, never>; Returns: (string)[]
                            },
+"merge_duplicate_papers":
+{ Args: { "p_plan": Json }; Returns: undefined
+                           },
 "normalize_topic":
 { Args: { "value": string }; Returns: string
                            },

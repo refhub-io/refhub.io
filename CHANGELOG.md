@@ -6,6 +6,23 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.15.4] - 2026-12-24
+
+### Fixed
+- **Merging duplicate papers is one transaction.** The find_duplicates wizard used to apply a merge as about ten separate writes from the browser, so a failure part way could leave it half done: links re-pointed, copies deleted, the duplicate still there. `merge_duplicate_papers()` now does every step in one database call.
+  - It runs as the signed-in user, so row-level security decides as before.
+  - Any step that can't change every row it plans to raises, and nothing is changed.
+  - The steps:
+    1. the kept paper takes the chosen bibliographic fields;
+    2. the dropped copies' links move to the kept copy (self-links and repeats go);
+    3. the dropped copies go;
+    4. the other copies follow the kept paper;
+    5. tags and stored PDFs move;
+    6. the duplicate goes.
+  - The relation-rewrite logic moved from `dupeMerge.ts` into the function; `test/sql/dupe-merge.sql` covers it, along with rollback and permissions.
+  - Migration `20270102000000_merge_duplicate_papers.sql` must be applied before this version is deployed.
+  - Found by the post-audit review: same class as audit finding FE-7.
+- The fork-fields pin test (3.15.2) now reads only a migration that creates `_fork_sync_fields()`. This migration's `GRANT` on it made the test read the wrong file.
 ## [3.15.3] - 2026-12-24
 
 ### Added
