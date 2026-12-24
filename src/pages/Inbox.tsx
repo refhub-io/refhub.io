@@ -8,7 +8,7 @@ import { useProfile } from '@/hooks/useProfile';
 import { supabase } from '@/integrations/supabase/client';
 import { fetchMatchCandidates, fetchPaperTitles } from '@/lib/libraryPaging';
 import { useVaultLifecycle } from '@/hooks/useVaultLifecycle';
-import { findDuplicateForItem } from '@/lib/inboxDedup';
+import { duplicateColumns, duplicateIdOf, findDuplicateForItem } from '@/lib/inboxDedup';
 import { suggestVaultForItem, suggestTagsForItem } from '@/lib/inboxSuggestions';
 import { InboxCaptureForm } from '@/components/inbox/InboxCaptureForm';
 import { InboxQueue } from '@/components/inbox/InboxQueue';
@@ -78,14 +78,14 @@ export function Inbox() {
     // state that starts empty on every fresh mount -- without
     // repopulating it here too, the duplicate banner and "m" merge
     // action silently become unavailable for this item after a reload.
-    const scored = fresh.filter((item) => item.suggested_vault_id !== null || item.duplicate_of_publication_id !== null);
-    const knownDuplicates = scored.filter((item) => item.duplicate_of_publication_id);
+    const scored = fresh.filter((item) => item.suggested_vault_id !== null || duplicateIdOf(item) !== null);
+    const knownDuplicates = scored.filter((item) => duplicateIdOf(item));
     if (knownDuplicates.length > 0) {
-      fetchPaperTitles(supabase, knownDuplicates.map((item) => item.duplicate_of_publication_id!)).then((titles) => {
+      fetchPaperTitles(supabase, knownDuplicates.map((item) => duplicateIdOf(item)!)).then((titles) => {
         setDuplicateTitles((prev) => ({
           ...prev,
           ...Object.fromEntries(knownDuplicates.flatMap((item) => {
-            const title = titles[item.duplicate_of_publication_id!];
+            const title = titles[duplicateIdOf(item)!];
             return title ? [[item.id, title]] : [];
           })),
         }));
@@ -96,18 +96,19 @@ export function Inbox() {
     if (toScore.length === 0) return;
     fetchMatchCandidates(supabase, toScore.map((item) => ({
       key: item.id, title: item.parsed_fields.title, authors: item.parsed_fields.authors, doi: item.parsed_fields.doi,
-    }))).then(({ candidatesFor, vaultsMap, tagsMap }) => {
+    }))).then(({ candidatesFor, vaultsMap, tagsMap, isVaultCopy }) => {
       toScore.forEach((item) => {
         const candidates = candidatesFor(item.id);
         const duplicate = findDuplicateForItem(item.parsed_fields, candidates);
         const suggestedVaultId = suggestVaultForItem(item.parsed_fields, candidates, fileableVaults, vaultsMap);
         const suggestedTagIds = suggestTagsForItem(item.parsed_fields, suggestedVaultId, candidates, vaultsMap, tagsMap, tags);
         if (duplicate) setDuplicateTitles((prev) => ({ ...prev, [item.id]: duplicate.title }));
+        // A copy with no library record goes in its own column: the other references library records only.
         updateItemHints(item.id, {
-          duplicate_of_publication_id: duplicate?.id ?? null,
+          ...duplicateColumns(duplicate?.id ?? null, duplicate ? isVaultCopy(duplicate.id) : false),
           suggested_vault_id: suggestedVaultId,
           suggested_tag_ids: suggestedTagIds,
-        });
+        }).catch((err) => handleError(err, 'saving the inbox suggestions'));
       });
     }, (err) => {
       // Not scored: the next change to the queue tries again.

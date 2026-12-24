@@ -6,6 +6,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.15.6] - 2026-12-24
+
+### Fixed
+- **Merging an inbox item into a paper that lives only in a vault now works.**
+  - Forks and API imports make vault papers with no library record. The duplicate check found them, but the inbox could only store library records, so saving the match failed silently and merge did nothing.
+  - New columns `duplicate_of_vault_publication_id` and `filed_vault_publication_id` (migration `20270103000000_inbox_copy_duplicates`) hold such a copy. Each pair holds one paper at most, and deleting the copy clears them.
+  - Saving the inbox's suggestions now shows an error when it fails, instead of dropping it.
+- The paper dialog's notes placeholder showed a literal `\n`. It now shares the full-screen editor's placeholder.
+- The end-to-end fork-sync check waits for the sync button before clicking it. It only ran once the demo user owned a fork.
+
 ## [3.15.5] - 2026-12-24
 
 ### Changed

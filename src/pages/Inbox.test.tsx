@@ -25,7 +25,7 @@ const mockItems = [{
   id: 'item-1', user_id: 'user-1', status: 'pending', source_type: 'manual', source_ref: 'Some Paper',
   parsed_fields: { title: 'Some Paper', authors: ['A'], year: 2020 },
   suggested_vault_id: null, suggested_tag_ids: null, duplicate_of_publication_id: null,
-  filed_publication_id: null, sort_order: 0,
+  filed_publication_id: null, duplicate_of_vault_publication_id: null, filed_vault_publication_id: null, sort_order: 0,
   created_at: '2026-01-01T00:00:00.000Z', updated_at: '2026-01-01T00:00:00.000Z',
 }];
 
@@ -51,13 +51,15 @@ let mockCandidates: { candidates: Record<string, string[]>; papers: unknown[]; t
 // exact bug (an infinite loop when a suggestion legitimately scores to
 // null/null) this file regression-tests below.
 let updateItemHintsCallCount = 0;
+let mockHintsError: Error | null = null;
 vi.mock('@/hooks/useNotifications', () => ({ useNotifications: () => ({ unreadCount: 0 }) }));
 vi.mock('@/hooks/useInbox', () => ({
   useInbox: () => {
     const [items, setItems] = useState<InboxItem[]>(mockItems as InboxItem[]);
-    const updateItemHints = (id: string, hints: Partial<InboxItem>) => {
+    const updateItemHints = async (id: string, hints: Partial<InboxItem>) => {
       updateItemHintsCallCount += 1;
       lastHints = hints;
+      if (mockHintsError) throw mockHintsError;
       setItems((prev) => prev.map((item) => (item.id === id ? { ...item, ...hints } : item)));
     };
     return {
@@ -108,9 +110,11 @@ vi.mock('@/integrations/supabase/client', () => ({
 }));
 
 const mockShowError = vi.fn();
+const mockHandleError = vi.fn();
 vi.mock('@/lib/toast', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/toast')>()),
   showError: (...args: unknown[]) => mockShowError(...args),
+  handleError: (...args: unknown[]) => mockHandleError(...args),
 }));
 
 // Picks the vault and the tag for the item, then accepts it.
@@ -131,11 +135,13 @@ describe('Inbox page', () => {
   beforeEach(() => {
     updateItemHintsCallCount = 0;
     lastHints = null;
+    mockHintsError = null;
     mockCandidates = { candidates: {}, papers: [], tags: {}, vaults: {} };
     mockAcceptItem.mockReset();
     mockWrite.mockClear();
     mockRpc.mockClear();
     mockShowError.mockClear();
+    mockHandleError.mockClear();
   });
 
   it('renders the capture form and the pending queue', async () => {
@@ -179,8 +185,26 @@ describe('Inbox page', () => {
     };
     renderInbox();
     await waitFor(() => expect(updateItemHintsCallCount).toBe(1));
-    expect(lastHints).toEqual({ duplicate_of_publication_id: 'p-1', suggested_vault_id: 'vault-1', suggested_tag_ids: ['tag-1'] });
+    expect(lastHints).toEqual({ duplicate_of_publication_id: 'p-1', duplicate_of_vault_publication_id: null, suggested_vault_id: 'vault-1', suggested_tag_ids: ['tag-1'] });
     expect(mockRpc).not.toHaveBeenCalledWith('get_library', expect.anything());
+  });
+
+  it('flags a duplicate that exists only as a vault copy, in the copy column', async () => {
+    mockCandidates = {
+      candidates: { 'item-1': ['vp-1'] },
+      papers: [{ id: 'vp-1', is_library_record: false, vault_id: 'vault-1', original_publication_id: null, title: 'Some Paper', authors: ['A'], year: 2020, created_at: '', updated_at: '' }],
+      tags: { 'vp-1': [] },
+      vaults: { 'vp-1': ['vault-1'] },
+    };
+    renderInbox();
+    await waitFor(() => expect(updateItemHintsCallCount).toBe(1));
+    expect(lastHints).toMatchObject({ duplicate_of_publication_id: null, duplicate_of_vault_publication_id: 'vp-1' });
+  });
+
+  it('says so when the suggestions cannot be saved', async () => {
+    mockHintsError = new Error('violates foreign key constraint');
+    renderInbox();
+    await waitFor(() => expect(mockHandleError).toHaveBeenCalledWith(mockHintsError, 'saving the inbox suggestions'));
   });
 
   it('scores an item exactly once even when no vault/tag/duplicate match is found', async () => {

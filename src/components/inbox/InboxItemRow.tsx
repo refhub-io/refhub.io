@@ -1,3 +1,4 @@
+import { duplicateIdOf } from '@/lib/inboxDedup';
 import type { InboxItemStatus } from '@/types/database';
 import type { InboxItemCardProps } from './InboxItemCard';
 import { TableCell, TableRow } from '@/components/ui/table';
@@ -48,7 +49,7 @@ export function InboxItemRow(props: InboxItemCardProps): JSX.Element {
     focused,
   } = props;
   // As in InboxItemCard: known from the item, so the row never changes shape when the title arrives.
-  const isDuplicate = Boolean(duplicatePublicationTitle || item.duplicate_of_publication_id);
+  const isDuplicate = Boolean(duplicatePublicationTitle || duplicateIdOf(item));
 
   const title = item.parsed_fields.title || 'Untitled';
   const authors = item.parsed_fields.authors || [];

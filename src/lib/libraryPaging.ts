@@ -172,6 +172,8 @@ export interface MatchCandidates {
   /** Candidate entry id to its vault ids and tag ids, for the suggestions. */
   vaultsMap: Record<string, string[]>;
   tagsMap: Record<string, string[]>;
+  /** Whether a candidate is a vault copy with no library record (forks, API imports), not a library record. */
+  isVaultCopy: (id: string) => boolean;
 }
 
 /**
@@ -183,7 +185,7 @@ export async function fetchMatchCandidates(
   supabase: SupabaseClient,
   items: { key: string; title?: string | null; authors?: string[] | null; doi?: string | null }[],
 ): Promise<MatchCandidates> {
-  if (items.length === 0) return { candidatesFor: () => [], vaultsMap: {}, tagsMap: {} };
+  if (items.length === 0) return { candidatesFor: () => [], vaultsMap: {}, tagsMap: {}, isVaultCopy: () => false };
   const { data, error } = await supabase.rpc('library_match_candidates', {
     p_items: toJson(items.map((item) => ({ key: item.key, title: item.title ?? null, authors: item.authors ?? [], doi: item.doi ?? null }))),
   });
@@ -199,6 +201,7 @@ export async function fetchMatchCandidates(
     candidatesFor: (key) => (raw.candidates?.[key] ?? []).map((id) => byId.get(id)).filter((p): p is Publication => p != null),
     vaultsMap: raw.vaults ?? {},
     tagsMap: raw.tags ?? {},
+    isVaultCopy: (id) => (raw.papers ?? []).some((row) => row.id === id && !row.is_library_record),
   };
 }
 
