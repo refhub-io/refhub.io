@@ -54,6 +54,7 @@ export default function BibbiChat() {
   const [isProfileDialogOpen, setIsProfileDialogOpen] = useState(false);
   const feedbackRef = useRef<HTMLDivElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const [panelSlot, setPanelSlot] = useState<HTMLDivElement | null>(null);
   // the user's own vaults, then shared ones whose owner allowed bibbi
   const vaults = bibbiVaults(ownedVaults, sharedVaults);
   const audiences = useMemo(() => vaultAudiences(ownedVaults, sharedVaults), [ownedVaults, sharedVaults]);
@@ -72,7 +73,7 @@ export default function BibbiChat() {
 
   useEffect(() => { void refreshList(); }, [refreshList]);
   useEffect(() => { if (chat.status === 'idle' || chat.status === 'error') void refreshList(); }, [chat.status, refreshList]);
-  useEffect(() => { bottomRef.current?.scrollIntoView?.({ block: 'end' }); }, [chat.messages.length, chat.streamingText, chat.activity.length]);
+  useEffect(() => { bottomRef.current?.scrollIntoView?.({ block: 'end' }); }, [chat.messages.length, chat.streamingText, chat.finishedCallIds.length]);
 
   const startChat = useCallback(async (vaultId: string | null) => {
     if (!tokenRef.current) return;
@@ -200,7 +201,8 @@ export default function BibbiChat() {
                     streamingMessageId={chat.streamingMessageId}
                     onSettled={chat.settle}
                     status={chat.status}
-                    activity={chat.activity}
+                    finishedCallIds={chat.finishedCallIds}
+                    panelTarget={panelSlot}
                     thinkingSeconds={chat.thinkingSeconds}
                     proposals={chat.proposals}
                     vaults={audiences}
@@ -229,6 +231,7 @@ export default function BibbiChat() {
             </div>
             <div className="shrink-0 border-t border-border bg-background px-4 pb-3 pt-3 sm:pr-20">
               <div className="mx-auto w-full max-w-3xl">
+                <div ref={setPanelSlot} />
                 <ChatComposer busy={busy} onSend={(text) => void chat.send(text)} onStop={chat.stop} mentionScope={{ scopeVaultId: chat.conversation?.vault_id ?? null, vaults: vaults.map(({ id, name }) => ({ id, name })) }} />
                 <p className="mt-1.5 px-1 font-mono text-[11px] text-muted-foreground">
                   // goes to {setup.settings?.provider === 'custom' ? 'your endpoint' : setup.settings?.provider ?? 'your provider'} under your key and its terms • chats are deleted 7 days after the last message

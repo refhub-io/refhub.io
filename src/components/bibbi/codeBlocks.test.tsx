@@ -72,7 +72,7 @@ describe('copy answer', () => {
     const { ChatMessages } = await import('./ChatMessages');
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
-    const base = { streamingText: '', streamingReasoning: '', pendingUserText: null, thinkingSeconds: {}, activity: [] };
+    const base = { streamingText: '', streamingReasoning: '', pendingUserText: null, thinkingSeconds: {} };
     const { rerender } = render(<MemoryRouter><ChatMessages {...base} status="idle" messages={[{ id: 'm1', seq: 1, role: 'assistant', content: 'the **answer**' }]} /></MemoryRouter>);
     await userEvent.click(screen.getByRole('button', { name: 'copy answer' }));
     expect(writeText).toHaveBeenCalledWith('the **answer**');

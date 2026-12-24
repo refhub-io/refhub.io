@@ -492,3 +492,8 @@
   animation-duration: 0.3s;
   animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
 }
+
+/* bibbi: the message a tool call jumped to flashes a purple ring. */
+.bibbi-jumped {
+  box-shadow: 0 0 0 2px hsl(var(--primary) / 0.6);
+}

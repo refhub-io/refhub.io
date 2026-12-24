@@ -1,10 +1,14 @@
-import { useEffect, useMemo, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, type ReactNode } from 'react';
 import type { BibbiMessage, Proposal } from '@/lib/bibbi';
 import type { VaultAudience } from '@/lib/bibbiVaults';
 import type { BibbiChatStatus } from '@/hooks/useBibbiChat';
 import { useSmoothText } from '@/hooks/useSmoothText';
 import { useCitedPapers } from '@/hooks/useCitedPapers';
+import { createPortal } from 'react-dom';
 import { BibbiMarkdown } from './BibbiMarkdown';
+import { ToolCallsPanel } from './ToolCallsPanel';
+import { ToolStepLine } from './ToolStepLine';
+import { toolStepsFrom, type ToolStep } from './toolSteps';
 import { CopyButton } from './CopyButton';
 import { answerAsMarkdown } from '@/lib/bibbiAnswerText';
 import { ProposalGroup } from './ProposalGroup';
@@ -49,6 +53,29 @@ function StreamingTurn({ text, reasoning, papers, complete, onSettled, seedKey }
 }
 
 const NO_PROPOSALS: Proposal[] = [];
+const NO_IDS: string[] = [];
+
+/**
+ * Each turn (from one message of yours to the next) shows one tool line: its last call, and how
+ * many came before. It sits at the turn's first message that made calls.
+ */
+function lastStepPerTurn(messages: BibbiMessage[], steps: ToolStep[]): Map<string, { last: ToolStep; more: number }> {
+  const byMessage = new Map<string, ToolStep[]>();
+  for (const step of steps) byMessage.set(step.messageId, [...(byMessage.get(step.messageId) ?? []), step]);
+  const lines = new Map<string, { last: ToolStep; more: number }>();
+  let host: string | null = null;
+  let turn: ToolStep[] = [];
+  const flush = () => { if (host && turn.length) lines.set(host, { last: turn[turn.length - 1], more: turn.length - 1 }); host = null; turn = []; };
+  for (const m of messages) {
+    if (m.role === 'user') { flush(); continue; }
+    const made = byMessage.get(m.id);
+    if (!made) continue;
+    host ??= m.id;
+    turn = [...turn, ...made];
+  }
+  flush();
+  return lines;
+}
 
 const MENTION = /\[\[item:([0-9a-zA-Z-]+)(?:\|[^\]]{1,40})?\]\]/g;
 
@@ -71,7 +98,7 @@ function WithMentions({ text, papers }: { text: string; papers: PaperIndex }) {
  * the changes bibbi suggested, under the reply that suggested them.
  */
 export function ChatMessages({
-  messages, pendingUserText, streamingText, streamingReasoning, streamingMessageId = null, onSettled = () => {}, status, activity, thinkingSeconds,
+  messages, pendingUserText, streamingText, streamingReasoning, streamingMessageId = null, onSettled = () => {}, status, finishedCallIds = NO_IDS, thinkingSeconds, panelTarget = null,
   proposals = NO_PROPOSALS, vaults, deciding = [], onDecide = () => {}, onApproveAll = () => {},
 }: {
   messages: BibbiMessage[];
@@ -82,8 +109,11 @@ export function ChatMessages({
   streamingMessageId?: string | null;
   onSettled?: () => void;
   status: BibbiChatStatus;
-  activity: string[];
+  /** Tool calls that finished this round, before their stored results load. */
+  finishedCallIds?: string[];
   thinkingSeconds: Record<string, number>;
+  /** Where the tool-calls panel goes: the slot on top of the message box. */
+  panelTarget?: HTMLElement | null;
   proposals?: Proposal[];
   vaults?: ReadonlyMap<string, VaultAudience>;
   deciding?: string[];
@@ -94,8 +124,18 @@ export function ChatMessages({
   const papers = useCitedPapers(messages, fromTools);
   const proposalsByCall = useMemo(() => new Map(proposals.map((p) => [p.tool_call_id, p])), [proposals]);
   const busy = status === 'streaming' || status === 'running_tools';
+  const steps = useMemo(() => toolStepsFrom(messages, new Set(finishedCallIds), papers, vaults), [messages, finishedCallIds, papers, vaults]);
+  const turnLines = useMemo(() => lastStepPerTurn(messages, steps), [messages, steps]);
+  const jump = useCallback((messageId: string) => {
+    const target = document.getElementById(`bibbi-msg-${messageId}`);
+    if (!target) return;
+    target.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+    target.classList.add('bibbi-jumped');
+    window.setTimeout(() => target.classList.remove('bibbi-jumped'), 1500);
+  }, []);
   return (
     <div className="space-y-5">
+      {panelTarget && createPortal(<ToolCallsPanel steps={steps} papers={papers} onJump={jump} />, panelTarget)}
       {messages.map((m) => {
         if (m.role === 'user') {
           return <div key={m.id} className="ml-auto w-fit max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-sm bg-primary px-4 py-2.5 text-sm text-primary-foreground"><WithMentions text={m.content} papers={papers} /></div>;
@@ -103,9 +143,12 @@ export function ChatMessages({
         if (m.role === 'assistant') {
           const suggested = (m.tool_calls ?? []).flatMap((c) => proposalsByCall.get(c.id) ?? []);
           const hidden = (!m.content && !m.reasoning) || (m.id === streamingMessageId && streamingText);
-          if (hidden && !suggested.length) return null;
+          const line = turnLines.get(m.id);
+          const madeCalls = Boolean(m.tool_calls?.length);
+          if (hidden && !suggested.length && !madeCalls) return null;
           return (
-            <div key={m.id}>
+            <div key={m.id} id={`bibbi-msg-${m.id}`} className="scroll-mt-4 rounded-lg transition-shadow">
+              {line && <div className="pl-12 sm:pl-[52px]"><ToolStepLine step={line.last} papers={papers} more={line.more} /></div>}
               {!hidden && <BibbiTurn text={m.content} reasoning={m.reasoning} seedKey={m.id} seconds={thinkingSeconds[m.id]} papers={papers} copyable />}
               {suggested.length > 0 && (
                 <div className="pl-12 sm:pl-[52px]">
@@ -121,11 +164,6 @@ export function ChatMessages({
         <div className="ml-auto w-fit max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-sm bg-primary px-4 py-2.5 text-sm text-primary-foreground"><WithMentions text={pendingUserText} papers={papers} /></div>
       )}
       {status === 'running_tools' && <div className="pl-12"><WorkingRow seedKey={streamingMessageId ?? 'tools'} /></div>}
-      {activity.length > 0 && busy && (
-        <ul aria-live="polite" className="space-y-0.5 pl-12 font-mono text-xs text-muted-foreground">
-          {activity.map((line, i) => <li key={`${i}-${line}`}>// {line}</li>)}
-        </ul>
-      )}
       {(busy || streamingMessageId) && (streamingText || streamingReasoning || status === 'streaming') && (
         <StreamingTurn text={streamingText} reasoning={streamingReasoning} papers={papers} complete={!busy} onSettled={onSettled} seedKey={streamingMessageId ?? 'streaming'} />
       )}

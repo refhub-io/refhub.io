@@ -183,7 +183,7 @@ describe('ChatMessages while an answer finishes', () => {
       { id: 'm7', seq: 2, role: 'assistant', content: 'final words' },
     ];
     vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('reduce'), media: q, addEventListener: () => {}, removeEventListener: () => {} }));
-    inRouter(<ChatMessages messages={messages} pendingUserText={null} streamingText="final words" streamingReasoning="" streamingMessageId="m7" onSettled={() => {}} status="idle" activity={[]} thinkingSeconds={{}} />);
+    inRouter(<ChatMessages messages={messages} pendingUserText={null} streamingText="final words" streamingReasoning="" streamingMessageId="m7" onSettled={() => {}} status="idle" thinkingSeconds={{}} />);
     expect(document.body.textContent?.split('final words').length).toBe(2);
   });
 });
@@ -227,7 +227,7 @@ describe('ChatMessages citations', () => {
   });
 
   it('shows a cited paper as a chip, and an unknown one as plain text', () => {
-    inRouter(<ChatMessages messages={messages} pendingUserText={null} streamingText="" streamingReasoning="" status="idle" activity={[]} thinkingSeconds={{}} />);
+    inRouter(<ChatMessages messages={messages} pendingUserText={null} streamingText="" streamingReasoning="" status="idle" thinkingSeconds={{}} />);
     expect(screen.getByRole('button', { name: /Maps beat charts\?/ })).toBeTruthy();
     expect(screen.queryByRole('link', { name: /Maps beat charts\?/ })).toBeNull();
     expect(document.body.textContent).toContain('[paper not in your vaults]');
@@ -236,7 +236,7 @@ describe('ChatMessages citations', () => {
   });
 
   it('clicking a cited paper shows its details, with a link that opens it in a new tab', async () => {
-    inRouter(<ChatMessages messages={messages} pendingUserText={null} streamingText="" streamingReasoning="" status="idle" activity={[]} thinkingSeconds={{}} />);
+    inRouter(<ChatMessages messages={messages} pendingUserText={null} streamingText="" streamingReasoning="" status="idle" thinkingSeconds={{}} />);
     await userEvent.setup().click(screen.getByRole('button', { name: /Maps beat charts\?/ }));
     const card = await screen.findByRole('dialog');
     expect(within(card).getByText('Maps beat charts?')).toBeTruthy();
@@ -261,7 +261,7 @@ describe('paper card on hover', () => {
 
   it('opens when the pointer rests on the paper, and closes when it leaves', async () => {
     const user = userEvent.setup();
-    inRouter(<ChatMessages messages={messages} pendingUserText={null} streamingText="" streamingReasoning="" status="idle" activity={[]} thinkingSeconds={{}} />);
+    inRouter(<ChatMessages messages={messages} pendingUserText={null} streamingText="" streamingReasoning="" status="idle" thinkingSeconds={{}} />);
     const pill = screen.getByRole('button', { name: /Maps beat charts\?/ });
     await user.hover(pill);
     expect(await screen.findByRole('dialog')).toBeTruthy();
@@ -271,7 +271,7 @@ describe('paper card on hover', () => {
 
   it('stays open while the pointer moves onto the card', async () => {
     const user = userEvent.setup();
-    inRouter(<ChatMessages messages={messages} pendingUserText={null} streamingText="" streamingReasoning="" status="idle" activity={[]} thinkingSeconds={{}} />);
+    inRouter(<ChatMessages messages={messages} pendingUserText={null} streamingText="" streamingReasoning="" status="idle" thinkingSeconds={{}} />);
     const pill = screen.getByRole('button', { name: /Maps beat charts\?/ });
     await user.hover(pill);
     const card = await screen.findByRole('dialog');
@@ -304,22 +304,23 @@ describe('bibbi working, with a model that shares no thinking', () => {
   const isThinkingWord = (text: string) => THINKING_WORDS.some(([present]) => text === `// ${present}...`);
 
   it('shows a thinking word while bibbi waits for its first word', () => {
-    inRouter(<ChatMessages {...base} status="streaming" activity={[]} />);
+    inRouter(<ChatMessages {...base} status="streaming" />);
     expect(isThinkingWord(word())).toBe(true);
   });
 
   it('shows it while tools run, above what bibbi is doing', () => {
-    inRouter(<ChatMessages {...base} status="running_tools" activity={['opening_pdf in graphs']} />);
+    const calling = [{ id: 'a1', seq: 1, role: 'assistant' as const, content: '', tool_calls: [{ id: 'c1', name: 'pdf_outline', arguments: '{"vault_id":"v1","item_id":"p1"}' }] }];
+    inRouter(<ChatMessages {...base} messages={calling} status="running_tools" vaults={new Map([['v1', { name: 'graphs', members: false }]])} />);
     expect(isThinkingWord(word())).toBe(true);
-    expect(screen.getByText('// opening_pdf in graphs')).toBeTruthy();
+    expect(screen.getByText(/\/\/ opening_pdf/)).toBeTruthy();
   });
 
   it('gives way to the answer, to the model\'s own thinking, and goes once bibbi is done', () => {
-    const { rerender } = inRouter(<ChatMessages {...base} status="streaming" activity={[]} streamingText="maps win" />);
+    const { rerender } = inRouter(<ChatMessages {...base} status="streaming" streamingText="maps win" />);
     expect(screen.queryByRole('status', { name: 'bibbi is working' })).toBeNull();
-    rerender(<MemoryRouter><ChatMessages {...base} status="streaming" activity={[]} streamingReasoning="let me look" /></MemoryRouter>);
+    rerender(<MemoryRouter><ChatMessages {...base} status="streaming" streamingReasoning="let me look" /></MemoryRouter>);
     expect(screen.queryByRole('status', { name: 'bibbi is working' })).toBeNull();
-    rerender(<MemoryRouter><ChatMessages {...base} status="idle" activity={[]} /></MemoryRouter>);
+    rerender(<MemoryRouter><ChatMessages {...base} status="idle" /></MemoryRouter>);
     expect(screen.queryByRole('status', { name: 'bibbi is working' })).toBeNull();
   });
 });
