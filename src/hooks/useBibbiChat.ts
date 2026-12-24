@@ -4,6 +4,7 @@ import {
   approveProposal,
   approveProposals,
   getConversation,
+  takeSeededConversation,
   rejectProposal,
   readNdjson,
   runToolCall,
@@ -84,6 +85,8 @@ export function useBibbiChat(accessToken: string | undefined, conversationId: st
     setActivity([]);
     setError(null);
     if (!tokenRef.current || !conversationId) { setStatus('idle'); return; }
+    const fresh = takeSeededConversation(conversationId);
+    if (fresh) { setConversation(fresh); setStatus('idle'); return () => { abortRef.current?.abort(); }; }
     setStatus('loading');
     let current = true;
     getConversation(tokenRef.current, conversationId)
