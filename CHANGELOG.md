@@ -6,6 +6,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.15.3] - 2026-12-24
+
+### Added
+- **End-to-end suite** (`test/e2e/`, `npm run test:e2e`): the whole app in headless Chromium on the local stack, organised view → feature → test.
+  - Views: auth, public vault and codex, dashboard, vault (papers, search, a paper, export via Ctrl+E with the BibTeX copied and checked, tags, analytics, fork sync), inbox, activity, researchers and profiles, smart collections, profile settings, bibbi (start screen, chat list with rename and delete, opening a chat).
+  - It prints the tree, screenshots each failure, fails a test on any console error, and skips with a reason when the seed lacks the data.
+  - `--view` and `--feature` run part of it.
+- `npm run test:all` runs everything before a PR: typecheck, lint, vitest, the SQL tests, then the end-to-end suite. `CONTRIBUTING.md` asks for it, and `test/README.md` says how to add a test.
+
 ## [3.15.1] - 2026-12-24
 
 ### Changed

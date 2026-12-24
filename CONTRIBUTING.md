@@ -57,6 +57,8 @@ Use `npm run typecheck`, as CI does, not a bare `npx tsc --noEmit`: the root `ts
 
 For a migration, regenerate the database types too, with the local stack up (`bash test/setup-local-db.sh`, then `npx supabase migration up` for a new one): `npm run types:gen`, and commit `src/integrations/supabase/types.ts` with it. CI's SQL job fails when the committed types don't match the database.
 
+Before a PR, run the whole app's checks with the local stack up and the app running: `npm run test:all` (typecheck, lint, vitest, the SQL tests and the end-to-end suite in `test/e2e/`, see `test/README.md`). Add an end-to-end test for a new view or feature, in `test/e2e/views/<view>/<feature>.mjs`.
+
 For UI changes, also exercise the change in a browser. Verify responsive layout for mobile-sized and desktop-sized viewports when layout is touched.
 
 ## Changelog and semver
