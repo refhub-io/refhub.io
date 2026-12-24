@@ -1,4 +1,5 @@
 import { NotFoundMessage } from '@/components/layout/NotFoundMessage';
+import { ProgressiveRemoteImage } from '@/components/ui/ProgressiveRemoteImage';
 import { useState, useEffect, useCallback } from 'react';
 import { PageLoader } from '@/components/ui/loading';
 import { PageLoadingShell } from '@/components/layout/PageLoadingShell';
@@ -237,10 +238,11 @@ export default function UserProfile() {
                       {/* Avatar */}
                       <Avatar className="w-20 h-20 border-2 border-border ring-4 ring-background shrink-0">
                         {researcherProfile.avatar_url ? (
-                          <img
+                          <ProgressiveRemoteImage
                             src={researcherProfile.avatar_url}
                             alt={researcherProfile.display_name ?? researcherProfile.username ?? 'User'}
-                            className="object-cover"
+                            className="size-full"
+                            fallback={<span className="flex size-full items-center justify-center bg-gradient-to-br from-primary/20 to-primary/10 font-mono text-2xl">{getInitials(researcherProfile)}</span>}
                           />
                         ) : (
                           <AvatarFallback className="text-2xl font-mono bg-gradient-to-br from-primary/20 to-primary/10">

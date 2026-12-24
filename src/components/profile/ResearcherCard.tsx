@@ -1,4 +1,5 @@
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { ProgressiveRemoteImage } from '@/components/ui/ProgressiveRemoteImage';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { ProfileLinks } from '@/components/profile/ProfileLinks';
@@ -39,7 +40,12 @@ export function ResearcherCard({ researcher, onOpen }: ResearcherCardProps) {
         <div className="flex items-start gap-4 mb-4">
           <Avatar className="w-16 h-16 border-2 border-border ring-2 ring-background group-hover:ring-rose-500/30 transition-all">
             {researcher.avatar_url ? (
-              <img src={researcher.avatar_url} alt={researcher.display_name || researcher.username || 'User'} className="object-cover" />
+              <ProgressiveRemoteImage
+                src={researcher.avatar_url}
+                alt={researcher.display_name || researcher.username || 'User'}
+                className="size-full"
+                fallback={<span className="flex size-full items-center justify-center bg-gradient-to-br from-rose-500/20 to-pink-500/10 font-mono text-lg">{getInitials(researcher)}</span>}
+              />
             ) : (
               <AvatarFallback className="text-lg font-mono bg-gradient-to-br from-rose-500/20 to-pink-500/10">
                 {getInitials(researcher)}

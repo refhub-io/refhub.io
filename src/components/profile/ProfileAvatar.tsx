@@ -1,4 +1,5 @@
 import Avatar from 'boring-avatars';
+import { ProgressiveRemoteImage } from '@/components/ui/ProgressiveRemoteImage';
 import { cn } from '@/lib/utils';
 
 interface ProfileAvatarProps {
@@ -21,11 +22,12 @@ const AVATAR_COLORS = [
 export function ProfileAvatar({ name, avatarUrl, size = 40, className }: ProfileAvatarProps) {
   if (avatarUrl) {
     return (
-      <img
+      <ProgressiveRemoteImage
         src={avatarUrl}
         alt={name}
-        className={cn('rounded-xl object-cover', className)}
+        className={cn('rounded-xl', className)}
         style={{ width: size, height: size }}
+        fallback={<Avatar size={size} name={name} variant="beam" colors={AVATAR_COLORS} />}
       />
     );
   }

@@ -42,7 +42,8 @@ it('shows the bibbi video in the theme and shape that fit the screen', async () 
   const { unmount } = render(<MemoryRouter><Bibbi /></MemoryRouter>);
   const video = await screen.findByTestId('bibbi-video');
   expect(video.querySelector('video')).toHaveAttribute('src', '/assets/promo/bibbi/light/wide.mp4');
-  expect(video.querySelector('video')).toHaveAttribute('poster', '/assets/promo/bibbi/light/wide-poster.jpg');
+  // the poster is a progressive picture over the video (blurred placeholder first), not its poster attribute
+  expect(video.querySelector('[data-promo-poster] img:not([aria-hidden])')).toHaveAttribute('src', '/assets/promo/bibbi/light/wide-poster.jpg');
   unmount();
 
   document.documentElement.classList.add('dark');
