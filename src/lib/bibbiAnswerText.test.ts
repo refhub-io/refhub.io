@@ -12,3 +12,26 @@ describe('answerAsMarkdown', () => {
     expect(answerAsMarkdown('**bold** [[item:zz]]\n```py\nx\n```', papers)).toBe('**bold** (paper)\n```py\nx\n```');
   });
 });
+
+describe('answerAsMarkdown keeps what the chat hides out of the copy', () => {
+  it('turns images (inline and reference) into their alt text, and drops unsafe links', () => {
+    const text = 'a ![leak](https://evil.example/x.png?q=secret) b ![ref][r] c [bad](javascript:alert(1)) d [ok](https://ok.example)\n\n[r]: https://evil.example/y.png';
+    const out = answerAsMarkdown(text, papers);
+    expect(out).not.toContain('evil.example/x.png');
+    expect(out).not.toContain('![');
+    expect(out).not.toContain('javascript:');
+    expect(out).toContain('[ok](https://ok.example)');
+    expect(out).toContain('[leak]');
+  });
+
+  it('escapes raw html, and markdown in paper titles', () => {
+    const evil: PaperIndex = new Map([['p9', { title: '![x](https://evil.example/t.png)', vaultId: 'v', authors: [], year: null, venue: null, doi: null, abstract: null, bibkey: null }]]);
+    const out = answerAsMarkdown('<img src=https://evil.example/h.png> see [[item:p9]]', evil);
+    expect(out).not.toMatch(/<img/);
+    expect(out).not.toContain('![x](');
+  });
+
+  it('leaves code blocks exactly as written', () => {
+    expect(answerAsMarkdown('```md\n![a](b) <b>\n```', papers)).toBe('```md\n![a](b) <b>\n```');
+  });
+});
