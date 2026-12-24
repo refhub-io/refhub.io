@@ -1,39 +1,65 @@
+import { unified } from 'unified';
+import remarkParse from 'remark-parse';
+import remarkGfm from 'remark-gfm';
+import remarkStringify from 'remark-stringify';
+import { SKIP, visit } from 'unist-util-visit';
+import type { Root, RootContent, Text } from 'mdast';
 import type { PaperIndex } from '@/components/bibbi/paperIndex';
 import { getValidHttpUrl } from '@/lib/safeUrl';
 
 const CITATION = /\[\[item:([0-9a-zA-Z-]+)(?:\|([^\]]{1,40}))?\]\]/g;
-/** Fenced blocks and inline code: copied exactly as written. */
-const CODE = /(```[\s\S]*?```|~~~[\s\S]*?~~~|`[^`\n]*`)/;
-const IMAGE = /!\[([^\]]*)\](?:\((?:[^()\s]|\([^()\s]*\))*[^)]*\)|\[[^\]]*\])?/g;
-const LINK = /\[([^\]]*)\]\(((?:[^()\s]|\([^()\s]*\))+)[^)]*\)/g;
-const DEFINITION = /^[ \t]*\[[^\]]+\]:[ \t]*(\S+).*$/gm;
-const MARKDOWN_CHARS = /[\\`*_[\]()!<>#|]/g;
 
-const escapeMarkdown = (value: string) => value.replace(MARKDOWN_CHARS, (c) => `\\${c}`);
+const citationsAsText = (value: string, papers: PaperIndex) => value.replace(CITATION, (_m, id: string, where?: string) => {
+  const paper = papers.get(id);
+  const parts = paper ? [paper.title, paper.year ? String(paper.year) : null] : ['paper'];
+  if (where) parts.push(where);
+  return `(${parts.filter(Boolean).join(', ')})`;
+});
+
+const text = (value: string): Text => ({ type: 'text', value });
 
 /**
- * The text outside code, under the chat's own rules (BibbiMarkdown), so a pasted copy can't do what
- * the chat never shows: images become their alt text, links keep only http(s) targets, raw HTML is
- * escaped, and citations become "(Title, year, p.N)" with the title's markdown escaped.
+ * bibbi's answer as markdown to paste elsewhere, under the chat's own rules (BibbiMarkdown), so a
+ * pasted copy can't do what the chat never shows. It's parsed with the parser the chat uses, the
+ * tree changed, and written back out, so no trick of escaping or nesting gets past it:
+ * - images become their alt text in brackets;
+ * - links keep only http(s) targets (else just their text), and other link definitions go;
+ * - raw HTML becomes plain text;
+ * - [[item:…]] citations become "(Title, year, p.N)", written as text so the title's markdown is escaped.
+ * Code blocks and code spans stay exactly as written.
  */
-function safeProse(text: string, papers: PaperIndex): string {
-  return text
-    .replace(IMAGE, (_m, alt: string) => `[${alt || 'image'}]`)
-    .replace(LINK, (whole, label: string, url: string) => {
-      if (whole.startsWith('[[item:')) return whole;
-      return getValidHttpUrl(url) ? `[${label}](${url})` : label;
-    })
-    .replace(DEFINITION, (line, url: string) => (getValidHttpUrl(url) ? line : ''))
-    .replace(/</g, '&lt;')
-    .replace(CITATION, (_m, id: string, where?: string) => {
-      const paper = papers.get(id);
-      const parts = paper ? [escapeMarkdown(paper.title), paper.year ? String(paper.year) : null] : ['paper'];
-      if (where) parts.push(escapeMarkdown(where));
-      return `(${parts.filter(Boolean).join(', ')})`;
-    });
+export function answerAsMarkdown(markdown: string, papers: PaperIndex): string {
+  const processor = unified().use(remarkParse).use(remarkGfm).use(remarkStringify, { bullet: '-', emphasis: '*', fences: true });
+  const tree = processor.parse(citationsMarker(markdown)) as Root;
+  visit(tree, (node, index, parent) => {
+    if (!parent || index === undefined) return;
+    const replace = (nodes: RootContent[]): [typeof SKIP, number] => { (parent.children as RootContent[]).splice(index, 1, ...nodes); return [SKIP, index]; };
+    switch (node.type) {
+      case 'image':
+      case 'imageReference':
+        return replace([text(`[${node.alt || 'image'}]`)]);
+      case 'html':
+        return replace([text(node.value)]);
+      case 'definition':
+        return getValidHttpUrl(node.url) ? undefined : replace([]);
+      case 'link':
+        return getValidHttpUrl(node.url) ? undefined : replace(node.children);
+      case 'text':
+        node.value = citationsAsText(unmark(node.value), papers);
+        return undefined;
+      default:
+        return undefined;
+    }
+  });
+  return processor.stringify(tree).replace(/\n+$/, '');
 }
 
-/** bibbi's answer as markdown to paste elsewhere; code is kept exactly, the rest made safe. */
-export function answerAsMarkdown(text: string, papers: PaperIndex): string {
-  return text.split(CODE).map((part, i) => (i % 2 === 1 ? part : safeProse(part, papers))).join('');
+// A citation's brackets would be read as link syntax; a private marker keeps it one text run.
+const MARK_OPEN = '\u{E000}';
+const MARK_CLOSE = '\u{E001}';
+function citationsMarker(markdown: string): string {
+  return markdown.replace(CITATION, (whole) => `${MARK_OPEN}${whole.slice(2, -2)}${MARK_CLOSE}`);
+}
+function unmark(value: string): string {
+  return value.replace(new RegExp(`${MARK_OPEN}([^${MARK_CLOSE}]*)${MARK_CLOSE}`, 'gu'), '[[$1]]');
 }
