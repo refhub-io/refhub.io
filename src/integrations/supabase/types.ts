@@ -209,6 +209,52 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"fork_paper_baselines": {
+                  Row: {
+                    "fields": NonNullable<Json>,"tags": NonNullable<Json>,"updated_at": string,"vault_publication_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "fields": NonNullable<Json>,"tags"?: NonNullable<Json>,"updated_at"?: string,"vault_publication_id": string
+                  }
+                  Update: {
+                    "fields"?: NonNullable<Json>,"tags"?: NonNullable<Json>,"updated_at"?: string,"vault_publication_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "fork_paper_baselines_vault_publication_id_fkey"
+      columns: ["vault_publication_id"]
+isOneToOne: true
+      referencedRelation: "readable_vault_publications"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "fork_paper_baselines_vault_publication_id_fkey"
+      columns: ["vault_publication_id"]
+isOneToOne: true
+      referencedRelation: "vault_publications"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"fork_sync_state": {
+                  Row: {
+                    "forked_vault_id": string,"state": NonNullable<Json>,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "forked_vault_id": string,"state"?: NonNullable<Json>,"updated_at"?: string
+                  }
+                  Update: {
+                    "forked_vault_id"?: string,"state"?: NonNullable<Json>,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "fork_sync_state_forked_vault_id_fkey"
+      columns: ["forked_vault_id"]
+isOneToOne: true
+      referencedRelation: "vaults"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"inbox_items": {
                   Row: {
                     "created_at": string,"duplicate_of_publication_id": string | null,"filed_publication_id": string | null,"id": string,"parsed_fields": NonNullable<Json>,"sort_order": number,"source_ref": string,"source_type": string,"status": string,"suggested_tag_ids": (string)[] | null,"suggested_vault_id": string | null,"updated_at": string,"user_id": string
@@ -717,7 +763,34 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "accept_inbox_item":
+            "_fork_copy_row":
+{ Args: { "p_canon": string,"p_fork_id": string }; Returns: string
+                           },
+"_fork_ensure_tag":
+{ Args: { "p_fork_id": string,"p_original_id": string,"p_path": string,"p_user_id": string }; Returns: string
+                           },
+"_fork_find_tag":
+{ Args: { "p_path": string,"p_vault_id": string }; Returns: string
+                           },
+"_fork_original_canons":
+{ Args: { "p_original_id": string }; Returns: Json
+                           },
+"_fork_original_row":
+{ Args: { "p_canon": string,"p_original_id": string }; Returns: string
+                           },
+"_fork_paper_fields":
+{ Args: { "p_vault_publication_id": string }; Returns: Json
+                           },
+"_fork_sync_fields":
+{ Args: Record<PropertyKey, never>; Returns: (string)[]
+                           },
+"_fork_tag_paths":
+{ Args: { "p_vault_publication_id": string }; Returns: Json
+                           },
+"_init_fork_baselines":
+{ Args: { "p_backfill": boolean,"p_fork_id": string }; Returns: undefined
+                           },
+"accept_inbox_item":
 { Args: { "p_inbox_item_id": string,"p_tag_ids": (string)[],"p_target_vault_id": string }; Returns: {
               "publication_id": string,"vault_publication_id": string
             }[]
@@ -725,6 +798,9 @@ isOneToOne: false
 { Args: { "p_inbox_item_id": string,"p_tag_ids": (string)[],"p_target_vault_id": string,"p_user_id": string }; Returns: {
               "publication_id": string,"vault_publication_id": string
             }[]
+                           },
+"apply_fork_sync":
+{ Args: { "p_decisions": Json,"p_final"?: boolean,"p_fork_vault_id": string }; Returns: Json
                            },
 "biblio_last_name":
 { Args: { "author": string }; Returns: string
@@ -822,6 +898,9 @@ isOneToOne: false
                            },
 "increment_vault_views":
 { Args: { "vault_uuid": string }; Returns: undefined
+                           },
+"init_fork_baselines":
+{ Args: { "p_fork_vault_id": string }; Returns: undefined
                            },
 "library_entries":
 { Args: { "p_with_paper"?: boolean }; Returns: {

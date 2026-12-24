@@ -6,6 +6,27 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.15.0] - 2026-12-24
+
+### Added
+- **Sync a fork from its original** (#297). On a fork you can edit, `sync_from_original` opens a review of what the original changed since your last sync:
+  - **changed papers**: the 29 bibliographic fields, and tags added or removed on each paper;
+  - **new papers** in the original, which come with their tags and their links to papers in your fork;
+  - **removed papers**: unticked, so they stay in your fork as your own unless you tick them;
+  - **relationships** between papers in your fork, added, removed or retyped.
+- How decisions work:
+  - Accept or reject each item, or a whole section at once. Only the fork is ever written.
+  - A field you changed yourself is flagged "you changed this too" and left unticked.
+  - Rejecting is remembered: an item comes back only when the original changes it again.
+  - A change the original made after you opened the review is skipped as out of date, so a value you never saw is never written.
+- How it's built:
+  - A per-paper baseline (`fork_paper_baselines`) and per-fork sync state (`fork_sync_state`), both readable by the fork's editors only.
+  - `init_fork_baselines()` and `apply_fork_sync()` check you can edit the fork and that the original is still readable. Apply re-reads the original's values itself, and goes in chunks of 500 decisions.
+  - New forks record their baseline when made. Existing forks get one from their current values, so their first sync offers every difference and all of the original's tags and links (forks never copied them).
+- Migration `20270101000000_fork_sync.sql` must be applied before this version is deployed.
+
+### Changed
+- The vault health check's field row is now a shared `FieldDiffRow`, also used by fork sync.
 ## [3.14.0] - 2026-12-24
 
 ### Added

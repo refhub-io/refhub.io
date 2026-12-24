@@ -1,6 +1,6 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { ArrowRight, Check, Play, RotateCcw, X } from 'lucide-react';
+import { Check, Play, RotateCcw, X } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -10,7 +10,6 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Progress } from '@/components/ui/progress';
 import { SpinnerLoader } from '@/components/ui/loading';
 import { Publication, PublicationTag } from '@/types/database';
@@ -25,7 +24,8 @@ import {
   scanVaultHealth,
 } from '@/lib/vaultHealthCheck';
 import { SemanticScholarQueueProgress } from '@/lib/semanticScholar';
-import { createPublicationSyncPatch, formatSyncValue, PublicationSyncDiff } from '@/lib/publicationSync';
+import { createPublicationSyncPatch } from '@/lib/publicationSync';
+import { FieldDiffRow } from '@/components/publications/FieldDiffRow';
 import { VaultHealthGauge } from './VaultHealthGauge';
 
 // Fixed display order for issue-type sections, grouped by importance tier
@@ -153,60 +153,6 @@ function ReportRowView({
 // VIRTUALIZE_FROM_ROWS.
 const ISSUE_PREVIEW_COUNT = 50;
 const VIRTUALIZE_FROM_ROWS = 200;
-
-const DiffRow = memo(function DiffRow({
-  compositeKey,
-  diff,
-  checked,
-  onToggle,
-}: {
-  compositeKey: string;
-  diff: PublicationSyncDiff;
-  checked: boolean;
-  /** Stable across renders, so toggling one row re-renders only that row. */
-  onToggle: (compositeKey: string) => void;
-}) {
-  return (
-    <div
-      onClick={() => onToggle(compositeKey)}
-      className={`rounded-lg border p-3 cursor-pointer transition-all ${
-        checked ? 'bg-muted/30 border-border' : 'bg-muted/5 border-border/30 opacity-40'
-      }`}
-    >
-      <div className="flex items-start gap-3">
-        <Checkbox
-          id={compositeKey}
-          checked={checked}
-          onCheckedChange={() => onToggle(compositeKey)}
-          onClick={(e) => e.stopPropagation()}
-          className="mt-0.5 shrink-0"
-        />
-        <div className="flex-1 min-w-0">
-          <div className="text-sm font-mono font-bold text-foreground mb-2 tracking-wide">
-            {diff.label}
-          </div>
-          <div className="grid grid-cols-[1fr_28px_1fr] gap-1 items-start text-xs">
-            <div>
-              <div className="font-mono text-neon-orange mb-1 font-semibold">current</div>
-              <div className="break-words text-neon-orange/80 leading-relaxed">
-                {formatSyncValue(diff.current)}
-              </div>
-            </div>
-            <div className="flex items-center justify-center pt-4">
-              <ArrowRight className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
-            </div>
-            <div>
-              <div className="font-mono text-neon-green mb-1 font-semibold">incoming</div>
-              <div className="break-words text-neon-green/80 leading-relaxed">
-                {formatSyncValue(diff.incoming)}
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-});
 
 export function VaultHealthCheckDialog({
   open,
@@ -559,7 +505,7 @@ export function VaultHealthCheckDialog({
                       {row.kind === 'heading' ? (
                         <h3 className="font-mono text-sm font-bold text-foreground truncate pt-2">{publicationLabel(row.publication)}</h3>
                       ) : (
-                        <DiffRow compositeKey={row.key} diff={row.diff} checked={checkedKeys.has(row.key)} onToggle={toggleDiff} />
+                        <FieldDiffRow compositeKey={row.key} label={row.diff.label} current={row.diff.current} incoming={row.diff.incoming} checked={checkedKeys.has(row.key)} onToggle={toggleDiff} />
                       )}
                     </div>
                   );
@@ -575,10 +521,12 @@ export function VaultHealthCheckDialog({
                     {result.diffs.map((diff) => {
                       const compositeKey = `${result.publication.id}:${diff.field}`;
                       return (
-                        <DiffRow
+                        <FieldDiffRow
                           key={compositeKey}
                           compositeKey={compositeKey}
-                          diff={diff}
+                          label={diff.label}
+                          current={diff.current}
+                          incoming={diff.incoming}
                           checked={checkedKeys.has(compositeKey)}
                           onToggle={toggleDiff}
                         />
