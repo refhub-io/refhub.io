@@ -622,7 +622,7 @@ function VaultDetailPage() {
                     aria-label="sync from original"
                   >
                     <GitFork className="w-3.5 h-3.5" />
-                    <span className="ml-2 hidden md:inline">sync_from_original</span>
+                    <span className="ml-2 hidden md:inline">sync</span>
                   </Button>
                 )}
 
