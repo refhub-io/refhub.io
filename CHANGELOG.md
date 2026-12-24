@@ -15,6 +15,7 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
 - **Tool calls panel**: every tool call in the chat sits in a panel on top of the message box, collapsed by default. Each call names its paper, query, section or pages and its result ("→ 4 papers"), or why it failed. Clicking one jumps to the message that made it.
 
 ### Changed
+- The stop button that replaces send while bibbi works (it cancels the turn and any tool calls still to run; Escape does the same) is now filled purple like send, with a "stop (esc)" hint. It was a faint outline that was easy to miss.
 - Each turn shows one tool line, its last call plus "· +N more", with the paper as its pill, instead of the list that disappeared once bibbi answered. Steps are labelled on the web from each call's arguments and results, so "reading_paper" now says which paper.
 
 ## [3.12.2] - 2026-12-23

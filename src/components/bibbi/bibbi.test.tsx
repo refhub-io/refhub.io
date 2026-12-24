@@ -142,6 +142,19 @@ describe('ChatComposer', () => {
   });
 });
 
+describe('ChatComposer stop button', () => {
+  it('replaces send with a filled stop button while bibbi works, which stops everything', async () => {
+    const onStop = vi.fn();
+    render(<ChatComposer busy onSend={() => {}} onStop={onStop} />);
+    expect(screen.queryByRole('button', { name: 'send' })).toBeNull();
+    const stop = screen.getByRole('button', { name: 'stop bibbi' });
+    expect(stop.className).toContain('bg-primary');
+    expect(stop.getAttribute('title')).toBe('stop (esc)');
+    await userEvent.click(stop);
+    expect(onStop).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('ChatComposer layout', () => {
   it('puts the send button inside the text box, and swaps it for stop while bibbi is busy', () => {
     const { rerender } = render(<ChatComposer busy={false} onSend={() => {}} onStop={() => {}} />);

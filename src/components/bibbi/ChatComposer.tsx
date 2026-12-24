@@ -163,8 +163,8 @@ export function ChatComposer({ busy, onSend, onStop, disabled = false, mentionSc
         className="max-h-48 min-h-[3rem] resize-none rounded-2xl py-3 pl-4 pr-14 text-base shadow-sm [field-sizing:content] sm:text-sm"
       />
       {busy ? (
-        <Button type="button" size="icon" variant="outline" onClick={onStop} aria-label="stop bibbi" className="absolute bottom-2 right-2 size-8 rounded-full">
-          <Square className="size-3.5" />
+        <Button type="button" size="icon" onClick={onStop} aria-label="stop bibbi" title="stop (esc)" className="absolute bottom-2 right-2 size-8 rounded-full">
+          <Square className="size-3 fill-current" />
         </Button>
       ) : (
         <Button type="button" size="icon" onClick={send} disabled={!text.trim() || disabled} aria-label="send" className="absolute bottom-2 right-2 size-8 rounded-full">
