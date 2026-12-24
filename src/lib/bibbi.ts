@@ -134,6 +134,25 @@ export async function getConversation(accessToken: string, id: string): Promise<
   return { ...data, proposals: data.proposals ?? [] };
 }
 
+/** Renames one of the user's chats (1–120 characters, trimmed by the API). */
+export async function renameConversation(accessToken: string, id: string, title: string): Promise<ConversationSummary> {
+  return (await request<ConversationSummary>(accessToken, `/bibbi/conversations/${encodeURIComponent(id)}`, { method: 'PATCH', body: { title } })).data;
+}
+
+// A chat just made is known to be empty: the page that made it hands it over here, so opening it
+// doesn't fetch it again. Taken once.
+const seeded = new Map<string, ConversationSummary>();
+
+export function seedNewConversation(conversation: ConversationSummary): void {
+  seeded.set(conversation.id, conversation);
+}
+
+export function takeSeededConversation(id: string): ConversationSummary | null {
+  const conversation = seeded.get(id) ?? null;
+  seeded.delete(id);
+  return conversation;
+}
+
 export async function deleteConversation(accessToken: string, id: string): Promise<void> {
   await request(accessToken, `/bibbi/conversations/${encodeURIComponent(id)}`, { method: 'DELETE' });
 }

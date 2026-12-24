@@ -27,6 +27,36 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
 
 ### Changed
 - The vault health check's field row is now a shared `FieldDiffRow`, also used by fork sync.
+## [3.14.0] - 2026-12-24
+
+### Added
+- **Rename bibbi chats** (#447): a pencil next to the open chat's name in the header, and one on each chat in the list. Enter saves and Escape cancels; an empty or unchanged name saves nothing, and a failed save keeps the field open with an error. Names are 1–120 characters, and a chat you named keeps its name (needs API 3.11.0).
+
+### Changed
+- **Chats open faster.** Measured on the local stack:
+  - The chat and the chat list now load alongside the key check (provider keys + bibbi settings), not after it. Neither needs the key.
+  - The list is fetched once per visit, and again only when a turn ends, instead of on every chat switch and twice on load.
+  - A chat made with "ask bibbi" or "new chat" opens without being fetched again (it's empty). "ask bibbi" starts making the chat at once.
+  - Requests and waiting steps per route:
+
+    | route | requests | waiting steps |
+    |---|---|---|
+    | "ask bibbi" | 7 → 4 | 4 → 1 |
+    | open a chat link | 6 → 4 | 3 → 1 |
+    | pick a chat | 2 → 1 | 2 → 1 |
+
+  - On the live site each waiting step is a round trip to the API, roughly 0.3–0.6 s saved per open.
+## [3.13.0] - 2026-12-24
+
+### Added
+- **bibbi's code blocks** (#447): syntax highlighting (latex, python, js/ts, bash, json, sql, r), a `// language` header and a `copy` button. LaTeX, BibTeX and plain blocks wrap their long lines; code scrolls.
+- **`\cite{}` uses the vault's bibkey**: in a latex/tex/bibtex block, a `\cite{<paper id>}` shows and copies as the paper's bibkey (its stored `bibtex_key`, else the key the vault's BibTeX export makes up). The API now hands bibbi each paper's bibkey (API 3.10.0), so this is a safety net.
+- **Copy answer**: a finished answer can be copied as markdown, with citations as "(Title, year, p.N)". The copy follows the chat's own rules: it's parsed with the same markdown parser, images become their alt text, only http(s) and email links are kept, and raw HTML is escaped. If anything a viewer could act on survives, it copies escaped plain text instead.
+- **Tool calls panel**: every tool call in the chat sits in a panel on top of the message box, collapsed by default. Each call names its paper, query, section or pages and its result ("→ 4 papers"), or why it failed. Clicking one jumps to the message that made it.
+
+### Changed
+- The stop button that replaces send while bibbi works (it cancels the turn and any tool calls still to run; Escape does the same) is now filled purple like send, with a "stop (esc)" hint. It was a faint outline that was easy to miss.
+- Each turn shows one tool line, its last call plus "· +N more", with the paper as its pill, instead of the list that disappeared once bibbi answered. Steps are labelled on the web from each call's arguments and results, so "reading_paper" now says which paper.
 
 ## [3.12.2] - 2026-12-23
 
