@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.15.1] - 2026-12-24
+
+### Changed
+- The fork sync button reads `sync` instead of `sync_from_original` (#297). Its hint and screen-reader label still say "sync from original". The What's New text says `sync` too.
+
 ## [3.15.0] - 2026-12-24
 
 ### Added
