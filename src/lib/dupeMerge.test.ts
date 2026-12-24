@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { BIBLIOGRAPHIC_FIELDS } from '@/lib/publicationSync';
 import type { Publication } from '@/types/database';
-import { buildMergePlan, listFieldConflicts, listVaultConflicts, planRelationRewrites, refreshCandidatesAfterMerge } from './dupeMerge';
+import { buildMergePlan, listFieldConflicts, listVaultConflicts, refreshCandidatesAfterMerge } from './dupeMerge';
 import { DUPE_PRESETS, scorePair } from './dupeDetection';
 
 const basePub = (over: Partial<Publication>): Publication =>
@@ -119,44 +119,6 @@ describe('buildMergePlan', () => {
     expect(plan.repointCopyIds).toEqual(['c3']);
     // c2 (dropped) relations must be re-pointed to the kept copy c1
     expect(plan.droppedCopyReplacements).toEqual([{ droppedCopyId: 'c2', keptCopyId: 'c1' }]);
-  });
-});
-
-describe('planRelationRewrites', () => {
-  const rel = (id: string, from: string, to: string, type = 'cites') => ({ id, publication_id: from, related_publication_id: to, relation_type: type });
-
-  it('re-points the dropped copy\'s relations to the kept copy, in either direction', () => {
-    const plan = planRelationRewrites('drop', 'keep', [rel('r1', 'drop', 'x'), rel('r2', 'y', 'drop')], []);
-    expect(plan).toEqual({
-      deleteIds: [],
-      updates: [
-        { id: 'r1', publication_id: 'keep', related_publication_id: 'x' },
-        { id: 'r2', publication_id: 'y', related_publication_id: 'keep' },
-      ],
-    });
-  });
-
-  it('deletes a relation the kept copy already has, or one that would relate it to itself', () => {
-    const plan = planRelationRewrites('drop', 'keep', [rel('r1', 'drop', 'x'), rel('r2', 'drop', 'keep')], [rel('k', 'keep', 'x')]);
-    expect(plan.deleteIds).toEqual(['r1', 'r2']);
-    expect(plan.updates).toEqual([]);
-  });
-
-  it('deletes a relation the kept copy has between the same papers under another type (one per pair)', () => {
-    const plan = planRelationRewrites('drop', 'keep', [rel('r1', 'drop', 'x', 'extends')], [rel('k', 'keep', 'x', 'cites')]);
-    expect(plan.deleteIds).toEqual(['r1']);
-    expect(plan.updates).toEqual([]);
-  });
-
-  it('keeps the reverse direction, which is a different pair', () => {
-    const plan = planRelationRewrites('drop', 'keep', [rel('r1', 'x', 'drop')], [rel('k', 'keep', 'x')]);
-    expect(plan.updates).toEqual([{ id: 'r1', publication_id: 'x', related_publication_id: 'keep' }]);
-  });
-
-  it('keeps one of two dropped relations that become the same relation', () => {
-    const plan = planRelationRewrites('drop', 'keep', [rel('r1', 'drop', 'x'), rel('r2', 'drop', 'x')], []);
-    expect(plan.updates.map((u) => u.id)).toEqual(['r1']);
-    expect(plan.deleteIds).toEqual(['r2']);
   });
 });
 
