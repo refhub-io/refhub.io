@@ -1,7 +1,7 @@
 {
   "name": "refhub.io",
   "private": true,
-  "version": "3.12.2",
+  "version": "3.13.0",
   "type": "module",
   "description": "a modern reference manager for the command line generation",
   "author": "velitchko",
@@ -57,6 +57,7 @@
     "idb-keyval": "^6.2.2",
     "katex": "^0.18.0",
     "lucide-react": "^0.462.0",
+    "mdast-util-to-string": "^4.0.0",
     "qrcode.react": "^4.2.0",
     "quoterm": "^0.1.6",
     "react": "^18.3.1",
@@ -76,8 +77,12 @@
     "remark-footnotes": "^4.0.1",
     "remark-gfm": "^4.0.1",
     "remark-math": "^6.0.0",
+    "remark-parse": "^11.0.0",
+    "remark-stringify": "^11.0.0",
     "tailwind-merge": "^2.6.0",
     "tailwindcss-animate": "^1.0.7",
+    "unified": "^11.0.5",
+    "unist-util-visit": "^5.2.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {

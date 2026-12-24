@@ -41,7 +41,7 @@ export function useBibbiChat(accessToken: string | undefined, conversationId: st
   const [pendingUserText, setPendingUserText] = useState<string | null>(null);
   const [streamingText, setStreamingText] = useState('');
   const [streamingReasoning, setStreamingReasoning] = useState('');
-  const [activity, setActivity] = useState<string[]>([]);
+  const [finishedCallIds, setFinishedCallIds] = useState<string[]>([]);
   const [status, setStatus] = useState<BibbiChatStatus>('loading');
   const [error, setError] = useState<{ code: string; message: string } | null>(null);
   const [thinkingSeconds, setThinkingSeconds] = useState<Record<string, number>>({});
@@ -81,7 +81,7 @@ export function useBibbiChat(accessToken: string | undefined, conversationId: st
     setProposals([]);
     setDeciding([]);
     setConversation(null);
-    setActivity([]);
+    setFinishedCallIds([]);
     setError(null);
     if (!tokenRef.current || !conversationId) { setStatus('idle'); return; }
     setStatus('loading');
@@ -101,7 +101,7 @@ export function useBibbiChat(accessToken: string | undefined, conversationId: st
       if (signal.aborted) throw Object.assign(new Error('stopped'), { name: 'AbortError' });
       try {
         const result = await runToolCall(tokenRef.current, conversationId, id, signal);
-        setActivity((prev) => [...prev, result.summary]);
+        setFinishedCallIds((prev) => [...prev, result.tool_call_id]);
         if (result.proposal) { const made = result.proposal; setProposals((prev) => mergeProposals(prev, [made])); }
       } catch (caught) {
         // Already ran (a retry, or another tab): its result is stored, carry on.
@@ -117,7 +117,7 @@ export function useBibbiChat(accessToken: string | undefined, conversationId: st
     const myId = conversationId;
     const stale = () => currentIdRef.current !== myId;
     setError(null);
-    setActivity([]);
+    setFinishedCallIds([]);
     setPendingUserText(firstMessage);
     let message = firstMessage;
     let keepAnswer = false;
@@ -250,7 +250,7 @@ export function useBibbiChat(accessToken: string | undefined, conversationId: st
     streamingReasoning,
     streamingMessageId,
     settle,
-    activity,
+    finishedCallIds,
     status,
     error,
     thinkingSeconds,

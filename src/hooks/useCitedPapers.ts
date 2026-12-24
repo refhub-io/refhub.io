@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import type { BibbiMessage } from '@/lib/bibbi';
-import type { IndexedPaper, PaperIndex } from '@/components/bibbi/paperIndex';
+import { bibkeyOf, type IndexedPaper, type PaperIndex } from '@/components/bibbi/paperIndex';
 
 const CITATION = /\[\[item:([0-9a-zA-Z-]+)(?:\|[^\]]{1,40})?\]\]/g;
 const MAX_LOOKUP = 100;
 
-type Row = { id: string; title: string | null; vault_id: string | null; authors: unknown; year: number | null; journal: string | null; booktitle: string | null; doi: string | null; abstract: string | null };
+type Row = { id: string; title: string | null; vault_id: string | null; authors: unknown; year: number | null; journal: string | null; booktitle: string | null; doi: string | null; abstract: string | null; bibtex_key?: string | null };
 
 /**
  * bibbi's citations resolved: what its tool results said about each paper, plus a lookup for any
@@ -37,17 +37,18 @@ export function useCitedPapers(messages: BibbiMessage[], fromTools: PaperIndex):
     if (!ids.length) return;
     for (const id of ids) askedIds.add(id);
     void Promise.resolve(
-      supabase.from('readable_vault_publications').select('id, title, vault_id, authors, year, journal, booktitle, doi, abstract').in('id', ids),
+      supabase.from('readable_vault_publications').select('id, title, vault_id, authors, year, journal, booktitle, doi, abstract, bibtex_key').in('id', ids),
     ).then(({ data }) => {
       if (!data?.length) return;
       setFound((prev) => {
         const next = new Map(prev);
         for (const row of data as Row[]) {
           if (!row.title) continue;
+          const authors = Array.isArray(row.authors) ? row.authors.filter((a): a is string => typeof a === 'string') : [];
           const paper: IndexedPaper = {
-            title: row.title, vaultId: row.vault_id,
-            authors: Array.isArray(row.authors) ? row.authors.filter((a): a is string => typeof a === 'string') : [],
+            title: row.title, vaultId: row.vault_id, authors,
             year: row.year, venue: row.journal || row.booktitle || null, doi: row.doi || null, abstract: row.abstract || null,
+            bibkey: bibkeyOf({ title: row.title, authors, year: row.year, bibtex_key: row.bibtex_key ?? null }),
           };
           next.set(row.id, paper);
         }

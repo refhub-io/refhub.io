@@ -1,4 +1,6 @@
 import type { BibbiMessage } from '@/lib/bibbi';
+import { generateBibtexKey } from '@/lib/bibtex';
+import type { Publication } from '@/types/database';
 
 export interface IndexedPaper {
   title: string;
@@ -8,13 +10,15 @@ export interface IndexedPaper {
   venue: string | null;
   doi: string | null;
   abstract: string | null;
+  /** The key a LaTeX \cite uses: the API's, else the one the vault's BibTeX export makes up. */
+  bibkey: string | null;
 }
 
 export type PaperIndex = Map<string, IndexedPaper>;
 
 type ToolPaper = {
   id?: string; title?: string; vault_id?: string; authors?: unknown; year?: unknown;
-  venue?: unknown; journal?: unknown; booktitle?: unknown; doi?: unknown; abstract?: unknown;
+  venue?: unknown; journal?: unknown; booktitle?: unknown; doi?: unknown; abstract?: unknown; bibkey?: unknown; bibtex_key?: unknown;
 };
 
 const text = (value: unknown): string | null => (typeof value === 'string' && value.trim() ? value : null);
@@ -31,7 +35,13 @@ function details(p: ToolPaper, vaultId: string | null): IndexedPaper {
     venue: text(p.venue) ?? text(p.journal) ?? text(p.booktitle),
     doi: text(p.doi),
     abstract: text(p.abstract),
+    bibkey: text(p.bibkey) ?? bibkeyOf({ title: p.title as string, authors: authorsOf(p.authors), year: typeof p.year === 'number' ? p.year : null, bibtex_key: text(p.bibtex_key) }),
   };
+}
+
+/** The vault export's key for a paper (its stored bibtex_key, else author + year + first title word). */
+export function bibkeyOf(p: { title: string; authors: string[]; year: number | null; bibtex_key: string | null }): string {
+  return generateBibtexKey(p as unknown as Publication);
 }
 
 /** What bibbi's tools returned about each paper (title, vault, authors, year, venue, DOI, abstract), for its citations. */

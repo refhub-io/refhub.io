@@ -189,7 +189,7 @@ describe('ChatMessages with proposals', () => {
     ];
     render(
       <MemoryRouter>
-        <ChatMessages messages={messages} pendingUserText={null} streamingText="" streamingReasoning="" status="idle" activity={[]} thinkingSeconds={{}}
+        <ChatMessages messages={messages} pendingUserText={null} streamingText="" streamingReasoning="" status="idle" thinkingSeconds={{}}
           proposals={[proposal(), proposal({ id: 'other', tool_call_id: 'call_elsewhere' })]} deciding={[]} onDecide={noop} onApproveAll={noop} />
       </MemoryRouter>,
     );

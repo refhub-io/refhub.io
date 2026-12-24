@@ -34,7 +34,7 @@ describe('useBibbiChat', () => {
 
     expect(api.startTurn.mock.calls.map((c) => [c[1], c[2]])).toEqual([['c1', 'find maps'], ['c1', null]]);
     expect(api.runToolCall).toHaveBeenCalledWith('tok', 'c1', 'call_1', expect.any(AbortSignal));
-    expect(result.current.activity).toEqual(['searching_papers: "maps"']);
+    expect(result.current.finishedCallIds).toEqual(['call_1']);
     expect(result.current.status).toBe('idle');
     expect(result.current.error).toBeNull();
     expect(api.getConversation.mock.calls.length).toBeGreaterThan(1);

@@ -107,7 +107,7 @@ describe('a mention in your own message', () => {
       <MemoryRouter>
         <ChatMessages
           messages={[{ id: 'm1', seq: 1, role: 'user', content: 'future work in [[item:p1]]?', reasoning: null, tool_calls: null, tool_call_id: null, tool_name: null, created_at: '' }]}
-          status="idle" streamingText="" streamingReasoning="" streamingMessageId={null} pendingUserText={null} activity={[]} thinkingSeconds={{}}
+          status="idle" streamingText="" streamingReasoning="" streamingMessageId={null} pendingUserText={null} thinkingSeconds={{}}
         />
       </MemoryRouter>,
     );
