@@ -43,3 +43,11 @@ describe('toolStepsFrom', () => {
     expect(step).toMatchObject({ verb: 'proposing', detail: 'tags' });
   });
 });
+
+describe('toolStepsFrom when tools aren\'t running', () => {
+  it('shows a call with no result as not run, once bibbi stopped or failed', () => {
+    const msgs = [ask('a1', [['c1', 'list_tags', { vault_id: 'v1' }]])];
+    expect(toolStepsFrom(msgs, new Set(), papers, undefined, false)[0].status).toBe('not_run');
+    expect(toolStepsFrom(msgs, new Set(), papers, undefined, true)[0].status).toBe('running');
+  });
+});

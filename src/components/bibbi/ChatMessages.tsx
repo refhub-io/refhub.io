@@ -124,10 +124,12 @@ export function ChatMessages({
   const papers = useCitedPapers(messages, fromTools);
   const proposalsByCall = useMemo(() => new Map(proposals.map((p) => [p.tool_call_id, p])), [proposals]);
   const busy = status === 'streaming' || status === 'running_tools';
-  const steps = useMemo(() => toolStepsFrom(messages, new Set(finishedCallIds), papers, vaults), [messages, finishedCallIds, papers, vaults]);
+  const steps = useMemo(() => toolStepsFrom(messages, new Set(finishedCallIds), papers, vaults, busy), [messages, finishedCallIds, papers, vaults, busy]);
   const turnLines = useMemo(() => lastStepPerTurn(messages, steps), [messages, steps]);
   const jump = useCallback((messageId: string) => {
-    const target = document.getElementById(`bibbi-msg-${messageId}`);
+    // A message that only made calls is a box-less anchor: jump to the nearest one before it with a box.
+    let target: Element | null = document.getElementById(`bibbi-msg-${messageId}`);
+    while (target && !target.getClientRects().length) target = target.previousElementSibling;
     if (!target) return;
     target.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
     target.classList.add('bibbi-jumped');
@@ -147,7 +149,7 @@ export function ChatMessages({
           const madeCalls = Boolean(m.tool_calls?.length);
           if (hidden && !suggested.length && !madeCalls) return null;
           return (
-            <div key={m.id} id={`bibbi-msg-${m.id}`} className="scroll-mt-4 rounded-lg transition-shadow">
+            <div key={m.id} id={`bibbi-msg-${m.id}`} className={hidden && !suggested.length && !line ? 'contents' : 'scroll-mt-4 rounded-lg transition-shadow'}>
               {line && <div className="pl-12 sm:pl-[52px]"><ToolStepLine step={line.last} papers={papers} more={line.more} /></div>}
               {!hidden && <BibbiTurn text={m.content} reasoning={m.reasoning} seedKey={m.id} seconds={thinkingSeconds[m.id]} papers={papers} copyable />}
               {suggested.length > 0 && (

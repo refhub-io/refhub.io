@@ -10,7 +10,7 @@ export function replaceCiteIds(code: string, keyFor: (id: string) => string | un
     const swapped = keys.split(',').map((part) => {
       const id = part.trim();
       const key = id ? keyFor(id) : undefined;
-      return key ? part.replace(id, key) : part;
+      return key ? part.replace(id, () => key) : part;
     });
     return `${head}${swapped.join(',')}}`;
   });
@@ -21,5 +21,5 @@ const LATEX_FENCE = /(^|\n)(```|~~~)[ \t]*(latex|tex|bibtex)\b[^\n]*\n([\s\S]*?)
 /** Applies replaceCiteIds inside fenced latex, tex and bibtex blocks of a markdown text. */
 export function replaceCiteIdsInLatexBlocks(markdown: string, keyFor: (id: string) => string | undefined): string {
   return markdown.replace(LATEX_FENCE, (block, lead: string, fence: string, lang: string, body: string) =>
-    block.replace(body, replaceCiteIds(body, keyFor)));
+    block.replace(body, () => replaceCiteIds(body, keyFor)));
 }

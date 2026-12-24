@@ -97,3 +97,9 @@ describe('answerAsMarkdown fallback', () => {
     expect(dangerous(escapeAllForTest('![x](https://evil.example/a.png) <img src=x> [c](javascript:1) `a`'))).toEqual([]);
   });
 });
+
+describe('answerAsMarkdown and latex citations', () => {
+  it('copies \\cite with the bibkey, not the paper id', () => {
+    expect(answerAsMarkdown('```latex\nsee \\cite{p1}\n```', papers)).toBe('```latex\nsee \\cite{dao2022flashattention}\n```');
+  });
+});

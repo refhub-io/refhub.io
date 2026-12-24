@@ -10,7 +10,8 @@ export interface ToolStep {
   verb: string;
   paperId: string | null;
   detail: string | null;
-  status: 'running' | 'done' | 'failed';
+  /** not_run: no result, and bibbi isn't running tools (stopped, or an error cut the round short). */
+  status: 'running' | 'done' | 'failed' | 'not_run';
   error: string | null;
 }
 
@@ -62,13 +63,14 @@ function label(name: string, args: Args, result: Result, vaultName: string | nul
 /**
  * Every tool call in the chat, in order, labelled from its name, its arguments, its stored result
  * and what bibbi has read about each paper. A call without a stored result yet is done if it
- * finished this round (finishedIds), else still running.
+ * finished this round (finishedIds), else still running while tools run, and not run after.
  */
 export function toolStepsFrom(
   messages: BibbiMessage[],
   finishedIds: ReadonlySet<string>,
   papers: PaperIndex,
   vaults?: ReadonlyMap<string, { name: string }>,
+  toolsRunning = true,
 ): ToolStep[] {
   const results = new Map<string, string>();
   for (const m of messages) if (m.role === 'tool' && m.tool_call_id) results.set(m.tool_call_id, m.content);
@@ -83,7 +85,7 @@ export function toolStepsFrom(
       const vaultName = vaultId ? vaults?.get(vaultId)?.name ?? null : null;
       const { verb, paperId, detail } = label(call.name, args, result, vaultName);
       const error = result && typeof result.error === 'string' ? (str(result.message) ?? result.error.replace(/_/g, ' ')) : null;
-      const status = error ? 'failed' : stored !== undefined || finishedIds.has(call.id) ? 'done' : 'running';
+      const status = error ? 'failed' : stored !== undefined || finishedIds.has(call.id) ? 'done' : toolsRunning ? 'running' : 'not_run';
       steps.push({ callId: call.id, messageId: m.id, name: call.name, verb, paperId, detail, status, error });
     }
   }

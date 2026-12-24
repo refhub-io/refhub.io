@@ -7,6 +7,7 @@ import { toString } from 'mdast-util-to-string';
 import type { Root, RootContent, Text } from 'mdast';
 import type { PaperIndex } from '@/components/bibbi/paperIndex';
 import { getValidHttpUrl } from '@/lib/safeUrl';
+import { replaceCiteIdsInLatexBlocks } from '@/lib/bibbiCiteKeys';
 
 const CITATION = /\[\[item:([0-9a-zA-Z-]+)(?:\|([^\]]{1,40}))?\]\]/g;
 
@@ -36,7 +37,9 @@ const FLOW = new Set(['root', 'blockquote', 'listItem', 'footnoteDefinition']);
  */
 export function answerAsMarkdown(markdown: string, papers: PaperIndex): string {
   const processor = unified().use(remarkParse).use(remarkGfm).use(remarkStringify, { bullet: '-', emphasis: '*', fences: true });
-  const tree = processor.parse(citationsMarker(markdown)) as Root;
+  // In latex blocks a \cite{<paper id>} copies as the bibkey, as it shows in the chat.
+  const withKeys = replaceCiteIdsInLatexBlocks(markdown, (id) => papers.get(id)?.bibkey ?? undefined);
+  const tree = processor.parse(citationsMarker(withKeys)) as Root;
   visit(tree, (node, index, parent) => {
     if (!parent || index === undefined) return;
     const replace = (nodes: RootContent[]): [typeof SKIP, number] => { (parent.children as RootContent[]).splice(index, 1, ...nodes); return [SKIP, index]; };

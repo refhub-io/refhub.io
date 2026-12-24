@@ -39,6 +39,14 @@ describe('ToolCallsPanel rows', () => {
   });
 });
 
+describe('ToolStepLine with a paper bibbi has no details for', () => {
+  it('still says something after the colon', async () => {
+    const { ToolStepLine } = await import('./ToolStepLine');
+    render(<MemoryRouter><ToolStepLine step={{ ...step(1, 'a1'), verb: 'opening_pdf', paperId: 'zz' }} papers={new Map()} /></MemoryRouter>);
+    expect(screen.getByText(/opening_pdf:/).parentElement?.textContent).toMatch(/opening_pdf:.*a paper/);
+  });
+});
+
 describe('a turn shows its last tool call', () => {
   it('shows only the last step of a turn and how many more, with no activity list', () => {
     const calls = (id: string, ids: string[]): BibbiMessage => ({ id, seq: 1, role: 'assistant', content: '', tool_calls: ids.map((c) => ({ id: c, name: 'list_tags', arguments: '{}' })) });
@@ -53,5 +61,7 @@ describe('a turn shows its last tool call', () => {
     expect(screen.getByText(/\+2 more/)).toBeTruthy();
     expect(container.querySelector('ul[aria-live]')).toBeNull();
     expect(container.querySelector('#bibbi-msg-a2')).toBeTruthy();
+    // A message that only made calls is an anchor for jumps, not a block that adds space.
+    expect(container.querySelector('#bibbi-msg-a2')?.className).toContain('contents');
   });
 });

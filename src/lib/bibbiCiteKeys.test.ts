@@ -19,3 +19,11 @@ describe('replaceCiteIds', () => {
     expect(replaceCiteIds(`plain ${ID} {${ID}}`, keyFor)).toBe(`plain ${ID} {${ID}}`);
   });
 });
+
+describe('replaceCiteIdsInLatexBlocks keeps $ as written', async () => {
+  const { replaceCiteIdsInLatexBlocks } = await import('./bibbiCiteKeys');
+  it("doesn't read $$, $' or $& as replacement patterns", () => {
+    const md = "```latex\n$$E=mc^2$$ cost $' and $& \\cite{" + ID + "}\n```\nafter";
+    expect(replaceCiteIdsInLatexBlocks(md, keyFor)).toBe("```latex\n$$E=mc^2$$ cost $' and $& \\cite{dao2022flashattention}\n```\nafter");
+  });
+});
