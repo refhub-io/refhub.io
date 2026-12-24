@@ -20,7 +20,7 @@ CREATE FUNCTION pg_temp.field_of(p_id uuid, p_field text) RETURNS jsonb LANGUAGE
 CREATE FUNCTION pg_temp.baseline_of(p_id uuid) RETURNS jsonb LANGUAGE sql AS $$
   SELECT jsonb_build_object('fields', b.fields, 'tags', b.tags) FROM public.fork_paper_baselines AS b WHERE b.vault_publication_id = p_id $$;
 CREATE FUNCTION pg_temp.sync_of(p_fork uuid) RETURNS jsonb LANGUAGE sql AS $$
-  SELECT f.sync_baseline FROM public.vault_forks AS f WHERE f.forked_vault_id = p_fork $$;
+  SELECT st.state FROM public.fork_sync_state AS st WHERE st.forked_vault_id = p_fork $$;
 CREATE FUNCTION pg_temp.copy_of(p_fork uuid, p_canon uuid) RETURNS uuid LANGUAGE sql AS $$
   SELECT vp.id FROM public.vault_publications AS vp WHERE vp.vault_id = p_fork AND vp.original_publication_id = p_canon ORDER BY vp.created_at LIMIT 1 $$;
 
@@ -86,6 +86,8 @@ SELECT pg_temp.expect('init: known_papers are the original''s canons, nothing de
   AND jsonb_array_length(pg_temp.sync_of(pg_temp.fx('F')) -> 'known_papers') = 2
   AND pg_temp.sync_of(pg_temp.fx('F')) -> 'declined_papers' = '[]'::jsonb
   AND pg_temp.sync_of(pg_temp.fx('F')) -> 'relations' = '[]'::jsonb);
+SELECT pg_temp.expect('sync state is its own table: vault_forks (public) carries none of it',
+  NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'vault_forks' AND column_name = 'sync_baseline'));
 SELECT pg_temp.expect('a stranger can''t set up baselines for sara''s fork',
   pg_temp.as_user('tom_becker', format('SELECT to_jsonb(public.init_fork_baselines(%L))', pg_temp.fx('F'))) ? 'error');
 
@@ -207,5 +209,21 @@ SELECT pg_temp.expect('sara can''t write baselines herself',
 SELECT pg_temp.expect('sara can read her fork''s baselines; tom can''t',
   (pg_temp.as_user('sara_kessler', 'SELECT to_jsonb(count(*)) FROM public.fork_paper_baselines') )::int >= 1
   AND (pg_temp.as_user('tom_becker', format('SELECT to_jsonb(count(*)) FROM public.fork_paper_baselines AS b JOIN public.vault_publications AS vp ON vp.id = b.vault_publication_id WHERE vp.vault_id = %L', pg_temp.fx('F'))))::int = 0);
+
+SELECT pg_temp.expect('a stranger can''t read sara''s sync state; sara can',
+  (pg_temp.as_user('tom_becker', format('SELECT to_jsonb(count(*)) FROM public.fork_sync_state WHERE forked_vault_id = %L', pg_temp.fx('F'))))::int = 0
+  AND (pg_temp.as_user('sara_kessler', format('SELECT to_jsonb(count(*)) FROM public.fork_sync_state WHERE forked_vault_id = %L', pg_temp.fx('F'))))::int = 1);
+SELECT pg_temp.expect('with the original private to her, sara can''t set up baselines either',
+  pg_temp.as_user('sara_kessler', format('SELECT to_jsonb(public.init_fork_baselines(%L))', pg_temp.fx('F'))) ->> 'error' ILIKE '%original_unavailable%');
+-- A tag whose parent is in someone else's vault: its path stops at the paper's own vault.
+DO $$
+DECLARE t uuid; mine uuid;
+BEGIN
+  INSERT INTO public.tags (user_id, vault_id, name) VALUES (pg_temp.uid('tom_becker'), NULL, 'toms secret') RETURNING id INTO t;
+  INSERT INTO public.tags (user_id, vault_id, name, parent_id) VALUES (pg_temp.uid('alex_chen'), pg_temp.fx('O'), 'leafy', t) RETURNING id INTO mine;
+  INSERT INTO public.publication_tags (vault_publication_id, tag_id) VALUES (pg_temp.fx('P1'), mine);
+END $$;
+SELECT pg_temp.expect('a tag path never includes a tag from outside the paper''s vault',
+  NOT (public._fork_tag_paths(pg_temp.fx('P1'))::text ILIKE '%toms secret%'));
 
 ROLLBACK;

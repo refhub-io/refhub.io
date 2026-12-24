@@ -235,6 +235,26 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"fork_sync_state": {
+                  Row: {
+                    "forked_vault_id": string,"state": NonNullable<Json>,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "forked_vault_id": string,"state"?: NonNullable<Json>,"updated_at"?: string
+                  }
+                  Update: {
+                    "forked_vault_id"?: string,"state"?: NonNullable<Json>,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "fork_sync_state_forked_vault_id_fkey"
+      columns: ["forked_vault_id"]
+isOneToOne: true
+      referencedRelation: "vaults"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"inbox_items": {
                   Row: {
                     "created_at": string,"duplicate_of_publication_id": string | null,"filed_publication_id": string | null,"id": string,"parsed_fields": NonNullable<Json>,"sort_order": number,"source_ref": string,"source_type": string,"status": string,"suggested_tag_ids": (string)[] | null,"suggested_vault_id": string | null,"updated_at": string,"user_id": string
@@ -555,14 +575,14 @@ isOneToOne: false
                   ]
                 },"vault_forks": {
                   Row: {
-                    "created_at": string,"forked_by": string,"forked_vault_id": string,"id": string,"original_vault_id": string | null,"sync_baseline": NonNullable<Json>
+                    "created_at": string,"forked_by": string,"forked_vault_id": string,"id": string,"original_vault_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"forked_by": string,"forked_vault_id": string,"id"?: string,"original_vault_id"?: string | null,"sync_baseline"?: NonNullable<Json>
+                    "created_at"?: string,"forked_by": string,"forked_vault_id": string,"id"?: string,"original_vault_id"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"forked_by"?: string,"forked_vault_id"?: string,"id"?: string,"original_vault_id"?: string | null,"sync_baseline"?: NonNullable<Json>
+                    "created_at"?: string,"forked_by"?: string,"forked_vault_id"?: string,"id"?: string,"original_vault_id"?: string | null
                   }
                   Relationships: [
                     {

@@ -7,9 +7,10 @@
 --
 -- - fork_paper_baselines: per fork paper, the original's state it was last synced to (its
 --   bibliographic fields and tag paths). A fork paper without one is the fork's own.
--- - vault_forks.sync_baseline: { synced_at, known_papers, relations, declined_papers }, keyed by
+-- - fork_sync_state: per fork, { synced_at, known_papers, relations, declined_papers }, keyed by
 --   canonical publication ids (vault_publications.original_publication_id), which match a fork
---   paper to the original's.
+--   paper to the original's. Its own table, readable by the fork's editors only (vault_forks is
+--   public, and a fork's sync decisions are its editors' business).
 -- - init_fork_baselines(fork): sets those up (a new fork, and the backfill below).
 -- - apply_fork_sync(fork, decisions, final): applies accept/reject decisions. It re-reads the
 --   original itself and never writes a value the client sent; a field whose value changed since
@@ -53,9 +54,26 @@ CREATE POLICY fork_paper_baselines_editors_read ON public.fork_paper_baselines
            OR EXISTS (SELECT 1 FROM public.vault_shares AS s
                       WHERE s.vault_id = v.id AND s.shared_with_user_id = (SELECT auth.uid()) AND s.role IN ('editor', 'owner')))));
 
-ALTER TABLE public.vault_forks ADD COLUMN IF NOT EXISTS sync_baseline jsonb NOT NULL DEFAULT '{}'::jsonb;
-COMMENT ON COLUMN public.vault_forks.sync_baseline IS
-  '{ synced_at, known_papers: [canon], relations: [[from_canon, type, to_canon]], declined_papers: [canon] } (#297)';
+CREATE TABLE IF NOT EXISTS public.fork_sync_state (
+  forked_vault_id uuid PRIMARY KEY REFERENCES public.vaults (id) ON DELETE CASCADE,
+  state jsonb NOT NULL DEFAULT '{}'::jsonb,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+COMMENT ON TABLE public.fork_sync_state IS
+  'Per fork: { synced_at, known_papers: [canon], relations: [[from_canon, type, to_canon]], declined_papers: [canon] } (#297). Written only by init_fork_baselines() and apply_fork_sync().';
+ALTER TABLE public.fork_sync_state ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.fork_sync_state FROM anon, authenticated;
+GRANT SELECT ON public.fork_sync_state TO authenticated;
+DROP POLICY IF EXISTS fork_sync_state_editors_read ON public.fork_sync_state;
+CREATE POLICY fork_sync_state_editors_read ON public.fork_sync_state
+  FOR SELECT TO authenticated
+  USING (EXISTS (
+    SELECT 1 FROM public.vaults AS v
+    WHERE v.id = fork_sync_state.forked_vault_id
+      AND v.archived_at IS NULL
+      AND (v.user_id = (SELECT auth.uid())
+           OR EXISTS (SELECT 1 FROM public.vault_shares AS s
+                      WHERE s.vault_id = v.id AND s.shared_with_user_id = (SELECT auth.uid()) AND s.role IN ('editor', 'owner')))));
 
 -- A paper's bibliographic fields as jsonb.
 CREATE OR REPLACE FUNCTION public._fork_paper_fields(p_vault_publication_id uuid)
@@ -76,13 +94,18 @@ LANGUAGE sql
 STABLE
 SET search_path = ''
 AS $$
-  WITH RECURSIVE up AS (
+  -- Only the paper's own vault's tags: a parent elsewhere ends the path there, and that path
+  -- doesn't count (it never reaches a root in this vault).
+  WITH RECURSIVE paper AS (
+    SELECT vp.vault_id FROM public.vault_publications AS vp WHERE vp.id = p_vault_publication_id
+  ), up AS (
     SELECT t.id AS leaf, t.parent_id, t.name::text AS path
-    FROM public.publication_tags AS pt JOIN public.tags AS t ON t.id = pt.tag_id
-    WHERE pt.vault_publication_id = p_vault_publication_id
+    FROM public.publication_tags AS pt JOIN public.tags AS t ON t.id = pt.tag_id, paper
+    WHERE pt.vault_publication_id = p_vault_publication_id AND t.vault_id = paper.vault_id
     UNION ALL
     SELECT up.leaf, p.parent_id, p.name || ' › ' || up.path
-    FROM up JOIN public.tags AS p ON p.id = up.parent_id
+    FROM up JOIN public.tags AS p ON p.id = up.parent_id, paper
+    WHERE p.vault_id = paper.vault_id
   )
   SELECT COALESCE(jsonb_agg(DISTINCT path), '[]'::jsonb) FROM up WHERE parent_id IS NULL
 $$;
@@ -176,7 +199,7 @@ SET search_path = ''
 AS $$
 DECLARE fork record;
 BEGIN
-  SELECT f.original_vault_id, f.created_at, f.sync_baseline INTO fork
+  SELECT f.original_vault_id, f.created_at INTO fork
   FROM public.vault_forks AS f WHERE f.forked_vault_id = p_fork_id;
   IF NOT FOUND OR fork.original_vault_id IS NULL THEN RETURN; END IF;
   INSERT INTO public.fork_paper_baselines (vault_publication_id, fields)
@@ -186,14 +209,13 @@ BEGIN
     AND vp.original_publication_id IN (
       SELECT o.original_publication_id FROM public.vault_publications AS o WHERE o.vault_id = fork.original_vault_id)
   ON CONFLICT (vault_publication_id) DO NOTHING;
-  IF fork.sync_baseline = '{}'::jsonb THEN
-    UPDATE public.vault_forks SET sync_baseline = jsonb_build_object(
-      'synced_at', fork.created_at,
-      'known_papers', public._fork_original_canons(fork.original_vault_id),
-      'relations', '[]'::jsonb,
-      'declined_papers', '[]'::jsonb)
-    WHERE forked_vault_id = p_fork_id;
-  END IF;
+  INSERT INTO public.fork_sync_state (forked_vault_id, state)
+  VALUES (p_fork_id, jsonb_build_object(
+    'synced_at', fork.created_at,
+    'known_papers', public._fork_original_canons(fork.original_vault_id),
+    'relations', '[]'::jsonb,
+    'declined_papers', '[]'::jsonb))
+  ON CONFLICT (forked_vault_id) DO NOTHING;
 END $$;
 
 CREATE OR REPLACE FUNCTION public.init_fork_baselines(p_fork_vault_id uuid)
@@ -205,6 +227,12 @@ AS $$
 BEGIN
   IF (SELECT auth.uid()) IS NULL OR NOT public.can_edit_vault(p_fork_vault_id, (SELECT auth.uid())) THEN
     RAISE EXCEPTION 'forbidden' USING ERRCODE = '42501';
+  END IF;
+  -- Like apply_fork_sync: only while the original is readable to the caller.
+  IF NOT EXISTS (SELECT 1 FROM public.vault_forks AS f
+                 WHERE f.forked_vault_id = p_fork_vault_id AND f.original_vault_id IS NOT NULL
+                   AND public.has_vault_access((SELECT auth.uid()), f.original_vault_id, 'viewer')) THEN
+    RAISE EXCEPTION 'original_unavailable' USING ERRCODE = 'P0001';
   END IF;
   PERFORM public._init_fork_baselines(p_fork_vault_id);
 END $$;
@@ -238,14 +266,12 @@ BEGIN
   IF me IS NULL OR NOT public.can_edit_vault(p_fork_vault_id, me) THEN
     RAISE EXCEPTION 'forbidden' USING ERRCODE = '42501';
   END IF;
-  SELECT f.original_vault_id, f.sync_baseline INTO orig, sync FROM public.vault_forks AS f WHERE f.forked_vault_id = p_fork_vault_id;
+  SELECT f.original_vault_id INTO orig FROM public.vault_forks AS f WHERE f.forked_vault_id = p_fork_vault_id;
   IF orig IS NULL OR NOT public.has_vault_access(me, orig, 'viewer') THEN
     RAISE EXCEPTION 'original_unavailable' USING ERRCODE = 'P0001';
   END IF;
-  IF sync = '{}'::jsonb THEN
-    PERFORM public._init_fork_baselines(p_fork_vault_id);
-    SELECT f.sync_baseline INTO sync FROM public.vault_forks AS f WHERE f.forked_vault_id = p_fork_vault_id;
-  END IF;
+  PERFORM public._init_fork_baselines(p_fork_vault_id);  -- a no-op once set up
+  SELECT st.state INTO sync FROM public.fork_sync_state AS st WHERE st.forked_vault_id = p_fork_vault_id FOR UPDATE;
 
   -- fields
   FOR d IN SELECT * FROM jsonb_array_elements(COALESCE(p_decisions -> 'fields', '[]'::jsonb)) LOOP
@@ -416,7 +442,7 @@ BEGIN
       FROM jsonb_array_elements(COALESCE(sync -> 'declined_papers', '[]'::jsonb)) AS x WHERE public._fork_original_canons(orig) @> jsonb_build_array(x)));
     sync := jsonb_set(sync, '{synced_at}', to_jsonb(now()));
   END IF;
-  UPDATE public.vault_forks SET sync_baseline = sync WHERE forked_vault_id = p_fork_vault_id;
+  UPDATE public.fork_sync_state SET state = sync, updated_at = now() WHERE forked_vault_id = p_fork_vault_id;
 
   RETURN jsonb_build_object(
     'applied', jsonb_build_object('fields', n_fields, 'tags', n_tags, 'papers_added', n_added, 'papers_removed', n_removed, 'relations', n_relations),
