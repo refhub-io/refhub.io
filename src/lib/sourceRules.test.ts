@@ -22,4 +22,13 @@ describe('one source of truth', () => {
       .map((f) => f.path);
     expect(casting).toEqual([]);
   });
+
+  it("the app's own pictures go through ProgressiveImage (blurred placeholder, held shape, responsive sizes)", () => {
+    // OpenGraphPreview is screenshotted at build time for link cards: it must render at once.
+    const raw = source
+      .filter((f) => f.path !== 'src/components/ui/ProgressiveImage.tsx' && f.path !== 'src/pages/OpenGraphPreview.tsx')
+      .filter((f) => /<img[^>]*src=(\{?["'`]|\{[^}]*["'`])\/assets\//.test(f.text.replace(/\n\s*/g, ' ')))
+      .map((f) => f.path);
+    expect(raw).toEqual([]);
+  });
 });

@@ -2,6 +2,7 @@ import { ArrowUpRight, KeyRound } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import type { LlmProvider } from '@/lib/bibbi';
+import { ProgressiveImage } from '@/components/ui/ProgressiveImage';
 
 const PROVIDERS: { id: LlmProvider; what: string; url: string }[] = [
   { id: 'openai', what: 'gpt models; pay as you go', url: 'https://platform.openai.com/api-keys' },
@@ -27,7 +28,7 @@ export function BibbiSetupGuide({ rejectedProvider }: { rejectedProvider: LlmPro
             bibbi reads your vaults and answers with citations to your own papers. it runs on a language model key of your own: you choose the provider and pay it directly. refhub never pays for or sees your usage.
           </p>
         </div>
-        <img src="/assets/bibbi/laptop.webp" width={768} height={768} alt="bibbi the purple octopus typing on a laptop" className="mx-auto w-40 rounded-[44%_44%_30%_30%] sm:w-full" />
+        <ProgressiveImage src="/assets/bibbi/laptop.webp" sizes="160px" alt="bibbi the purple octopus typing on a laptop" className="mx-auto block w-40 rounded-[44%_44%_30%_30%] sm:w-full" />
       </div>
 
       <ol className="mt-8 space-y-6">

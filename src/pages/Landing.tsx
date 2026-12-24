@@ -9,6 +9,7 @@ import { useIsDarkMode } from '@/hooks/useIsDarkMode';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { PromoVideoPlayer } from '@/components/landing/PromoVideoPlayer';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
+import { ProgressiveImage } from '@/components/ui/ProgressiveImage';
 
 // `label` is the snake_case comment heading rendered above each card. It is kept
 // separate from `title` on purpose: deriving it from the human-readable title
@@ -104,11 +105,11 @@ export default function Landing() {
 
             <div className="relative mx-auto w-[94%] max-w-[29rem] md:w-full">
               <div aria-hidden="true" className="absolute -inset-2 rotate-[5deg] rounded-[36%_46%_26%_32%] border border-primary/40" />
-              <img
+              <ProgressiveImage
                 src="/assets/bibbi/reading.webp"
-                width={1024}
-                height={1024}
-                className="relative w-full rounded-[36%_46%_26%_32%] shadow-xl shadow-[hsl(var(--violet)/0.15)]"
+                sizes="(min-width: 768px) 29rem, 94vw"
+                priority
+                className="relative block w-full rounded-[36%_46%_26%_32%] shadow-xl shadow-[hsl(var(--violet)/0.15)]"
                 alt="bibbi the refhub octopus taking notes beside a laptop"
               />
               <svg aria-hidden="true" viewBox="0 0 56 60" fill="currentColor" className="absolute -right-1 top-[3%] w-[13%] text-primary">

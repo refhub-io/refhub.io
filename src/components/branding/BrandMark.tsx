@@ -1,4 +1,5 @@
 import { cn } from '@/lib/utils';
+import { ProgressiveImage } from '@/components/ui/ProgressiveImage';
 
 interface BrandMarkProps {
   className?: string;
@@ -7,13 +8,10 @@ interface BrandMarkProps {
 
 export function BrandMark({ className, alt = 'refhub logo' }: BrandMarkProps) {
   return (
-    <img
-      src="/assets/bibbi/mark.svg"
-      alt={alt}
-      width={40}
-      height={40}
-      className={cn('shrink-0 rounded-full dark:bg-[hsl(var(--blush))] dark:p-[0.12em]', className)}
-    />
+    // The frame carries the size, background and padding; the picture fills it.
+    <span className={cn('inline-block size-10 shrink-0 rounded-full dark:bg-[hsl(var(--blush))] dark:p-[0.12em]', className)}>
+      <ProgressiveImage src="/assets/bibbi/mark.svg" alt={alt} className="block size-full rounded-full" />
+    </span>
   );
 }
 

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { ProgressiveImage } from '@/components/ui/ProgressiveImage';
 import { Maximize, Pause, Play, Volume2, VolumeX } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -23,6 +24,8 @@ export function PromoVideoPlayer({ src, poster, className }: PromoVideoPlayerPro
   const videoRef = useRef<HTMLVideoElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const [isPlaying, setIsPlaying] = useState(false);
+  // The poster stays over the video until it first plays, then goes for good.
+  const [hasStarted, setHasStarted] = useState(false);
   const [isMuted, setIsMuted] = useState(true);
   const [progress, setProgress] = useState(0); // 0-1
   const [currentTime, setCurrentTime] = useState(0);
@@ -60,7 +63,7 @@ export function PromoVideoPlayer({ src, poster, className }: PromoVideoPlayerPro
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
-    const onPlay = () => setIsPlaying(true);
+    const onPlay = () => { setIsPlaying(true); setHasStarted(true); };
     const onPause = () => setIsPlaying(false);
     const onTimeUpdate = () => {
       setCurrentTime(video.currentTime);
@@ -91,13 +94,21 @@ export function PromoVideoPlayer({ src, poster, className }: PromoVideoPlayerPro
       <video
         ref={videoRef}
         src={src}
-        poster={poster}
         muted
         playsInline
         preload="metadata"
         onClick={togglePlay}
         className="h-full w-full cursor-pointer object-cover"
       />
+
+      {/* the poster, as a progressive picture: blurred at once, sharp when loaded */}
+      <span
+        data-promo-poster
+        aria-hidden="true"
+        className={cn('pointer-events-none absolute inset-0 transition-opacity duration-300 motion-reduce:transition-none', hasStarted && 'opacity-0')}
+      >
+        <ProgressiveImage src={poster} alt="" sizes="(min-width: 1216px) 1216px, 100vw" className="block size-full" />
+      </span>
 
       {/* centered play button - visible until first played, fades on hover once playing */}
       <button

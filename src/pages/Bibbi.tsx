@@ -11,6 +11,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useIsDarkMode } from '@/hooks/useIsDarkMode';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { ProgressiveImage } from '@/components/ui/ProgressiveImage';
 
 const EXAMPLES = [
   {
@@ -91,12 +92,12 @@ export default function Bibbi() {
 
             <div className="relative row-start-2 mx-auto w-[68%] max-w-60 md:col-start-2 md:row-span-2 md:row-start-1 md:w-full md:max-w-[22rem]">
               <div aria-hidden="true" className="absolute -inset-2 rotate-6 rounded-[45%_30%_42%_33%] border border-primary/50" />
-              <img
+              <ProgressiveImage
                 src="/assets/bibbi/idea.webp"
                 alt="bibbi the purple octopus holding up a glowing light bulb"
-                width={1254}
-                height={1254}
-                className="relative rounded-[45%_30%_42%_33%] shadow-2xl shadow-primary/20"
+                sizes="(min-width: 768px) 22rem, 68vw"
+                priority
+                className="relative block w-full rounded-[45%_30%_42%_33%] shadow-2xl shadow-primary/20"
               />
               <svg aria-hidden="true" viewBox="0 0 64 68" fill="currentColor" className="absolute -left-[6%] top-[12%] w-[16%] text-primary">
                 <path d="M25 0Q28 23 48 26Q28 29 25 52Q22 29 2 26Q22 23 25 0M51 40Q53 52 63 54Q53 56 51 68Q49 56 39 54Q49 52 51 40" />
@@ -134,7 +135,7 @@ export default function Bibbi() {
                     {question}
                   </div>
                   <div className="mt-5 flex items-start gap-3 sm:gap-4">
-                    <img alt="" src="/assets/bibbi/curious.webp" width={48} height={48} className="size-10 rounded-full sm:size-12" />
+                    <ProgressiveImage alt="" src="/assets/bibbi/curious.webp" sizes="48px" className="size-10 rounded-full sm:size-12" />
                     <div className="min-w-0">
                       <h3 className="font-mono text-sm font-semibold text-primary">bibbi</h3>
                       <p className="mt-1 max-w-xl text-sm leading-relaxed sm:text-base">{answer}</p>
