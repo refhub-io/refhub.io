@@ -57,6 +57,9 @@ export function InboxItemCard(props: InboxItemCardProps): JSX.Element {
     onPostpone,
     focused,
   } = props;
+  // Known from the item itself, so the banner and merge are there from the first frame (the title
+  // arrives a moment later): the card never grows after it has drawn.
+  const isDuplicate = Boolean(duplicatePublicationTitle || item.duplicate_of_publication_id);
 
   const title = item.parsed_fields.title || 'Untitled';
   const authors = item.parsed_fields.authors || [];
@@ -102,12 +105,12 @@ export function InboxItemCard(props: InboxItemCardProps): JSX.Element {
       <CardContent className="space-y-4">
         {/* Duplicate banner — same orange treatment AddImportDialog's own
             "possible duplicate" warning already uses. */}
-        {duplicatePublicationTitle && (
+        {isDuplicate && (
           <div className="flex items-start gap-2 bg-orange-500/10 border border-orange-500/30 rounded-md px-3 py-2">
             <AlertCircle className="h-4 w-4 text-orange-600 dark:text-orange-400 flex-shrink-0 mt-0.5" />
             <div className="flex-1 min-w-0 text-xs font-mono text-orange-600 dark:text-orange-400">
               <p className="font-semibold">duplicate_detected</p>
-              <p>matches: <em>{duplicatePublicationTitle}</em></p>
+              <p>matches: <em>{duplicatePublicationTitle ?? 'a paper in your library…'}</em></p>
             </div>
           </div>
         )}
@@ -138,9 +141,12 @@ export function InboxItemCard(props: InboxItemCardProps): JSX.Element {
         <div className="space-y-2">
           <Label className="text-sm font-semibold font-mono">tags</Label>
 
-          {selectedTags.length > 0 && (
-            <div className="flex flex-wrap gap-2 p-2 bg-muted/30 rounded-md border border-border">
-              {selectedTags.map((tag) => (
+          {/* Always there, one chip-row tall: suggested tags arrive a moment after the card draws,
+              and a row appearing then would push everything below it down. */}
+          <div className="flex min-h-[2.375rem] flex-wrap items-center gap-2 rounded-md border border-border bg-muted/30 p-2">
+            {selectedTags.length === 0 ? (
+              <span className="font-mono text-xs text-muted-foreground">// no_tags_selected</span>
+            ) : selectedTags.map((tag) => (
                 <Badge
                   key={tag.id}
                   variant="secondary"
@@ -150,9 +156,8 @@ export function InboxItemCard(props: InboxItemCardProps): JSX.Element {
                   {tag.name}
                   <X className="h-3 w-3 ml-1 group-hover/tag:opacity-100 opacity-70" />
                 </Badge>
-              ))}
-            </div>
-          )}
+            ))}
+          </div>
 
           <InboxTagSelect tags={tags} selectedTagIds={selectedTagIds} onTagsChange={onTagsChange} className="w-full" />
         </div>
@@ -174,8 +179,8 @@ export function InboxItemCard(props: InboxItemCardProps): JSX.Element {
             reject
             <KbdHint shortcut="x" className="ml-1.5" />
           </Button>
-          {duplicatePublicationTitle && (
-            <Button type="button" variant="secondary" size="sm" onClick={onMerge} className="font-mono">
+          {isDuplicate && (
+            <Button type="button" variant="secondary" size="sm" onClick={onMerge} disabled={!duplicatePublicationTitle} className="font-mono">
               merge
               <KbdHint shortcut="m" className="ml-1.5" />
             </Button>

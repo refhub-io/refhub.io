@@ -30,6 +30,8 @@ import { BrandMark, Wordmark } from '@/components/branding/BrandMark';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
+import { useVaults } from '@/hooks/useVaults';
+import { useRememberedHeight } from '@/hooks/useRememberedHeight';
 import { Vault } from '@/types/database';
 import { ProfileAvatar } from '@/components/profile/ProfileAvatar';
 import { Profile } from '@/hooks/useProfile';
@@ -101,6 +103,10 @@ export function Sidebar({
   const [showAllFavoriteVaults, setShowAllFavoriteVaults] = useState(false);
   const [showAllArchivedVaults, setShowAllArchivedVaults] = useState(false);
   const { user, signOut } = useAuth();
+  // Before the first list of vaults arrives (a first visit; later ones draw from the cache), hold
+  // the space the list took last time, so new_vault and what follows don't move when it lands.
+  const { loading: vaultsLoading } = useVaults();
+  const vaultRows = useRememberedHeight(`sidebar-vaults:${user?.id ?? 'anon'}`, !vaultsLoading, 132);
   const { favoriteVaults } = useVaultFavorites();
   const { items: pendingInboxItems } = useInbox();
   const { unreadCount } = useNotifications();
@@ -289,7 +295,7 @@ export function Sidebar({
         </div>
 
         {/* Navigation */}
-        <nav aria-label="workspace" className="lg:flex-1 lg:overflow-y-auto scrollbar-thin p-3 lg:p-4 space-y-1 lg:space-y-2 lg:min-h-0">
+        <nav aria-label="workspace" className="lg:flex-1 lg:overflow-y-auto lg:[scrollbar-gutter:stable] scrollbar-thin p-3 lg:p-4 space-y-1 lg:space-y-2 lg:min-h-0">
           <Link
             to="/inbox"
             onClick={onMobileClose}
@@ -399,6 +405,10 @@ export function Sidebar({
 
             {isVaultsExpanded && (
               <div className="mt-2 space-y-1" role="group" aria-label="my vaults" data-onboarding-target="vault-list">
+                {vaultsLoading ? (
+                  <div aria-hidden="true" style={{ height: vaultRows.height }} className="rounded-xl bg-sidebar-accent/30 motion-safe:animate-pulse" />
+                ) : (
+                <div ref={vaultRows.ref} className="space-y-1">
                 <SortableContext items={vaultIds} strategy={verticalListSortingStrategy}>
                   {visibleOwnedVaults.map((vault, index) => (
                     <SortableVaultRow key={vault.id} vaultId={vault.id}>
@@ -500,6 +510,8 @@ export function Sidebar({
                       </>
                     )}
                   </button>
+                )}
+                </div>
                 )}
 
                 <button

@@ -842,8 +842,8 @@ export function PublicationList({
                 <X /> {selectedIds.size} selected
               </Button>
             )}
-            {filteredPublications.length > 0 && (
-              <div className="flex items-center">
+            {/* Select all: always there (invisible with no papers), so the toolbar doesn't move when papers arrive. */}
+              <div className={cn('flex items-center', filteredPublications.length === 0 && 'invisible')} aria-hidden={filteredPublications.length === 0 || undefined}>
                 <KbdHint
                   shortcut={selectedIds.size > 0 ? 'Ctrl+D' : 'Ctrl+A'}
                   size="xs"
@@ -863,7 +863,6 @@ export function PublicationList({
                   )}
                 </Button>
               </div>
-            )}
 
             {selectedIds.size > 0 && onDiscoverRelated && (
               <div className="flex items-center">
@@ -900,10 +899,9 @@ export function PublicationList({
         </div>
       </header>
 
-      {/* Keyboard navigation hint bar */}
-      {filteredPublications.length > 0 && (
-        <KbdFooterHint className="shrink-0 hidden md:flex" />
-      )}
+      {/* Keyboard navigation hint bar: always there, invisible without papers, so the list below
+          never moves when papers arrive. */}
+      <KbdFooterHint className={cn('shrink-0 hidden md:flex', filteredPublications.length === 0 && 'invisible')} />
 
       {/* Publication list */}
       <div

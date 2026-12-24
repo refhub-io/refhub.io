@@ -65,8 +65,8 @@ export function ProgressiveImage({ src, alt, className, sizes, priority = false 
         height={entry.height}
         loading={priority ? 'eager' : 'lazy'}
         decoding="async"
-        // React passes fetchPriority through as the attribute
-        fetchPriority={priority ? 'high' : undefined}
+        // React 18 doesn't know fetchPriority: pass the HTML attribute itself
+        {...(priority ? { fetchpriority: 'high' } : {})}
         onLoad={() => setLoaded(true)}
         className={cn('absolute inset-0 h-full w-full object-cover', MORPH, loaded ? 'scale-100 opacity-100 blur-0' : 'scale-105 opacity-0 blur-xl')}
       />

@@ -32,6 +32,29 @@ describe('InboxItemCard', () => {
     expect(onMerge).toHaveBeenCalled();
   });
 
+  it('shows the banner and a disabled merge at once for a known duplicate, before its title loads (no layout shift)', () => {
+    render(
+      <InboxItemCard
+        item={{ ...item, duplicate_of_publication_id: 'pub-9' }} duplicatePublicationTitle={null} vaults={[vault]} tags={[]}
+        selectedVaultId={null} selectedTagIds={[]} onVaultChange={() => {}} onTagsChange={() => {}}
+        onAccept={() => {}} onReject={() => {}} onMerge={() => {}} onPostpone={() => {}} focused={false}
+      />,
+    );
+    expect(screen.getByText('duplicate_detected')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /merge/i })).toBeDisabled();
+  });
+
+  it('keeps the selected-tags row in place with no tags, so suggested tags arriving later move nothing', () => {
+    render(
+      <InboxItemCard
+        item={item} duplicatePublicationTitle={null} vaults={[vault]} tags={[]}
+        selectedVaultId={null} selectedTagIds={[]} onVaultChange={() => {}} onTagsChange={() => {}}
+        onAccept={() => {}} onReject={() => {}} onMerge={() => {}} onPostpone={() => {}} focused={false}
+      />,
+    );
+    expect(screen.getByText('// no_tags_selected')).toBeInTheDocument();
+  });
+
   it('hides the merge button when no duplicate was detected', () => {
     render(
       <InboxItemCard

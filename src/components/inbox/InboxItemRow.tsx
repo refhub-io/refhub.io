@@ -47,6 +47,8 @@ export function InboxItemRow(props: InboxItemCardProps): JSX.Element {
     onPostpone,
     focused,
   } = props;
+  // As in InboxItemCard: known from the item, so the row never changes shape when the title arrives.
+  const isDuplicate = Boolean(duplicatePublicationTitle || item.duplicate_of_publication_id);
 
   const title = item.parsed_fields.title || 'Untitled';
   const authors = item.parsed_fields.authors || [];
@@ -63,13 +65,13 @@ export function InboxItemRow(props: InboxItemCardProps): JSX.Element {
       <TableCell className="font-medium max-w-xs">
         <div className="flex items-center gap-1.5 min-w-0">
           <span className="line-clamp-2">{title}</span>
-          {duplicatePublicationTitle && (
+          {isDuplicate && (
             <Tooltip>
               <TooltipTrigger asChild>
                 <AlertCircle className="h-3.5 w-3.5 text-orange-600 dark:text-orange-400 shrink-0" />
               </TooltipTrigger>
               <TooltipContent className="font-mono text-xs">
-                duplicate_detected: <em>{duplicatePublicationTitle}</em>
+                duplicate_detected: <em>{duplicatePublicationTitle ?? 'a paper in your library…'}</em>
               </TooltipContent>
             </Tooltip>
           )}
@@ -131,10 +133,10 @@ export function InboxItemRow(props: InboxItemCardProps): JSX.Element {
             </TooltipTrigger>
             <TooltipContent className="font-mono text-xs">reject (x)</TooltipContent>
           </Tooltip>
-          {duplicatePublicationTitle && (
+          {isDuplicate && (
             <Tooltip>
               <TooltipTrigger asChild>
-                <Button type="button" variant="secondary" size="icon" className="h-8 w-8" onClick={onMerge} aria-label="Merge">
+                <Button type="button" variant="secondary" size="icon" className="h-8 w-8" onClick={onMerge} disabled={!duplicatePublicationTitle} aria-label="Merge">
                   <GitMerge className="h-4 w-4" />
                 </Button>
               </TooltipTrigger>

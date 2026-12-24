@@ -153,7 +153,9 @@ export default function TheCodex() {
       )}
 
       {/* Main content */}
-      <div className={`flex-1 ${user ? 'lg:pl-72' : ''}`}>
+      {/* min-w-0: as a flex item it would otherwise grow to its content's width (the one-line topic
+          row), widening the page instead of letting the row scroll. */}
+      <div className={`min-w-0 flex-1 ${user ? 'lg:pl-72' : ''}`}>
         <div className="min-h-screen flex flex-col">
           {/* Mobile menu button */}
           {user && !isMobileSidebarOpen && (
@@ -218,23 +220,20 @@ export default function TheCodex() {
                   </Select>
                 </div>
               </div>
-              {topicSuggestionsLoading && topicSuggestions.length === 0 && (
-                <div className="flex items-center justify-center mt-3 text-xs text-muted-foreground font-mono">
-                  loading_topics...
-                </div>
-              )}
-              {topicSuggestions.length > 0 && (
-                <div className="flex flex-wrap gap-2 mt-3 w-full justify-center px-4 lg:px-0">
-                  {topicSuggestions
-                    .filter((t) => !searchQuery || t.includes(searchQuery.toLowerCase()))
-                    .slice(0, 12)
-                    .map((topic) => (
-                      <Link key={topic} to={`/codex/topic/${topicToSlug(topic)}`}>
-                        <Badge variant="secondary" className="font-mono text-xs hover:opacity-80">{topic}</Badge>
-                      </Link>
-                    ))}
-                </div>
-              )}
+              {/* One line, always there and the same height (loading, loaded, or no topics), so the
+                  vaults below never move: topics scroll sideways rather than wrap. */}
+              <div className="mt-3 flex h-6 w-full min-w-0 items-center justify-[safe_center] gap-2 overflow-x-auto overflow-y-hidden px-4 scrollbar-none lg:px-0">
+                {topicSuggestionsLoading && topicSuggestions.length === 0 ? (
+                  <span className="font-mono text-xs text-muted-foreground">loading_topics...</span>
+                ) : topicSuggestions
+                  .filter((t) => !searchQuery || t.includes(searchQuery.toLowerCase()))
+                  .slice(0, 12)
+                  .map((topic) => (
+                    <Link key={topic} to={`/codex/topic/${topicToSlug(topic)}`}>
+                      <Badge variant="secondary" className="shrink-0 whitespace-nowrap font-mono text-xs hover:opacity-80">{topic}</Badge>
+                    </Link>
+                  ))}
+              </div>
             </div>
           </div>
 
