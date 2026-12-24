@@ -2,7 +2,8 @@ import { unified } from 'unified';
 import remarkParse from 'remark-parse';
 import remarkGfm from 'remark-gfm';
 import remarkStringify from 'remark-stringify';
-import { SKIP, visit } from 'unist-util-visit';
+import { EXIT, SKIP, visit } from 'unist-util-visit';
+import { toString } from 'mdast-util-to-string';
 import type { Root, RootContent, Text } from 'mdast';
 import type { PaperIndex } from '@/components/bibbi/paperIndex';
 import { getValidHttpUrl } from '@/lib/safeUrl';
@@ -17,6 +18,7 @@ const citationsAsText = (value: string, papers: PaperIndex) => value.replace(CIT
 });
 
 const text = (value: string): Text => ({ type: 'text', value });
+const FLOW = new Set(['root', 'blockquote', 'listItem', 'footnoteDefinition']);
 
 /**
  * bibbi's answer as markdown to paste elsewhere, under the chat's own rules (BibbiMarkdown), so a
@@ -39,7 +41,9 @@ export function answerAsMarkdown(markdown: string, papers: PaperIndex): string {
       case 'imageReference':
         return replace([text(`[${node.alt || 'image'}]`)]);
       case 'html':
-        return replace([text(node.value)]);
+        // As a block (under root, a quote or a list item) it must become a paragraph, or the
+        // writer puts the text back unescaped and it's read as markdown again.
+        return replace([FLOW.has(parent.type) ? { type: 'paragraph', children: [text(node.value)] } : text(node.value)]);
       case 'definition':
         return getValidHttpUrl(node.url) ? undefined : replace([]);
       case 'link':
@@ -51,7 +55,20 @@ export function answerAsMarkdown(markdown: string, papers: PaperIndex): string {
         return undefined;
     }
   });
-  return processor.stringify(tree).replace(/\n+$/, '');
+  const out = processor.stringify(tree).replace(/\n+$/, '');
+  // Belt and braces: read the copy back, and if anything a viewer would act on survived (some
+  // parser quirk), copy plain text instead.
+  return actsOn(processor.parse(out) as Root) ? toString(tree) : out;
+}
+
+function actsOn(tree: Root): boolean {
+  let found = false;
+  visit(tree, (node) => {
+    if (node.type === 'image' || node.type === 'imageReference' || node.type === 'html') found = true;
+    if ((node.type === 'link' || node.type === 'definition') && !getValidHttpUrl(node.url)) found = true;
+    return found ? EXIT : undefined;
+  });
+  return found;
 }
 
 // A citation's brackets would be read as link syntax; a private marker keeps it one text run.

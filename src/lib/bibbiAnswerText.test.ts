@@ -66,3 +66,14 @@ describe('answerAsMarkdown against tricks a regex would miss', () => {
     noImage(answerAsMarkdown('[x][r]\n\n[r]: javascript:alert(1)', papers));
   });
 });
+
+describe('answerAsMarkdown with raw html blocks', () => {
+  const inputs = [
+    '<div>![x](https://evil.example/a.png)</div>',
+    '<!-- ![x](https://evil.example/a.png) -->',
+    '<div>[c](javascript:alert(1))</div>',
+  ];
+  it.each(inputs.flatMap((html) => [html, `> ${html}`, `- ${html}`]))('leaves nothing a viewer would act on: %s', (input) => {
+    expect(dangerous(answerAsMarkdown(input, papers))).toEqual([]);
+  });
+});
