@@ -6,12 +6,12 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Publication, PublicationRelation, PublicationTag, Tag, Vault } from '@/types/database';
 import { filterDashboardTags } from '@/lib/dashboardTagScope';
 import type { PublicationFilter } from '@/types/filters';
-import type { Json } from '@/integrations/supabase/types';
 import { formatLibraryCopy, type RawVaultPublicationRow, type VaultPublicationLink } from '@/lib/publicationAggregate';
 import { fetchAllRowsForIds } from '@/lib/fetchAllRows';
 import type { PaperRow } from '@/lib/paperRows';
 import { findDuplicate } from '@/lib/dupeDetection';
 import { completeFilters, DEFAULT_VAULT_QUERY, fetchRelationsForPapers, VAULT_PAGE_SIZE, type VaultCursor, type VaultQuery } from '@/lib/vaultPaging';
+import { fromJson, toJson } from '@/lib/json';
 
 
 export interface LibraryPage {
@@ -32,7 +32,8 @@ export interface LibraryPage {
 }
 
 interface RawLibraryPage {
-  papers: (Record<string, unknown> & { id: string; is_library_record: boolean })[];
+  /** A library record (your own paper) or a copy in a vault, told apart by is_library_record. */
+  papers: ((Publication & { is_library_record: true }) | (RawVaultPublicationRow & { is_library_record: false }))[];
   tags: Record<string, string[]>;
   vaults: Record<string, string[]>;
   copies: Record<string, string[]>;
@@ -46,13 +47,17 @@ interface RawLibraryPage {
 function toRowsMap(rows: RawLibraryPage['papers']): Record<string, PaperRow> {
   return Object.fromEntries(rows.map((row) => [row.id, row.is_library_record
     ? { vaultCopy: false, originalId: null }
-    : { vaultCopy: true, originalId: (row.original_publication_id as string | null | undefined) ?? null }]));
+    : { vaultCopy: true, originalId: row.original_publication_id ?? null }]));
 }
 
 /** An entry as the list shows it: a library paper's row as it is, a vault copy shaped by formatLibraryCopy. */
 function toEntry(row: RawLibraryPage['papers'][number]): Publication {
-  const { is_library_record: isLibraryRecord, ...fields } = row;
-  return isLibraryRecord ? (fields as unknown as Publication) : formatLibraryCopy(fields as unknown as RawVaultPublicationRow);
+  if (row.is_library_record) {
+    const { is_library_record: _record, ...paper } = row;
+    return paper;
+  }
+  const { is_library_record: _copy, ...copy } = row;
+  return formatLibraryCopy(copy);
 }
 
 /**
@@ -76,14 +81,14 @@ export async function fetchLibraryPage(
 ): Promise<LibraryPage> {
   const { data, error } = await supabase.rpc('list_library_papers', {
     p_query: query.search.trim() || null,
-    p_filters: completeFilters(query.filters) as unknown as Json,
+    p_filters: toJson(completeFilters(query.filters)),
     p_sort: query.sortBy,
     p_direction: query.sortDirection,
-    p_after: after as unknown as Json,
+    p_after: toJson(after),
     p_limit: limit,
   });
   if (error) throw error;
-  const raw = data as unknown as RawLibraryPage;
+  const raw = fromJson<RawLibraryPage>(data);
   const papers = (raw.papers ?? []).map(toEntry);
   return {
     papers,
@@ -102,7 +107,7 @@ export async function fetchLibraryPage(
 export async function fetchLibraryPaperIds(supabase: SupabaseClient, query: VaultQuery): Promise<string[]> {
   const { data, error } = await supabase.rpc('library_paper_ids', {
     p_query: query.search.trim() || null,
-    p_filters: completeFilters(query.filters) as unknown as Json,
+    p_filters: toJson(completeFilters(query.filters)),
   });
   if (error) throw error;
   return (data as string[] | null) ?? [];
@@ -110,7 +115,7 @@ export async function fetchLibraryPaperIds(supabase: SupabaseClient, query: Vaul
 
 /** Tag id to how many entries carry it: over the whole library, or over the entries these rules match. */
 export async function fetchLibraryTagCounts(supabase: SupabaseClient, filters: PublicationFilter[] = []): Promise<Record<string, number>> {
-  const { data, error } = await supabase.rpc('library_tag_counts', { p_filters: completeFilters(filters) as unknown as Json });
+  const { data, error } = await supabase.rpc('library_tag_counts', { p_filters: toJson(completeFilters(filters)) });
   if (error) throw error;
   return (data as Record<string, number> | null) ?? {};
 }
@@ -135,7 +140,7 @@ export interface LibraryFilterCounts {
 export async function fetchLibraryFilterCounts(supabase: SupabaseClient, filterSets: PublicationFilter[][]): Promise<LibraryFilterCounts> {
   if (filterSets.length === 0) return { counts: [], any: 0 };
   const { data, error } = await supabase.rpc('library_filter_counts', {
-    p_filter_sets: filterSets.map(completeFilters) as unknown as Json,
+    p_filter_sets: toJson(filterSets.map(completeFilters)),
   });
   if (error) throw error;
   const raw = data as Partial<LibraryFilterCounts> | null;
@@ -180,15 +185,15 @@ export async function fetchMatchCandidates(
 ): Promise<MatchCandidates> {
   if (items.length === 0) return { candidatesFor: () => [], vaultsMap: {}, tagsMap: {} };
   const { data, error } = await supabase.rpc('library_match_candidates', {
-    p_items: items.map((item) => ({ key: item.key, title: item.title ?? null, authors: item.authors ?? [], doi: item.doi ?? null })) as unknown as Json,
+    p_items: toJson(items.map((item) => ({ key: item.key, title: item.title ?? null, authors: item.authors ?? [], doi: item.doi ?? null }))),
   });
   if (error) throw error;
-  const raw = data as unknown as {
+  const raw = fromJson<{
     candidates: Record<string, string[]>;
     papers: RawLibraryPage['papers'];
     tags: Record<string, string[]>;
     vaults: Record<string, string[]>;
-  };
+  }>(data);
   const byId = new Map((raw.papers ?? []).map((row) => { const paper = toEntry(row); return [paper.id, paper] as const; }));
   return {
     candidatesFor: (key) => (raw.candidates?.[key] ?? []).map((id) => byId.get(id)).filter((p): p is Publication => p != null),

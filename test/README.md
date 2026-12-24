@@ -141,6 +141,29 @@ Each file rolls back everything it does, prints `ok - ...` per check, and stops 
 CI runs the same three steps (`.github/workflows/sql-tests.yml`) on pull requests and pushes to
 `main` that touch `supabase/`, `test/` or the workflow itself. It isn't a required check yet.
 
+## end-to-end suite
+
+`npm run test:e2e` runs the whole app in headless Chromium against the local stack, organised
+**view → feature → test**: one folder per view in `test/e2e/views/` (`vault/`, `bibbi/`,
+`public/` …), one file per feature (`vault/tools.mjs`: export, tags, analytics), and the tests in
+it. It prints that tree with a tick, cross or skip per test, saves a screenshot of each failure
+to `node_modules/.cache/refhub-e2e-shots/`, and fails a test on any console error.
+
+```sh
+npm run dev                               # the app at http://localhost:8080 (or set E2E_APP_URL)
+npm run test:e2e                          # everything
+npm run test:e2e -- --view vault          # one view
+npm run test:e2e -- --view vault --feature tools
+npm run test:all                          # typecheck, lint, vitest, SQL tests, then this suite
+```
+
+It signs in as test/seed.sh's demo user (or DEMO_EMAIL / DEMO_PASSWORD) and needs Chromium
+(CHROME_PATH, or chromium on the PATH). A test that needs data the seed doesn't have skips with
+the reason. To add one, put a `{ name, run }` in the feature's file, or a new file
+`views/<view>/<feature>.mjs` exporting `{ auth: 'signed-in' | 'signed-out', tests: [...] }`;
+`run(t)` gets `t.b` (the browser: `goto`, `waitFor`, `click`, `type`, `key`), `t.go(path)`,
+`t.see(text)`, `t.expect(condition, label)` and `t.skip(reason)`.
+
 ## stopping / cleaning up
 
 ```bash

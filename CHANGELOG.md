@@ -22,6 +22,25 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
   - The relation-rewrite logic moved from `dupeMerge.ts` into the function; `test/sql/dupe-merge.sql` covers it, along with rollback and permissions.
   - Migration `20270102000000_merge_duplicate_papers.sql` must be applied before this version is deployed.
   - Found by the post-audit review: same class as audit finding FE-7.
+## [3.15.3] - 2026-12-24
+
+### Added
+- **End-to-end suite** (`test/e2e/`, `npm run test:e2e`): the whole app in headless Chromium on the local stack, organised view → feature → test.
+  - Views: auth, public vault and codex, dashboard, vault (papers, search, a paper, export via Ctrl+E with the BibTeX copied and checked, tags, analytics, fork sync), inbox, activity, researchers and profiles, smart collections, profile settings, bibbi (start screen, chat list with rename and delete, opening a chat).
+  - It prints the tree, screenshots each failure, fails a test on any console error, and skips with a reason when the seed lacks the data.
+  - `--view` and `--feature` run part of it.
+- `npm run test:all` runs everything before a PR: typecheck, lint, vitest, the SQL tests, then the end-to-end suite. `CONTRIBUTING.md` asks for it, and `test/README.md` says how to add a test.
+## [3.15.2] - 2026-12-24
+
+### Changed
+- **Engineering rules from the 2026-11 audit** are now written down: `CONTRIBUTING.md` → "Engineering rules" has the full list with reasons, and `AGENTS.md` §9 points agents to it. The rules: one source of truth, atomic writes checked by the database, no silent 1,000-row cut-off, errors never cached as data, types from the schema, access decided in the database, the API owns outside lookups, one UI API per concern, database functions measured at scale, tests where it can break, contracts across repos checked.
+- One source of truth for bibbi's `[[item:…]]` marker: `src/lib/citations.ts`, used by the markdown, the cited-paper lookup, mentions, chat titles and copy answer. Before, five files each had their own copy.
+- `jsonb` going to and from database functions goes through `src/lib/json.ts` (`fromJson` / `toJson`). The ad-hoc `as unknown as` casts in the data-loading code are gone. Library rows are typed as a library record or a vault copy, fork sync reads schema-typed rows, and `generateBibtexKey` takes only the fields it uses.
+- New guard tests (`src/lib/sourceRules.test.ts`) fail if the marker pattern is defined again elsewhere, or if a cast comes back in `src/lib`, `src/hooks` or bibbi's components.
+- Fork sync's field list (`_fork_sync_fields()`) is now pinned by a test to `BIBLIOGRAPHIC_FIELDS`, like the paper-sync list.
+
+### Fixed
+- Semantic Scholar lookups by DOI strip a `https://doi.org/` or `dx.doi.org` link with the shared helper. Before, they only stripped `doi:`, so a pasted link was sent as it was (audit FE-4 / C-3 leftover).
 
 ## [3.15.1] - 2026-12-24
 

@@ -139,7 +139,8 @@ function normalizeBibtexKeyPart(value: string): string {
     .replace(/[^a-z0-9]/g, '');
 }
 
-export function generateBibtexKey(pub: Publication): string {
+/** The citation key: the stored one, else first author's last name + year + first title word. */
+export function generateBibtexKey(pub: Pick<Publication, 'bibtex_key' | 'authors' | 'year' | 'title'>): string {
   // A stored key is kept as the user wrote it; only characters a key can't contain are dropped.
   const stored = (pub.bibtex_key || '').replace(INVALID_KEY_CHARS, '');
   if (stored) return stored;

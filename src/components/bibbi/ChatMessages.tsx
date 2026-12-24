@@ -15,6 +15,7 @@ import { ProposalGroup } from './ProposalGroup';
 import { ThinkingBlock, WorkingRow } from './ThinkingBlock';
 import { PaperCitation } from './PaperCitation';
 import { paperIndexFrom, type PaperIndex } from './paperIndex';
+import { citationPattern } from '@/lib/citations';
 
 function BibbiTurn({ text, reasoning, seedKey, seconds, streaming, waiting = false, papers, copyable = false }: {
   text: string; reasoning?: string | null; seedKey: string; seconds?: number; streaming?: boolean;
@@ -77,13 +78,12 @@ function lastStepPerTurn(messages: BibbiMessage[], steps: ToolStep[]): Map<strin
   return lines;
 }
 
-const MENTION = /\[\[item:([0-9a-zA-Z-]+)(?:\|[^\]]{1,40})?\]\]/g;
 
 /** Your own message, with each paper you mentioned ([[item:<id>]]) as its chip. */
 function WithMentions({ text, papers }: { text: string; papers: PaperIndex }) {
   const parts: ReactNode[] = [];
   let last = 0;
-  for (const match of text.matchAll(MENTION)) {
+  for (const match of text.matchAll(citationPattern())) {
     const at = match.index ?? 0;
     if (at > last) parts.push(text.slice(last, at));
     parts.push(<PaperCitation key={`${at}-${match[1]}`} itemId={match[1]} papers={papers} onPrimary />);

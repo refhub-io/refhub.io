@@ -91,3 +91,21 @@ describe('BIBLIOGRAPHIC_FIELDS', () => {
     expect([...BIBLIOGRAPHIC_FIELDS].sort()).toEqual(fields.sort());
   });
 });
+
+describe('fork sync fields (#297)', () => {
+  // apply_fork_sync() compares and copies the same 29 fields: its list must match too.
+  it('matches _fork_sync_fields() in the newest migration that defines it', () => {
+    const dir = join(process.cwd(), 'supabase', 'migrations');
+    const newest = readdirSync(dir)
+      .filter((file) => file.endsWith('.sql'))
+      .sort()
+      .reverse()
+      .map((file) => readFileSync(join(dir, file), 'utf8'))
+      .find((sql) => /FUNCTION public\._fork_sync_fields\(/.test(sql));
+    const body = /FUNCTION public\._fork_sync_fields\(\)[\s\S]*?SELECT ARRAY\[([\s\S]*?)\]/.exec(newest ?? '')?.[1] ?? '';
+    const fields = [...body.matchAll(/'([a-z_]+)'/g)].map((match) => match[1]);
+    expect(fields.length).toBe(29);
+    expect([...BIBLIOGRAPHIC_FIELDS].sort()).toEqual(fields.sort());
+  });
+});
+

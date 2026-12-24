@@ -20,6 +20,8 @@
     "seed:scale": "bash test/seed-scale.sh",
     "perf:check": "node test/perf/check.mjs",
     "test:sql": "bash test/sql/run.sh",
+    "test:e2e": "node test/e2e/run.mjs",
+    "test:all": "npm run typecheck && npx eslint src --max-warnings 0 && npx vitest run && npm run test:sql && npm run test:e2e",
     "types:gen": "npx supabase gen types typescript --local --schema public,graphql_public > src/integrations/supabase/types.ts.tmp && mv src/integrations/supabase/types.ts.tmp src/integrations/supabase/types.ts"
   },
   "dependencies": {
