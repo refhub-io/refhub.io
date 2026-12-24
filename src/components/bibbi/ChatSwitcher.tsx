@@ -6,9 +6,10 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { cn } from '@/lib/utils';
 import type { ConversationSummary } from '@/lib/bibbi';
 import { ChatNameField } from './ChatNameField';
+import { citationPattern } from '@/lib/citations';
 
 /** A chat's title for display: a mention marker left from before the API named mentions reads @paper. */
-const chatTitle = (title: string) => title.replace(/\[\[item:[0-9a-zA-Z-]+(?:\|[^\]]{1,40})?\]\]/g, '@paper') || 'new chat';
+const chatTitle = (title: string) => title.replace(citationPattern(), '@paper') || 'new chat';
 
 const daysLeft = (expiresAt: string) => Math.max(0, Math.ceil((new Date(expiresAt).getTime() - Date.now()) / 86400000));
 

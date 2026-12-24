@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Profile } from '@/types/database';
+import { fromJson } from '@/lib/json';
 
 /** A researcher's card in the directory: their public profile and how much they've collected. */
 export interface ResearcherCardData extends Profile {
@@ -30,5 +31,5 @@ export async function fetchResearchersPage(
     p_offset: query.offset ?? 0,
   });
   if (error) throw error;
-  return data as unknown as ResearchersPage;
+  return fromJson<ResearchersPage>(data);
 }

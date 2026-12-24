@@ -1,5 +1,6 @@
 import { supabase } from '@/integrations/supabase/client';
 import type { Json } from '@/integrations/supabase/types';
+import { fromJson, toJson } from '@/lib/json';
 import { fetchAllRows, fetchAllRowsForIds } from '@/lib/fetchAllRows';
 import { md5 } from '@/lib/md5';
 import { BIBLIOGRAPHIC_FIELDS, type BibliographicField } from '@/lib/publicationSync';
@@ -12,11 +13,11 @@ import { BIBLIOGRAPHIC_FIELDS, type BibliographicField } from '@/lib/publication
 
 export type FieldValue = string | number | boolean | string[] | null;
 
-export interface ForkRow { id: string; original_publication_id: string | null; created_at: string; [field: string]: unknown }
+export interface ForkRow { id: string; original_publication_id: string | null; created_at: string | null; [field: string]: unknown }
 export interface ForkTag { id: string; name: string; parent_id: string | null; color?: string | null; created_at?: string }
 export interface ForkAssignment { vault_publication_id: string | null; tag_id: string }
 export interface ForkRelation { publication_id: string; related_publication_id: string; relation_type: string }
-export interface ForkBaseline { vault_publication_id: string; fields: Record<string, unknown>; tags: unknown }
+export interface ForkBaseline { vault_publication_id: string; fields: Json; tags: Json }
 export interface ForkSyncState { synced_at?: string; known_papers?: string[]; relations?: [string, string, string][]; declined_papers?: string[]; backfilled?: boolean }
 
 export interface ForkSyncSnapshot {
@@ -89,7 +90,8 @@ const lower = (s: string) => s.toLowerCase();
 
 /** The oldest row per canon; rows without a canon can't be matched. */
 function byCanon(rows: ForkRow[]): Map<string, ForkRow> {
-  const sorted = [...rows].sort((a, b) => (a.created_at < b.created_at ? -1 : a.created_at > b.created_at ? 1 : a.id < b.id ? -1 : 1));
+  const at = (r: ForkRow) => r.created_at ?? '';
+  const sorted = [...rows].sort((a, b) => (at(a) < at(b) ? -1 : at(a) > at(b) ? 1 : a.id < b.id ? -1 : 1));
   const map = new Map<string, ForkRow>();
   for (const r of sorted) if (r.original_publication_id && !map.has(r.original_publication_id)) map.set(r.original_publication_id, r);
   return map;
@@ -142,19 +144,20 @@ export function computeForkSyncReview(s: ForkSyncSnapshot): ForkSyncReview {
   for (const row of s.forkRows) {
     const baseline = baselineOf.get(row.id);
     if (!baseline) continue; // the fork's own paper
+    const baseFields = fromJson<Record<string, unknown>>(baseline.fields) ?? {};
     const canon = row.original_publication_id;
     const theirs = canon ? original.get(canon) : undefined;
     if (!canon || !theirs) { removed.push({ forkPaperId: row.id, title: String(row.title ?? '') }); continue; }
     if (fork.get(canon)?.id !== row.id) continue; // a duplicate copy: only the oldest is followed
     const fields: ForkFieldChange[] = [];
     for (const field of BIBLIOGRAPHIC_FIELDS) {
-      const base = asValue(baseline.fields[field]);
+      const base = asValue(baseFields[field]);
       const now = asValue(theirs[field]);
       const yours = asValue(row[field]);
       if (same(now, base) || same(yours, now)) continue;
       fields.push({ field, baseline: base, original: now, yours, bothChanged: !same(yours, base), uncertain: Boolean(s.syncBaseline.backfilled), seen: forkSyncToken(now) });
     }
-    const basePaths = Array.isArray(baseline.tags) ? (baseline.tags as string[]) : [];
+    const basePaths = Array.isArray(baseline.tags) ? fromJson<string[]>(baseline.tags) : [];
     const theirPaths = originalPaths.get(theirs.id) ?? [];
     const yourPaths = forkPaths.get(row.id) ?? [];
     const added = theirPaths.filter((p) => !hasPath(basePaths, p) && !hasPath(yourPaths, p));
@@ -234,19 +237,20 @@ export function computeForkSyncReview(s: ForkSyncSnapshot): ForkSyncReview {
 
 type Result<T> = { data: T[]; error: unknown };
 const failed = (error: unknown) => new Error((error as { message?: string } | null)?.message ?? 'could not read the vaults');
-const ROW_COLUMNS = ['id', 'original_publication_id', 'created_at', ...BIBLIOGRAPHIC_FIELDS].join(', ');
 
 /** Everything the review needs, read as the signed-in editor (paged, in parallel). */
 export async function loadForkSyncSnapshot(forkVaultId: string, originalVaultId: string): Promise<ForkSyncSnapshot> {
-  type Page = PromiseLike<{ data: ForkRow[] | null; error: unknown }>;
-  const rows = (table: 'vault_publications' | 'readable_vault_publications', vaultId: string) => fetchAllRows<ForkRow>((from, to) => (table === 'vault_publications'
-    ? supabase.from('vault_publications').select(ROW_COLUMNS).eq('vault_id', vaultId).order('id').range(from, to)
-    : supabase.from('readable_vault_publications').select(ROW_COLUMNS).eq('vault_id', vaultId).order('id').range(from, to)) as unknown as Page);
+  // Whole rows (typed by the schema): the review reads all 29 bibliographic fields of each.
+  const forkPapers = (vaultId: string) => fetchAllRows<ForkRow>((from, to) =>
+    supabase.from('vault_publications').select('*').eq('vault_id', vaultId).order('id').range(from, to));
+  const originalPapers = (vaultId: string) => fetchAllRows<ForkRow>((from, to) =>
+    supabase.from('readable_vault_publications').select('*').eq('vault_id', vaultId).order('id').range(from, to)
+      .then(({ data, error }) => ({ data: (data ?? []).filter((r): r is typeof r & { id: string } => Boolean(r.id)), error })));
   const tags = (vaultId: string) => fetchAllRows<ForkTag>((from, to) =>
     supabase.from('tags').select('id, name, parent_id, color, created_at').eq('vault_id', vaultId).order('id').range(from, to));
   const [forkRows, originalRows, forkTags, originalTags, state] = await Promise.all([
-    rows('vault_publications', forkVaultId),
-    rows('readable_vault_publications', originalVaultId),
+    forkPapers(forkVaultId),
+    originalPapers(originalVaultId),
     tags(forkVaultId),
     tags(originalVaultId),
     supabase.from('fork_sync_state').select('state').eq('forked_vault_id', forkVaultId).maybeSingle(),
@@ -261,7 +265,7 @@ export async function loadForkSyncSnapshot(forkVaultId: string, originalVaultId:
     supabase.from('publication_relations').select('publication_id, related_publication_id, relation_type').in('publication_id', chunk).order('id').range(from, to));
   const [baselines, forkAssignments, originalAssignments, forkRelations, originalRelations] = await Promise.all([
     fetchAllRowsForIds<ForkBaseline>(forkIds, (chunk, from, to) =>
-      supabase.from('fork_paper_baselines').select('vault_publication_id, fields, tags').in('vault_publication_id', chunk).order('vault_publication_id').range(from, to) as unknown as PromiseLike<{ data: ForkBaseline[] | null; error: unknown }>),
+      supabase.from('fork_paper_baselines').select('vault_publication_id, fields, tags').in('vault_publication_id', chunk).order('vault_publication_id').range(from, to)),
     assignments(forkIds),
     assignments(originalIds),
     relationsOf(forkIds),
@@ -278,7 +282,7 @@ export async function loadForkSyncSnapshot(forkVaultId: string, originalVaultId:
     originalAssignments: originalAssignments.data,
     forkRelations: forkRelations.data,
     originalRelations: originalRelations.data,
-    syncBaseline: ((state.data as { state?: ForkSyncState } | null)?.state ?? {}) as ForkSyncState,
+    syncBaseline: fromJson<ForkSyncState | null>(state.data?.state) ?? {},
   };
 }
 
@@ -296,9 +300,9 @@ export async function applyForkSync(forkVaultId: string, decisions: ForkSyncDeci
   const total: ForkSyncResult = { applied: { fields: 0, tags: 0, papers_added: 0, papers_removed: 0, relations: 0 }, rejected: 0, stale: 0 };
   for (let i = 0; i < chunks.length; i += 1) {
     const part = Object.fromEntries(KINDS.map((kind) => [kind, chunks[i].filter((c) => c.kind === kind).map((c) => c.item)]));
-    const { data, error } = await supabase.rpc('apply_fork_sync', { p_fork_vault_id: forkVaultId, p_decisions: part as unknown as Json, p_final: i === chunks.length - 1 });
+    const { data, error } = await supabase.rpc('apply_fork_sync', { p_fork_vault_id: forkVaultId, p_decisions: toJson(part), p_final: i === chunks.length - 1 });
     if (error) throw new Error(error.message);
-    const result = data as unknown as ForkSyncResult;
+    const result = fromJson<ForkSyncResult>(data);
     for (const kind of KINDS) total.applied[kind] += result.applied?.[kind] ?? 0;
     total.rejected += result.rejected ?? 0;
     total.stale += result.stale ?? 0;

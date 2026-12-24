@@ -6,6 +6,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.15.2] - 2026-12-24
+
+### Changed
+- **Engineering rules from the 2026-11 audit** are now written down: `CONTRIBUTING.md` → "Engineering rules" has the full list with reasons, and `AGENTS.md` §9 points agents to it. The rules: one source of truth, atomic writes checked by the database, no silent 1,000-row cut-off, errors never cached as data, types from the schema, access decided in the database, the API owns outside lookups, one UI API per concern, database functions measured at scale, tests where it can break, contracts across repos checked.
+- One source of truth for bibbi's `[[item:…]]` marker: `src/lib/citations.ts`, used by the markdown, the cited-paper lookup, mentions, chat titles and copy answer. Before, five files each had their own copy.
+- `jsonb` going to and from database functions goes through `src/lib/json.ts` (`fromJson` / `toJson`). The ad-hoc `as unknown as` casts in the data-loading code are gone. Library rows are typed as a library record or a vault copy, fork sync reads schema-typed rows, and `generateBibtexKey` takes only the fields it uses.
+- New guard tests (`src/lib/sourceRules.test.ts`) fail if the marker pattern is defined again elsewhere, or if a cast comes back in `src/lib`, `src/hooks` or bibbi's components.
+- Fork sync's field list (`_fork_sync_fields()`) is now pinned by a test to `BIBLIOGRAPHIC_FIELDS`, like the paper-sync list.
+
+### Fixed
+- Semantic Scholar lookups by DOI strip a `https://doi.org/` or `dx.doi.org` link with the shared helper. Before, they only stripped `doi:`, so a pasted link was sent as it was (audit FE-4 / C-3 leftover).
+
 ## [3.15.1] - 2026-12-24
 
 ### Changed

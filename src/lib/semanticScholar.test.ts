@@ -71,6 +71,13 @@ describe('semanticScholar', () => {
     });
   });
 
+  it('strips a DOI link or prefix with the shared helper before asking the API', async () => {
+    vi.mocked(fetch).mockResolvedValue(new Response(JSON.stringify({ data: null }), { status: 200, headers: { 'content-type': 'application/json' } }));
+    await fetchSemanticScholarMetadataByDoi('https://doi.org/10.123/Example').catch(() => null);
+    const body = JSON.parse(String(vi.mocked(fetch).mock.calls[0][1]?.body));
+    expect(body.doi).toBe('10.123/Example');
+  });
+
   it('formats rate-limit errors with an actionable rerun hint', () => {
     const error = Object.assign(new Error('Semantic Scholar rate limit exceeded'), {
       code: 'semantic_scholar_rate_limited',

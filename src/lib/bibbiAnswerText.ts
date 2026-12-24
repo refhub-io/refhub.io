@@ -8,10 +8,10 @@ import type { Root, RootContent, Text } from 'mdast';
 import type { PaperIndex } from '@/components/bibbi/paperIndex';
 import { getValidHttpUrl } from '@/lib/safeUrl';
 import { replaceCiteIdsInLatexBlocks } from '@/lib/bibbiCiteKeys';
+import { citationPattern } from '@/lib/citations';
 
-const CITATION = /\[\[item:([0-9a-zA-Z-]+)(?:\|([^\]]{1,40}))?\]\]/g;
 
-const citationsAsText = (value: string, papers: PaperIndex) => value.replace(CITATION, (_m, id: string, where?: string) => {
+const citationsAsText = (value: string, papers: PaperIndex) => value.replace(citationPattern(), (_m, id: string, where?: string) => {
   const paper = papers.get(id);
   const parts = paper ? [paper.title, paper.year ? String(paper.year) : null] : ['paper'];
   if (where) parts.push(where);
@@ -83,7 +83,7 @@ function actsOn(tree: Root): boolean {
 const MARK_OPEN = '\u{E000}';
 const MARK_CLOSE = '\u{E001}';
 function citationsMarker(markdown: string): string {
-  return markdown.replace(CITATION, (whole) => `${MARK_OPEN}${whole.slice(2, -2)}${MARK_CLOSE}`);
+  return markdown.replace(citationPattern(), (whole) => `${MARK_OPEN}${whole.slice(2, -2)}${MARK_CLOSE}`);
 }
 function unmark(value: string): string {
   return value.replace(new RegExp(`${MARK_OPEN}([^${MARK_CLOSE}]*)${MARK_CLOSE}`, 'gu'), '[[$1]]');

@@ -5,9 +5,9 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Publication, PublicationRelation, PublicationTag, Tag, Vault, VaultShare } from '@/types/database';
 import type { PublicationFilter } from '@/types/filters';
 import type { SortDirection, SortField } from '@/types/sorting';
-import type { Json } from '@/integrations/supabase/types';
 import { formatVaultPublication } from '@/lib/formatVaultPublication';
 import { buildPdfAssetsMap } from '@/lib/vaultContent';
+import { fromJson, toJson } from '@/lib/json';
 
 export const VAULT_PAGE_SIZE = 100;
 /** Rows per call when reading a set PostgREST caps at 1000 rows. */
@@ -80,14 +80,14 @@ export async function fetchVaultPage(
   const { data, error } = await supabase.rpc('list_vault_papers', {
     p_vault_id: vaultId,
     p_query: query.search.trim() || null,
-    p_filters: completeFilters(query.filters) as unknown as Json,
+    p_filters: toJson(completeFilters(query.filters)),
     p_sort: query.sortBy,
     p_direction: query.sortDirection,
-    p_after: after as unknown as Json,
+    p_after: toJson(after),
     p_limit: limit,
   });
   if (error) throw error;
-  const raw = data as unknown as RawPage;
+  const raw = fromJson<RawPage>(data);
   const papers = (raw.papers ?? []).map((row) => formatVaultPublication(row as Parameters<typeof formatVaultPublication>[0]));
   return {
     papers,
@@ -104,7 +104,7 @@ export async function fetchVaultPaperIds(supabase: SupabaseClient, vaultId: stri
   const { data, error } = await supabase.rpc('vault_paper_ids', {
     p_vault_id: vaultId,
     p_query: query.search.trim() || null,
-    p_filters: completeFilters(query.filters) as unknown as Json,
+    p_filters: toJson(completeFilters(query.filters)),
   });
   if (error) throw error;
   return (data as string[] | null) ?? [];

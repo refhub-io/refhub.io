@@ -4,6 +4,7 @@
 import { supabase } from '@/integrations/supabase/client';
 import type { VaultRole, VaultVisibility } from '@/types/vault-extensions';
 import type { Vault } from '@/types/database';
+import { fromJson } from '@/lib/json';
 
 export interface VaultAccessResult {
   canView: boolean;
@@ -70,7 +71,7 @@ export async function checkVaultAccess(vaultId: string, knownVault: Vault | null
     if (metadataError) throw metadataError;
     // Nothing: the vault doesn't exist, or is private.
     if (!metadata || metadata.length === 0) return DENIED;
-    vaultData = metadata[0] as unknown as Vault;
+    vaultData = fromJson<Vault>(metadata[0]);
   } else {
     vaultData = vault as Vault;
   }
