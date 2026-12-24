@@ -1,0 +1,487 @@
+{
+  "/assets/bibbi/curious.webp": {
+    "width": 320,
+    "height": 320,
+    "placeholder": "data:image/webp;base64,UklGRoQAAABXRUJQVlA4IHgAAAAwAgCdASoQABAAA4BaJbACdAYqNS8/xLrggAD+9NlLYtH/f/zLP1vEnE3DZt2SqB9WQAVy3i6mgD4nOS4Ixe5qH42YyyFXVq4LsTuPl3Qf32rx7AVlZzh5Ke/Y0vFwQScyYBC8P/n2bhUlmnASFszEa+3VaTSJAAA=",
+    "srcset": [
+      {
+        "src": "/assets/responsive/bibbi/curious-96.webp",
+        "width": 96
+      },
+      {
+        "src": "/assets/responsive/bibbi/curious-160.webp",
+        "width": 160
+      },
+      {
+        "src": "/assets/responsive/bibbi/curious-240.webp",
+        "width": 240
+      },
+      {
+        "src": "/assets/bibbi/curious.webp",
+        "width": 320
+      }
+    ]
+  },
+  "/assets/bibbi/idea.webp": {
+    "width": 1254,
+    "height": 1254,
+    "placeholder": "data:image/webp;base64,UklGRoQAAABXRUJQVlA4IHgAAABwAgCdASoQABAAA4BaJaACdAdwLeMtl46PeKFwAP7zgJNOU45/b+ynpZ+dj7pKsz68RgCmsXHMcHz6Agp5G3vwwER6YfMYh6npEH4j0f0uuTcMYzrPG7dRBGk3C+A9Y9mJG7UNcM5C23+1LZ6cOd2C3o+ygTzQAAA=",
+    "srcset": [
+      {
+        "src": "/assets/responsive/bibbi/idea-96.webp",
+        "width": 96
+      },
+      {
+        "src": "/assets/responsive/bibbi/idea-160.webp",
+        "width": 160
+      },
+      {
+        "src": "/assets/responsive/bibbi/idea-240.webp",
+        "width": 240
+      },
+      {
+        "src": "/assets/responsive/bibbi/idea-320.webp",
+        "width": 320
+      },
+      {
+        "src": "/assets/responsive/bibbi/idea-480.webp",
+        "width": 480
+      },
+      {
+        "src": "/assets/responsive/bibbi/idea-640.webp",
+        "width": 640
+      },
+      {
+        "src": "/assets/responsive/bibbi/idea-960.webp",
+        "width": 960
+      },
+      {
+        "src": "/assets/bibbi/idea.webp",
+        "width": 1254
+      }
+    ]
+  },
+  "/assets/bibbi/laptop.webp": {
+    "width": 768,
+    "height": 768,
+    "placeholder": "data:image/webp;base64,UklGRnwAAABXRUJQVlA4IHAAAACQAgCdASoQABAAA4BaJaACdAYp19gKN2nzKbEWAAD+84CTTlPBGG+0zRAinbWo3qm04K9hcgAVJGpr38my9aPt/Ij7LQlBocUD/2foH9GCpUes2A+uDL1TRVHrq44/6xGZvW7eEG2V2YmYCa024AAA",
+    "srcset": [
+      {
+        "src": "/assets/responsive/bibbi/laptop-96.webp",
+        "width": 96
+      },
+      {
+        "src": "/assets/responsive/bibbi/laptop-160.webp",
+        "width": 160
+      },
+      {
+        "src": "/assets/responsive/bibbi/laptop-240.webp",
+        "width": 240
+      },
+      {
+        "src": "/assets/responsive/bibbi/laptop-320.webp",
+        "width": 320
+      },
+      {
+        "src": "/assets/responsive/bibbi/laptop-480.webp",
+        "width": 480
+      },
+      {
+        "src": "/assets/responsive/bibbi/laptop-640.webp",
+        "width": 640
+      },
+      {
+        "src": "/assets/bibbi/laptop.webp",
+        "width": 768
+      }
+    ]
+  },
+  "/assets/bibbi/mark.svg": {
+    "width": 2508,
+    "height": 2508,
+    "placeholder": "data:image/webp;base64,UklGRgABAABXRUJQVlA4WAoAAAAQAAAADwAADwAAQUxQSJoAAAABgGNt2/HoCXu7TJusxC5T2kk/nW3bswJ1qmyjt4138GsJETEBENY2sL83aOUQeiMieguwWF6I8dHMVEOsJUzTbJNME2xd/+SaMJtPJwNGluQHTNuSzS5gbVbUzdQinlsEcnT+zfR9TjEAvvIzuvumOzotdwHwXG1S3c7+0WYLbVzbAVVzR+kMRZM0VdrRpMD/xE4WouJuBIICVlA4IEAAAACQAQCdASoQABAAA4BaJbA3AJDgCKAA/vDY0/td+IDMNI2bZ72d/7aU+gR+FfxcVFMf2LmsFkOXk9bEJorQDAAA",
+    "srcset": []
+  },
+  "/assets/bibbi/reading.webp": {
+    "width": 1024,
+    "height": 1024,
+    "placeholder": "data:image/webp;base64,UklGRnoAAABXRUJQVlA4IG4AAABQAgCdASoQABAAA4BaJZgCdAYtfWcmuU33z4gA/vOIHnPZysBKGGyznyvZn8QzzeJ9CL8LWlXSu19miOoG+CRI9Rbm2O34dpqNPIhPav/E7VkZpQ0/eugvBbEjWC0WpV3yFQL4fMS6oDLbYIAAAA==",
+    "srcset": [
+      {
+        "src": "/assets/responsive/bibbi/reading-96.webp",
+        "width": 96
+      },
+      {
+        "src": "/assets/responsive/bibbi/reading-160.webp",
+        "width": 160
+      },
+      {
+        "src": "/assets/responsive/bibbi/reading-240.webp",
+        "width": 240
+      },
+      {
+        "src": "/assets/responsive/bibbi/reading-320.webp",
+        "width": 320
+      },
+      {
+        "src": "/assets/responsive/bibbi/reading-480.webp",
+        "width": 480
+      },
+      {
+        "src": "/assets/responsive/bibbi/reading-640.webp",
+        "width": 640
+      },
+      {
+        "src": "/assets/responsive/bibbi/reading-960.webp",
+        "width": 960
+      },
+      {
+        "src": "/assets/bibbi/reading.webp",
+        "width": 1024
+      }
+    ]
+  },
+  "/assets/bibbi/thinking.webp": {
+    "width": 320,
+    "height": 320,
+    "placeholder": "data:image/webp;base64,UklGRoQAAABXRUJQVlA4IHgAAACQAgCdASoQABAAA4BaJbACdAYuHqc2SfJB8t5egAD+879h68zSgZBP5sVx9ULE/3JlxA+vGHTSiVndEvUouoTzS7xn2taqovJmB/4zJHz4L1AD+12Ld4H8idxxCGrqbcm6gnjUzWo1F8DtLQIyF0aUShFMpudiQAA=",
+    "srcset": [
+      {
+        "src": "/assets/responsive/bibbi/thinking-96.webp",
+        "width": 96
+      },
+      {
+        "src": "/assets/responsive/bibbi/thinking-160.webp",
+        "width": 160
+      },
+      {
+        "src": "/assets/responsive/bibbi/thinking-240.webp",
+        "width": 240
+      },
+      {
+        "src": "/assets/bibbi/thinking.webp",
+        "width": 320
+      }
+    ]
+  },
+  "/assets/promo/bibbi/dark/portrait-poster.jpg": {
+    "width": 1080,
+    "height": 1350,
+    "placeholder": "data:image/webp;base64,UklGRlgAAABXRUJQVlA4IEwAAADQAwCdASoQABQAPu1iqU2ppaOiMAgBMB2JYwCdACHfwO1ePKDAegAA/u5ziOl5KkaKOSqLlNAjwCibsr5ARt61pO1v47riyFRYgAAA",
+    "srcset": [
+      {
+        "src": "/assets/responsive/promo/bibbi/dark/portrait-poster-96.webp",
+        "width": 96
+      },
+      {
+        "src": "/assets/responsive/promo/bibbi/dark/portrait-poster-160.webp",
+        "width": 160
+      },
+      {
+        "src": "/assets/responsive/promo/bibbi/dark/portrait-poster-240.webp",
+        "width": 240
+      },
+      {
+        "src": "/assets/responsive/promo/bibbi/dark/portrait-poster-320.webp",
+        "width": 320
+      },
+      {
+        "src": "/assets/responsive/promo/bibbi/dark/portrait-poster-480.webp",
+        "width": 480
+      },
+      {
+        "src": "/assets/responsive/promo/bibbi/dark/portrait-poster-640.webp",
+        "width": 640
+      },
+      {
+        "src": "/assets/responsive/promo/bibbi/dark/portrait-poster-960.webp",
+        "width": 960
+      },
+      {
+        "src": "/assets/promo/bibbi/dark/portrait-poster.jpg",
+        "width": 1080
+      }
+    ]
+  },
+  "/assets/promo/bibbi/dark/wide-poster.jpg": {
+    "width": 1280,
+    "height": 720,
+    "placeholder": "data:image/webp;base64,UklGRkQAAABXRUJQVlA4IDgAAADQAQCdASoQAAkAA4BaJQBOgCE73dDgAAD+9LTW1EwiCGcWnHH+Gdnk5ddbpsFtyCZLlXq8uQaAAA==",
+    "srcset": [
+      {
+        "src": "/assets/responsive/promo/bibbi/dark/wide-poster-96.webp",
+        "width": 96
+      },
+      {
+        "src": "/assets/responsive/promo/bibbi/dark/wide-poster-160.webp",
+        "width": 160
+      },
+      {
+        "src": "/assets/responsive/promo/bibbi/dark/wide-poster-240.webp",
+        "width": 240
+      },
+      {
+        "src": "/assets/responsive/promo/bibbi/dark/wide-poster-320.webp",
+        "width": 320
+      },
+      {
+        "src": "/assets/responsive/promo/bibbi/dark/wide-poster-480.webp",
+        "width": 480
+      },
+      {
+        "src": "/assets/responsive/promo/bibbi/dark/wide-poster-640.webp",
+        "width": 640
+      },
+      {
+        "src": "/assets/responsive/promo/bibbi/dark/wide-poster-960.webp",
+        "width": 960
+      },
+      {
+        "src": "/assets/promo/bibbi/dark/wide-poster.jpg",
+        "width": 1280
+      }
+    ]
+  },
+  "/assets/promo/bibbi/light/portrait-poster.jpg": {
+    "width": 1080,
+    "height": 1350,
+    "placeholder": "data:image/webp;base64,UklGRloAAABXRUJQVlA4IE4AAADQAwCdASoQABQAPu1iqU2ppaOiMAgBMB2JZwDE2CHfjEzySjVziqAA/vHDOADEhy42scoF4tDsKocd9ZJUE4FHmSQoXtHT4ubFKDvGgAA=",
+    "srcset": [
+      {
+        "src": "/assets/responsive/promo/bibbi/light/portrait-poster-96.webp",
+        "width": 96
+      },
+      {
+        "src": "/assets/responsive/promo/bibbi/light/portrait-poster-160.webp",
+        "width": 160
+      },
+      {
+        "src": "/assets/responsive/promo/bibbi/light/portrait-poster-240.webp",
+        "width": 240
+      },
+      {
+        "src": "/assets/responsive/promo/bibbi/light/portrait-poster-320.webp",
+        "width": 320
+      },
+      {
+        "src": "/assets/responsive/promo/bibbi/light/portrait-poster-480.webp",
+        "width": 480
+      },
+      {
+        "src": "/assets/responsive/promo/bibbi/light/portrait-poster-640.webp",
+        "width": 640
+      },
+      {
+        "src": "/assets/responsive/promo/bibbi/light/portrait-poster-960.webp",
+        "width": 960
+      },
+      {
+        "src": "/assets/promo/bibbi/light/portrait-poster.jpg",
+        "width": 1080
+      }
+    ]
+  },
+  "/assets/promo/bibbi/light/wide-poster.jpg": {
+    "width": 1280,
+    "height": 720,
+    "placeholder": "data:image/webp;base64,UklGRjwAAABXRUJQVlA4IDAAAADQAQCdASoQAAkAA4BaJZwAAuOC+0HfmAD+9kqf8GNl1y6mpKW3NKLz9S9QqDYeQAA=",
+    "srcset": [
+      {
+        "src": "/assets/responsive/promo/bibbi/light/wide-poster-96.webp",
+        "width": 96
+      },
+      {
+        "src": "/assets/responsive/promo/bibbi/light/wide-poster-160.webp",
+        "width": 160
+      },
+      {
+        "src": "/assets/responsive/promo/bibbi/light/wide-poster-240.webp",
+        "width": 240
+      },
+      {
+        "src": "/assets/responsive/promo/bibbi/light/wide-poster-320.webp",
+        "width": 320
+      },
+      {
+        "src": "/assets/responsive/promo/bibbi/light/wide-poster-480.webp",
+        "width": 480
+      },
+      {
+        "src": "/assets/responsive/promo/bibbi/light/wide-poster-640.webp",
+        "width": 640
+      },
+      {
+        "src": "/assets/responsive/promo/bibbi/light/wide-poster-960.webp",
+        "width": 960
+      },
+      {
+        "src": "/assets/promo/bibbi/light/wide-poster.jpg",
+        "width": 1280
+      }
+    ]
+  },
+  "/assets/promo/dark/vertical-poster.jpg": {
+    "width": 1080,
+    "height": 1920,
+    "placeholder": "data:image/webp;base64,UklGRlIAAABXRUJQVlA4IEYAAABwAwCdASoQABwAPu1iqU2ppaOiMAgBMB2JZQC7ACHfuwwD9UAA/uvbTjgXCvsF36DPxoMDR/mg7HwxHYP8r8nImTANChAA",
+    "srcset": [
+      {
+        "src": "/assets/responsive/promo/dark/vertical-poster-96.webp",
+        "width": 96
+      },
+      {
+        "src": "/assets/responsive/promo/dark/vertical-poster-160.webp",
+        "width": 160
+      },
+      {
+        "src": "/assets/responsive/promo/dark/vertical-poster-240.webp",
+        "width": 240
+      },
+      {
+        "src": "/assets/responsive/promo/dark/vertical-poster-320.webp",
+        "width": 320
+      },
+      {
+        "src": "/assets/responsive/promo/dark/vertical-poster-480.webp",
+        "width": 480
+      },
+      {
+        "src": "/assets/responsive/promo/dark/vertical-poster-640.webp",
+        "width": 640
+      },
+      {
+        "src": "/assets/responsive/promo/dark/vertical-poster-960.webp",
+        "width": 960
+      },
+      {
+        "src": "/assets/promo/dark/vertical-poster.jpg",
+        "width": 1080
+      }
+    ]
+  },
+  "/assets/promo/dark/wide-poster.jpg": {
+    "width": 1920,
+    "height": 1080,
+    "placeholder": "data:image/webp;base64,UklGRkQAAABXRUJQVlA4IDgAAADwAQCdASoQAAkAA4BaJQBOgCKV+MybEAAA/vGAp2xWT9Hdr5JzqRFb4xizaKak7WFla8U2qIAAAA==",
+    "srcset": [
+      {
+        "src": "/assets/responsive/promo/dark/wide-poster-96.webp",
+        "width": 96
+      },
+      {
+        "src": "/assets/responsive/promo/dark/wide-poster-160.webp",
+        "width": 160
+      },
+      {
+        "src": "/assets/responsive/promo/dark/wide-poster-240.webp",
+        "width": 240
+      },
+      {
+        "src": "/assets/responsive/promo/dark/wide-poster-320.webp",
+        "width": 320
+      },
+      {
+        "src": "/assets/responsive/promo/dark/wide-poster-480.webp",
+        "width": 480
+      },
+      {
+        "src": "/assets/responsive/promo/dark/wide-poster-640.webp",
+        "width": 640
+      },
+      {
+        "src": "/assets/responsive/promo/dark/wide-poster-960.webp",
+        "width": 960
+      },
+      {
+        "src": "/assets/responsive/promo/dark/wide-poster-1280.webp",
+        "width": 1280
+      },
+      {
+        "src": "/assets/promo/dark/wide-poster.jpg",
+        "width": 1920
+      }
+    ]
+  },
+  "/assets/promo/light/vertical-poster.jpg": {
+    "width": 1080,
+    "height": 1920,
+    "placeholder": "data:image/webp;base64,UklGRlAAAABXRUJQVlA4IEQAAABQAwCdASoQABwAPu1iqk2ppaQiMAgBMB2JZwC+SCHfizq+AAD+7UR7Yw5G6KeXWop/Mx4AjDz4Py6GPqouaZIXQAAAAA==",
+    "srcset": [
+      {
+        "src": "/assets/responsive/promo/light/vertical-poster-96.webp",
+        "width": 96
+      },
+      {
+        "src": "/assets/responsive/promo/light/vertical-poster-160.webp",
+        "width": 160
+      },
+      {
+        "src": "/assets/responsive/promo/light/vertical-poster-240.webp",
+        "width": 240
+      },
+      {
+        "src": "/assets/responsive/promo/light/vertical-poster-320.webp",
+        "width": 320
+      },
+      {
+        "src": "/assets/responsive/promo/light/vertical-poster-480.webp",
+        "width": 480
+      },
+      {
+        "src": "/assets/responsive/promo/light/vertical-poster-640.webp",
+        "width": 640
+      },
+      {
+        "src": "/assets/responsive/promo/light/vertical-poster-960.webp",
+        "width": 960
+      },
+      {
+        "src": "/assets/promo/light/vertical-poster.jpg",
+        "width": 1080
+      }
+    ]
+  },
+  "/assets/promo/light/wide-poster.jpg": {
+    "width": 1920,
+    "height": 1080,
+    "placeholder": "data:image/webp;base64,UklGRj4AAABXRUJQVlA4IDIAAADQAQCdASoQAAkAA4BaJZwC7AEOfo65gAD+88NVMAm9dk5tVMt4DKwz/FlOSN/IihWAAA==",
+    "srcset": [
+      {
+        "src": "/assets/responsive/promo/light/wide-poster-96.webp",
+        "width": 96
+      },
+      {
+        "src": "/assets/responsive/promo/light/wide-poster-160.webp",
+        "width": 160
+      },
+      {
+        "src": "/assets/responsive/promo/light/wide-poster-240.webp",
+        "width": 240
+      },
+      {
+        "src": "/assets/responsive/promo/light/wide-poster-320.webp",
+        "width": 320
+      },
+      {
+        "src": "/assets/responsive/promo/light/wide-poster-480.webp",
+        "width": 480
+      },
+      {
+        "src": "/assets/responsive/promo/light/wide-poster-640.webp",
+        "width": 640
+      },
+      {
+        "src": "/assets/responsive/promo/light/wide-poster-960.webp",
+        "width": 960
+      },
+      {
+        "src": "/assets/responsive/promo/light/wide-poster-1280.webp",
+        "width": 1280
+      },
+      {
+        "src": "/assets/promo/light/wide-poster.jpg",
+        "width": 1920
+      }
+    ]
+  }
+}

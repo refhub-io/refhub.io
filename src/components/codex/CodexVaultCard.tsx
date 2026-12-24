@@ -1,4 +1,5 @@
 import type { MouseEvent } from 'react';
+import { ProgressiveRemoteImage } from '@/components/ui/ProgressiveRemoteImage';
 import { Link } from 'react-router-dom';
 import { formatDistanceToNow } from 'date-fns';
 import { ArrowRight, BookOpen, Eye, GitFork, Heart } from 'lucide-react';
@@ -46,7 +47,12 @@ export function CodexVaultCard({ vault, canAct, isOwn, favorite, forking, onFavo
         <div className="flex items-start gap-3 mb-4">
           <Avatar className="w-10 h-10 border-2 border-border ring-2 ring-background group-hover:ring-primary/20 transition-all">
             {vault.owner?.avatar_url ? (
-              <img src={vault.owner.avatar_url} alt={getOwnerName(vault.owner)} className="object-cover" />
+              <ProgressiveRemoteImage
+                src={vault.owner.avatar_url}
+                alt={getOwnerName(vault.owner)}
+                className="size-full"
+                fallback={<span className="flex size-full items-center justify-center bg-gradient-to-br from-primary/20 to-primary/10 font-mono text-xs">{getOwnerInitials(vault.owner)}</span>}
+              />
             ) : (
               <AvatarFallback className="text-xs font-mono bg-gradient-to-br from-primary/20 to-primary/10">
                 {getOwnerInitials(vault.owner)}

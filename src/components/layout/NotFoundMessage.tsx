@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
+import { ProgressiveImage } from '@/components/ui/ProgressiveImage';
 
 interface NotFoundMessageProps {
   subject: 'page' | 'vault' | 'researcher' | 'smart collection';
@@ -13,12 +14,12 @@ export function NotFoundMessage({ subject, children }: NotFoundMessageProps) {
     <div className="mx-auto max-w-full px-4 py-10 text-center">
       <div aria-hidden="true" className="flex items-center justify-center gap-[0.08em] text-[clamp(5rem,27vw,13rem)] font-extrabold leading-none text-primary">
         4
-        <img
+        <ProgressiveImage
           src="/assets/bibbi/thinking.webp"
-          width={220}
-          height={220}
+          sizes="(min-width: 640px) 220px, 30vw"
           alt=""
           className="size-[1.08em] -rotate-6 rounded-full"
+          priority
         />
         4
       </div>

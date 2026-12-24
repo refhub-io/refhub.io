@@ -18,6 +18,7 @@ import { resolvePostAuthRedirect } from '@/lib/authRedirect';
 import { AuthProviderBadge } from '@/components/auth/AuthProviderBadge';
 import { getPersistedLastLoginProvider, getAuthProviderLabel, type SupportedAuthProvider, type SupportedOAuthProvider } from '@/lib/authProviders';
 import { showToast } from '@/lib/toast';
+import { ProgressiveImage } from '@/components/ui/ProgressiveImage';
 
 function GoogleIcon() {
   return (
@@ -300,7 +301,7 @@ export default function Auth() {
 
       <main className="relative mx-auto grid w-full max-w-[960px] flex-1 items-center gap-8 pb-10 pt-2 md:grid-cols-[1fr_1.15fr] lg:gap-20">
         <div className="hidden text-center md:block">
-          <img src="/assets/bibbi/laptop.webp" width={768} height={768} alt="" className="mx-auto w-5/6 rounded-[44%_44%_30%_30%]" />
+          <ProgressiveImage src="/assets/bibbi/laptop.webp" sizes="(min-width: 1024px) 24rem, 80vw" alt="" className="mx-auto block w-5/6 rounded-[44%_44%_30%_30%]" />
           <p className="mt-8 font-mono text-sm text-primary">// your_research_organized</p>
         </div>
         <Card className="mx-auto w-full max-w-md rounded-3xl bg-card/95 shadow-xl shadow-primary/5">

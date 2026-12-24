@@ -159,11 +159,11 @@ export function InboxQueue({ items: pendingItems, duplicateTitles, vaults, tags,
         </div>
         <p className="hidden sm:flex items-center gap-2 text-xs font-mono text-muted-foreground">
           {items.length} pending
-          {items.length > 1 && (
-            <span className="hidden sm:inline-flex items-center gap-1 text-muted-foreground">
-              navigate <KbdHint shortcut={['j', 'k']} size="xs" />
-            </span>
-          )}
+          {/* always there, invisible with fewer than two items, so the search box beside it
+              doesn't narrow when the items arrive */}
+          <span aria-hidden={items.length < 2 || undefined} className={cn('hidden sm:inline-flex items-center gap-1 text-muted-foreground', items.length < 2 && 'invisible')}>
+            navigate <KbdHint shortcut={['j', 'k']} size="xs" />
+          </span>
         </p>
         <div className="flex items-center gap-1.5">
           <KbdHint shortcut="v" className="hidden sm:inline-flex" />

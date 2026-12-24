@@ -16,6 +16,7 @@ import { ThinkingBlock, WorkingRow } from './ThinkingBlock';
 import { PaperCitation } from './PaperCitation';
 import { paperIndexFrom, type PaperIndex } from './paperIndex';
 import { citationPattern } from '@/lib/citations';
+import { ProgressiveImage } from '@/components/ui/ProgressiveImage';
 
 function BibbiTurn({ text, reasoning, seedKey, seconds, streaming, waiting = false, papers, copyable = false }: {
   text: string; reasoning?: string | null; seedKey: string; seconds?: number; streaming?: boolean;
@@ -27,7 +28,7 @@ function BibbiTurn({ text, reasoning, seedKey, seconds, streaming, waiting = fal
 }) {
   return (
     <div className="flex items-start gap-3">
-      <img alt="" src="/assets/bibbi/curious.webp" width={40} height={40} className="size-9 shrink-0 rounded-full sm:size-10" />
+      <ProgressiveImage alt="" src="/assets/bibbi/curious.webp" sizes="40px" className="size-9 shrink-0 rounded-full sm:size-10" />
       <div className="min-w-0 flex-1">
         <p className="font-mono text-xs font-semibold text-primary">bibbi</p>
         {reasoning ? <ThinkingBlock reasoning={reasoning} seedKey={seedKey} seconds={seconds} streaming={streaming && !text} /> : null}

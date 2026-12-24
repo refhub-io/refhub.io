@@ -6,6 +6,30 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.15.5] - 2026-12-24
+
+### Changed
+- **Every picture starts as a blurred placeholder and morphs into place when it has loaded.**
+  - The app's own pictures go through `ProgressiveImage`: bibbi's illustrations, the logo, empty states, the 404 page, the setup guide, the chat avatar and the promo video posters.
+  - Each one holds its exact shape from the first frame. A 16 px placeholder is inlined, and the blur, opacity and scale ease together over 700 ms. With reduced motion preferred, the picture simply appears.
+  - Responsive sizes: a phone now fetches a 240 px copy of bibbi (about 6 KB) instead of the 1254 px original (116 KB).
+  - The main picture of a page loads first; the rest load lazily.
+  - A picture already shown in the session starts sharp, so bibbi doesn't refocus beside every chat message.
+  - `scripts/build-images.mjs` (`npm run images:build`, with `sharp` as a dev dependency) writes the sizes and placeholders to `public/assets/responsive/` and `src/generated/image-manifest.json`. A test fails if a picture is missing from the manifest.
+- **Avatars** (profile, researcher cards, codex cards, profile page) go through `ProgressiveRemoteImage`. The initials or generated avatar show blurred while the photo loads, then the photo morphs in. A broken URL leaves the fallback, sharp. Avatars load lazily, without sending the page address as referrer.
+- **Video posters** show through `ProgressiveImage` until the video first plays. The promo videos themselves are unchanged.
+
+### Fixed
+- **Nothing on a page moves once it has drawn (no layout shift).**
+  - The scrollbar's room is held (`scrollbar-gutter: stable`), so pages no longer shift sideways when they become scrollable. The sidebar does the same.
+  - The sidebar holds the height its vault list took last time while vaults load on a first visit.
+  - The dashboard's keyboard-hint row and select-all control are always there, invisible with no papers.
+  - The codex topic row is one constant line that scrolls sideways (it used to wrap).
+  - The inbox shows a known duplicate's banner and a disabled merge right away, keeps its selected-tags row in place (`// no_tags_selected`), and keeps its navigate hint.
+  - Measured on a production build, desktop and phone: the dashboard went from 0.06 to 0, the codex from 0.003 to 0, and the researchers, inbox and bibbi pages to 0. Only a 0.0002 sub-pixel shift remains on the phone dashboard.
+- **New `layout` view in the end-to-end suite:** the main pages must not shift by more than 0.001 while they load.
+- The `ProgressiveImage` main-picture hint uses the `fetchpriority` attribute (React 18 warns on `fetchPriority`).
+
 ## [3.15.4] - 2026-12-24
 
 ### Fixed

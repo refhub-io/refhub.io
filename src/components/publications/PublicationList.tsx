@@ -1,4 +1,5 @@
 import { PageLoader } from '@/components/ui/loading';
+import { ProgressiveImage } from '@/components/ui/ProgressiveImage';
 import { MobileMenuButton } from '@/components/layout/MobileMenuButton';
 import { useId, useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback, memo, forwardRef } from 'react';
 import { useWindowVirtualizer } from '@tanstack/react-virtual';
@@ -841,8 +842,8 @@ export function PublicationList({
                 <X /> {selectedIds.size} selected
               </Button>
             )}
-            {filteredPublications.length > 0 && (
-              <div className="flex items-center">
+            {/* Select all: always there (invisible with no papers), so the toolbar doesn't move when papers arrive. */}
+              <div className={cn('flex items-center', filteredPublications.length === 0 && 'invisible')} aria-hidden={filteredPublications.length === 0 || undefined}>
                 <KbdHint
                   shortcut={selectedIds.size > 0 ? 'Ctrl+D' : 'Ctrl+A'}
                   size="xs"
@@ -862,7 +863,6 @@ export function PublicationList({
                   )}
                 </Button>
               </div>
-            )}
 
             {selectedIds.size > 0 && onDiscoverRelated && (
               <div className="flex items-center">
@@ -899,10 +899,9 @@ export function PublicationList({
         </div>
       </header>
 
-      {/* Keyboard navigation hint bar */}
-      {filteredPublications.length > 0 && (
-        <KbdFooterHint className="shrink-0 hidden md:flex" />
-      )}
+      {/* Keyboard navigation hint bar: always there, invisible without papers, so the list below
+          never moves when papers arrive. */}
+      <KbdFooterHint className={cn('shrink-0 hidden md:flex', filteredPublications.length === 0 && 'invisible')} />
 
       {/* Publication list */}
       <div
@@ -917,12 +916,11 @@ export function PublicationList({
             <PageLoader message={loadingMessage} />
           ) : (
             <div className="flex flex-col items-center justify-center py-20 text-center">
-              <img
+              <ProgressiveImage
                 src={searchQuery || filters.length > 0 ? '/assets/bibbi/thinking.webp' : '/assets/bibbi/curious.webp'}
-                width={144}
-                height={144}
+                sizes="144px"
                 alt=""
-                className="mb-6 rounded-[36%]"
+                className="mb-6 size-36 rounded-[36%]"
               />
               <h3 className="mb-2 break-all font-mono text-xl font-bold sm:text-2xl">
                 {searchQuery || filters.length > 0 ? '// no_results_found' : '// no_papers_yet'}
