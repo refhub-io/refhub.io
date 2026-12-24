@@ -8,12 +8,14 @@ const singles: Record<string, unknown[]> = {};
 const lists: Record<string, unknown[]> = {};
 const inserts: { table: string; rows: unknown }[] = [];
 const tablesRead: string[] = [];
+const events: string[] = [];
+const rpcs: { fn: string; args: unknown }[] = [];
 vi.mock('@/integrations/supabase/client', () => {
   const chain = (table: string) => {
     const query = {
       select: () => query,
       eq: () => query,
-      insert: (rows: unknown) => (inserts.push({ table, rows }), query),
+      insert: (rows: unknown) => (inserts.push({ table, rows }), events.push(`insert:${table}`), query),
       maybeSingle: async () => ({ data: results[table] ?? null, error: null }),
       single: async () => ({ data: singles[table]?.shift() ?? null, error: null }),
       then: (resolve: (value: { data: unknown[]; error: null }) => unknown) => Promise.resolve({ data: (lists[table] ?? []).slice(0, 1000), error: null }).then(resolve),
@@ -23,7 +25,10 @@ vi.mock('@/integrations/supabase/client', () => {
     };
     return query;
   };
-  return { supabase: { from: (table: string) => (tablesRead.push(table), chain(table)) } };
+  return { supabase: {
+    from: (table: string) => (tablesRead.push(table), chain(table)),
+    rpc: async (fn: string, args: unknown) => (rpcs.push({ fn, args }), events.push(`rpc:${fn}`), { data: null, error: null }),
+  } };
 });
 
 import type { User } from '@supabase/supabase-js';
@@ -80,6 +85,24 @@ describe('forkVault', () => {
     expect(copies[0].notes ?? null).toBeNull();
     expect(copies[0]).not.toHaveProperty('reading_state');
     expect(copies[0]).not.toHaveProperty('important');
+  });
+});
+
+describe('forkVault and syncing later (#297)', () => {
+  beforeEach(() => {
+    for (const store of [results, singles, lists]) for (const key of Object.keys(store)) delete store[key];
+    tablesRead.length = 0;
+    inserts.length = 0;
+    events.length = 0;
+    rpcs.length = 0;
+  });
+
+  it('sets up the sync baselines for the new fork after copying its papers', async () => {
+    singles.vaults = [{ id: 'orig', name: 'graphs', description: null, color: '#000', category: null, abstract: null }, { id: 'fork' }];
+    lists.readable_vault_publications = [{ id: 'p1', original_publication_id: 'c1', title: 'A paper', authors: [] }];
+    await forkVault('orig', { id: 'me' } as User);
+    expect(rpcs).toEqual([{ fn: 'init_fork_baselines', args: { p_fork_vault_id: 'fork' } }]);
+    expect(events.indexOf('rpc:init_fork_baselines')).toBeGreaterThan(events.lastIndexOf('insert:vault_publications'));
   });
 });
 

@@ -164,6 +164,11 @@ export async function forkVault(originalVaultId: string, user: User): Promise<st
     }
   }
 
+  // What the papers looked like when forked: the baseline a later "sync from original" compares
+  // against (#297).
+  const { error: baselineErr } = await supabase.rpc('init_fork_baselines', { p_fork_vault_id: newVault.id });
+  if (baselineErr) throw new Error(baselineErr.message);
+
   return newVault.id;
 }
 
