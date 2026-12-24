@@ -12,7 +12,7 @@ const db = vi.hoisted(() => {
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { from: db.from } }));
 const { useCitedPapers } = await import('./useCitedPapers');
 
-const known: PaperIndex = new Map([['p1', { title: 'known', vaultId: 'v1', authors: [], year: null, venue: null, doi: null, abstract: null }]]);
+const known: PaperIndex = new Map([['p1', { title: 'known', vaultId: 'v1', authors: [], year: null, venue: null, doi: null, abstract: null, bibkey: null }]]);
 const answer = (content: string): BibbiMessage => ({ id: content, seq: 1, role: 'assistant', content });
 
 beforeEach(() => { db.state.rows = []; db.state.calls = []; db.state.hold = null; db.from.mockClear(); });
@@ -21,7 +21,7 @@ describe('useCitedPapers', () => {
   it('looks up cited papers the tool results don\'t cover, and adds them to the index', async () => {
     db.state.rows = [{ id: 'p2', title: 'Found later', vault_id: 'v2', authors: ['Ada Lovelace'], year: 2020, journal: 'TVCG', booktitle: null, doi: '10.1/x', abstract: 'abs' }];
     const { result } = renderHook(() => useCitedPapers([answer('see [[item:p1]] and [[item:p2|p.3]] and [[item:p3]]')], known));
-    await waitFor(() => expect(result.current.get('p2')).toEqual({ title: 'Found later', vaultId: 'v2', authors: ['Ada Lovelace'], year: 2020, venue: 'TVCG', doi: '10.1/x', abstract: 'abs' }));
+    await waitFor(() => expect(result.current.get('p2')).toEqual({ title: 'Found later', vaultId: 'v2', authors: ['Ada Lovelace'], year: 2020, venue: 'TVCG', doi: '10.1/x', abstract: 'abs', bibkey: 'lovelace2020found' }));
     expect(db.from).toHaveBeenCalledWith('readable_vault_publications');
     expect(db.state.calls).toEqual([['p2', 'p3']]);
     expect(result.current.get('p1')?.title).toBe('known');

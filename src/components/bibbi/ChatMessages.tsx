@@ -23,7 +23,7 @@ function BibbiTurn({ text, reasoning, seedKey, seconds, streaming, waiting = fal
         <p className="font-mono text-xs font-semibold text-primary">bibbi</p>
         {reasoning ? <ThinkingBlock reasoning={reasoning} seedKey={seedKey} seconds={seconds} streaming={streaming && !text} /> : null}
         {waiting && <WorkingRow seedKey={seedKey} />}
-        {text && <BibbiMarkdown text={text} renderCitation={(id, where) => <PaperCitation itemId={id} where={where} papers={papers} />} />}
+        {text && <BibbiMarkdown text={text} renderCitation={(id, where) => <PaperCitation itemId={id} where={where} papers={papers} />} bibkeyFor={(id) => papers.get(id)?.bibkey ?? undefined} />}
         {streaming && <span aria-hidden="true" className="ml-0.5 inline-block h-4 w-1.5 animate-pulse bg-primary align-middle" />}
       </div>
     </div>

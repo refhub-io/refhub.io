@@ -222,7 +222,7 @@ describe('ChatMessages citations', () => {
 
   it('knows each cited paper\'s details and vault from the tool results', () => {
     expect(paperIndexFrom(messages).get('p1')).toEqual({
-      title: 'Maps beat charts?', vaultId: 'v1', authors: ['Ada Lovelace', 'Alan Turing'], year: 2021, venue: 'CHI', doi: '10.1000/maps', abstract: 'we compare maps and charts',
+      title: 'Maps beat charts?', vaultId: 'v1', authors: ['Ada Lovelace', 'Alan Turing'], year: 2021, venue: 'CHI', doi: '10.1000/maps', abstract: 'we compare maps and charts', bibkey: 'lovelace2021maps',
     });
   });
 
