@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Vault, VaultStats } from '@/types/database';
+import { fromJson } from '@/lib/json';
 
 /** A public vault's card in the Codex grid, with exact counts from the database. */
 export interface CodexVault extends Vault {
@@ -47,7 +48,7 @@ export async function fetchCodexVaultsPage(supabase: SupabaseClient, query: Code
     p_after_id: query.after?.id ?? null,
   });
   if (error) throw error;
-  return data as unknown as CodexVaultsPage;
+  return fromJson<CodexVaultsPage>(data);
 }
 
 export interface CodexTopicSuggestion {
@@ -60,5 +61,5 @@ export interface CodexTopicSuggestion {
 export async function fetchCodexTopicSuggestions(supabase: SupabaseClient, query: string, limit = 12): Promise<CodexTopicSuggestion[]> {
   const { data, error } = await supabase.rpc('get_codex_topics', { p_query: query || null, p_limit: limit });
   if (error) throw error;
-  return (data as unknown as CodexTopicSuggestion[]) ?? [];
+  return fromJson<CodexTopicSuggestion[]>(data) ?? [];
 }

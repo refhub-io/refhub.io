@@ -1,5 +1,6 @@
 import { supabase } from '@/integrations/supabase/client';
 import { getBackendApiBaseUrl } from '@/lib/apiKeys';
+import { stripDoiPrefix } from '@/lib/dupeDetection';
 
 export interface SSPaper {
   paperId: string;
@@ -530,7 +531,7 @@ export async function getRecommendations(paperIds: string[]): Promise<SSPaper[]>
 }
 
 export async function fetchSemanticScholarMetadataByDoi(doi: string): Promise<SemanticScholarMetadata | null> {
-  const cleanDoi = doi.trim().replace(/^doi:/i, '');
+  const cleanDoi = stripDoiPrefix(doi);
   if (!cleanDoi) return null;
 
   const accessToken = await getAccessToken();

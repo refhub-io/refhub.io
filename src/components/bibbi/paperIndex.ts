@@ -1,6 +1,5 @@
 import type { BibbiMessage } from '@/lib/bibbi';
 import { generateBibtexKey } from '@/lib/bibtex';
-import type { Publication } from '@/types/database';
 
 export interface IndexedPaper {
   title: string;
@@ -41,7 +40,7 @@ function details(p: ToolPaper, vaultId: string | null): IndexedPaper {
 
 /** The vault export's key for a paper (its stored bibtex_key, else author + year + first title word). */
 export function bibkeyOf(p: { title: string; authors: string[]; year: number | null; bibtex_key: string | null }): string {
-  return generateBibtexKey(p as unknown as Publication);
+  return generateBibtexKey(p);
 }
 
 /** What bibbi's tools returned about each paper (title, vault, authors, year, venue, DOI, abstract), for its citations. */
