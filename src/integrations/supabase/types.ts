@@ -788,7 +788,7 @@ isOneToOne: false
 { Args: { "p_vault_publication_id": string }; Returns: Json
                            },
 "_init_fork_baselines":
-{ Args: { "p_fork_id": string }; Returns: undefined
+{ Args: { "p_backfill": boolean,"p_fork_id": string }; Returns: undefined
                            },
 "accept_inbox_item":
 { Args: { "p_inbox_item_id": string,"p_tag_ids": (string)[],"p_target_vault_id": string }; Returns: {

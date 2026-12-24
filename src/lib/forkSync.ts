@@ -17,7 +17,7 @@ export interface ForkTag { id: string; name: string; parent_id: string | null; c
 export interface ForkAssignment { vault_publication_id: string | null; tag_id: string }
 export interface ForkRelation { publication_id: string; related_publication_id: string; relation_type: string }
 export interface ForkBaseline { vault_publication_id: string; fields: Record<string, unknown>; tags: unknown }
-export interface ForkSyncState { synced_at?: string; known_papers?: string[]; relations?: [string, string, string][]; declined_papers?: string[] }
+export interface ForkSyncState { synced_at?: string; known_papers?: string[]; relations?: [string, string, string][]; declined_papers?: string[]; backfilled?: boolean }
 
 export interface ForkSyncSnapshot {
   forkRows: ForkRow[];
@@ -32,11 +32,13 @@ export interface ForkSyncSnapshot {
   syncBaseline: ForkSyncState;
 }
 
-export interface ForkFieldChange { field: BibliographicField; baseline: FieldValue; original: FieldValue; yours: FieldValue; bothChanged: boolean; seen: string }
+/** uncertain: the fork was set up after the fact (its baseline is its own values), so this may be its own edit. */
+export interface ForkFieldChange { field: BibliographicField; baseline: FieldValue; original: FieldValue; yours: FieldValue; bothChanged: boolean; uncertain: boolean; seen: string }
 export interface ForkPaperChange { forkPaperId: string; canon: string; title: string; fields: ForkFieldChange[]; tags: { added: string[]; removed: string[] } }
 export interface ForkNewPaper { canon: string; title: string; year: number | null; authors: string[]; tags: string[]; relations: number }
 export interface ForkRemovedPaper { forkPaperId: string; title: string }
-export interface ForkRelationChange { fromCanon: string; toCanon: string; fromTitle: string; toTitle: string; type: string; previousType?: string; op: 'add' | 'remove' | 'retype' }
+/** yoursChanged: the fork added or retyped this link itself. */
+export interface ForkRelationChange { fromCanon: string; toCanon: string; fromTitle: string; toTitle: string; type: string; previousType?: string; op: 'add' | 'remove' | 'retype'; yoursChanged: boolean }
 export interface ForkSyncReview { changed: ForkPaperChange[]; added: ForkNewPaper[]; removed: ForkRemovedPaper[]; relations: ForkRelationChange[]; total: number }
 
 export interface ForkSyncDecisions {
@@ -150,7 +152,7 @@ export function computeForkSyncReview(s: ForkSyncSnapshot): ForkSyncReview {
       const now = asValue(theirs[field]);
       const yours = asValue(row[field]);
       if (same(now, base) || same(yours, now)) continue;
-      fields.push({ field, baseline: base, original: now, yours, bothChanged: !same(yours, base), seen: forkSyncToken(now) });
+      fields.push({ field, baseline: base, original: now, yours, bothChanged: !same(yours, base), uncertain: Boolean(s.syncBaseline.backfilled), seen: forkSyncToken(now) });
     }
     const basePaths = Array.isArray(baseline.tags) ? (baseline.tags as string[]) : [];
     const theirPaths = originalPaths.get(theirs.id) ?? [];
@@ -212,15 +214,17 @@ export function computeForkSyncReview(s: ForkSyncSnapshot): ForkSyncReview {
     const base = baseLinks.get(key);
     const yours = yourLinks.get(key);
     if (base === type || yours === type) continue;
-    const change = { fromCanon: from, toCanon: to, fromTitle: titleOf(from), toTitle: titleOf(to), type };
-    if (base !== undefined) relations.push({ ...change, previousType: base, op: 'retype' });
-    else if (yours !== undefined) relations.push({ ...change, previousType: yours, op: 'retype' });
+    // the fork's own choice: a link it added, retyped, or removed since the baseline
+    const yoursChanged = base !== undefined ? yours !== base : yours !== undefined;
+    const change = { fromCanon: from, toCanon: to, fromTitle: titleOf(from), toTitle: titleOf(to), type, yoursChanged };
+    if (yours !== undefined) relations.push({ ...change, previousType: yours, op: 'retype' });
+    else if (base !== undefined) relations.push({ ...change, previousType: base, op: 'add' });
     else relations.push({ ...change, op: 'add' });
   }
   for (const [key, type] of baseLinks) {
     if (theirLinks.has(key) || !yourLinks.has(key)) continue;
     const [from, to] = key.split('|');
-    relations.push({ fromCanon: from, toCanon: to, fromTitle: titleOf(from), toTitle: titleOf(to), type: yourLinks.get(key) ?? type, op: 'remove' });
+    relations.push({ fromCanon: from, toCanon: to, fromTitle: titleOf(from), toTitle: titleOf(to), type: yourLinks.get(key) ?? type, op: 'remove', yoursChanged: yourLinks.get(key) !== type });
   }
 
   const total = changed.reduce((n, c) => n + c.fields.length + c.tags.added.length + c.tags.removed.length, 0)

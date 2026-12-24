@@ -226,4 +226,55 @@ END $$;
 SELECT pg_temp.expect('a tag path never includes a tag from outside the paper''s vault',
   NOT (public._fork_tag_paths(pg_temp.fx('P1'))::text ILIKE '%toms secret%'));
 
+-- A tag name the fork already uses elsewhere: names are unique per vault, so it's reused.
+UPDATE public.vaults SET visibility = 'public' WHERE id = pg_temp.fx('O');
+DO $$
+DECLARE alex uuid := pg_temp.uid('alex_chen'); sara uuid := pg_temp.uid('sara_kessler'); t uuid; mine uuid; tagged uuid;
+BEGIN
+  INSERT INTO public.tags (user_id, vault_id, name) VALUES (sara, pg_temp.fx('F'), 'shared name') RETURNING id INTO mine;
+  INSERT INTO public.tags (user_id, vault_id, name) VALUES (alex, pg_temp.fx('O'), 'parent x') RETURNING id INTO t;
+  INSERT INTO public.tags (user_id, vault_id, name, parent_id) VALUES (alex, pg_temp.fx('O'), 'shared name', t) RETURNING id INTO tagged;
+  INSERT INTO public.publication_tags (vault_publication_id, tag_id) VALUES (pg_temp.fx('P1'), tagged);
+  INSERT INTO fx VALUES ('sara_shared', mine);
+END $$;
+SELECT pg_temp.apply('sara_kessler', jsonb_build_object('tags', jsonb_build_array(
+    jsonb_build_object('vault_publication_id', pg_temp.fx('F1'), 'path', 'parent x › shared name', 'op', 'add', 'accept', true))));
+SELECT pg_temp.expect('accepting a tag whose name the fork already uses under another parent reuses that tag instead of failing',
+  NOT (pg_temp.last() ? 'error')
+  AND EXISTS (SELECT 1 FROM public.publication_tags WHERE vault_publication_id = pg_temp.fx('F1') AND tag_id = pg_temp.fx('sara_shared')));
+
+-- A fork the migration set up is marked, so its first sync can say it can't tell edits apart.
+DO $$
+DECLARE sara uuid := pg_temp.uid('sara_kessler'); f2 uuid;
+BEGIN
+  INSERT INTO public.vaults (name, user_id, visibility, public_slug) VALUES ('sync O (Fork 2)', sara, 'public', 'sync-o-test-fork-2') RETURNING id INTO f2;
+  INSERT INTO public.vault_forks (original_vault_id, forked_vault_id, forked_by) VALUES (pg_temp.fx('O'), f2, sara);
+  PERFORM public._init_fork_baselines(f2, true);
+  INSERT INTO fx VALUES ('F2vault', f2);
+END $$;
+SELECT pg_temp.expect('a fork set up by the backfill is marked backfilled; one set up when forking is not',
+  (pg_temp.sync_of(pg_temp.fx('F2vault')) ->> 'backfilled')::boolean IS TRUE
+  AND pg_temp.sync_of(pg_temp.fx('F')) ->> 'backfilled' IS NULL);
+SELECT pg_temp.as_user('sara_kessler', format('SELECT public.apply_fork_sync(%L, ''{}''::jsonb, true)', pg_temp.fx('F2vault')));
+SELECT pg_temp.expect('its first completed sync clears the mark', pg_temp.sync_of(pg_temp.fx('F2vault')) ->> 'backfilled' IS NULL);
+
+-- A big fork: the last call of a sync stays well inside the 8 s statement timeout.
+DO $$
+DECLARE alex uuid := pg_temp.uid('alex_chen'); sara uuid := pg_temp.uid('sara_kessler'); bo uuid; bf uuid;
+BEGIN
+  INSERT INTO public.vaults (name, user_id, visibility, public_slug) VALUES ('big O', alex, 'public', 'sync-big-o') RETURNING id INTO bo;
+  INSERT INTO public.vaults (name, user_id, visibility, public_slug) VALUES ('big F', sara, 'public', 'sync-big-f') RETURNING id INTO bf;
+  INSERT INTO public.vault_forks (original_vault_id, forked_vault_id, forked_by) VALUES (bo, bf, sara);
+  CREATE TEMP TABLE canons AS SELECT gen_random_uuid() AS id, g FROM generate_series(1, 3000) AS g;
+  INSERT INTO public.publications (id, user_id, title) SELECT id, alex, 'big ' || g FROM canons;
+  INSERT INTO public.vault_publications (vault_id, original_publication_id, title, created_by) SELECT bo, id, 'big ' || g, alex FROM canons;
+  INSERT INTO public.vault_publications (vault_id, original_publication_id, title, created_by) SELECT bf, id, 'big ' || g, sara FROM canons;
+  PERFORM public._init_fork_baselines(bf, false);
+  INSERT INTO fx VALUES ('BF', bf);
+END $$;
+SET statement_timeout = '8s';
+SELECT pg_temp.expect('the final call of a 3000-paper fork''s sync finishes under the timeout',
+  NOT (pg_temp.as_user('sara_kessler', format('SELECT public.apply_fork_sync(%L, ''{}''::jsonb, true)', pg_temp.fx('BF'))) ? 'error'));
+RESET statement_timeout;
+
 ROLLBACK;

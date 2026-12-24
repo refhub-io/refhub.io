@@ -11,16 +11,16 @@ const review: ForkSyncReview = {
   changed: [{
     forkPaperId: 'f1', canon: 'c1', title: 'FlashAttention',
     fields: [
-      { field: 'journal', baseline: 'NeurIPS', original: 'NeurIPS 2022', yours: 'NeurIPS', bothChanged: false, seen: 's-journal' },
-      { field: 'abstract', baseline: 'a', original: 'b', yours: 'mine', bothChanged: true, seen: 's-abstract' },
+      { field: 'journal', baseline: 'NeurIPS', original: 'NeurIPS 2022', yours: 'NeurIPS', bothChanged: false, uncertain: false, seen: 's-journal' },
+      { field: 'abstract', baseline: 'a', original: 'b', yours: 'mine', bothChanged: true, uncertain: false, seen: 's-abstract' },
     ],
     tags: { added: ['area › maps'], removed: ['old'] },
   }],
   added: [{ canon: 'c3', title: 'Ring Attention', year: 2023, authors: ['Liu'], tags: [], relations: 1 }],
   removed: [{ forkPaperId: 'f2', title: 'Linformer' }],
   relations: [
-    { fromCanon: 'c1', toCanon: 'c2', fromTitle: 'FlashAttention', toTitle: 'Linformer', type: 'extends', previousType: 'cites', op: 'retype' },
-    { fromCanon: 'c2', toCanon: 'c1', fromTitle: 'Linformer', toTitle: 'FlashAttention', type: 'cites', op: 'remove' },
+    { fromCanon: 'c1', toCanon: 'c2', fromTitle: 'FlashAttention', toTitle: 'Linformer', type: 'extends', previousType: 'cites', op: 'retype', yoursChanged: false },
+    { fromCanon: 'c2', toCanon: 'c1', fromTitle: 'Linformer', toTitle: 'FlashAttention', type: 'cites', op: 'remove', yoursChanged: false },
   ],
   total: 8,
 };
@@ -68,6 +68,23 @@ describe('ForkSyncDialog', () => {
     expect(decisions.papers_removed).toEqual([{ vault_publication_id: 'f2', accept: true }]);
     expect(decisions.fields.every((f: { accept: boolean }) => !f.accept)).toBe(true);
     expect(decisions.tags.every((t: { accept: boolean }) => !t.accept)).toBe(true);
+  });
+
+  it("leaves uncertain fields and links the fork changed itself unticked, with a note", async () => {
+    lib.computeForkSyncReview.mockReturnValue({
+      changed: [{ forkPaperId: 'f1', canon: 'c1', title: 'P', tags: { added: [], removed: [] },
+        fields: [{ field: 'title', baseline: 'a', original: 'b', yours: 'a', bothChanged: false, uncertain: true, seen: 's' }] }],
+      added: [], removed: [],
+      relations: [{ fromCanon: 'c1', toCanon: 'c2', fromTitle: 'P', toTitle: 'Q', type: 'extends', previousType: 'related', op: 'retype', yoursChanged: true }],
+      total: 2,
+    });
+    open();
+    expect(await screen.findByText(/first sync: this may be your own edit/)).toBeTruthy();
+    expect(screen.getByText(/you changed this link/)).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: /apply 0 · reject 2/ }));
+    const decisions = lib.applyForkSync.mock.calls[0][1];
+    expect(decisions.fields[0].accept).toBe(false);
+    expect(decisions.relations[0].accept).toBe(false);
   });
 
   it('says when changes were out of date and skipped', async () => {

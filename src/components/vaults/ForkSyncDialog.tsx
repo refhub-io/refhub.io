@@ -26,13 +26,13 @@ function keysOf(review: ForkSyncReview, section: Section): { key: string; ticked
   switch (section) {
     case 'changed':
       return review.changed.flatMap((p) => [
-        ...p.fields.map((f) => ({ key: fieldKey(p.forkPaperId, f.field), ticked: !f.bothChanged })),
+        ...p.fields.map((f) => ({ key: fieldKey(p.forkPaperId, f.field), ticked: !f.bothChanged && !f.uncertain })),
         ...p.tags.added.map((path) => ({ key: tagKey(p.forkPaperId, 'add', path), ticked: true })),
         ...p.tags.removed.map((path) => ({ key: tagKey(p.forkPaperId, 'remove', path), ticked: true })),
       ]);
     case 'added': return review.added.map((p) => ({ key: addedKey(p.canon), ticked: true }));
     case 'removed': return review.removed.map((p) => ({ key: removedKey(p.forkPaperId), ticked: false }));
-    case 'relations': return review.relations.map((r) => ({ key: relationKey(r.fromCanon, r.toCanon), ticked: r.op !== 'remove' }));
+    case 'relations': return review.relations.map((r) => ({ key: relationKey(r.fromCanon, r.toCanon), ticked: r.op !== 'remove' && !r.yoursChanged }));
   }
 }
 const SECTIONS: Section[] = ['changed', 'added', 'removed', 'relations'];
@@ -194,7 +194,7 @@ export function ForkSyncDialog({ open, onOpenChange, forkVaultId, originalVaultI
                         {paper.fields.map((f) => (
                           <FieldDiffRow key={f.field} compositeKey={fieldKey(paper.forkPaperId, f.field)} label={LABELS[f.field] ?? f.field}
                             current={f.yours} incoming={f.original} currentLabel="yours" incomingLabel="original"
-                            note={f.bothChanged ? 'you changed this too' : undefined}
+                            note={f.bothChanged ? 'you changed this too' : f.uncertain ? "first sync: this may be your own edit, so it's unticked" : undefined}
                             checked={ticked.has(fieldKey(paper.forkPaperId, f.field))} onToggle={toggle} />
                         ))}
                         {[...paper.tags.added.map((p) => ['add', p] as const), ...paper.tags.removed.map((p) => ['remove', p] as const)].map(([op, path]) => (
@@ -255,6 +255,7 @@ export function ForkSyncDialog({ open, onOpenChange, forkVaultId, originalVaultI
                           <ArrowRight className="size-3 text-muted-foreground" aria-hidden="true" />
                           <span className="max-w-[14rem] truncate">{r.toTitle}</span>
                           {r.op === 'remove' && <span className="font-mono text-[11px] text-muted-foreground">(removed in original)</span>}
+                          {r.yoursChanged && r.op !== 'remove' && <span className="font-mono text-[11px] text-muted-foreground">(you changed this link)</span>}
                         </span>
                       </ItemRow>
                     ))}

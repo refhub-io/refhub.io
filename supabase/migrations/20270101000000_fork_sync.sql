@@ -82,9 +82,9 @@ LANGUAGE sql
 STABLE
 SET search_path = ''
 AS $$
-  SELECT jsonb_object_agg(k, to_jsonb(vp) -> k)
-  FROM public.vault_publications AS vp, unnest(public._fork_sync_fields()) AS k
-  WHERE vp.id = p_vault_publication_id
+  SELECT jsonb_object_agg(k, j.row -> k)
+  FROM (SELECT to_jsonb(vp) AS row FROM public.vault_publications AS vp WHERE vp.id = p_vault_publication_id) AS j,
+       unnest(public._fork_sync_fields()) AS k
 $$;
 
 -- A paper's tags as paths of names from the root ("area › maps").
@@ -123,13 +123,21 @@ BEGIN
     SELECT t.id INTO found FROM public.tags AS t
     WHERE t.vault_id = p_vault_id AND lower(t.name) = lower(part) AND t.parent_id IS NOT DISTINCT FROM parent
     ORDER BY t.created_at, t.id LIMIT 1;
-    IF found IS NULL THEN RETURN NULL; END IF;
+    IF found IS NULL THEN
+      -- Tag names are unique per vault (tags_vault_name_unique): the vault may hold this one
+      -- under another parent. That's the tag the path means here.
+      SELECT t.id INTO found FROM public.tags AS t
+      WHERE t.vault_id = p_vault_id AND lower(t.name) = lower((string_to_array(p_path, ' › '))[array_length(string_to_array(p_path, ' › '), 1)])
+      ORDER BY t.created_at, t.id LIMIT 1;
+      RETURN found;
+    END IF;
     parent := found;
   END LOOP;
   RETURN parent;
 END $$;
 
--- The tag at a path in the fork, creating what's missing with the original's colours.
+-- The tag at a path in the fork, creating what's missing with the original's colours. Tag names
+-- are unique per vault, so a name the fork already has, under any parent, is reused as it is.
 CREATE OR REPLACE FUNCTION public._fork_ensure_tag(p_fork_id uuid, p_original_id uuid, p_path text, p_user_id uuid)
 RETURNS uuid
 LANGUAGE plpgsql
@@ -141,6 +149,11 @@ BEGIN
     SELECT t.id INTO found FROM public.tags AS t
     WHERE t.vault_id = p_fork_id AND lower(t.name) = lower(parts[i]) AND t.parent_id IS NOT DISTINCT FROM parent
     ORDER BY t.created_at, t.id LIMIT 1;
+    IF found IS NULL THEN
+      SELECT t.id INTO found FROM public.tags AS t
+      WHERE t.vault_id = p_fork_id AND lower(t.name) = lower(parts[i])
+      ORDER BY t.created_at, t.id LIMIT 1;
+    END IF;
     IF found IS NULL THEN
       source := public._fork_find_tag(p_original_id, array_to_string(parts[1:i], ' › '));
       SELECT t.color INTO colour FROM public.tags AS t WHERE t.id = source;
@@ -191,7 +204,7 @@ $$;
 
 -- Sets up a fork's baselines: one per copy whose canon is in the original (fields = its current
 -- values, no tags), and the fork's sync record, if it has none yet.
-CREATE OR REPLACE FUNCTION public._init_fork_baselines(p_fork_id uuid)
+CREATE OR REPLACE FUNCTION public._init_fork_baselines(p_fork_id uuid, p_backfill boolean)
 RETURNS void
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -206,6 +219,7 @@ BEGIN
   SELECT vp.id, public._fork_paper_fields(vp.id)
   FROM public.vault_publications AS vp
   WHERE vp.vault_id = p_fork_id
+    AND NOT EXISTS (SELECT 1 FROM public.fork_paper_baselines AS b WHERE b.vault_publication_id = vp.id)
     AND vp.original_publication_id IN (
       SELECT o.original_publication_id FROM public.vault_publications AS o WHERE o.vault_id = fork.original_vault_id)
   ON CONFLICT (vault_publication_id) DO NOTHING;
@@ -214,7 +228,10 @@ BEGIN
     'synced_at', fork.created_at,
     'known_papers', public._fork_original_canons(fork.original_vault_id),
     'relations', '[]'::jsonb,
-    'declined_papers', '[]'::jsonb))
+    'declined_papers', '[]'::jsonb)
+    -- A fork set up after the fact: its baselines are its own values, so its first sync can't tell
+    -- the original's changes from the fork's. Cleared by the first completed sync.
+    || CASE WHEN p_backfill THEN jsonb_build_object('backfilled', true) ELSE '{}'::jsonb END)
   ON CONFLICT (forked_vault_id) DO NOTHING;
 END $$;
 
@@ -234,7 +251,7 @@ BEGIN
                    AND public.has_vault_access((SELECT auth.uid()), f.original_vault_id, 'viewer')) THEN
     RAISE EXCEPTION 'original_unavailable' USING ERRCODE = 'P0001';
   END IF;
-  PERFORM public._init_fork_baselines(p_fork_vault_id);
+  PERFORM public._init_fork_baselines(p_fork_vault_id, false);
 END $$;
 
 -- Applies a fork editor's decisions. p_decisions:
@@ -261,6 +278,7 @@ DECLARE
   n_rejected int := 0; n_stale int := 0;
   accepted_canons uuid[] := '{}';
   decided jsonb := '[]'::jsonb;
+  canons jsonb;
   rel record;
 BEGIN
   IF me IS NULL OR NOT public.can_edit_vault(p_fork_vault_id, me) THEN
@@ -270,7 +288,9 @@ BEGIN
   IF orig IS NULL OR NOT public.has_vault_access(me, orig, 'viewer') THEN
     RAISE EXCEPTION 'original_unavailable' USING ERRCODE = 'P0001';
   END IF;
-  PERFORM public._init_fork_baselines(p_fork_vault_id);  -- a no-op once set up
+  IF NOT EXISTS (SELECT 1 FROM public.fork_sync_state AS st WHERE st.forked_vault_id = p_fork_vault_id) THEN
+    PERFORM public._init_fork_baselines(p_fork_vault_id, false);
+  END IF;
   SELECT st.state INTO sync FROM public.fork_sync_state AS st WHERE st.forked_vault_id = p_fork_vault_id FOR UPDATE;
 
   -- fields
@@ -436,11 +456,12 @@ BEGIN
   sync := jsonb_set(sync, '{known_papers}', (SELECT COALESCE(jsonb_agg(DISTINCT x), '[]'::jsonb)
     FROM jsonb_array_elements(COALESCE(sync -> 'known_papers', '[]'::jsonb) || decided) AS x));
   IF p_final THEN
+    canons := public._fork_original_canons(orig);  -- once: this list can be thousands long
     sync := jsonb_set(sync, '{known_papers}', (SELECT COALESCE(jsonb_agg(x), '[]'::jsonb)
-      FROM jsonb_array_elements(sync -> 'known_papers') AS x WHERE public._fork_original_canons(orig) @> jsonb_build_array(x)));
+      FROM jsonb_array_elements(sync -> 'known_papers') AS x WHERE x IN (SELECT jsonb_array_elements(canons))));
     sync := jsonb_set(sync, '{declined_papers}', (SELECT COALESCE(jsonb_agg(DISTINCT x), '[]'::jsonb)
-      FROM jsonb_array_elements(COALESCE(sync -> 'declined_papers', '[]'::jsonb)) AS x WHERE public._fork_original_canons(orig) @> jsonb_build_array(x)));
-    sync := jsonb_set(sync, '{synced_at}', to_jsonb(now()));
+      FROM jsonb_array_elements(COALESCE(sync -> 'declined_papers', '[]'::jsonb)) AS x WHERE x IN (SELECT jsonb_array_elements(canons))));
+    sync := jsonb_set(sync, '{synced_at}', to_jsonb(now())) - 'backfilled';
   END IF;
   UPDATE public.fork_sync_state SET state = sync, updated_at = now() WHERE forked_vault_id = p_fork_vault_id;
 
@@ -458,7 +479,7 @@ REVOKE ALL ON FUNCTION public._fork_ensure_tag(uuid, uuid, text, uuid) FROM PUBL
 REVOKE ALL ON FUNCTION public._fork_original_row(uuid, uuid) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public._fork_copy_row(uuid, uuid) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public._fork_original_canons(uuid) FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON FUNCTION public._init_fork_baselines(uuid) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public._init_fork_baselines(uuid, boolean) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.init_fork_baselines(uuid) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.apply_fork_sync(uuid, jsonb, boolean) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.init_fork_baselines(uuid) TO authenticated;
@@ -469,6 +490,6 @@ DO $$
 DECLARE f uuid;
 BEGIN
   FOR f IN SELECT forked_vault_id FROM public.vault_forks WHERE original_vault_id IS NOT NULL LOOP
-    PERFORM public._init_fork_baselines(f);
+    PERFORM public._init_fork_baselines(f, true);
   END LOOP;
 END $$;

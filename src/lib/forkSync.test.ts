@@ -63,6 +63,19 @@ describe('computeForkSyncReview: fields', () => {
   });
 });
 
+describe('computeForkSyncReview: a fork set up after the fact', () => {
+  it("marks every field change on its first sync as uncertain, since its baseline is the fork's own values", () => {
+    const fork = row('f1', 'c1', { title: 'Fixed by owner' });
+    const snapshot = base({
+      forkRows: [fork], originalRows: [row('o1', 'c1', { title: 'Original' })],
+      baselines: [{ vault_publication_id: 'f1', fields: fieldsOf(fork), tags: [] }],
+      syncBaseline: { known_papers: ['c1'], relations: [], declined_papers: [], backfilled: true },
+    });
+    expect(computeForkSyncReview(snapshot).changed[0].fields[0]).toMatchObject({ uncertain: true, bothChanged: false });
+    expect(computeForkSyncReview({ ...snapshot, syncBaseline: { ...snapshot.syncBaseline, backfilled: undefined } }).changed[0].fields[0].uncertain).toBe(false);
+  });
+});
+
 describe('computeForkSyncReview: tags', () => {
   it('lists tags added or removed against the baseline, ignoring ones the fork already matches', () => {
     const tagsO = [{ id: 'ta', name: 'area', parent_id: null }, { id: 'tm', name: 'maps', parent_id: 'ta' }, { id: 'tn', name: 'new', parent_id: null }, { id: 'tk', name: 'kept', parent_id: null }];
@@ -125,11 +138,30 @@ describe('computeForkSyncReview: relationships', () => {
       syncBaseline: { known_papers: ['c1', 'c2', 'c3', 'c9'], relations: [['c1', 'cites', 'c2'], ['c3', 'cites', 'c1']], declined_papers: [] },
     }));
     expect(review.relations).toEqual([
-      { fromCanon: 'c1', toCanon: 'c2', fromTitle: 'A', toTitle: 'B', type: 'extends', previousType: 'cites', op: 'retype' },
-      { fromCanon: 'c2', toCanon: 'c3', fromTitle: 'B', toTitle: 'C', type: 'cites', op: 'add' },
-      { fromCanon: 'c3', toCanon: 'c1', fromTitle: 'C', toTitle: 'A', type: 'cites', op: 'remove' },
+      { fromCanon: 'c1', toCanon: 'c2', fromTitle: 'A', toTitle: 'B', type: 'extends', previousType: 'cites', op: 'retype', yoursChanged: false },
+      { fromCanon: 'c2', toCanon: 'c3', fromTitle: 'B', toTitle: 'C', type: 'cites', op: 'add', yoursChanged: false },
+      { fromCanon: 'c3', toCanon: 'c1', fromTitle: 'C', toTitle: 'A', type: 'cites', op: 'remove', yoursChanged: false },
     ]);
     expect(review.total).toBe(3);
+  });
+});
+
+describe('computeForkSyncReview: links the fork changed itself', () => {
+  it('flags a retype of a link the fork retyped or added itself', () => {
+    const review = computeForkSyncReview(base({
+      forkRows: [row('f1', 'c1', { title: 'A' }), row('f2', 'c2', { title: 'B' }), row('f3', 'c3', { title: 'C' })],
+      originalRows: [row('o1', 'c1'), row('o2', 'c2'), row('o3', 'c3')],
+      originalRelations: [{ publication_id: 'o1', related_publication_id: 'o2', relation_type: 'extends' }, { publication_id: 'o2', related_publication_id: 'o3', relation_type: 'cites' }],
+      forkRelations: [{ publication_id: 'f1', related_publication_id: 'f2', relation_type: 'related' }, { publication_id: 'f2', related_publication_id: 'f3', relation_type: 'extends' }],
+      syncBaseline: { known_papers: ['c1', 'c2', 'c3'], relations: [['c1', 'cites', 'c2']], declined_papers: [] },
+    }));
+    expect(review.relations.map((r) => [r.fromCanon, r.op, r.yoursChanged])).toEqual([['c1', 'retype', true], ['c2', 'retype', true]]);
+    const removedByFork = computeForkSyncReview(base({
+      forkRows: [row('f1', 'c1', { title: 'A' }), row('f2', 'c2', { title: 'B' })], originalRows: [row('o1', 'c1'), row('o2', 'c2')],
+      originalRelations: [{ publication_id: 'o1', related_publication_id: 'o2', relation_type: 'extends' }],
+      syncBaseline: { known_papers: ['c1', 'c2'], relations: [['c1', 'cites', 'c2']], declined_papers: [] },
+    }));
+    expect(removedByFork.relations.map((r) => [r.op, r.yoursChanged])).toEqual([['add', true]]);
   });
 });
 
