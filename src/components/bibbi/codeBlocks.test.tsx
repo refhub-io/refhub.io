@@ -65,3 +65,18 @@ describe('paper index bibkeys', () => {
     expect(index.get('p2')?.bibkey).toBe('dao2022flashattention');
   });
 });
+
+describe('copy answer', () => {
+  it('copies a finished answer as markdown, and has no copy while it streams', async () => {
+    const { MemoryRouter } = await import('react-router-dom');
+    const { ChatMessages } = await import('./ChatMessages');
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    const base = { streamingText: '', streamingReasoning: '', pendingUserText: null, thinkingSeconds: {}, activity: [] };
+    const { rerender } = render(<MemoryRouter><ChatMessages {...base} status="idle" messages={[{ id: 'm1', seq: 1, role: 'assistant', content: 'the **answer**' }]} /></MemoryRouter>);
+    await userEvent.click(screen.getByRole('button', { name: 'copy answer' }));
+    expect(writeText).toHaveBeenCalledWith('the **answer**');
+    rerender(<MemoryRouter><ChatMessages {...base} status="streaming" messages={[]} streamingText="partial" /></MemoryRouter>);
+    expect(screen.queryByRole('button', { name: 'copy answer' })).toBeNull();
+  });
+});

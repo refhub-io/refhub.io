@@ -5,16 +5,20 @@ import type { BibbiChatStatus } from '@/hooks/useBibbiChat';
 import { useSmoothText } from '@/hooks/useSmoothText';
 import { useCitedPapers } from '@/hooks/useCitedPapers';
 import { BibbiMarkdown } from './BibbiMarkdown';
+import { CopyButton } from './CopyButton';
+import { answerAsMarkdown } from '@/lib/bibbiAnswerText';
 import { ProposalGroup } from './ProposalGroup';
 import { ThinkingBlock, WorkingRow } from './ThinkingBlock';
 import { PaperCitation } from './PaperCitation';
 import { paperIndexFrom, type PaperIndex } from './paperIndex';
 
-function BibbiTurn({ text, reasoning, seedKey, seconds, streaming, waiting = false, papers }: {
+function BibbiTurn({ text, reasoning, seedKey, seconds, streaming, waiting = false, papers, copyable = false }: {
   text: string; reasoning?: string | null; seedKey: string; seconds?: number; streaming?: boolean;
   /** Nothing has arrived yet: no text, no thinking (the text shown lags what has arrived). */
   waiting?: boolean;
   papers: PaperIndex;
+  /** A stored answer: offer to copy it as markdown. */
+  copyable?: boolean;
 }) {
   return (
     <div className="flex items-start gap-3">
@@ -25,6 +29,7 @@ function BibbiTurn({ text, reasoning, seedKey, seconds, streaming, waiting = fal
         {waiting && <WorkingRow seedKey={seedKey} />}
         {text && <BibbiMarkdown text={text} renderCitation={(id, where) => <PaperCitation itemId={id} where={where} papers={papers} />} bibkeyFor={(id) => papers.get(id)?.bibkey ?? undefined} />}
         {streaming && <span aria-hidden="true" className="ml-0.5 inline-block h-4 w-1.5 animate-pulse bg-primary align-middle" />}
+        {copyable && text && <CopyButton label="copy answer" getText={() => answerAsMarkdown(text, papers)} className="-ml-1.5 mt-0.5" />}
       </div>
     </div>
   );
@@ -101,7 +106,7 @@ export function ChatMessages({
           if (hidden && !suggested.length) return null;
           return (
             <div key={m.id}>
-              {!hidden && <BibbiTurn text={m.content} reasoning={m.reasoning} seedKey={m.id} seconds={thinkingSeconds[m.id]} papers={papers} />}
+              {!hidden && <BibbiTurn text={m.content} reasoning={m.reasoning} seedKey={m.id} seconds={thinkingSeconds[m.id]} papers={papers} copyable />}
               {suggested.length > 0 && (
                 <div className="pl-12 sm:pl-[52px]">
                   <ProposalGroup proposals={suggested} vaults={vaults} deciding={deciding} onDecide={onDecide} onApproveAll={onApproveAll} />
