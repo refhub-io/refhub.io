@@ -47,6 +47,7 @@ import { useVaultFork } from '@/hooks/useVaultFork';
 import { VaultContentProvider, useVaultContent, useVaultContentActions } from '@/contexts/VaultContentContext';
 import { useReloadWhenAccessArrives } from '@/hooks/useReloadWhenAccessArrives';
 import { getForkSourceHref, getForkSourceLabel } from '@/lib/vaultFork';
+import { ForkSyncDialog } from '@/components/vaults/ForkSyncDialog';
 import { Lock, Globe, Shield, Clock, Crown, Edit, Eye, Heart, GitFork, PencilLine, Stethoscope, Archive } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -146,6 +147,7 @@ function VaultDetailPage() {
   const [isHealthCheckOpen, setIsHealthCheckOpen] = useState(false);
 
   const [deleteConfirmation, setDeleteConfirmation] = useState<Publication | null>(null);
+  const [forkSyncOpen, setForkSyncOpen] = useState(false);
   const [bulkDeleteConfirmation, setBulkDeleteConfirmation] = useState<Publication[]>([]);
   const [deleteVaultConfirmation, setDeleteVaultConfirmation] = useState<Vault | null>(null);
   const [archiveVaultConfirmation, setArchiveVaultConfirmation] = useState<Vault | null>(null);
@@ -609,6 +611,21 @@ function VaultDetailPage() {
 
                 {currentVault && <QRCodeDialog vault={currentVault} onVaultUpdate={refetchVault} />}
 
+                {/* a fork's editors: review what the original changed and take it in (#297) */}
+                {currentVault && !isArchived && canEdit && forkInfo?.forkedFrom && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setForkSyncOpen(true)}
+                    className="font-mono size-10 sm:w-auto sm:h-8"
+                    title="review what the original changed since your last sync"
+                    aria-label="sync from original"
+                  >
+                    <GitFork className="w-3.5 h-3.5" />
+                    <span className="ml-2 hidden md:inline">sync_from_original</span>
+                  </Button>
+                )}
+
                 {/* bibbi: the owner's vaults, and shared ones whose owner allowed it (refhub.io#447) */}
                 {currentVault && !isArchived && canAskBibbi(isOwner, currentVault, userRole) && (
                   <Button
@@ -890,6 +907,17 @@ function VaultDetailPage() {
         publicationTags={wholeVaultReady?.publicationTags ?? []}
         driveUrlsMap={wholeVaultReady?.pdfAssetsMap ?? pdfAssetsMap}
       />
+
+      {forkInfo?.forkedFrom && vaultId && (
+        <ForkSyncDialog
+          open={forkSyncOpen}
+          onOpenChange={setForkSyncOpen}
+          forkVaultId={vaultId}
+          originalVaultId={forkInfo.forkedFrom.id}
+          originalLabel={getForkSourceLabel(forkInfo.forkedFrom)}
+          onApplied={() => { void refreshVaultContent(); void refetchVault(); }}
+        />
+      )}
 
       <AlertDialog open={!!deleteConfirmation} onOpenChange={() => setDeleteConfirmation(null)}>
         <AlertDialogContent className="border-2 bg-card/95 backdrop-blur-xl">
