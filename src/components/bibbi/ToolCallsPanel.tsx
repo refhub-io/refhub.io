@@ -24,7 +24,7 @@ export function ToolCallsPanel({ steps, papers, onJump }: { steps: ToolStep[]; p
                 className="flex w-full items-start gap-2 rounded-md px-1.5 py-1 text-left hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <span className="w-5 shrink-0 pt-px text-right font-mono text-[10px] text-muted-foreground/70">{i + 1}</span>
-                <ToolStepLine step={step} papers={papers} />
+                <ToolStepLine step={step} papers={papers} paperAsText />
               </button>
             </li>
           ))}

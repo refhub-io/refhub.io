@@ -28,6 +28,17 @@ describe('ToolCallsPanel', () => {
   });
 });
 
+describe('ToolCallsPanel rows', () => {
+  it("names the paper as text, so a row's jump button holds no other button", async () => {
+    const papers = new Map([['p1', { title: 'FlashAttention', vaultId: 'v1', authors: [], year: 2022, venue: null, doi: null, abstract: null, bibkey: null }]]);
+    const withPaper: ToolStep = { ...step(1, 'a1'), verb: 'opening_pdf', paperId: 'p1' };
+    const { container } = render(<MemoryRouter><ToolCallsPanel steps={[withPaper]} papers={papers} onJump={() => {}} /></MemoryRouter>);
+    await userEvent.click(screen.getByRole('button', { name: /1 tool call/ }));
+    expect(screen.getByRole('button', { name: /opening_pdf.*FlashAttention/ })).toBeTruthy();
+    expect(container.querySelector('button button')).toBeNull();
+  });
+});
+
 describe('a turn shows its last tool call', () => {
   it('shows only the last step of a turn and how many more, with no activity list', () => {
     const calls = (id: string, ids: string[]): BibbiMessage => ({ id, seq: 1, role: 'assistant', content: '', tool_calls: ids.map((c) => ({ id: c, name: 'list_tags', arguments: '{}' })) });
