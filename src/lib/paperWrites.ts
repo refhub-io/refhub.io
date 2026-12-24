@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Publication, PublicationTag } from '@/types/database';
 import type { RawVaultPublicationRow } from './publicationAggregate';
+import { fromJson } from '@/lib/json';
 
 // Paper writes, each one transaction in the database (supabase/migrations/20261129000000_atomic_paper_writes.sql).
 // They used to be separate writes from the browser, the later ones not waited for, so a failure
@@ -17,14 +18,14 @@ type Patch = Partial<Publication> | Record<string, unknown>;
 export async function updateVaultPublication(supabase: SupabaseClient, vaultPublicationId: string, patch: Patch): Promise<RawVaultPublicationRow> {
   const { data, error } = await supabase.rpc('update_vault_publication', { p_vault_publication_id: vaultPublicationId, p_patch: patch });
   if (error) throw error;
-  return data as unknown as RawVaultPublicationRow;
+  return fromJson<RawVaultPublicationRow>(data);
 }
 
 /** Edits one of your canonical papers. Returns it as saved. */
 export async function updatePublication(supabase: SupabaseClient, publicationId: string, patch: Patch): Promise<Publication> {
   const { data, error } = await supabase.rpc('update_publication', { p_publication_id: publicationId, p_patch: patch });
   if (error) throw error;
-  return data as unknown as Publication;
+  return fromJson<Publication>(data);
 }
 
 /** Creates a paper in a vault, with its canonical record and tag links. Returns the copy and its links. */
@@ -36,7 +37,7 @@ export async function createVaultPublication(
 ): Promise<{ publication: RawVaultPublicationRow; publication_tags: PublicationTag[] }> {
   const { data: created, error } = await supabase.rpc('create_vault_publication', { p_vault_id: vaultId, p_data: data, p_tag_ids: tagIds });
   if (error) throw error;
-  return created as unknown as { publication: RawVaultPublicationRow; publication_tags: PublicationTag[] };
+  return fromJson<{ publication: RawVaultPublicationRow; publication_tags: PublicationTag[] }>(created);
 }
 
 /** Whose paper a copy in your own vault follows, if anyone's (#298): edits reach it both ways. */
@@ -48,7 +49,7 @@ export interface PaperSyncSource {
 export async function fetchPaperSyncSource(supabase: SupabaseClient, vaultPublicationId: string): Promise<PaperSyncSource> {
   const { data, error } = await supabase.rpc('vault_publication_sync_source', { p_vault_publication_id: vaultPublicationId });
   if (error) throw error;
-  const raw = data as unknown as PaperSyncSource | null;
+  const raw = fromJson<PaperSyncSource | null>(data);
   return { synced: raw?.synced ?? false, owner: raw?.owner ?? null };
 }
 
