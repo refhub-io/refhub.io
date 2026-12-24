@@ -25,6 +25,19 @@ export interface ChangelogEntry {
 
 const changelog: ChangelogEntry[] = [
   {
+    id: 37,
+    date: '2026-12-24',
+    title: 'sync a fork from its original',
+    features: [
+      {
+        tag: 'feature',
+        title: 'keep a fork up to date, on your terms',
+        description:
+          "on a vault you forked, sync_from_original shows what the original changed since your last sync: edited fields, tags, new and removed papers, and links between papers. tick what you want and apply; nothing changes without your review, and only your fork is changed. a field you edited yourself is flagged and left unticked, and whatever you reject isn't asked again until the original changes it again.",
+      },
+    ],
+  },
+  {
     id: 36,
     date: '2026-12-23',
     title: 'bibbi reads your pdfs (preview)',
