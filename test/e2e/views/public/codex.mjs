@@ -7,6 +7,8 @@ export default {
       await t.see('transformer architectures');
     } },
     { name: 'opens a topic page', run: async (t) => {
+      // Topics load after the vaults: wait for them before deciding there are none.
+      await t.b.waitFor(`!!document.querySelector('a[href^="/codex/topic/"]')`, { label: 'topic links', timeout: 10000 }).catch(() => {});
       const href = await t.b.evaluate(`document.querySelector('a[href^="/codex/topic/"]')?.getAttribute('href') ?? null`);
       if (!href) t.skip('no topic links in the seeded codex');
       await t.go(href);
