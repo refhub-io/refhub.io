@@ -44,7 +44,8 @@ function signalLabel(signal: TopicMatchSignal): string {
  */
 export default function MatchProvenanceList({ matches, total, curatorsByOwnerId, onOpenPublication }: MatchProvenanceListProps) {
   const [open, setOpen] = useState(false);
-  if (matches.length === 0) return null;
+  // With the total known, the row shows before the papers load: appearing later pushed the list below down.
+  if (matches.length === 0 && !total) return null;
 
   return (
     <div className="border-b border-border">

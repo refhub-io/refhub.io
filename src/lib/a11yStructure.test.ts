@@ -43,3 +43,9 @@ describe('small text keeps readable contrast', () => {
     expect(src('src/components/layout/Sidebar.tsx')).not.toMatch(/text-\[10px\] leading-4 opacity-70">preview/);
   });
 });
+
+describe('the codex topic page keeps still while it loads (layout shift on phones)', () => {
+  it('the related-via-citation section waits for the main list, so the list filling in cannot push it down', () => {
+    expect(src('src/pages/CodexTopic.tsx')).toContain('{directList.loaded && (summary?.relatedTotal ?? 0) > 0 && (');
+  });
+});

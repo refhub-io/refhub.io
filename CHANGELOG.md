@@ -14,6 +14,8 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
 
 ### Fixed
 - **Public vaults no longer jump while they load on phones** (layout shift 0.27 → 0.003). Signed out, the loading screen now shows the same top bar as the loaded page (`PublicVaultTopBar`), and the "last updated" line has its own row on phones from the start, so the updater's name arriving later can't wrap it.
+- **New users go straight to their library after setting up their profile.** Sign-up opens profile setup; saving it used to leave them on account settings with only a toast and the back arrow. Saving from settings later still stays put.
+- **Codex topic pages no longer jump while they load on phones** (layout shift up to 0.63 → 0). The summary and the paper list load in parallel; when the summary came first, the list was drawn and then the "why these matched" row appeared above it, pushing it down. The row now shows as soon as the total is known, and the "related via citation" section waits for the main list, which filling in used to push it down too.
 - **Accessibility, from a Lighthouse sweep of every view (now 100 on all of them):** the dashboard, vault, public vault and codex topic pages mark their content as the main landmark; hidden headings keep heading order on the paper, inbox and researcher lists; the codex's `// related_topics` and `// why_these_matched` labels and the sidebar's "preview" pill are no longer faded below readable contrast.
 
 ## [3.16.2] - 2026-12-25
