@@ -6,6 +6,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.16.9] - 2026-12-25
+
+### Fixed
+- **BibTeX from other reference managers imports cleaner** (part of #492):
+  - **Page ranges** are stored with an en dash: `921--928` (Zotero, Mendeley, Paperpile, JabRef) and `921-928` (EndNote) both become `921–928`. Cards show pages stored the old way with an en dash too, and BibTeX exports still write `--`.
+  - **Keywords split on semicolons** as well as commas: Paperpile's `keywords = "thesis;design"` gives two keywords, not one.
+  - **Mendeley's own tags** (`mendeley-tags`) are kept as keywords, merged with `keywords` without repeats; they used to be dropped.
+  - **EndNote's `type`** (`Journal Article`, `Conference Proceedings`, …) is dropped when it only repeats the entry type, so refhub's `type` stays BibTeX's (a thesis or report kind).
+- `src/lib/bibtexFields.ts` holds these rules. The new shared fixture `src/lib/bibtex-import-golden.json`, which uses samples in each manager's style, pins them for the web and the API (refhub-io/.netlify, same file), and `bibtex-golden.json` gained two page-range export cases.
+
 ## [3.16.7] - 2026-12-25
 
 ### Fixed
