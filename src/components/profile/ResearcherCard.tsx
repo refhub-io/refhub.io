@@ -1,25 +1,10 @@
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { ProgressiveRemoteImage } from '@/components/ui/ProgressiveRemoteImage';
+import { ProfileAvatar } from '@/components/profile/ProfileAvatar';
+import { avatarSeed } from '@/lib/avatarSeed';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { ProfileLinks } from '@/components/profile/ProfileLinks';
 import type { ResearcherCardData } from '@/lib/researchers';
 import { FileText, FolderOpen, Globe } from 'lucide-react';
-
-function getInitials(user: ResearcherCardData) {
-  if (user.display_name) {
-    return user.display_name
-      .split(' ')
-      .map(n => n[0])
-      .join('')
-      .toUpperCase()
-      .slice(0, 2);
-  }
-  if (user.username) {
-    return user.username.slice(0, 2).toUpperCase();
-  }
-  return '?';
-}
 
 interface ResearcherCardProps {
   researcher: ResearcherCardData;
@@ -38,20 +23,12 @@ export function ResearcherCard({ researcher, onOpen }: ResearcherCardProps) {
       <CardContent className="p-6">
         {/* Header */}
         <div className="flex items-start gap-4 mb-4">
-          <Avatar className="w-16 h-16 border-2 border-border ring-2 ring-background group-hover:ring-rose-500/30 transition-all">
-            {researcher.avatar_url ? (
-              <ProgressiveRemoteImage
-                src={researcher.avatar_url}
-                alt={researcher.display_name || researcher.username || 'User'}
-                className="size-full"
-                fallback={<span className="flex size-full items-center justify-center bg-gradient-to-br from-rose-500/20 to-pink-500/10 font-mono text-lg">{getInitials(researcher)}</span>}
-              />
-            ) : (
-              <AvatarFallback className="text-lg font-mono bg-gradient-to-br from-rose-500/20 to-pink-500/10">
-                {getInitials(researcher)}
-              </AvatarFallback>
-            )}
-          </Avatar>
+          <ProfileAvatar
+            name={avatarSeed(researcher)}
+            avatarUrl={researcher.avatar_url}
+            size={64}
+            className="shrink-0 rounded-full border-2 border-border ring-2 ring-background group-hover:ring-rose-500/30 transition-all"
+          />
           <div className="flex-1 min-w-0">
             <h3 className="font-bold text-lg truncate mb-1">
               {researcher.display_name || researcher.username || 'Anonymous'}

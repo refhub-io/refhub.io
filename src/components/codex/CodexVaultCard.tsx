@@ -1,23 +1,12 @@
 import type { MouseEvent } from 'react';
-import { ProgressiveRemoteImage } from '@/components/ui/ProgressiveRemoteImage';
 import { Link } from 'react-router-dom';
 import { formatDistanceToNow } from 'date-fns';
 import { ArrowRight, BookOpen, Eye, GitFork, Heart } from 'lucide-react';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { ProfileAvatar } from '@/components/profile/ProfileAvatar';
+import { avatarSeed } from '@/lib/avatarSeed';
 import { Badge } from '@/components/ui/badge';
 import VaultAbstractBlock from '@/components/vaults/VaultAbstractBlock';
 import type { CodexVault } from '@/lib/codexVaults';
-
-function getOwnerInitials(owner: CodexVault['owner']) {
-  if (!owner) return '?';
-  if (owner.display_name) {
-    return owner.display_name.slice(0, 2).toUpperCase();
-  }
-  if (owner.username) {
-    return owner.username.slice(0, 2).toUpperCase();
-  }
-  return '?';
-}
 
 function getOwnerName(owner: CodexVault['owner']) {
   if (!owner) return 'Unknown';
@@ -45,20 +34,12 @@ export function CodexVaultCard({ vault, canAct, isOwn, favorite, forking, onFavo
       >
         {/* Header with owner info */}
         <div className="flex items-start gap-3 mb-4">
-          <Avatar className="w-10 h-10 border-2 border-border ring-2 ring-background group-hover:ring-primary/20 transition-all">
-            {vault.owner?.avatar_url ? (
-              <ProgressiveRemoteImage
-                src={vault.owner.avatar_url}
-                alt={getOwnerName(vault.owner)}
-                className="size-full"
-                fallback={<span className="flex size-full items-center justify-center bg-gradient-to-br from-primary/20 to-primary/10 font-mono text-xs">{getOwnerInitials(vault.owner)}</span>}
-              />
-            ) : (
-              <AvatarFallback className="text-xs font-mono bg-gradient-to-br from-primary/20 to-primary/10">
-                {getOwnerInitials(vault.owner)}
-              </AvatarFallback>
-            )}
-          </Avatar>
+          <ProfileAvatar
+            name={avatarSeed(vault.owner ?? {})}
+            avatarUrl={vault.owner?.avatar_url}
+            size={40}
+            className="shrink-0 rounded-full border-2 border-border ring-2 ring-background group-hover:ring-primary/20 transition-all"
+          />
           <div className="flex-1 min-w-0">
             <div className="flex flex-wrap items-center gap-x-2 mb-1">
               <span className="text-xs text-muted-foreground font-mono truncate">
