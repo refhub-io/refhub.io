@@ -52,6 +52,25 @@ describe('TagManager', () => {
     expect(onCreateTag).not.toHaveBeenCalled();
   });
 
+  it('does not rename a tag to the name of another one, in any case, and says so', async () => {
+    const { user, onUpdateTag } = setup();
+    await user.click(screen.getByRole('button', { name: 'edit attention' }));
+    await user.clear(screen.getByDisplayValue('attention'));
+    await user.type(screen.getByRole('textbox', { name: 'tag name' }), 'Must-Read');
+    expect(screen.getByText('// #must-read already exists')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'save tag' })).toBeDisabled();
+    await user.keyboard('{Enter}');
+    expect(onUpdateTag).not.toHaveBeenCalled();
+  });
+
+  it('still renames a tag to its own name in another case', async () => {
+    const { user, onUpdateTag } = setup();
+    await user.click(screen.getByRole('button', { name: 'edit attention' }));
+    await user.clear(screen.getByDisplayValue('attention'));
+    await user.keyboard('Attention{Enter}');
+    expect(onUpdateTag).toHaveBeenCalledWith('attention', { name: 'Attention' });
+  });
+
   it('offers no changes to someone who can only look', () => {
     setup(false);
     expect(screen.getByText('topics')).toBeInTheDocument();
