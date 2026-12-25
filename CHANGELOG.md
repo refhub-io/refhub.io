@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.16.7] - 2026-12-25
+
+### Fixed
+- **No offer to create a tag that already exists.** Typing an existing tag's name in a paper's tag picker (in any case, with or without `#`) still offered `create #name`, which could only fail: tag names are unique within a vault. The picker now offers nothing to create when the name exists, and Enter picks the existing tag. In **manage_tags**, the add row says `// #name already exists` and its create button is disabled. A name that only contains an existing one can still be created. Renaming a tag to another tag's name is blocked the same way (`// #name already exists`, save disabled); changing only the case of its own name still works.
+
 ## [3.16.6] - 2026-12-25
 
 ### Changed

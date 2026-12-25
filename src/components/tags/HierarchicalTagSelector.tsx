@@ -25,6 +25,12 @@ export function HierarchicalTagSelector({ tags, selectedTagIds, onToggleTag, onC
   const [parentId, setParentId] = useState<string | null>(null);
   const [isCreating, setIsCreating] = useState(false);
   const newName = typedTagName(tree.query);
+  // Tag names are unique within a vault, and the same name in another case is the same tag to a
+  // reader: a name that exists already is picked, never offered for creating a second time.
+  const existing = useMemo(
+    () => (newName ? tags.find((tag) => tag.name.trim().toLowerCase() === newName.toLowerCase()) : undefined),
+    [tags, newName],
+  );
 
   // A new tag's parent must be one of the vault's own tags. `tags` also includes the signed-in
   // user's personal ones (vault_id IS NULL) for display (#233), and row-level security would hide
@@ -32,6 +38,11 @@ export function HierarchicalTagSelector({ tags, selectedTagIds, onToggleTag, onC
   const possibleParents = useMemo(() => tags.filter((tag) => tag.vault_id != null), [tags]);
 
   const createTag = async () => {
+    if (existing) {
+      if (!selectedTagIds.includes(existing.id)) onToggleTag(existing.id);
+      tree.setQuery('');
+      return;
+    }
     if (!newName || isCreating) return;
     setIsCreating(true);
     const tag = await onCreateTag(newName, parentId ?? undefined);
@@ -66,7 +77,7 @@ export function HierarchicalTagSelector({ tags, selectedTagIds, onToggleTag, onC
         listClassName="max-h-48 overflow-y-auto overflow-x-hidden p-2 bg-card/50 rounded-lg border border-border"
       />
 
-      {newName && (
+      {newName && !existing && (
         <div className="flex flex-wrap gap-2">
           <Button type="button" variant="outline" size="sm" className="min-w-0 max-w-full font-mono text-xs" onClick={() => { void createTag(); }} disabled={isCreating}>
             <Plus className="w-3.5 h-3.5 mr-1 shrink-0" />

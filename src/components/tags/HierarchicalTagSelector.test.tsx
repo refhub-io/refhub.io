@@ -77,6 +77,33 @@ describe('HierarchicalTagSelector', () => {
     expect(search()).toHaveValue('');
   });
 
+  it('does not offer to create a tag that already exists, in any case or with a #', async () => {
+    const user = userEvent.setup();
+    render(<Harness tags={few} />);
+    for (const typed of ['must-read', 'Must-Read', '#must-read', '  must-read ']) {
+      await user.clear(search());
+      await user.type(search(), typed);
+      expect(screen.queryByRole('button', { name: /^create #/ })).not.toBeInTheDocument();
+      expect(list().getByText('#must-read')).toBeInTheDocument();
+    }
+  });
+
+  it('picks the existing tag on enter instead of making a second one', async () => {
+    onCreateTag.mockClear();
+    const user = userEvent.setup();
+    render(<Harness tags={many} />);
+    await user.type(search(), 'Methods{Enter}');
+    expect(onCreateTag).not.toHaveBeenCalled();
+    expect(screen.getAllByText('#methods').length).toBeGreaterThan(0);
+  });
+
+  it('still offers a new name that only contains an existing one', async () => {
+    const user = userEvent.setup();
+    render(<Harness tags={few} />);
+    await user.type(search(), 'must-read later');
+    expect(screen.getByRole('button', { name: 'create #must-read later' })).toBeInTheDocument();
+  });
+
   it('creates a tag under a chosen parent', async () => {
     const user = userEvent.setup();
     render(<Harness tags={few} />);

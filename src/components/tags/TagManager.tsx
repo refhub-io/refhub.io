@@ -95,8 +95,13 @@ export function TagManager({
     setEditColor('');
   };
 
+  // A rename can't take another tag's name (in any case); changing only the case of its own is fine.
+  const renameClash = editingTagId && editName.trim()
+    ? tags.find((t) => t.id !== editingTagId && t.name.trim().toLowerCase() === editName.trim().toLowerCase())?.name
+    : undefined;
+
   const handleSaveEdit = async () => {
-    if (!editingTagId || isProcessing) return;
+    if (!editingTagId || renameClash || isProcessing) return;
     const tag = tags.find(t => t.id === editingTagId);
     if (!tag) return;
 
@@ -133,8 +138,13 @@ export function TagManager({
     }
   };
 
+  // Tag names are unique within a vault (in any case to a reader): name the one that exists instead.
+  const existingName = newName.trim()
+    ? tags.find((t) => t.name.trim().toLowerCase() === newName.trim().toLowerCase())?.name
+    : undefined;
+
   const handleCreate = async () => {
-    if (!newName.trim() || isProcessing || !onCreateTag) return;
+    if (!newName.trim() || existingName || isProcessing || !onCreateTag) return;
 
     setIsProcessing(true);
     const tag = await onCreateTag(newName.trim(), newParentId ?? undefined);
@@ -206,12 +216,15 @@ export function TagManager({
           renderTag={(tag) => {
             if (editingTagId === tag.id) {
               return (
+                <div className="flex flex-1 min-w-0 flex-col gap-1">
                 <div className="flex flex-1 min-w-0 items-center gap-2 py-1 px-2 rounded-lg bg-primary/5 border border-primary/20 ring-1 ring-primary/10">
                   <ColorPicker color={editColor} onChange={setEditColor} />
                   <Input
                     ref={editInputRef}
                     value={editName}
                     onChange={(e) => setEditName(e.target.value)}
+                    aria-label="tag name"
+                    aria-invalid={renameClash ? true : undefined}
                     className="h-8 font-mono text-sm flex-1 min-w-0"
                     onKeyDown={(e) => {
                       if (e.key === 'Enter') {
@@ -229,7 +242,7 @@ export function TagManager({
                     className="h-7 w-7 text-green-500 hover:text-green-600 hover:bg-green-500/10"
                     aria-label="save tag"
                     onClick={handleSaveEdit}
-                    disabled={isProcessing}
+                    disabled={isProcessing || !!renameClash}
                   >
                     <Check className="w-4 h-4" />
                   </Button>
@@ -242,6 +255,10 @@ export function TagManager({
                   >
                     <X className="w-4 h-4" />
                   </Button>
+                </div>
+                {renameClash && (
+                  <p className="text-[11px] text-muted-foreground font-mono px-2">{`// #${renameClash} already exists`}</p>
+                )}
                 </div>
               );
             }
@@ -320,7 +337,8 @@ export function TagManager({
               size="icon"
               className="h-8 w-8 text-green-500 hover:text-green-600 hover:bg-green-500/10"
               onClick={handleCreate}
-              disabled={!newName.trim() || isProcessing}
+              disabled={!newName.trim() || !!existingName || isProcessing}
+              aria-label="create tag"
             >
               <Check className="w-4 h-4" />
             </Button>
@@ -335,7 +353,7 @@ export function TagManager({
           </div>
           <ParentTagPicker tags={tags} parentId={newParentId} onChange={setNewParentId} className="w-full" />
           <p className="text-[11px] text-muted-foreground font-mono px-0.5">
-            // press enter to create • escape to cancel
+            {existingName ? `// #${existingName} already exists` : '// press enter to create • escape to cancel'}
           </p>
         </div>
       )}
