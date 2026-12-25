@@ -272,6 +272,14 @@
   bottom: calc(env(safe-area-inset-bottom, 0px) + 1.5rem) !important;
 }
 
+/* An anchored (inline) toast takes its anchor's width, up to 640px. Where that's narrower than the
+   container it lands in, centre it instead of leaving it against the left edge (the vault's
+   "User added", bibbi's "Chat deleted"). Toasts that already fill their container don't move. */
+.quoterm-inline-root[data-quoterm-render-mode="inline"] {
+  margin-left: auto;
+  margin-right: auto;
+}
+
 @keyframes fadeIn {
   from { opacity: 0; }
   to { opacity: 1; }

@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.15.7] - 2026-12-25
+
+### Fixed
+- **Anchored toasts are centred.** An inline toast takes its anchor's width, up to 640 px. Where that's narrower than its container, it sat against the left edge: the vault's "User added" and bibbi's "Chat deleted". It's now centred (`margin-inline: auto` on the inline slot), and toasts that already fill their container don't move.
+
 ## [3.15.6] - 2026-12-24
 
 ### Fixed
