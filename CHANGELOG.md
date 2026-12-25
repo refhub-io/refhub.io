@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.16.8] - 2026-12-25
+
+### Fixed
+- **A public vault's app address works for visitors.** Opening `/vault/<id>` of a public vault while signed out showed an empty app page (a placeholder "User", "0 distinct papers", `no_papers_yet`). Links copied from the app by a signed-in owner land there. Visitors are now sent to the vault's public page, `/public/<slug>`. Private and protected vaults keep their not-found and request-access screens, and signed-in people stay on the app page. Covered by `src/lib/publicVaultRedirect.test.ts` and an end-to-end test in `test/e2e/views/public/vault-page.mjs`.
+
 ## [3.16.7] - 2026-12-25
 
 ### Fixed
