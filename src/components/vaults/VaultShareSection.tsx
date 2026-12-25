@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Mail, Trash2, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { ProfileAvatar } from '@/components/profile/ProfileAvatar';
+import { avatarSeed } from '@/lib/avatarSeed';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -164,9 +166,7 @@ export function VaultShareSection({ shares, adding, searchEnabled, userId, onAdd
               className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 p-3 rounded-lg bg-background/50 border border-border"
             >
               <div className="flex flex-1 basis-40 items-center gap-3 min-w-0">
-                <div className="w-8 h-8 rounded-md bg-gradient-primary flex items-center justify-center text-sm font-bold text-white shrink-0">
-                  {(share.shared_with_name || share.shared_with_email || 'U').charAt(0).toUpperCase()}
-                </div>
+                <ProfileAvatar name={avatarSeed({ display_name: share.shared_with_name, email: share.shared_with_email })} size={32} className="shrink-0 rounded-md" />
                 <div className="flex flex-col min-w-0">
                   <span className="text-sm font-mono font-medium truncate">
                     {share.shared_with_name || 'Unknown User'}

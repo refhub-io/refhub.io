@@ -1,5 +1,4 @@
 import { NotFoundMessage } from '@/components/layout/NotFoundMessage';
-import { ProgressiveRemoteImage } from '@/components/ui/ProgressiveRemoteImage';
 import { useState, useEffect, useCallback } from 'react';
 import { PageLoader } from '@/components/ui/loading';
 import { PageLoadingShell } from '@/components/layout/PageLoadingShell';
@@ -16,7 +15,8 @@ import { VaultDialog } from '@/components/vaults/VaultDialog';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { ProfileAvatar } from '@/components/profile/ProfileAvatar';
+import { avatarSeed } from '@/lib/avatarSeed';
 import { logger } from '@/lib/logger';
 import { ArrowLeft, BookOpen, Vault as VaultIcon, ExternalLink } from 'lucide-react';
 import { ProfileLinks } from '@/components/profile/ProfileLinks';
@@ -25,13 +25,6 @@ import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 
 // vault_publications(count) comes back as [{ count }]: the paper count, without the papers' ids (#275).
 type VaultWithCount = Vault & { vault_publications: { count: number }[]; is_fork?: boolean };
-
-function getInitials(p: Profile): string {
-  if (p.display_name) {
-    return p.display_name.split(' ').map((w) => w[0]).join('').toUpperCase().slice(0, 2);
-  }
-  return (p.username ?? '?').slice(0, 2).toUpperCase();
-}
 
 export default function UserProfile() {
   const { username } = useParams<{ username: string }>();
@@ -236,20 +229,12 @@ export default function UserProfile() {
                   <div className="p-6 sm:p-8">
                     <div className="flex flex-col sm:flex-row items-start gap-6">
                       {/* Avatar */}
-                      <Avatar className="w-20 h-20 border-2 border-border ring-4 ring-background shrink-0">
-                        {researcherProfile.avatar_url ? (
-                          <ProgressiveRemoteImage
-                            src={researcherProfile.avatar_url}
-                            alt={researcherProfile.display_name ?? researcherProfile.username ?? 'User'}
-                            className="size-full"
-                            fallback={<span className="flex size-full items-center justify-center bg-gradient-to-br from-primary/20 to-primary/10 font-mono text-2xl">{getInitials(researcherProfile)}</span>}
-                          />
-                        ) : (
-                          <AvatarFallback className="text-2xl font-mono bg-gradient-to-br from-primary/20 to-primary/10">
-                            {getInitials(researcherProfile)}
-                          </AvatarFallback>
-                        )}
-                      </Avatar>
+                      <ProfileAvatar
+                        name={avatarSeed(researcherProfile)}
+                        avatarUrl={researcherProfile.avatar_url}
+                        size={80}
+                        className="shrink-0 rounded-full border-2 border-border ring-4 ring-background"
+                      />
 
                       {/* Identity */}
                       <div className="flex-1 min-w-0">

@@ -6,6 +6,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.16.1] - 2026-12-25
+
+### Fixed
+- **One default picture for people without one: the generated face, everywhere.**
+  - The sidebar and the profile dialog showed a generated face (`ProfileAvatar`), but the researchers page, profile pages, codex cards and the vault share list each drew their own initials circle.
+  - All of them now use `ProfileAvatar`, seeded the same way (`src/lib/avatarSeed.ts`: display name, then username, then the email before @), so a person has the same face wherever they appear. Each place keeps its size and shape.
+  - A guard test keeps initials fallbacks from coming back.
+
 ## [3.16.0] - 2026-12-25
 
 ### Added

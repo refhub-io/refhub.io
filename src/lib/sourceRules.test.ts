@@ -31,4 +31,12 @@ describe('one source of truth', () => {
       .map((f) => f.path);
     expect(raw).toEqual([]);
   });
+
+  it('a person without a picture gets the generated face (ProfileAvatar), the same everywhere, not initials', () => {
+    const initials = source
+      .filter((f) => f.path !== 'src/components/ui/avatar.tsx')
+      .filter((f) => /AvatarFallback|getInitials/.test(f.text))
+      .map((f) => f.path);
+    expect(initials).toEqual([]);
+  });
 });
