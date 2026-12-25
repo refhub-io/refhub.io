@@ -6,6 +6,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.16.6] - 2026-12-25
+
+### Changed
+- **The ai workflows guide (help → `ai_workflows`) matches refhub-skill and refhub-paper-drafter.** It installs the skill in Claude Code, Codex, Pi and OpenCode, and puts every other harness (Cursor, Windsurf, Copilot, Gemini, …) under one "other harnesses" step pointing to `AGENTS.md` and the skill folder, with an invitation to open a pull request. It names the `/refhub <what to do>` and `/refhub paper <what to do>` commands (`$refhub` in Codex), and the paper drafter installs for Pi too. `src/content/aiWorkflows.test.ts` keeps it in line.
+- The resources tab called refhub-skill an "mcp skill"; it's an agent skill.
+
 ## [3.16.5] - 2026-12-25
 
 ### Changed
