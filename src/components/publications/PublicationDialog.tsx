@@ -39,7 +39,7 @@ import { useRelationshipSuggestions } from '@/hooks/useRelationshipSuggestions';
 import { usePublicationForm } from '@/hooks/usePublicationForm';
 import { useTagSuggestions } from '@/hooks/useTagSuggestions';
 import type { WholeVault } from '@/lib/vaultPaging';
-import { FullscreenNotesEditor, type NotesTab } from '@/components/publications/FullscreenNotesEditor';
+import { FullscreenNotesEditor, NOTES_PLACEHOLDER, type NotesTab } from '@/components/publications/FullscreenNotesEditor';
 
 
 interface PublicationDialogProps {
@@ -858,7 +858,7 @@ export function PublicationDialog({
                       });
                       trackFieldModification('notes');
                     }}
-                    placeholder="// your_personal_notes...\n\n**Bold text**, *italic*, `code`, [links](url)\n\n- bullet points\n- supported"
+                    placeholder={NOTES_PLACEHOLDER}
                     rows={6}
                     className="font-mono text-xs sm:text-sm w-full min-w-0 break-words"
                   />

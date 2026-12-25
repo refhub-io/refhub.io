@@ -366,3 +366,12 @@ describe('PublicationDialog fullscreen notes save', () => {
     expect(onSave.mock.calls[1][0].notes).toBe('second save notes');
   });
 });
+
+describe('PublicationDialog notes', () => {
+  it('shows the notes placeholder on separate lines, not with a literal \\n', () => {
+    renderDialogWithProps();
+    const notes = screen.getByPlaceholderText(/your_personal_notes/) as HTMLTextAreaElement;
+    expect(notes.placeholder).not.toContain('\\n');
+    expect(notes.placeholder).toContain('\n- bullet points');
+  });
+});

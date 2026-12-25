@@ -20,11 +20,11 @@ function renderUseInbox() {
 const mockItems = [
   { id: 'item-2', user_id: 'user-1', status: 'pending', source_type: 'doi', source_ref: '10.1/b',
     parsed_fields: { title: 'B' }, suggested_vault_id: null, suggested_tag_ids: null,
-    duplicate_of_publication_id: null, filed_publication_id: null, sort_order: 0,
+    duplicate_of_publication_id: null, filed_publication_id: null, duplicate_of_vault_publication_id: null, filed_vault_publication_id: null, sort_order: 0,
     created_at: '2026-01-02T00:00:00.000Z', updated_at: '2026-01-02T00:00:00.000Z' },
   { id: 'item-1', user_id: 'user-1', status: 'pending', source_type: 'manual', source_ref: 'A',
     parsed_fields: { title: 'A' }, suggested_vault_id: null, suggested_tag_ids: null,
-    duplicate_of_publication_id: null, filed_publication_id: null, sort_order: 0,
+    duplicate_of_publication_id: null, filed_publication_id: null, duplicate_of_vault_publication_id: null, filed_vault_publication_id: null, sort_order: 0,
     created_at: '2026-01-01T00:00:00.000Z', updated_at: '2026-01-01T00:00:00.000Z' },
 ];
 
@@ -110,6 +110,8 @@ describe('useInbox', () => {
     mockInsert.mockClear();
     mockRpc.mockClear();
     mockRpcError = null;
+    mockUpdateError = null;
+    Object.assign(mockItems[1], { duplicate_of_publication_id: null, duplicate_of_vault_publication_id: null });
     mockRemoveChannel.mockClear();
     mockChannel.mockClear();
     delete realtimeHandlers.INSERT;
@@ -192,6 +194,35 @@ describe('useInbox', () => {
     expect(result.current.items.find((i) => i.id === 'item-1')).toBeDefined();
   });
 
+  it('mergeItem files the item as the vault copy it duplicates when that copy has no library record', async () => {
+    Object.assign(mockItems[1], { duplicate_of_vault_publication_id: 'copy-9' });
+    const { result } = renderUseInbox();
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    await act(async () => { await result.current.mergeItem('item-1'); });
+
+    expect(mockUpdate).toHaveBeenCalledWith({ status: 'merged', filed_publication_id: null, filed_vault_publication_id: 'copy-9' });
+  });
+
+  it('mergeItem files the item as the library paper it duplicates', async () => {
+    Object.assign(mockItems[1], { duplicate_of_publication_id: 'pub-1' });
+    const { result } = renderUseInbox();
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    await act(async () => { await result.current.mergeItem('item-1'); });
+
+    expect(mockUpdate).toHaveBeenCalledWith({ status: 'merged', filed_publication_id: 'pub-1', filed_vault_publication_id: null });
+  });
+
+  it('updateItemHints rejects with the error when the hints cannot be saved', async () => {
+    const { result } = renderUseInbox();
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    mockUpdateError = new Error('violates foreign key constraint');
+
+    await expect(result.current.updateItemHints('item-1', { suggested_vault_id: 'v1' })).rejects.toThrow('violates foreign key constraint');
+    expect(result.current.items.find((i) => i.id === 'item-1')?.suggested_vault_id).toBeNull();
+  });
+
   it('adds a pending item that arrives via realtime INSERT from outside this tab', async () => {
     const { result } = renderUseInbox();
     await waitFor(() => expect(result.current.loading).toBe(false));
@@ -199,7 +230,7 @@ describe('useInbox', () => {
     const agentItem = {
       id: 'agent-item', user_id: 'user-1', status: 'pending', source_type: 'doi', source_ref: '10.1/c',
       parsed_fields: { title: 'C' }, suggested_vault_id: null, suggested_tag_ids: null,
-      duplicate_of_publication_id: null, filed_publication_id: null, sort_order: 0,
+      duplicate_of_publication_id: null, filed_publication_id: null, duplicate_of_vault_publication_id: null, filed_vault_publication_id: null, sort_order: 0,
       created_at: '2026-01-03T00:00:00.000Z', updated_at: '2026-01-03T00:00:00.000Z',
     };
     act(() => { realtimeHandlers.INSERT({ new: agentItem }); });

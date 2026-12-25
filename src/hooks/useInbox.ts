@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo } from 'react';
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { mergeColumns } from '@/lib/inboxDedup';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
 import type { InboxItem, InboxSourceType, Publication } from '@/types/database';
@@ -163,12 +164,13 @@ export function useInbox() {
     return created;
   }, [user, setItems]);
 
+  // Throws the database's error, so the caller can say the suggestions weren't saved.
   const updateItemHints = useCallback(async (
     id: string,
-    hints: Partial<Pick<InboxItem, 'duplicate_of_publication_id' | 'suggested_vault_id' | 'suggested_tag_ids'>>,
+    hints: Partial<Pick<InboxItem, 'duplicate_of_publication_id' | 'duplicate_of_vault_publication_id' | 'suggested_vault_id' | 'suggested_tag_ids'>>,
   ) => {
     const { error } = await supabase.from('inbox_items').update(hints).eq('id', id);
-    if (error) return;
+    if (error) throw error;
     setItems((prev) => prev.map((item) => (item.id === id ? { ...item, ...hints } : item)));
   }, [setItems]);
 
@@ -198,11 +200,10 @@ export function useInbox() {
     // with no record of what it was supposed to match. The UI only shows
     // the merge action once a duplicate has actually been detected, but
     // guard here too rather than trust that invariant blindly.
-    if (!item?.duplicate_of_publication_id) return;
-    const { error } = await supabase.from('inbox_items').update({
-      status: 'merged',
-      filed_publication_id: item.duplicate_of_publication_id,
-    }).eq('id', id);
+    // The duplicate is a library record or a vault copy with none; the item is filed as that one.
+    const filed = item ? mergeColumns(item) : null;
+    if (!filed) return;
+    const { error } = await supabase.from('inbox_items').update({ status: 'merged', ...filed }).eq('id', id);
     if (error) return;
     setItems((prev) => prev.filter((i) => i.id !== id));
   }, [items, setItems]);

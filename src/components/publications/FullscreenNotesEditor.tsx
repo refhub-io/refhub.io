@@ -25,7 +25,8 @@ interface FullscreenNotesEditorProps {
   textareaRef: RefObject<HTMLTextAreaElement>;
 }
 
-const PLACEHOLDER = `// your_personal_notes...
+/** The notes field's placeholder, here and in the paper dialog. */
+export const NOTES_PLACEHOLDER = `// your_personal_notes...
 
 **Bold text**, *italic*, \`code\`, [links](url)
 
@@ -109,7 +110,7 @@ export function FullscreenNotesEditor({
                 autoCorrect="on"
                 spellCheck={true}
                 enterKeyHint="enter"
-                placeholder={PLACEHOLDER}
+                placeholder={NOTES_PLACEHOLDER}
                 className="font-mono text-base w-full h-full resize-none bg-background border border-input rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-ring"
               />
             </div>

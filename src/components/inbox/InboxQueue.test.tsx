@@ -9,7 +9,7 @@ function makeItem(id: string, title: string): InboxItem {
   return {
     id, user_id: 'user-1', status: 'pending', source_type: 'manual', source_ref: title,
     parsed_fields: { title }, suggested_vault_id: null, suggested_tag_ids: null,
-    duplicate_of_publication_id: null, filed_publication_id: null, sort_order: 0,
+    duplicate_of_publication_id: null, filed_publication_id: null, duplicate_of_vault_publication_id: null, filed_vault_publication_id: null, sort_order: 0,
     created_at: '2026-01-01T00:00:00.000Z', updated_at: '2026-01-01T00:00:00.000Z',
   };
 }

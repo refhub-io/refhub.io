@@ -8,6 +8,7 @@ export default {
       const [fork] = await response.json();
       if (!fork) t.skip('the demo user has no fork');
       await t.go(`/vault/${fork.forked_vault_id}`);
+      await t.b.waitFor(`!!document.querySelector('[aria-label="sync from original"]')`, { label: 'the sync button' });
       await t.b.click(`document.querySelector('[aria-label="sync from original"]')`);
       await t.b.waitFor(`/apply \\d+ · reject \\d+|nothing new since your last sync/.test(document.body.innerText)`, { label: 'review or nothing new' });
       await t.b.key('Escape');

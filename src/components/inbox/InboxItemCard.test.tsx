@@ -7,7 +7,7 @@ const item: InboxItem = {
   id: 'item-1', user_id: 'user-1', status: 'pending', source_type: 'doi', source_ref: '10.1/x',
   parsed_fields: { title: 'Some Paper', authors: ['A. Uthor'], year: 2020 },
   suggested_vault_id: null, suggested_tag_ids: null, duplicate_of_publication_id: null,
-  filed_publication_id: null, sort_order: 0,
+  filed_publication_id: null, duplicate_of_vault_publication_id: null, filed_vault_publication_id: null, sort_order: 0,
   created_at: '2026-01-01T00:00:00.000Z', updated_at: '2026-01-01T00:00:00.000Z',
 };
 
@@ -42,6 +42,17 @@ describe('InboxItemCard', () => {
     );
     expect(screen.getByText('duplicate_detected')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /merge/i })).toBeDisabled();
+  });
+
+  it('shows the banner at once for a duplicate that is a vault copy with no library record', () => {
+    render(
+      <InboxItemCard
+        item={{ ...item, duplicate_of_vault_publication_id: 'copy-9' }} duplicatePublicationTitle={null} vaults={[vault]} tags={[]}
+        selectedVaultId={null} selectedTagIds={[]} onVaultChange={() => {}} onTagsChange={() => {}}
+        onAccept={() => {}} onReject={() => {}} onMerge={() => {}} onPostpone={() => {}} focused={false}
+      />,
+    );
+    expect(screen.getByText('duplicate_detected')).toBeInTheDocument();
   });
 
   it('keeps the selected-tags row in place with no tags, so suggested tags arriving later move nothing', () => {

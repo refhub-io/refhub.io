@@ -257,14 +257,14 @@ isOneToOne: true
                   ]
                 },"inbox_items": {
                   Row: {
-                    "created_at": string,"duplicate_of_publication_id": string | null,"filed_publication_id": string | null,"id": string,"parsed_fields": NonNullable<Json>,"sort_order": number,"source_ref": string,"source_type": string,"status": string,"suggested_tag_ids": (string)[] | null,"suggested_vault_id": string | null,"updated_at": string,"user_id": string
+                    "created_at": string,"duplicate_of_publication_id": string | null,"duplicate_of_vault_publication_id": string | null,"filed_publication_id": string | null,"filed_vault_publication_id": string | null,"id": string,"parsed_fields": NonNullable<Json>,"sort_order": number,"source_ref": string,"source_type": string,"status": string,"suggested_tag_ids": (string)[] | null,"suggested_vault_id": string | null,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"duplicate_of_publication_id"?: string | null,"filed_publication_id"?: string | null,"id"?: string,"parsed_fields"?: NonNullable<Json>,"sort_order"?: number,"source_ref": string,"source_type": string,"status"?: string,"suggested_tag_ids"?: (string)[] | null,"suggested_vault_id"?: string | null,"updated_at"?: string,"user_id": string
+                    "created_at"?: string,"duplicate_of_publication_id"?: string | null,"duplicate_of_vault_publication_id"?: string | null,"filed_publication_id"?: string | null,"filed_vault_publication_id"?: string | null,"id"?: string,"parsed_fields"?: NonNullable<Json>,"sort_order"?: number,"source_ref": string,"source_type": string,"status"?: string,"suggested_tag_ids"?: (string)[] | null,"suggested_vault_id"?: string | null,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "created_at"?: string,"duplicate_of_publication_id"?: string | null,"filed_publication_id"?: string | null,"id"?: string,"parsed_fields"?: NonNullable<Json>,"sort_order"?: number,"source_ref"?: string,"source_type"?: string,"status"?: string,"suggested_tag_ids"?: (string)[] | null,"suggested_vault_id"?: string | null,"updated_at"?: string,"user_id"?: string
+                    "created_at"?: string,"duplicate_of_publication_id"?: string | null,"duplicate_of_vault_publication_id"?: string | null,"filed_publication_id"?: string | null,"filed_vault_publication_id"?: string | null,"id"?: string,"parsed_fields"?: NonNullable<Json>,"sort_order"?: number,"source_ref"?: string,"source_type"?: string,"status"?: string,"suggested_tag_ids"?: (string)[] | null,"suggested_vault_id"?: string | null,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -274,10 +274,34 @@ isOneToOne: false
       referencedRelation: "publications"
       referencedColumns: ["id"]
     },{
+      foreignKeyName: "inbox_items_duplicate_of_vault_publication_id_fkey"
+      columns: ["duplicate_of_vault_publication_id"]
+isOneToOne: false
+      referencedRelation: "readable_vault_publications"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "inbox_items_duplicate_of_vault_publication_id_fkey"
+      columns: ["duplicate_of_vault_publication_id"]
+isOneToOne: false
+      referencedRelation: "vault_publications"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "inbox_items_filed_publication_id_fkey"
       columns: ["filed_publication_id"]
 isOneToOne: false
       referencedRelation: "publications"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "inbox_items_filed_vault_publication_id_fkey"
+      columns: ["filed_vault_publication_id"]
+isOneToOne: false
+      referencedRelation: "readable_vault_publications"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "inbox_items_filed_vault_publication_id_fkey"
+      columns: ["filed_vault_publication_id"]
+isOneToOne: false
+      referencedRelation: "vault_publications"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "inbox_items_suggested_vault_id_fkey"

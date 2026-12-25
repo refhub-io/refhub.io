@@ -1,3 +1,4 @@
+import { duplicateIdOf } from '@/lib/inboxDedup';
 import type { InboxItem, InboxItemStatus, Vault, Tag } from '@/types/database';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -59,7 +60,7 @@ export function InboxItemCard(props: InboxItemCardProps): JSX.Element {
   } = props;
   // Known from the item itself, so the banner and merge are there from the first frame (the title
   // arrives a moment later): the card never grows after it has drawn.
-  const isDuplicate = Boolean(duplicatePublicationTitle || item.duplicate_of_publication_id);
+  const isDuplicate = Boolean(duplicatePublicationTitle || duplicateIdOf(item));
 
   const title = item.parsed_fields.title || 'Untitled';
   const authors = item.parsed_fields.authors || [];
