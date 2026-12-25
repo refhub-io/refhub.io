@@ -49,8 +49,7 @@ import { useKeyboardNavigation, useHotkeys } from '@/hooks/useKeyboardNavigation
 import { KbdHint } from '@/components/ui/KbdHint';
 import { getShortcut } from '@/config/kbd.config';
 import { KeyboardShortcutsButton } from '@/components/ui/KeyboardHelpOverlay';
-import { WhatsNewDialog } from '@/components/ui/WhatsNewDialog';
-import { useWhatsNew } from '@/hooks/useWhatsNew';
+import { useWhatsNew } from '@/contexts/WhatsNewContext';
 import { SortableVaultRow } from '@/components/dnd/SortableVaultRow';
 import { VaultDragOverlayContent } from '@/components/dnd/VaultDragOverlayContent';
 import type { ActiveVaultDrag } from '@/hooks/useVaultDragAndDrop';
@@ -113,7 +112,7 @@ export function Sidebar({
   const { unreadCount } = useNotifications();
   const { orderFavorites, reorder: reorderFavorites } = useVaultFavoritesOrder(user?.id);
   const [activeFavoriteDrag, setActiveFavoriteDrag] = useState<ActiveVaultDrag | null>(null);
-  const { open: whatsNewOpen, hasUnseen, onOpenChange: onWhatsNewOpenChange, openDialog: openWhatsNew } = useWhatsNew();
+  const { hasUnseen, openDialog: openWhatsNew } = useWhatsNew();
   const navigate = useNavigate();
   const location = useLocation();
   // Derive active vault from URL for instant feedback on click
@@ -915,7 +914,6 @@ export function Sidebar({
           {content}
         </aside>
       )}
-      <WhatsNewDialog open={whatsNewOpen} onOpenChange={onWhatsNewOpenChange} />
     </>
   );
 }

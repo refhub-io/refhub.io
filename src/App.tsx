@@ -19,6 +19,7 @@ import Index from "./pages/Index";
 import AuthWrapper from "@/components/layout/AuthWrapper";
 import { PageLoader } from "@/components/ui/loading";
 import { pages, prefetchPages } from "./pages/lazyPages";
+import { WhatsNewProvider } from "./contexts/WhatsNewContext";
 import { useCluckEasterEgg } from "@/hooks/useCluckEasterEgg";
 import { ChickenOverlay } from "@/components/easter-egg/ChickenOverlay";
 
@@ -81,6 +82,7 @@ const App = () => {
             <KeyboardHelpOverlay />
             <OnboardingWelcome />
             <BrowserRouter>
+              <WhatsNewProvider>
               <Suspense fallback={<PageLoader message="loading_refhub" fullScreen />}>
               <Routes>
                 <Route path="/" element={<Index />} />
@@ -112,6 +114,7 @@ const App = () => {
                 <Route path="*" element={<NotFound />} />
               </Routes>
               </Suspense>
+              </WhatsNewProvider>
             </BrowserRouter>
           </TooltipProvider>
         </KeyboardProvider>
