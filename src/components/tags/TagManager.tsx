@@ -133,8 +133,13 @@ export function TagManager({
     }
   };
 
+  // Tag names are unique within a vault (in any case to a reader): name the one that exists instead.
+  const existingName = newName.trim()
+    ? tags.find((t) => t.name.trim().toLowerCase() === newName.trim().toLowerCase())?.name
+    : undefined;
+
   const handleCreate = async () => {
-    if (!newName.trim() || isProcessing || !onCreateTag) return;
+    if (!newName.trim() || existingName || isProcessing || !onCreateTag) return;
 
     setIsProcessing(true);
     const tag = await onCreateTag(newName.trim(), newParentId ?? undefined);
@@ -320,7 +325,8 @@ export function TagManager({
               size="icon"
               className="h-8 w-8 text-green-500 hover:text-green-600 hover:bg-green-500/10"
               onClick={handleCreate}
-              disabled={!newName.trim() || isProcessing}
+              disabled={!newName.trim() || !!existingName || isProcessing}
+              aria-label="create tag"
             >
               <Check className="w-4 h-4" />
             </Button>
@@ -335,7 +341,7 @@ export function TagManager({
           </div>
           <ParentTagPicker tags={tags} parentId={newParentId} onChange={setNewParentId} className="w-full" />
           <p className="text-[11px] text-muted-foreground font-mono px-0.5">
-            // press enter to create • escape to cancel
+            {existingName ? `// #${existingName} already exists` : '// press enter to create • escape to cancel'}
           </p>
         </div>
       )}

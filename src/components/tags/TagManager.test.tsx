@@ -42,6 +42,16 @@ describe('TagManager', () => {
     expect(onCreateTag).toHaveBeenCalledWith('new', 'topics');
   });
 
+  it('does not create a tag whose name exists already, in any case, and says so', async () => {
+    const { user, onCreateTag } = setup();
+    await user.click(screen.getByRole('button', { name: 'add' }));
+    await user.type(screen.getByPlaceholderText('tag_name'), 'Must-Read');
+    expect(screen.getByText('// #must-read already exists')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'create tag' })).toBeDisabled();
+    await user.keyboard('{Enter}');
+    expect(onCreateTag).not.toHaveBeenCalled();
+  });
+
   it('offers no changes to someone who can only look', () => {
     setup(false);
     expect(screen.getByText('topics')).toBeInTheDocument();
