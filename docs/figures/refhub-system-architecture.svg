@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="680" viewBox="0 0 1200 680" role="img" aria-labelledby="title desc">
+  <title id="title">RefHub system boundaries and data flows</title>
+  <desc id="desc">A browser-based RefHub client connects to Supabase authentication, PostgreSQL storage protected by row-level security, and realtime updates. The client also calls a backend API for Semantic Scholar discovery and metadata lookup. Semantic Scholar returns suggestions for user review before a user saves changes to a vault.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#4b5563"/></marker>
+    <style>
+      .group { fill:#f8fafc; stroke:#94a3b8; stroke-width:2; }
+      .node { fill:#ffffff; stroke:#475569; stroke-width:2; }
+      .supabase { fill:#ecfdf5; stroke:#047857; stroke-width:2; }
+      .external { fill:#fff7ed; stroke:#c2410c; stroke-width:2; }
+      .title { font-family:Arial, sans-serif; font-size:26px; font-weight:700; fill:#0f172a; }
+      .label { font-family:Arial, sans-serif; font-size:19px; font-weight:700; fill:#0f172a; }
+      .body { font-family:Arial, sans-serif; font-size:16px; fill:#334155; }
+      .small { font-family:Arial, sans-serif; font-size:15px; fill:#475569; }
+      .edge { fill:none; stroke:#4b5563; stroke-width:2.5; marker-end:url(#arrow); }
+      .edge-label { font-family:Arial, sans-serif; font-size:15px; fill:#334155; }
+    </style>
+  </defs>
+  <rect width="1200" height="680" fill="#ffffff"/>
+  <text x="52" y="52" class="title">RefHub: high-level system boundary</text>
+  <text x="52" y="79" class="small">Repository-backed components and flows; deployment topology is intentionally not shown.</text>
+
+  <rect x="48" y="112" width="360" height="500" rx="16" class="group"/>
+  <text x="74" y="150" class="label">researcher browser</text>
+  <rect x="88" y="188" width="280" height="344" rx="12" class="node"/>
+  <text x="112" y="230" class="label">RefHub web client</text>
+  <text x="112" y="262" class="body">React + TypeScript</text>
+  <text x="112" y="294" class="body">vault curation, import/export</text>
+  <text x="112" y="326" class="body">graph and suggestion review</text>
+  <text x="112" y="358" class="body">TanStack Query + local state</text>
+  <text x="112" y="448" class="small">User review is the decision point for</text>
+  <text x="112" y="472" class="small">suggested metadata and relationships.</text>
+
+  <rect x="458" y="112" width="350" height="500" rx="16" class="group"/>
+  <text x="484" y="150" class="label">Supabase service boundary</text>
+  <rect x="498" y="178" width="270" height="86" rx="12" class="supabase"/>
+  <text x="522" y="212" class="label">authentication</text>
+  <text x="522" y="239" class="body">session and identity</text>
+  <rect x="498" y="321" width="270" height="100" rx="12" class="supabase"/>
+  <text x="522" y="355" class="label">PostgreSQL storage</text>
+  <text x="522" y="382" class="body">vaults, placements, tags, relations</text>
+  <text x="522" y="405" class="body">row-level security enforces access</text>
+  <rect x="498" y="482" width="270" height="62" rx="12" class="supabase"/>
+  <text x="522" y="520" class="label">realtime subscriptions</text>
+
+  <rect x="858" y="112" width="294" height="500" rx="16" class="group"/>
+  <text x="884" y="150" class="label">external services</text>
+  <rect x="894" y="254" width="222" height="92" rx="12" class="external"/>
+  <text x="918" y="290" class="label">backend API</text>
+  <text x="918" y="318" class="body">/api/v1 proxy</text>
+  <rect x="894" y="442" width="222" height="82" rx="12" class="external"/>
+  <text x="918" y="477" class="label">Semantic Scholar</text>
+  <text x="918" y="503" class="body">metadata source</text>
+
+  <path d="M368 221 H498" class="edge"/>
+  <text x="401" y="207" class="edge-label">sign in</text>
+  <path d="M368 371 H498" class="edge"/>
+  <text x="386" y="357" class="edge-label">curation data</text>
+  <path d="M368 513 H498" class="edge"/>
+  <text x="382" y="499" class="edge-label">live updates</text>
+  <path d="M368 282 H894" class="edge"/>
+  <text x="675" y="304" class="edge-label">discovery request</text>
+  <path d="M894 318 H368" class="edge"/>
+  <text x="550" y="309" class="edge-label">reviewed results</text>
+  <path d="M1005 346 V442" class="edge"/>
+  <text x="1019" y="402" class="edge-label">lookup</text>
+</svg>

@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760" role="img" aria-labelledby="title desc">
+  <title id="title">RefHub conceptual core data model</title>
+  <desc id="desc">A conceptual, non-exhaustive data model. A user owns vaults. Vault publications are curated placements in vaults and can optionally retain a link to a canonical publication. Tags may belong to a vault and are linked to publication placements through publication tags. Publication relations store typed links between two vault publications. Vault shares connect a vault to a collaborating user with a role.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#4b5563"/></marker>
+    <style>
+      .entity { fill:#ffffff; stroke:#475569; stroke-width:2; }
+      .link { fill:#f5f3ff; stroke:#6d28d9; stroke-width:2; }
+      .note { fill:#fff7ed; stroke:#c2410c; stroke-width:2; }
+      .title { font-family:Arial, sans-serif; font-size:26px; font-weight:700; fill:#0f172a; }
+      .label { font-family:Arial, sans-serif; font-size:18px; font-weight:700; fill:#0f172a; }
+      .body { font-family:Arial, sans-serif; font-size:15px; fill:#334155; }
+      .small { font-family:Arial, sans-serif; font-size:14px; fill:#475569; }
+      .edge { fill:none; stroke:#4b5563; stroke-width:2.4; marker-end:url(#arrow); }
+      .edge-label { font-family:Arial, sans-serif; font-size:14px; fill:#334155; }
+    </style>
+  </defs>
+  <rect width="1200" height="760" fill="#ffffff"/>
+  <text x="48" y="50" class="title">RefHub: conceptual core data model</text>
+  <text x="48" y="77" class="small">Selected relationships from supabase/schema.sql — conceptual only, not an exhaustive physical schema.</text>
+
+  <rect x="55" y="150" width="190" height="94" rx="12" class="entity"/>
+  <text x="79" y="185" class="label">user</text>
+  <text x="79" y="211" class="body">authenticated identity</text>
+  <rect x="315" y="126" width="245" height="138" rx="12" class="entity"/>
+  <text x="340" y="161" class="label">vault</text>
+  <text x="340" y="187" class="body">owner • visibility • public slug</text>
+  <text x="340" y="212" class="body">private / protected / public</text>
+  <text x="340" y="237" class="body">curation context</text>
+  <rect x="630" y="108" width="270" height="176" rx="12" class="entity"/>
+  <text x="655" y="143" class="label">vault publication</text>
+  <text x="655" y="169" class="body">vault-local paper placement</text>
+  <text x="655" y="194" class="body">notes • reading state • importance</text>
+  <text x="655" y="219" class="body">bibliographic fields</text>
+  <text x="655" y="244" class="body">optional source publication</text>
+  <rect x="965" y="140" width="185" height="108" rx="12" class="entity"/>
+  <text x="989" y="175" class="label">publication</text>
+  <text x="989" y="201" class="body">common bibliographic</text>
+  <text x="989" y="224" class="body">record</text>
+
+  <rect x="55" y="385" width="190" height="100" rx="12" class="link"/>
+  <text x="79" y="420" class="label">vault share</text>
+  <text x="79" y="446" class="body">role: viewer / editor / owner</text>
+  <text x="79" y="469" class="body">collaborator identity</text>
+  <rect x="630" y="375" width="270" height="118" rx="12" class="link"/>
+  <text x="655" y="410" class="label">publication relation</text>
+  <text x="655" y="436" class="body">typed link between two</text>
+  <text x="655" y="461" class="body">vault publications</text>
+  <text x="655" y="484" class="body">e.g., cites, extends, related</text>
+
+  <rect x="315" y="585" width="245" height="104" rx="12" class="entity"/>
+  <text x="340" y="620" class="label">tag</text>
+  <text x="340" y="646" class="body">hierarchical; user- or</text>
+  <text x="340" y="669" class="body">vault-scoped</text>
+  <rect x="630" y="590" width="270" height="94" rx="12" class="link"/>
+  <text x="655" y="625" class="label">publication tag</text>
+  <text x="655" y="651" class="body">tag assignment link</text>
+  <rect x="965" y="565" width="185" height="106" rx="12" class="note"/>
+  <text x="989" y="600" class="label">interpretation</text>
+  <text x="989" y="626" class="body">Curation stays at the</text>
+  <text x="989" y="651" class="body">vault-placement level.</text>
+
+  <path d="M245 197 H315" class="edge"/>
+  <text x="261" y="182" class="edge-label">owns</text>
+  <path d="M560 197 H630" class="edge"/>
+  <text x="572" y="182" class="edge-label">contains</text>
+  <path d="M900 197 H965" class="edge"/>
+  <text x="905" y="182" class="edge-label">may follow</text>
+  <path d="M315 228 L245 435" class="edge"/>
+  <text x="300" y="337" class="edge-label">is shared by</text>
+  <path d="M150 385 V244" class="edge"/>
+  <text x="162" y="322" class="edge-label">to user</text>
+  <path d="M765 284 V375" class="edge"/>
+  <text x="778" y="337" class="edge-label">source / target</text>
+  <path d="M437 264 V585" class="edge"/>
+  <text x="449" y="540" class="edge-label">may belong to vault</text>
+  <path d="M560 637 H630" class="edge"/>
+  <text x="571" y="570" class="edge-label">assigned through</text>
+  <path d="M765 590 V493" class="edge"/>
+  <text x="778" y="551" class="edge-label">to placement</text>
+</svg>
