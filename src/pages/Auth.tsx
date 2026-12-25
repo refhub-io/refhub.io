@@ -153,6 +153,10 @@ export default function Auth() {
   const passwordStrength = useMemo(() => calculatePasswordStrength(password), [password]);
   const lastLoginProvider = useMemo<SupportedAuthProvider | null>(() => getPersistedLastLoginProvider(), []);
   const isBusy = credentialLoading || oauthProviderLoading !== null;
+  // The same rule handleSubmit enforces. Holding the button until it passes stops repeated attempts,
+  // which run into the auth service's wait-before-retrying limit.
+  const passwordReady = password.length >= 8 && passwordStrength.score >= 3;
+  const createBlocked = isSignUp && !passwordReady;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -513,7 +517,8 @@ export default function Auth() {
                 type="submit"
                 variant="glow"
                 className="h-11 w-full font-mono"
-                disabled={isBusy}
+                disabled={isBusy || createBlocked}
+                aria-describedby={createBlocked ? 'create-account-hint' : undefined}
               >
                   {credentialLoading ? (
                     <span className="flex items-center gap-2">
@@ -527,6 +532,11 @@ export default function Auth() {
                   </span>
                 )}
               </Button>
+              {createBlocked && (
+                <p id="create-account-hint" className="-mt-2 text-center text-xs font-mono text-muted-foreground">
+                  // pass the password checks above to create your account
+                </p>
+              )}
 
             </form>
             <div className="mt-5 text-center">
