@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.16.11] - 2026-12-25
+
+### Added
+- JOSS manuscript draft (`paper.md`) and verified-source bibliography (`paper.bib`) for a prospective RefHub software-paper submission. The draft is explicitly gated on research-impact, authorship/affiliation, reproducibility, and JOSS web-application-scope evidence before it can be submitted.
+
 ## [3.16.10] - 2026-12-25
 
 ### Added
