@@ -107,4 +107,12 @@ describe('Landing', () => {
     expect(badge.className).toMatch(/(^|\s)break-words(\s|$)/);
     expect(badge.className).toMatch(/(^|\s)max-w-full(\s|$)/);
   });
+  it('points first-time visitors from the promo video to the full walkthrough', () => {
+    render(
+      <MemoryRouter>
+        <Landing />
+      </MemoryRouter>
+    );
+    expect(screen.getByRole('link', { name: /first time, huh\?/i })).toHaveAttribute('href', '/walkthrough');
+  });
 });

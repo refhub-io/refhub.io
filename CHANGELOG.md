@@ -6,6 +6,20 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.16.0] - 2026-12-25
+
+### Added
+- **`/walkthrough`: a four-minute narrated tour of refhub**, public, with only the site header and footer around it.
+  - The video fills the space between them (16:9, as large as the screen allows) and plays with sound once you press play. It reuses the promo player, which gains `startMuted`.
+  - It's self-hosted (`public/assets/promo/walkthrough/wide.mp4`, 27 MB). The poster loads blurred first, like the other promo videos, and there's a link to the same video on YouTube.
+  - The page is prerendered with its own title and link preview.
+- **The landing page points first-time visitors to it:** "→ first time, huh? watch the walkthrough", next to the promo video.
+- What's New entry for signed-in users.
+
+### Changed
+- The landing page's header and footer are shared components (`SiteHeader`, `SiteFooter`), used by the landing page and `/walkthrough`.
+- The end-to-end `layout` view checks `/walkthrough` too.
+
 ## [3.15.7] - 2026-12-25
 
 ### Fixed

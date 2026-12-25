@@ -483,5 +483,48 @@
         "width": 1920
       }
     ]
+  },
+  "/assets/promo/walkthrough/wide-poster.jpg": {
+    "width": 1920,
+    "height": 1080,
+    "placeholder": "data:image/webp;base64,UklGRjoAAABXRUJQVlA4IC4AAACwAQCdASoQAAkAA4BaJQBOgCG7SCgAAP72jb85oAteonDSi3GzlCsK0mkTjSAA",
+    "srcset": [
+      {
+        "src": "/assets/responsive/promo/walkthrough/wide-poster-96.webp",
+        "width": 96
+      },
+      {
+        "src": "/assets/responsive/promo/walkthrough/wide-poster-160.webp",
+        "width": 160
+      },
+      {
+        "src": "/assets/responsive/promo/walkthrough/wide-poster-240.webp",
+        "width": 240
+      },
+      {
+        "src": "/assets/responsive/promo/walkthrough/wide-poster-320.webp",
+        "width": 320
+      },
+      {
+        "src": "/assets/responsive/promo/walkthrough/wide-poster-480.webp",
+        "width": 480
+      },
+      {
+        "src": "/assets/responsive/promo/walkthrough/wide-poster-640.webp",
+        "width": 640
+      },
+      {
+        "src": "/assets/responsive/promo/walkthrough/wide-poster-960.webp",
+        "width": 960
+      },
+      {
+        "src": "/assets/responsive/promo/walkthrough/wide-poster-1280.webp",
+        "width": 1280
+      },
+      {
+        "src": "/assets/promo/walkthrough/wide-poster.jpg",
+        "width": 1920
+      }
+    ]
   }
 }

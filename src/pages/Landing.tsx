@@ -1,13 +1,13 @@
 import { Link, useLocation } from 'react-router-dom';
 import { ArrowRight, BookOpen, Network, FileDown, Bot } from 'lucide-react';
 import { AnimatedGradientBackdrop } from '@/components/layout/AnimatedGradientBackdrop';
-import { Wordmark } from '@/components/branding/BrandMark';
-import { ThemeToggle } from '@/components/layout/ThemeToggle';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
 import { useIsDarkMode } from '@/hooks/useIsDarkMode';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { PromoVideoPlayer } from '@/components/landing/PromoVideoPlayer';
+import { SiteFooter } from '@/components/landing/SiteFooter';
+import { SiteHeader } from '@/components/landing/SiteHeader';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { ProgressiveImage } from '@/components/ui/ProgressiveImage';
 
@@ -58,19 +58,7 @@ export default function Landing() {
     <div className="brand-page relative min-h-screen overflow-hidden bg-background text-foreground">
       <AnimatedGradientBackdrop lively />
       <div className="relative mx-auto max-w-[1216px] px-5 sm:px-10 lg:px-14">
-        <header className="flex items-center justify-between gap-3 py-5 sm:py-7">
-          <Link to="/" className="rounded-xl">
-            <Wordmark className="text-xl sm:text-2xl" />
-          </Link>
-          <nav className="flex items-center gap-3 text-sm font-semibold sm:gap-7">
-            <a href="#demo" className="hidden text-muted-foreground hover:text-foreground sm:block">watch demo</a>
-            <Link to="/codex" className="hidden text-muted-foreground hover:text-foreground sm:block">the codex</Link>
-            <ThemeToggle />
-            <Button asChild variant="outline" className="rounded-full bg-card/60 px-5">
-              <Link to={user ? '/' : '/auth'}>{user ? 'dashboard' : 'sign in'}</Link>
-            </Button>
-          </nav>
-        </header>
+        <SiteHeader links={[{ href: '#demo', label: 'watch demo' }, { to: '/codex', label: 'the codex' }]} />
 
         <main>
           <section className="grid items-center gap-10 pb-14 pt-8 md:grid-cols-[1.15fr_1fr] md:gap-8 md:py-16 lg:gap-16 lg:pb-24">
@@ -136,7 +124,13 @@ export default function Landing() {
           </section>
 
           <section id="demo" className="mx-auto max-w-4xl space-y-5 py-14 sm:py-20">
-            <h2 className="font-mono text-sm text-primary">// see_it_in_action</h2>
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
+              <h2 className="font-mono text-sm text-primary">// see_it_in_action</h2>
+              <Link to="/walkthrough" className="group inline-flex items-center gap-1.5 rounded-md font-mono text-sm text-muted-foreground transition-colors hover:text-foreground">
+                <ArrowRight className="size-4 text-primary transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                first time, huh? <span className="text-primary group-hover:underline">watch the walkthrough</span>
+              </Link>
+            </div>
             <div className="overflow-hidden rounded-3xl border border-border shadow-xl shadow-primary/10">
               <PromoVideoPlayer
                 key={`${promoBase}-${promoFormat}`}
@@ -148,14 +142,7 @@ export default function Landing() {
           </section>
         </main>
 
-        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-border/60 py-6 text-sm text-muted-foreground">
-          <p>&copy; 2026 refhub.io</p>
-          <div className="flex items-center gap-4">
-            <Link to="/privacy" className="transition-colors hover:text-foreground">privacy</Link>
-            <Link to="/tos" className="transition-colors hover:text-foreground">terms</Link>
-            <Link to="/codex" className="transition-colors hover:text-foreground">the codex</Link>
-          </div>
-        </footer>
+        <SiteFooter />
       </div>
     </div>
   );

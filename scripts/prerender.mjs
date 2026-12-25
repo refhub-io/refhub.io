@@ -16,7 +16,7 @@ import { openBrowser, render, serve } from './prerender-browser.mjs';
 import { pageFile, renderProblem, withPageMeta, withRenderedRoot } from './prerender-html.mjs';
 
 // /tos and /privacy are hand-written pages in public/, served as /tos/ and /privacy/ already.
-const PAGES = ['/about', '/meet-bibbi', '/codex'];
+const PAGES = ['/about', '/meet-bibbi', '/walkthrough', '/codex'];
 // Each prerendered page's own head, in place of the shell's (#319).
 const PAGE_META = {
   '/about': {
@@ -28,6 +28,11 @@ const PAGE_META = {
     title: 'meet bibbi | refhub.io',
     description: 'Meet Bibbi, refhub’s research octopus: chat with your vaults and papers on your own language model key (OpenAI, Mistral, DeepSeek, Gemini or any OpenAI-compatible endpoint), with answers that cite your library. In preview.',
     url: 'https://refhub.io/meet-bibbi',
+  },
+  '/walkthrough': {
+    title: 'walkthrough | refhub.io',
+    description: 'A four-minute tour of refhub: capture papers, organize vaults, read and link them, collaborate, share, ask bibbi, and export.',
+    url: 'https://refhub.io/walkthrough',
   },
   '/codex': {
     title: 'the codex | refhub.io',

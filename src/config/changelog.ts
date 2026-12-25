@@ -25,6 +25,20 @@ export interface ChangelogEntry {
 
 const changelog: ChangelogEntry[] = [
   {
+    id: 38,
+    date: '2026-12-25',
+    title: 'a walkthrough of refhub',
+    features: [
+      {
+        tag: 'feature',
+        title: 'the whole tour in four minutes',
+        description:
+          'a narrated walkthrough of refhub, from capturing a paper to sharing a vault and asking bibbi. send it to anyone who asks what refhub does; it needs no account.',
+        href: '/walkthrough',
+      },
+    ],
+  },
+  {
     id: 37,
     date: '2026-12-24',
     title: 'sync a fork from its original',
