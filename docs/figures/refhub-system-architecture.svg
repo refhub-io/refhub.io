@@ -59,9 +59,9 @@
   <path d="M368 513 H498" class="edge"/>
   <text x="382" y="499" class="edge-label">live updates</text>
   <path d="M368 282 H894" class="edge"/>
-  <text x="569" y="268" class="edge-label">discovery and metadata request</text>
+  <text x="675" y="304" class="edge-label">discovery request</text>
   <path d="M894 318 H368" class="edge"/>
-  <text x="590" y="309" class="edge-label">results returned for review</text>
+  <text x="550" y="309" class="edge-label">reviewed results</text>
   <path d="M1005 346 V442" class="edge"/>
   <text x="1019" y="402" class="edge-label">lookup</text>
 </svg>
