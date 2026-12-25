@@ -111,7 +111,7 @@ describe('parseBibtex: value forms and BibLaTeX names (same cases as the API, re
 
   it('keeps bare numbers in other fields too', () => {
     const [e] = parseBibtex('@article{k, title = {T}, volume = 12, number = 3, pages = {1--10}}');
-    expect(e).toMatchObject({ volume: '12', issue: '3', number: '3', pages: '1--10' });
+    expect(e).toMatchObject({ volume: '12', issue: '3', number: '3', pages: '1–10' });
   });
 
   it('reads quoted values with braces inside, nested braces, # concatenation and accents', () => {
