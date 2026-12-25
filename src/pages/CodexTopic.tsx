@@ -188,7 +188,7 @@ export default function CodexTopic() {
           }}
         />
       )}
-      <div className={`flex-1 min-w-0 flex flex-col min-h-screen ${user ? 'lg:pl-72' : ''}`}>
+      <main className={`flex-1 min-w-0 flex flex-col min-h-screen ${user ? 'lg:pl-72' : ''}`}>
         <div className="border-b border-border bg-card/50 backdrop-blur-xl px-4 py-3">
           <div className="flex items-center gap-3">
             <div className="flex items-center gap-2 shrink-0">
@@ -336,7 +336,7 @@ export default function CodexTopic() {
             />
           </div>
         )}
-      </div>
+      </main>
 
       <PublicationViewDialog
         open={!!viewingPublication}

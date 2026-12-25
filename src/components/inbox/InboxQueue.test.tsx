@@ -33,6 +33,8 @@ describe('InboxQueue', () => {
     );
     expect(screen.getByText('First')).toBeInTheDocument();
     expect(screen.getByText('Second')).toBeInTheDocument();
+    // the card titles are h3s under the page's h1: a heading between them keeps the order
+    expect(screen.getByRole('heading', { level: 2, name: 'papers to review' })).toBeInTheDocument();
   });
 
   it('limits keyboard actions to matching papers and restores the queue when cleared', () => {

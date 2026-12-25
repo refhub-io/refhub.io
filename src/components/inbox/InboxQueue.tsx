@@ -220,6 +220,8 @@ export function InboxQueue({ items: pendingItems, duplicateTitles, vaults, tags,
         </TooltipProvider>
       ) : (
         <div className="space-y-3">
+          {/* the card titles are h3s under the page's h1: a heading between them keeps the order */}
+          <h2 className="sr-only">papers to review</h2>
           {items.map((item, index) => (
             <InboxItemCard key={item.id} {...itemProps(item, index)} />
           ))}

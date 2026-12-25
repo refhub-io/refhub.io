@@ -28,7 +28,7 @@ export default function TopicSummaryPanel({ relatedTopics, newInLast30Days, nowr
       )}
 
       <div className={groupClass}>
-        <span className="text-xs text-muted-foreground/60 font-mono shrink-0">// related_topics</span>
+        <span className="text-xs text-muted-foreground font-mono shrink-0">// related_topics</span>
         {relatedTopics.length > 0 ? (
           relatedTopics.map((topic) => (
             <Link key={topic} to={`/codex/topic/${topicToSlug(topic)}`} className="shrink-0">

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import manifest from '@/generated/image-manifest.json';
 import { cn } from '@/lib/utils';
 
@@ -30,10 +30,13 @@ export function ProgressiveImage({ src, alt, className, sizes, priority = false 
   const entry = pictures[src];
   const ref = useRef<HTMLImageElement>(null);
   const [loaded, setLoadedState] = useState(() => shown.has(src));
+  // Already there when it first appears (preloaded, cached): no loading to cover, so no morph.
+  const [instant, setInstant] = useState(() => shown.has(src));
   const setLoaded = (value: boolean) => { if (value) shown.add(src); setLoadedState(value); };
-  // A cached picture can be complete before React attaches onLoad.
-  useEffect(() => {
-    if (ref.current?.complete && ref.current.naturalWidth > 0) { shown.add(src); setLoadedState(true); }
+  // A preloaded or cached picture can be complete before React attaches onLoad. Checked before the
+  // first paint (layout effect), so it shows at once instead of hidden for a frame and then morphing.
+  useLayoutEffect(() => {
+    if (ref.current?.complete && ref.current.naturalWidth > 0) { shown.add(src); setLoadedState(true); setInstant(true); }
   }, [src]);
   useEffect(() => {
     if (!entry && import.meta.env.DEV) console.warn(`ProgressiveImage: ${src} isn't in the image manifest; run npm run images:build`);
@@ -53,7 +56,7 @@ export function ProgressiveImage({ src, alt, className, sizes, priority = false 
         aria-hidden="true"
         alt=""
         src={entry.placeholder}
-        className={cn('absolute inset-0 h-full w-full scale-110 object-cover blur-lg', MORPH, loaded && 'opacity-0')}
+        className={cn('absolute inset-0 h-full w-full scale-110 object-cover blur-lg', !instant && MORPH, loaded && 'opacity-0')}
       />
       <img
         ref={ref}
@@ -68,7 +71,7 @@ export function ProgressiveImage({ src, alt, className, sizes, priority = false 
         // React 18 doesn't know fetchPriority: pass the HTML attribute itself
         {...(priority ? { fetchpriority: 'high' } : {})}
         onLoad={() => setLoaded(true)}
-        className={cn('absolute inset-0 h-full w-full object-cover', MORPH, loaded ? 'scale-100 opacity-100 blur-0' : 'scale-105 opacity-0 blur-xl')}
+        className={cn('absolute inset-0 h-full w-full object-cover', !instant && MORPH, loaded ? 'scale-100 opacity-100 blur-0' : 'scale-105 opacity-0 blur-xl')}
       />
     </span>
   );

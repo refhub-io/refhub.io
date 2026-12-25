@@ -38,7 +38,8 @@ describe('ProgressiveImage', () => {
   });
 
   it('turns the animation off for people who prefer reduced motion', () => {
-    const { container } = render(<ProgressiveImage src={IDEA} alt="x" className="size-28" />);
+    // a picture no other test has shown: one shown before appears at once, with nothing to animate
+    const { container } = render(<ProgressiveImage src="/assets/bibbi/laptop.webp" alt="x" className="size-28" />);
     for (const img of container.querySelectorAll('img')) expect(img.className).toContain('motion-reduce:transition-none');
   });
 
@@ -62,5 +63,22 @@ describe('ProgressiveImage', () => {
     fireEvent.load(first.container.querySelector('img[alt="a"]') as HTMLImageElement);
     const second = render(<ProgressiveImage src={CURIOUS} alt="b" className="size-10" />);
     expect((second.container.firstElementChild as HTMLElement).dataset.loaded).toBe('true');
+  });
+
+  it('a picture already loaded when it first appears (preloaded, cached) shows at once, without the morph', () => {
+    const complete = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'complete');
+    const natural = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'naturalWidth');
+    Object.defineProperty(HTMLImageElement.prototype, 'complete', { configurable: true, get: () => true });
+    Object.defineProperty(HTMLImageElement.prototype, 'naturalWidth', { configurable: true, get: () => 600 });
+    try {
+      const { container } = render(<ProgressiveImage src="/assets/bibbi/thinking.webp" alt="bibbi thinking" priority />);
+      const picture = container.querySelector('img:not([aria-hidden])') as HTMLImageElement;
+      expect(picture.className).toContain('opacity-100');
+      expect(picture.className).not.toContain('transition-');
+      expect((container.firstElementChild as HTMLElement).dataset.loaded).toBe('true');
+    } finally {
+      if (complete) Object.defineProperty(HTMLImageElement.prototype, 'complete', complete);
+      if (natural) Object.defineProperty(HTMLImageElement.prototype, 'naturalWidth', natural);
+    }
   });
 });
