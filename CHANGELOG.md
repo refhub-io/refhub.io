@@ -6,6 +6,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.17.0] - 2026-12-25
+
+### Added
+- **Guides at `/guides`** (part of #493): fifteen step-by-step articles with screenshots, grouped as start here (your first vault, the inbox, export and cite), organise and find (smart collections, discover papers), work together (sharing, favorite/fork/sync, curating the codex), ai and agents (bibbi, ai agents) and move to refhub (from zotero, mendeley, endnote, paperpile, jabref). Each step pairs a caption with a screenshot in the reader's theme; clicking one opens it enlarged. They're public, between the same header and footer as the walkthrough, and linked from the footer, the help center's guide tab (`?`) and what's new.
+- Text lives in `src/content/guides/<slug>.json` and screenshots in `public/assets/guides/<slug>/`, both made by the scripted captures (refhub-promo/guides). `src/lib/guides.test.ts` checks every guide has its screenshots in both themes and lowercase ui copy. Captions render `**bold**` and `` `code` `` marks only, never html.
+- `scripts/prerender.mjs` prerenders `/guides` (as `guides/index.html`) and every guide page, each with its own title and description.
+- The migration guides now say that Mendeley tags and Paperpile labels come across as keywords (3.16.9).
+
 ## [3.16.10] - 2026-12-25
 
 ### Added

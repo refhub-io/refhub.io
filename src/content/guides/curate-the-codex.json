@@ -1,0 +1,76 @@
+{
+  "slug": "curate-the-codex",
+  "category": "work-together",
+  "order": 8,
+  "title": "curating for the codex",
+  "summary": "A step-by-step guide, in screenshots, to curating a public refhub vault for the codex: tagging papers into topics, choosing a category and description, arranging papers into curated sections, featuring a paper with a curator's note, previewing, and how visitors find it in the codex and on topic pages. Each step pairs a caption with a screenshot that follows the reader's light or dark theme, like a product help article.",
+  "intro": "the codex is where people browse public vaults by topic. a curated vault reads like a short reading list: papers in sections, the essential ones featured with a note on why, and topics that lead people to it.",
+  "facts": [
+    "about 5 minutes",
+    "public vaults only",
+    "visitors need no account"
+  ],
+  "note": "screenshots from refhub running locally with a demo account (sara), curating her public vault on protein structure prediction.",
+  "sections": [
+    {
+      "title": "get found",
+      "steps": [
+        {
+          "title": "tag papers into topics",
+          "text": "codex topic pages are made from the tags (and keywords) on public papers. tag the papers that belong together; here both deep-learning folding papers get **#protein folding**. pick an existing tag rather than making a second one with the same name.",
+          "image": "01-tag-topic"
+        },
+        {
+          "title": "describe the vault",
+          "text": "in **vault_settings**, choose a **category** (the codex can be filtered by it) and write a **tagline** and an **abstract**: the tagline shows on the vault's card, both on its public page.",
+          "image": "02-describe"
+        },
+        {
+          "title": "make it public",
+          "text": "under **visibility**, **public** lists the vault in the codex. its address comes from **public_url_slug**, which you can change while it's free.",
+          "image": "03-public"
+        }
+      ]
+    },
+    {
+      "title": "curate",
+      "steps": [
+        {
+          "title": "add sections",
+          "text": "switch to **sections**. give each section a name and an optional line about it, and press **add section**. the arrows reorder sections; the bin removes one (its papers go back to unsectioned).",
+          "image": "04-sections"
+        },
+        {
+          "title": "place and feature papers",
+          "text": "under **assign papers**, pick each paper's section from its menu and order papers with the arrows. the star **features** a paper; write a **curator note** to say why it matters. only the owner can curate.",
+          "image": "05-assign-feature"
+        },
+        {
+          "title": "preview it",
+          "text": "**preview** shows the vault as visitors will see it. when it reads well, press **save_changes**.",
+          "image": "06-preview"
+        }
+      ]
+    },
+    {
+      "title": "what visitors see",
+      "steps": [
+        {
+          "title": "the public page",
+          "text": "visitors open on the **curated** view: your sections in order, featured papers with your note, and the papers' tags. **all_papers** lists everything, and anyone can **cite_collection**, favourite or fork it.",
+          "image": "07-public-curated"
+        },
+        {
+          "title": "the codex",
+          "text": "in the codex, the vault's card shows your tagline, category and its numbers. visitors can search, filter by category, or start from a topic.",
+          "image": "08-codex"
+        },
+        {
+          "title": "topic pages",
+          "text": "a topic page gathers public papers on one topic across every vault, here **protein folding**. **why_these_matched** shows what tied each paper to the topic, and each paper links back to its vault.",
+          "image": "09-topic"
+        }
+      ]
+    }
+  ]
+}

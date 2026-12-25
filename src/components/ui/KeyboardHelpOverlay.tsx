@@ -237,6 +237,18 @@ export function KeyboardHelpOverlay() {
             {/* Radix wraps viewport content in a display:table div that grows to the
                 widest code line; force it block so prose wraps and pre scrolls. */}
             <ScrollArea className="h-full max-h-full [&_[data-radix-scroll-area-viewport]>div]:!block">
+              {/* The overlay sits outside the router, so this is a plain link (a page load). */}
+              <a
+                href="/guides"
+                onClick={() => setHelpOverlayOpen(false)}
+                className="mx-6 mt-5 flex items-center justify-between gap-3 rounded-xl border border-border/60 bg-card/60 px-4 py-3 transition-colors hover:border-primary/40 hover:bg-card/90 group"
+              >
+                <div className="min-w-0">
+                  <p className="font-mono text-sm font-semibold text-foreground">step-by-step guides</p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">your first vault, sharing, discovery, bibbi, agents, and moving from zotero, mendeley and others, with screenshots</p>
+                </div>
+                <BookOpen className="h-4 w-4 shrink-0 text-muted-foreground transition-colors group-hover:text-primary" aria-hidden="true" />
+              </a>
               <MarkdownRenderer compact githubLinkIcons className="px-6 py-5 prose-headings:font-mono prose-h1:mt-0 prose-h2:border-t prose-h2:border-border/60 prose-h2:pt-5">
                 {helpGuide}
               </MarkdownRenderer>

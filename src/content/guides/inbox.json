@@ -1,0 +1,71 @@
+{
+  "slug": "inbox",
+  "category": "start-here",
+  "order": 2,
+  "title": "the inbox",
+  "summary": "A step-by-step guide, in screenshots, to the refhub inbox: capturing papers by DOI before you know where they belong, suggested vaults and tags, spotting and merging duplicates, filing papers into vaults, and triaging with the keyboard. Each step pairs a caption with a screenshot that follows the reader's light or dark theme, like a product help article.",
+  "intro": "save a paper the moment you find it, decide where it goes later. the inbox holds what you capture, suggests where it belongs, warns you about duplicates, and lets you file everything in a few keystrokes.",
+  "facts": [
+    "about 3 minutes",
+    "keyboard: j k a x m s",
+    "works with the extension, the cli and agents"
+  ],
+  "note": "screenshots from refhub running locally with a demo account (alex), whose inbox already held a few papers.",
+  "sections": [
+    {
+      "title": "capture",
+      "steps": [
+        {
+          "title": "your inbox",
+          "text": "**inbox** in the sidebar lists what's waiting: how many are pending, possible duplicates, and how many are ready to file. papers also land here from the browser extension, the cli and agents.",
+          "image": "01-inbox"
+        },
+        {
+          "title": "add a paper by doi",
+          "text": "paste a doi (or a doi.org link) and press **add_to_inbox**. the **bibtex** and **manual** tabs work the same way for a batch or a paper without a doi.",
+          "image": "02-capture-doi"
+        },
+        {
+          "title": "it arrives with suggestions",
+          "text": "refhub fills in the details and suggests a **vault** and **tags** from similar papers you already have. change either, or leave them as they are.",
+          "image": "03-captured"
+        }
+      ]
+    },
+    {
+      "title": "triage",
+      "steps": [
+        {
+          "title": "duplicates are flagged",
+          "text": "capture something you already have and the card says **duplicate_detected**, naming the paper it matches.",
+          "image": "04-duplicate"
+        },
+        {
+          "title": "merge it",
+          "text": "**merge** (or **m**) records the capture as the paper you already have: no second copy, and it leaves the queue.",
+          "image": "05-merged"
+        },
+        {
+          "title": "file a paper",
+          "text": "check the vault and tags, then **accept** (or **a**): the paper goes into that vault with those tags.",
+          "image": "06-file-card"
+        },
+        {
+          "title": "it's in the vault",
+          "text": "the queue gets shorter and the counts update. the paper is in the vault you chose, ready to read and link.",
+          "image": "07-accepted"
+        },
+        {
+          "title": "triage with the keyboard",
+          "text": "**j** and **k** move between cards. on the focused card: **a** accept, **x** reject, **m** merge a duplicate, **s** postpone it to the end of the queue.",
+          "image": "08-keyboard"
+        },
+        {
+          "title": "down to what's left",
+          "text": "a few keystrokes later, what remains is what you still need to think about.",
+          "image": "09-triaged"
+        }
+      ]
+    }
+  ]
+}

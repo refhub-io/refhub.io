@@ -1,0 +1,56 @@
+{
+  "slug": "smart-collections",
+  "category": "organise-and-find",
+  "order": 4,
+  "title": "smart collections",
+  "summary": "A step-by-step guide, in screenshots, to refhub smart collections: saved filters across your whole library built from rules on title, authors, year, tags, vault, reading state and more, with live counts, that stay current as your library changes. Each step pairs a caption with a screenshot that follows the reader's light or dark theme, like a product help article.",
+  "intro": "a smart collection is a saved filter across all your vaults: \"unread papers on transformers since 2020\", \"everything tagged must-read\", \"papers without a doi\". it's never out of date, because it's worked out again from its rules every time you open it.",
+  "facts": [
+    "about 3 minutes",
+    "across every vault you can read",
+    "rules on 11 fields"
+  ],
+  "note": "screenshots from refhub running locally with a demo account (alex).",
+  "sections": [
+    {
+      "title": "build one",
+      "steps": [
+        {
+          "title": "your collections",
+          "text": "**smart_collections** in the sidebar lists your saved filters, each with its rules and how many papers match right now. press **new_collection**.",
+          "image": "01-collections"
+        },
+        {
+          "title": "start with a rule",
+          "text": "name it and say what it's for. press **add filter**, then choose a field, a condition and a value: here, **title contains transformer**. under each rule, refhub shows how many papers are left.",
+          "image": "02-first-rule"
+        },
+        {
+          "title": "narrow it down",
+          "text": "add more rules; a paper has to match all of them. fields include title, authors, year, journal, tags, vault, doi, notes, type, reading state and important. here: unread, and published after 2019. press **create_collection**.",
+          "image": "03-rules"
+        }
+      ]
+    },
+    {
+      "title": "use it",
+      "steps": [
+        {
+          "title": "open it",
+          "text": "the collection is a list like any vault: search, filter, sort, switch to the table view, open, read and cite papers. papers come from every vault you can read.",
+          "image": "04-collection"
+        },
+        {
+          "title": "change the rules",
+          "text": "**edit_rules** opens the same rules. remove one with its ✕, add another, and watch the count.",
+          "image": "05-edit-rules"
+        },
+        {
+          "title": "it stays current",
+          "text": "drop the year rule and older papers join at once. the same happens as your library changes: new papers that match appear, papers that stop matching leave.",
+          "image": "06-updated"
+        }
+      ]
+    }
+  ]
+}

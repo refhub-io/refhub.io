@@ -1,0 +1,76 @@
+{
+  "slug": "export-and-cite",
+  "category": "start-here",
+  "order": 3,
+  "title": "export and cite your papers",
+  "summary": "A step-by-step guide, in screenshots, to getting papers out of refhub: exporting a vault, a selection or a single paper as BibTeX (with tags as keywords), APA 7 references or CSV, choosing fields, copying or downloading, and citing someone's public vault without an account. Each step pairs a caption with a screenshot that follows the reader's light or dark theme, like a product help article.",
+  "intro": "writing in latex, word or google docs? refhub exports any set of papers as **bibtex** for your bibliography, **apa 7** references to paste, or **csv** for a spreadsheet. export a whole vault, a selection, or one paper; and anyone can cite a public vault, account or not.",
+  "facts": [
+    "about 2 minutes",
+    "bibtex, apa or csv",
+    "copy or download"
+  ],
+  "note": "screenshots from refhub running locally with a demo account (alex) and, for the last step, signed out. the bibtex shown is the file the export downloaded.",
+  "sections": [
+    {
+      "title": "export from a vault",
+      "steps": [
+        {
+          "title": "pick the papers",
+          "text": "in a vault, tick the papers you want, or press **select_all** (**ctrl+a**). an **export(8)** button appears with the number selected; press it, or **ctrl+e**.",
+          "image": "01-selected"
+        },
+        {
+          "title": "bibtex",
+          "text": "the **bibtex** tab is for latex, overleaf and any manager that reads .bib files. choose which fields go in (title, authors, year, venue and doi are on to start). under **options**, **include hierarchical tags as keywords** writes your tags into each entry, and **include notes** adds your notes.",
+          "image": "02-bibtex"
+        },
+        {
+          "title": "what you get",
+          "text": "press **export_.bib** to download, or **copy** to put it on your clipboard. each entry gets a readable citation key (first author's surname, year, first word of the title), unless the paper already has a key of its own, to use in `\\cite{}`.",
+          "code": "@article{dettmers2022llmint8,\n  title = {LLM.int8(): 8-bit Matrix Multiplication for Transformers at Scale},\n  author = {Tim Dettmers and Mike Lewis},\n  year = {2022},\n  journal = {NeurIPS},\n  doi = {10.48550/arXiv.2208.07339},\n  keywords = {quantization}\n}\n\n@article{kwon2023efficient,\n  title = {Efficient Memory Management for Large Language Model Serving with PagedAttention},\n  author = {Woosuk Kwon and Zhuohan Li},\n  year = {2023},\n  journal = {SOSP},\n  doi = {10.1145/3600006.3613165},\n  keywords = {serving}\n}\n\n@article{leviathan2023fast,\n  title = {Fast Inference from Transformers via Speculative Decoding},\n  author = {Yaniv Leviathan and Matan Kalman and Yossi Matias},\n  year = {2023},\n  journal = {ICML},\n  doi = {10.48550/arXiv.2211.17192},\n  keywords = {decoding}\n}\n\n% … 5 more entries"
+        },
+        {
+          "title": "apa 7",
+          "text": "the **apa** tab formats the same papers as apa 7th edition references, with a live preview. copy them straight into word or google docs, or download them as a text file.",
+          "image": "04-apa"
+        },
+        {
+          "title": "csv for spreadsheets",
+          "text": "the **csv** tab makes a table you can open in excel, sheets or numbers. pick the columns; tags come out as their full path, and notes are there if you want them. the preview shows the first rows.",
+          "image": "05-csv"
+        }
+      ]
+    },
+    {
+      "title": "one paper",
+      "steps": [
+        {
+          "title": "from the paper's menu",
+          "text": "to export a single paper, open the **⋮** menu on its card and choose **export bibtex**; in a paper's own view, press **export**.",
+          "image": "06-paper-menu"
+        },
+        {
+          "title": "the same dialog, one paper",
+          "text": "it opens the same dialog for just that paper, with all three formats.",
+          "image": "07-one-paper"
+        }
+      ]
+    },
+    {
+      "title": "cite a public vault",
+      "steps": [
+        {
+          "title": "no account needed",
+          "text": "anyone can open a public vault, signed in or not, from **the_codex**, a profile, or a shared link. the top bar has **cite_collection**.",
+          "image": "08-public-vault"
+        },
+        {
+          "title": "cite the collection",
+          "text": "**cite_collection** opens the export dialog for every paper in the vault: bibtex for a reading list in latex, apa to paste into a syllabus or a blog post, or csv.",
+          "image": "09-cite-collection"
+        }
+      ]
+    }
+  ]
+}
