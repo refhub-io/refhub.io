@@ -6,6 +6,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.16.5] - 2026-12-25
+
+### Changed
+- **`create_account` stays disabled until the password passes the checks** (at least 8 characters and "good" or better, the rule the form already enforced on submit), with a hint under the button saying so; it lights up once the password is good enough. Pressing it over and over with a weak password could run into the auth service's wait-before-retrying limit. Signing in is unchanged.
+
+### Added
+- `test/sql/readable-vault-publications.sql` covers protected vaults: signed-out visitors and strangers don't see their papers through `readable_vault_publications` (protected is not public), and the owner does. Checked to fail against a view that treated protected as public.
+
 ## [3.16.4] - 2026-12-25
 
 ### Fixed

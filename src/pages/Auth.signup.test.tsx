@@ -50,4 +50,25 @@ describe('Auth, creating an account', () => {
     expect(ensureProfileExists).toHaveBeenCalledWith(user);
     expect(showToast).not.toHaveBeenCalledWith(expect.objectContaining({ severity: 'error' }));
   });
+
+  it('keeps create_account disabled until the password passes the checks, and says why', () => {
+    render(<MemoryRouter><Auth /></MemoryRouter>);
+    fireEvent.click(screen.getByRole('button', { name: /create one|sign.?up|create_account/i }));
+    const create = () => screen.getByRole('button', { name: /create_account/ });
+    expect(create()).toBeDisabled();
+    expect(screen.getByText(/pass the password checks/)).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('password'), { target: { value: 'weakpass' } });
+    expect(create()).toBeDisabled();
+
+    fireEvent.change(screen.getByLabelText('password'), { target: { value: 'Str0ng!Passw0rd' } });
+    expect(create()).toBeEnabled();
+    expect(screen.queryByText(/pass the password checks/)).not.toBeInTheDocument();
+  });
+
+  it('signing in is not held back by the strength check', () => {
+    render(<MemoryRouter><Auth /></MemoryRouter>);
+    fireEvent.change(screen.getByLabelText('password'), { target: { value: 'x' } });
+    expect(screen.getByRole('button', { name: /^sign_in/ })).toBeEnabled();
+  });
 });
