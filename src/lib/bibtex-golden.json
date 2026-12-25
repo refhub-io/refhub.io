@@ -235,6 +235,42 @@
       "expected": {
         "abstract": "First line. Second line. Third."
       }
+    },
+    {
+      "name": "page ranges are written with BibTeX's double dash (#492)",
+      "publication": {
+        "bibtex_key": "Munzner2009",
+        "authors": [
+          "Tamara Munzner"
+        ],
+        "year": 2009,
+        "title": "A Nested Model",
+        "pages": "921–928"
+      },
+      "expected": {
+        "key": "Munzner2009",
+        "title": "A Nested Model",
+        "author": "Tamara Munzner",
+        "pages": "921--928"
+      }
+    },
+    {
+      "name": "a single-dash page range is written with a double dash (#492)",
+      "publication": {
+        "bibtex_key": "Heer2012",
+        "authors": [
+          "Jeffrey Heer"
+        ],
+        "year": 2012,
+        "title": "Interactive Dynamics",
+        "pages": "45-54"
+      },
+      "expected": {
+        "key": "Heer2012",
+        "title": "Interactive Dynamics",
+        "author": "Jeffrey Heer",
+        "pages": "45--54"
+      }
     }
   ]
 }

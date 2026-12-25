@@ -1,0 +1,107 @@
+{
+  "note": "Shared BibTeX import contract (refhub-io/refhub.io#492). An identical copy lives in refhub.io (src/lib/bibtex-import-golden.json) and .netlify (tests/fixtures/bibtex-import-golden.json); both parsers must read each entry to exactly these values (null: the field is absent). The first five entries are samples in each reference manager's BibTeX style. Change both copies together.",
+  "cases": [
+    {
+      "name": "Zotero: double-dash pages, comma keywords",
+      "bibtex": "@article{munzner_nested_2009,\n\ttitle = {A Nested Model for Visualization Design and Validation},\n\tvolume = {15},\n\tissn = {1077-2626},\n\turl = {https://doi.org/10.1109/TVCG.2009.111},\n\tdoi = {10.1109/TVCG.2009.111},\n\tabstract = {A four-level model for designing visualizations and choosing how to validate each level.},\n\tnumber = {6},\n\turldate = {2026-11-02},\n\tjournal = {IEEE Transactions on Visualization and Computer Graphics},\n\tauthor = {Munzner, Tamara},\n\tmonth = nov,\n\tyear = {2009},\n\tkeywords = {design, evaluation, methodology},\n\tpages = {921--928},\n\tfile = {Munzner - 2009 - A Nested Model.pdf:/home/sara/Zotero/storage/7QX2KD4M/Munzner - 2009 - A Nested Model.pdf:application/pdf},\n}",
+      "expected": {
+        "pages": "921–928",
+        "keywords": [
+          "design",
+          "evaluation",
+          "methodology"
+        ],
+        "type": null
+      }
+    },
+    {
+      "name": "Mendeley: user tags in mendeley-tags are kept as keywords",
+      "bibtex": "@article{Munzner2009,\nabstract = {A four-level model for designing visualizations and choosing how to validate each level.},\nauthor = {Munzner, Tamara},\ndoi = {10.1109/TVCG.2009.111},\nfile = {:home/sara/Documents/Mendeley Desktop/Munzner 2009.pdf:pdf},\njournal = {IEEE Transactions on Visualization and Computer Graphics},\nmendeley-groups = {thesis/visualization},\nmendeley-tags = {design,methodology},\nnumber = {6},\npages = {921--928},\ntitle = {{A Nested Model for Visualization Design and Validation}},\nvolume = {15},\nyear = {2009}\n}",
+      "expected": {
+        "pages": "921–928",
+        "keywords": [
+          "design",
+          "methodology"
+        ],
+        "type": null,
+        "notSkipped": [
+          "mendeley-tags"
+        ]
+      }
+    },
+    {
+      "name": "EndNote: single-dash pages, type that repeats the entry type is dropped",
+      "bibtex": "@article{RN12,\n   author = {Munzner, Tamara},\n   title = {A Nested Model for Visualization Design and Validation},\n   journal = {IEEE Transactions on Visualization and Computer Graphics},\n   volume = {15},\n   number = {6},\n   pages = {921-928},\n   abstract = {A four-level model for designing visualizations and choosing how to validate each level.},\n   DOI = {10.1109/TVCG.2009.111},\n   year = {2009},\n   type = {Journal Article}\n}",
+      "expected": {
+        "pages": "921–928",
+        "keywords": null,
+        "type": null
+      }
+    },
+    {
+      "name": "Paperpile: semicolon-separated keywords",
+      "bibtex": "@ARTICLE{Munzner2009-ab,\n  title     = \"A Nested Model for Visualization Design and Validation\",\n  author    = \"Munzner, Tamara\",\n  journal   = \"IEEE Transactions on Visualization and Computer Graphics\",\n  volume    =  15,\n  number    =  6,\n  pages     = \"921--928\",\n  year      =  2009,\n  abstract  = \"A four-level model for designing visualizations and choosing how to validate each level.\",\n  keywords  = \"thesis;design;methodology\",\n  language  = \"en\",\n  doi       = \"10.1109/TVCG.2009.111\"\n}",
+      "expected": {
+        "pages": "921–928",
+        "keywords": [
+          "thesis",
+          "design",
+          "methodology"
+        ],
+        "type": null
+      }
+    },
+    {
+      "name": "JabRef: double-dash pages, comma keywords",
+      "bibtex": "@Article{Munzner2009,\n  author    = {Munzner, Tamara},\n  title     = {A Nested Model for Visualization Design and Validation},\n  year      = {2009},\n  journal   = {IEEE Transactions on Visualization and Computer Graphics},\n  volume    = {15},\n  number    = {6},\n  pages     = {921--928},\n  abstract  = {A four-level model for designing visualizations and choosing how to validate each level.},\n  doi       = {10.1109/TVCG.2009.111},\n  groups    = {thesis},\n  keywords  = {design, methodology},\n  owner     = {sara},\n  timestamp = {2026-11-02},\n}",
+      "expected": {
+        "pages": "921–928",
+        "keywords": [
+          "design",
+          "methodology"
+        ],
+        "type": null
+      }
+    },
+    {
+      "name": "Mendeley: keywords and mendeley-tags merge without duplicates (any case)",
+      "bibtex": "@article{x,\ntitle = {T},\nkeywords = {Design, visualization},\nmendeley-tags = {design,thesis}\n}",
+      "expected": {
+        "pages": null,
+        "keywords": [
+          "Design",
+          "visualization",
+          "thesis"
+        ],
+        "type": null
+      }
+    },
+    {
+      "name": "a type that says something is kept",
+      "bibtex": "@phdthesis{x,\ntitle = {T},\nschool = {S},\ntype = {Habilitation}\n}",
+      "expected": {
+        "pages": null,
+        "keywords": null,
+        "type": "Habilitation"
+      }
+    },
+    {
+      "name": "pages that are not a range are kept as written",
+      "bibtex": "@article{x,\ntitle = {T},\npages = {e1004566}\n}",
+      "expected": {
+        "pages": "e1004566",
+        "keywords": null,
+        "type": null
+      }
+    },
+    {
+      "name": "letter-prefixed ranges and spaced dashes become an en dash",
+      "bibtex": "@article{x,\ntitle = {T},\npages = {S12 -- S19}\n}",
+      "expected": {
+        "pages": "S12–S19",
+        "keywords": null,
+        "type": null
+      }
+    }
+  ]
+}

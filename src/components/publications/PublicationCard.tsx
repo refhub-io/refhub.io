@@ -1,3 +1,4 @@
+import { normalizePageRange } from '@/lib/bibtexFields';
 import { Publication, Tag, Vault } from '@/types/database';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -274,7 +275,7 @@ export function PublicationCard({
                 {publication.journal}
                 {publication.volume && `, vol. ${publication.volume}`}
                 {publication.issue && `(${publication.issue})`}
-                {publication.pages && `, pp. ${publication.pages}`}
+                {publication.pages && `, pp. ${normalizePageRange(publication.pages)}`}
               </p>
             )}
 

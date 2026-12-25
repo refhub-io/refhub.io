@@ -11,5 +11,13 @@ export default {
       await t.see('cite_collection');
       await t.see('fork');
     } },
+    { name: "the vault's app address goes to its public page (#494)", run: async (t) => {
+      const response = await fetch(`${t.env.supabaseUrl}/rest/v1/vaults?select=id&public_slug=eq.transformer-architectures`, { headers: { apikey: t.env.anonKey } });
+      const [vault] = await response.json();
+      t.expect(Boolean(vault?.id), 'the public vault is readable signed out');
+      await t.go(`/vault/${vault.id}`);
+      await t.b.waitFor(`location.pathname === '/public/transformer-architectures'`, { label: 'redirect to /public/<slug>' });
+      await t.see('transformer architectures');
+    } },
   ],
 };
