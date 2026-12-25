@@ -15,3 +15,12 @@ describe('PromoVideoPlayer poster', () => {
     expect(poster.className).toContain('opacity-0');
   });
 });
+
+describe('PromoVideoPlayer sound', () => {
+  it('starts muted by default (the promo clips), and with sound when asked (the narrated walkthrough)', () => {
+    const muted = render(<PromoVideoPlayer src="/a.mp4" poster={POSTER} />);
+    expect((muted.container.querySelector('video') as HTMLVideoElement).muted).toBe(true);
+    const loud = render(<PromoVideoPlayer src="/b.mp4" poster={POSTER} startMuted={false} />);
+    expect((loud.container.querySelector('video') as HTMLVideoElement).muted).toBe(false);
+  });
+});

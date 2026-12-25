@@ -21,5 +21,6 @@ export default {
     { name: 'bibbi chat', run: (t) => measure(t, '/bibbi/chat') },
     { name: 'about', run: (t) => measure(t, '/about') },
     { name: 'meet bibbi', run: (t) => measure(t, '/meet-bibbi') },
+    { name: 'walkthrough', run: (t) => measure(t, '/walkthrough') },
   ],
 };

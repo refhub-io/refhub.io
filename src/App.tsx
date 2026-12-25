@@ -22,7 +22,7 @@ import { pages, prefetchPages } from "./pages/lazyPages";
 import { useCluckEasterEgg } from "@/hooks/useCluckEasterEgg";
 import { ChickenOverlay } from "@/components/easter-egg/ChickenOverlay";
 
-const { Activity, Auth, AuthCallback, Bibbi, BibbiChat, BibbiRedirect, CodexTopic, Dashboard, Inbox, Landing, NotFound, OpenGraphPreview, PrivacyPolicy, ProfileEdit, PublicVault, ResetPassword, SignupNextSteps, SmartCollectionDetail, SmartCollections, TermsOfService, TheCodex, UserProfile, Users, VaultDetail } = pages;
+const { Activity, Auth, AuthCallback, Bibbi, BibbiChat, BibbiRedirect, CodexTopic, Dashboard, Inbox, Landing, NotFound, OpenGraphPreview, PrivacyPolicy, ProfileEdit, PublicVault, ResetPassword, SignupNextSteps, SmartCollectionDetail, SmartCollections, TermsOfService, TheCodex, UserProfile, Users, VaultDetail, Walkthrough } = pages;
 
 /** Activates keyboard shortcut analytics tracking. Must be inside KeyboardProvider. */
 function KeyboardAnalyticsTracker() {
@@ -103,6 +103,7 @@ const App = () => {
                 <Route path="/reset-password" element={<ResetPassword />} />
                 <Route path="/about" element={<Landing />} />
                 <Route path="/meet-bibbi" element={<Bibbi />} />
+                <Route path="/walkthrough" element={<Walkthrough />} />
                 <Route path="/bibbi" element={<BibbiRedirect />} />
                 <Route path="/bibbi/chat" element={<AuthWrapper><KeyedByUser><BibbiChat /></KeyedByUser></AuthWrapper>} />
                 <Route path="/bibbi/chat/:conversationId" element={<AuthWrapper><KeyedByUser><BibbiChat /></KeyedByUser></AuthWrapper>} />

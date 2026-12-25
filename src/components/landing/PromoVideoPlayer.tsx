@@ -7,6 +7,9 @@ interface PromoVideoPlayerProps {
   src: string;
   poster: string;
   className?: string;
+  /** Promo clips have no voice and start muted; the narrated walkthrough starts with sound (on the
+   * viewer's own press of play, so the page still never autoplays audio). */
+  startMuted?: boolean;
 }
 
 const formatTime = (seconds: number): string => {
@@ -19,14 +22,14 @@ const formatTime = (seconds: number): string => {
 // a minimal custom player so the promo video reads as a designed piece of the
 // page rather than a plain <video controls> element dropped onto it (which
 // pulls in the browser's own black control bar + native play button). starts
-// paused and muted; the surrounding page never autoplays audio.
-export function PromoVideoPlayer({ src, poster, className }: PromoVideoPlayerProps) {
+// paused (muted too unless startMuted is false); the page never autoplays audio.
+export function PromoVideoPlayer({ src, poster, className, startMuted = true }: PromoVideoPlayerProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   // The poster stays over the video until it first plays, then goes for good.
   const [hasStarted, setHasStarted] = useState(false);
-  const [isMuted, setIsMuted] = useState(true);
+  const [isMuted, setIsMuted] = useState(startMuted);
   const [progress, setProgress] = useState(0); // 0-1
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
@@ -94,7 +97,7 @@ export function PromoVideoPlayer({ src, poster, className }: PromoVideoPlayerPro
       <video
         ref={videoRef}
         src={src}
-        muted
+        muted={startMuted}
         playsInline
         preload="metadata"
         onClick={togglePlay}
