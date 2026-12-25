@@ -9,7 +9,7 @@ the pieces fit together like this:
 - **refhub api** — the canonical surface. everything below adapts it; nothing invents behavior the api does not support.
 - **api key** — created in profile/settings, scoped and optionally vault-restricted. this is how agents authenticate.
 - **[refhub cli](https://github.com/refhub-io/refhub-cli)** (`@refhub/cli`) — the execution layer. agents run `refhub ...` commands instead of raw http calls: consistent auth, json output, and error handling.
-- **[refhub-skill](https://github.com/refhub-io/refhub-skill)** — an agent skill that teaches claude code, codex, gemini cli, opencode, cursor, and other harnesses the refhub workflows and exact route contracts.
+- **[refhub-skill](https://github.com/refhub-io/refhub-skill)** — an agent skill that teaches claude code, codex, pi, opencode and other harnesses the refhub workflows and exact route contracts. once installed, `/refhub <what to do>` runs a refhub task and `/refhub paper <what to do>` runs the paper drafter (in codex: `$refhub …`).
 - **[refhub-paper-drafter](https://github.com/refhub-io/refhub-paper-drafter)** — a skill on top of both for drafting hci/visualization research papers from a vault and local notes.
 
 the **resources** tab in this help center links every refhub repository.
@@ -75,7 +75,7 @@ claude plugin marketplace add https://github.com/refhub-io/refhub-skill
 claude plugin install refhub-skill@refhub-skill
 ```
 
-available in the next session; invoked automatically when you ask claude to work with refhub vaults or papers. the explicit https url matters: github shorthand clones over ssh, which fails on machines without a github ssh key.
+available in the next session; invoked automatically when you ask claude to work with refhub vaults or papers, or run `/refhub <what to do>`. the explicit https url matters: github shorthand clones over ssh, which fails on machines without a github ssh key.
 
 **codex** — add to `~/.agents/plugins/marketplace.json` (or the project-level `.agents/plugins/marketplace.json`):
 
@@ -88,19 +88,33 @@ available in the next session; invoked automatically when you ask claude to work
 }
 ```
 
-**gemini cli / opencode** — download `SKILL.md` into the harness's skills directory:
+then run `$refhub <what to do>` (codex plugins can't add slash commands; `$` mentions a skill).
+
+**pi**
 
 ```bash
-mkdir -p ~/.gemini/skills/refhub-skill   # opencode: ~/.config/opencode/skills/refhub-skill
-curl -o ~/.gemini/skills/refhub-skill/SKILL.md \
-  https://raw.githubusercontent.com/refhub-io/refhub-skill/main/skills/refhub-skill/SKILL.md
+pi install git:github.com/refhub-io/refhub-skill
 ```
 
-**cursor, windsurf, and other generic harnesses** — copy the repo's `AGENTS.md` into your project root or your agent's rules/settings ui:
+then `/refhub <what to do>`. add `-l` to install it for the current project only.
+
+**opencode** — the skill, plus the `/refhub` command:
+
+```bash
+mkdir -p ~/.config/opencode/skills/refhub-skill ~/.config/opencode/commands
+curl -o ~/.config/opencode/skills/refhub-skill/SKILL.md \
+  https://raw.githubusercontent.com/refhub-io/refhub-skill/main/skills/refhub-skill/SKILL.md
+curl -o ~/.config/opencode/commands/refhub.md \
+  https://raw.githubusercontent.com/refhub-io/refhub-skill/main/opencode/commands/refhub.md
+```
+
+**other harnesses** — anything else (cursor, windsurf, copilot, gemini, …) gets the generic setup: copy the repo's `AGENTS.md` into your project root or your agent's rules/settings ui, or copy `skills/refhub-skill/` into its skills folder if it reads agent skills.
 
 ```bash
 curl -O https://raw.githubusercontent.com/refhub-io/refhub-skill/main/AGENTS.md
 ```
+
+using a harness you'd like supported properly? open a pull request on [refhub-skill](https://github.com/refhub-io/refhub-skill).
 
 ### 5. verify
 
@@ -185,16 +199,24 @@ open-access pdf links are mapped automatically where present. discovery requests
 
 **prerequisites:** the cli and refhub-skill installed and authenticated (setup above). minimum scopes: `vaults:read`, plus `vaults:export` if using `refhub export`.
 
-**install (claude code):**
+**install:**
 
 ```bash
+# claude code
 claude plugin marketplace add https://github.com/refhub-io/refhub-paper-drafter
 claude plugin install refhub-paper-drafter@refhub-paper-drafter
+
+# pi
+pi install git:github.com/refhub-io/refhub-paper-drafter
 ```
 
-then invoke it:
+codex, opencode and other harnesses: see the [drafter's readme](https://github.com/refhub-io/refhub-paper-drafter#-install).
 
-> /refhub-paper-drafter — draft the related work section for my eurovis paper from the eurovis-2027 vault and the notes in ./notes/.
+then invoke it, through refhub-skill's command or its own:
+
+> /refhub paper draft the related work section for my eurovis paper from the eurovis-2027 vault and the notes in ./notes/.
+
+(`/refhub-paper-drafter …` works too; in codex, `$refhub paper …`.)
 
 the skill works in phases:
 

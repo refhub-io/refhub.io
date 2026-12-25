@@ -22,7 +22,7 @@ export const resources: RefHubResource[] = [
   },
   {
     name: 'refhub-skill',
-    description: 'mcp skill for agents to read, write, and manage refhub vaults.',
+    description: 'agent skill for claude code, codex, pi and opencode to read, write and manage refhub vaults: /refhub <what to do>.',
     url: 'https://github.com/refhub-io/refhub-skill',
   },
   {
