@@ -36,6 +36,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { ProfileAvatar } from './ProfileAvatar';
+import { avatarSeed } from '@/lib/avatarSeed';
 import { useProfile, Profile } from '@/hooks/useProfile';
 import { useAuth } from '@/hooks/useAuth';
 import { getValidHttpUrl } from '@/lib/safeUrl';
@@ -281,7 +282,6 @@ export function ProfileDialog({ open, onOpenChange }: ProfileDialogProps) {
     }
   };
 
-  const displayName = form.watch('display_name') || user?.email?.split('@')[0] || 'User';
 
   return (
     <>
@@ -307,7 +307,7 @@ export function ProfileDialog({ open, onOpenChange }: ProfileDialogProps) {
             {/* Avatar Section */}
             <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
               <ProfileAvatar
-                name={displayName}
+                name={avatarSeed({ display_name: form.watch('display_name'), username: watchedUsername, email: user?.email })}
                 avatarUrl={watchedAvatarUrl}
                 size={80}
                 className="shrink-0"

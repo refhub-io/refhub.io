@@ -28,7 +28,6 @@ describe('ResearcherCard', () => {
     expect(screen.getByText('@priya_raman')).toBeInTheDocument();
     expect(screen.getByText('Graph drawing and layout.')).toBeInTheDocument();
     expect(screen.getByText('2509')).toBeInTheDocument();
-    expect(screen.getByText('PR')).toBeInTheDocument();
   });
 
   it('opens the profile from the card and from its button, once each', () => {
@@ -38,5 +37,11 @@ describe('ResearcherCard', () => {
     fireEvent.click(screen.getByText('view_profile →'));
     expect(onOpen).toHaveBeenCalledTimes(2);
     expect(onOpen).toHaveBeenCalledWith(researcher);
+  });
+
+  it('shows the generated face, like the sidebar, when the researcher has no picture (not initials)', () => {
+    const { container } = render(<ResearcherCard researcher={researcher} onOpen={() => {}} />);
+    expect(container.querySelector('svg[role="img"] mask')).toBeTruthy();
+    expect(screen.queryByText('PR')).not.toBeInTheDocument();
   });
 });

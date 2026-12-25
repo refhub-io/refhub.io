@@ -34,6 +34,7 @@ import { useVaults } from '@/hooks/useVaults';
 import { useRememberedHeight } from '@/hooks/useRememberedHeight';
 import { Vault } from '@/types/database';
 import { ProfileAvatar } from '@/components/profile/ProfileAvatar';
+import { avatarSeed } from '@/lib/avatarSeed';
 import { Profile } from '@/hooks/useProfile';
 import { useVaultFavorites } from '@/hooks/useVaultFavorites';
 import { useInbox } from '@/hooks/useInbox';
@@ -830,7 +831,7 @@ export function Sidebar({
         <div className="shrink-0 border-t-2 border-sidebar-border">
           <div className="p-4">
             <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-1.5 p-2 rounded-xl bg-sidebar-accent/50 mb-2" data-onboarding-target="user-controls">
-              <ProfileAvatar name={profileName} avatarUrl={profile?.avatar_url} size={36} />
+              <ProfileAvatar name={avatarSeed({ display_name: profile?.display_name, username: profile?.username, email: user?.email })} avatarUrl={profile?.avatar_url} size={36} />
               <div>
                 <p className="text-sm font-semibold truncate text-sidebar-foreground" title={profileName}>
                   {profileName}
