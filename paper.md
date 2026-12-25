@@ -136,12 +136,18 @@ submission. This gap is material under the JOSS research-impact requirement.
 
 # AI usage disclosure
 
-This draft was prepared with generative-AI assistance for prose drafting and
-source organization. Repository features were checked against the source tree
+This preparation draft used generative-AI assistance for prose drafting and
+source organization. This is not yet a complete submission disclosure:
+repository evidence does not establish the tools or model versions used, any
+use in RefHub's source code or documentation, the scope of any assistance, or
+the authors' confirmation that they reviewed and validated all AI-assisted
+outputs and made the core design decisions. Before submission, the responsible
+authors must replace this text with a complete, accurate JOSS disclosure that
+states those details. Repository features were checked against the source tree
 and user documentation; product comparison statements were restricted to
 primary sources listed in `paper.bib` and the accompanying readiness report.
-The submitting authors must review, correct, and complete the manuscript,
-including authorship, affiliation, impact evidence, and this disclosure.
+The submitting authors must also complete the authorship, affiliation, and
+research-impact evidence.
 
 # Acknowledgements
 
