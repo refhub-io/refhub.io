@@ -12,7 +12,7 @@ interface AuthContextType {
   user: User | null;
   session: Session | null;
   loading: boolean;
-  signUp: (email: string, password: string, displayName?: string) => Promise<{ error: Error | null }>;
+  signUp: (email: string, password: string, displayName?: string) => Promise<{ error: Error | null; user: User | null; session: Session | null }>;
   signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
   signInWithGoogle: () => Promise<{ error: Error | null }>;
   signInWithGitHub: () => Promise<{ error: Error | null }>;
@@ -68,7 +68,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signUp = async (email: string, password: string, displayName?: string) => {
     const redirectUrl = `${window.location.origin}/auth/callback`;
     
-    const { error } = await supabase.auth.signUp({
+    const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: {
@@ -78,8 +78,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         },
       },
     });
-    
-    return { error: error as Error | null };
+
+    // With email confirmation on (production), there is no session until the link is clicked.
+    return { error: error as Error | null, user: data?.user ?? null, session: data?.session ?? null };
   };
 
   const signIn = async (email: string, password: string) => {

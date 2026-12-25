@@ -183,7 +183,7 @@ export default function Auth() {
 
     try {
       if (isSignUp) {
-        const { error } = await signUp(email, password, displayName);
+        const { error, user, session } = await signUp(email, password, displayName);
         if (error) {
           if (error.message.includes('already registered')) {
             showToast({
@@ -201,14 +201,8 @@ export default function Auth() {
             description: 'Your account has been created successfully.',
             source: authFormRef,
           });
-          const {
-            data: { user, session },
-          } = await supabase.auth.getUser().then(async ({ data, error }) => {
-            if (error) throw error;
-            const sessionData = await supabase.auth.getSession();
-            return { data: { user: data.user, session: sessionData.data.session } };
-          });
-
+          // Signed in straight away only when email confirmation is off; otherwise there is no session
+          // yet (asking for the user then fails with "Auth session missing") and the next step is the email.
           if (user && session) {
             const profile = await ensureProfileExists(user);
             navigate(resolvePostAuthRedirect(profile), { replace: true });

@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.16.4] - 2026-12-25
+
+### Fixed
+- **Creating an account no longer shows "Auth session missing!"** With email confirmation on (production), sign-up succeeds and sends the email, but there is no session until the link is clicked. The page then asked for the signed-in user, got that error, showed it under the welcome toast, and stayed on the form instead of going on to "check your email". `signUp` now returns the user and session from the sign-up itself (`src/hooks/useAuth.tsx`), and the page uses them: no session goes on to `/signup-next-steps`. Reproduced and checked on the local stack with email confirmation turned on, through the confirmation link, profile setup and the library.
+
 ## [3.16.3] - 2026-12-25
 
 ### Changed
