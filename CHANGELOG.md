@@ -6,6 +6,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.16.2] - 2026-12-25
+
+### Fixed
+- **What's New no longer blinks on load.**
+  - It lived in the sidebar, and a page's loading shell draws a sidebar of its own before the page draws another. Each one opened the newest entry, so the dialog opened, shut and opened again, which read as a quick reload.
+  - What's New is now one app-level provider (`src/contexts/WhatsNewContext.tsx`) that renders the only dialog. The sidebar reads the unseen dot from it and opens it.
+
 ## [3.16.0] - 2026-12-25
 
 ### Added
