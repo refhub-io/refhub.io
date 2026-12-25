@@ -61,6 +61,11 @@ describe('PublicationList, paged (#295)', () => {
     expect(screen.getByRole('checkbox', { name: 'select Alpha Paper' })).not.toBeChecked();
   });
 
+  it('gives the cards a heading level between the page title and the card titles (accessibility)', () => {
+    renderPaged({});
+    expect(screen.getByRole('heading', { level: 2, name: 'papers' })).toBeInTheDocument();
+  });
+
   it("shows the server's total and keeps the server's order", () => {
     renderPaged({});
     expect(screen.getByText(/899 items/)).toBeInTheDocument();

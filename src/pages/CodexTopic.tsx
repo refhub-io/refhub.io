@@ -188,7 +188,7 @@ export default function CodexTopic() {
           }}
         />
       )}
-      <div className={`flex-1 min-w-0 flex flex-col min-h-screen ${user ? 'lg:pl-72' : ''}`}>
+      <main className={`flex-1 min-w-0 flex flex-col min-h-screen ${user ? 'lg:pl-72' : ''}`}>
         <div className="border-b border-border bg-card/50 backdrop-blur-xl px-4 py-3">
           <div className="flex items-center gap-3">
             <div className="flex items-center gap-2 shrink-0">
@@ -301,7 +301,8 @@ export default function CodexTopic() {
           </>
         )}
 
-        {(summary?.relatedTotal ?? 0) > 0 && (
+        {/* below the main list, and only once it has loaded: drawn earlier, the list filling in pushed it down */}
+        {directList.loaded && (summary?.relatedTotal ?? 0) > 0 && (
           <div className="border-t border-border">
             <div className="px-4 pt-6 pb-2">
               <h2 className="text-sm font-mono text-muted-foreground">// related_via_citation</h2>
@@ -336,7 +337,7 @@ export default function CodexTopic() {
             />
           </div>
         )}
-      </div>
+      </main>
 
       <PublicationViewDialog
         open={!!viewingPublication}

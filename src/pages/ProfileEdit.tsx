@@ -127,6 +127,8 @@ export default function ProfileEdit() {
   }, [searchParams, setSearchParams]);
 
   const handleSaveProfile = async () => {
+    // A new user finishing setup goes on to their library; editing later stays in settings.
+    const finishingSetup = profile?.is_setup === false;
     setSaving(true);
     try {
       const { error } = await updateProfile({
@@ -137,6 +139,7 @@ export default function ProfileEdit() {
       }, { source: profileFeedbackRef });
       if (error) return;
       await refetch();
+      if (finishingSetup) navigate('/', { replace: true });
     } catch (error) {
       showError('Failed to update profile', (error as Error).message, { source: profileFeedbackRef });
     } finally {

@@ -519,7 +519,7 @@ function VaultDetailPage() {
         onEditProfile={() => setIsProfileDialogOpen(true)}
       />
 
-      <div className="flex-1 lg:pl-72 min-w-0 flex flex-col min-h-screen">
+      <main className="flex-1 lg:pl-72 min-w-0 flex flex-col min-h-screen">
         {/* Vault Header */}
         <div className="border-b border-border bg-card/50 backdrop-blur-xl lg:sticky lg:top-0 lg:z-30 shrink-0">
           <div className="px-3 sm:px-4 py-1.5 sm:py-3">
@@ -761,7 +761,7 @@ function VaultDetailPage() {
           isLoadingPublications={contentLoading && publications.length === 0}
           loadingMessage="loading_papers"
         />
-      </div>
+      </main>
 
       <PublicationDialog
         open={isPublicationDialogOpen}

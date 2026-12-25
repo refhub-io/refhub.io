@@ -984,6 +984,9 @@ export function PublicationList({
             scrollToIndexRef={scrollToIndexRef}
           />
         ) : (
+          <>
+          {/* the card titles are h3s under the page's h1: a heading between them keeps the order */}
+          <h2 className="sr-only">papers</h2>
           <div ref={cardsRef} className="relative max-w-4xl mx-auto" style={{ height: cardsVirtualizer.getTotalSize() }}>
             {cardsVirtualizer.getVirtualItems().map((item) => {
               const index = item.index;
@@ -1041,6 +1044,7 @@ export function PublicationList({
               );
             })}
           </div>
+          </>
         )}
       </div>
 

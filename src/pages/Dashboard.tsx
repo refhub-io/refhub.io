@@ -290,7 +290,7 @@ export default function Dashboard() {
         onEditProfile={() => setIsProfileDialogOpen(true)}
       />
 
-      <div className="flex-1 lg:pl-72 min-w-0 flex flex-col min-h-screen">
+      <main className="flex-1 lg:pl-72 min-w-0 flex flex-col min-h-screen">
         <PublicationList
         publications={publications}
         paged={paged.source}
@@ -325,7 +325,7 @@ export default function Dashboard() {
         onCheckPublicationSync={handleCheckPublicationSync}
         onUpdateReadingState={handleUpdateReadingState}
       />
-      </div>
+      </main>
 
       <PublicationViewDialog
         open={!!viewingPublication}

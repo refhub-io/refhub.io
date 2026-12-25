@@ -44,7 +44,8 @@ function signalLabel(signal: TopicMatchSignal): string {
  */
 export default function MatchProvenanceList({ matches, total, curatorsByOwnerId, onOpenPublication }: MatchProvenanceListProps) {
   const [open, setOpen] = useState(false);
-  if (matches.length === 0) return null;
+  // With the total known, the row shows before the papers load: appearing later pushed the list below down.
+  if (matches.length === 0 && !total) return null;
 
   return (
     <div className="border-b border-border">
@@ -55,11 +56,11 @@ export default function MatchProvenanceList({ matches, total, curatorsByOwnerId,
         aria-expanded={open}
       >
         {open ? (
-          <ChevronDown className="w-3.5 h-3.5 text-muted-foreground/60 shrink-0" />
+          <ChevronDown className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
         ) : (
-          <ChevronRight className="w-3.5 h-3.5 text-muted-foreground/60 shrink-0" />
+          <ChevronRight className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
         )}
-        <span className="text-xs text-muted-foreground/60 font-mono">// why_these_matched</span>
+        <span className="text-xs text-muted-foreground font-mono">// why_these_matched</span>
         <Badge variant="outline" className="font-mono text-[10px]">{total ?? matches.length}</Badge>
       </button>
       {open && (
@@ -110,7 +111,7 @@ export default function MatchProvenanceList({ matches, total, curatorsByOwnerId,
         </ul>
       )}
       {open && total != null && total > matches.length && (
-        <p className="px-4 pb-3 text-xs text-muted-foreground/60 font-mono">
+        <p className="px-4 pb-3 text-xs text-muted-foreground font-mono">
           // showing {matches.length} of {total}: scroll the list below to load more
         </p>
       )}

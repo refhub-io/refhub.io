@@ -319,7 +319,7 @@ export function Sidebar({
           >
             <BrandMark alt="" className="size-5 rounded-full bg-[hsl(var(--blush))] p-px" />
             <span className="font-mono flex-1">bibbi</span>
-            <span className="rounded-full border border-current px-1.5 py-px font-mono text-[10px] leading-4 opacity-70">preview</span>
+            <span className="rounded-full border border-current px-1.5 py-px font-mono text-[10px] leading-4">preview</span>
           </Link>
 
           <Link

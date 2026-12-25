@@ -185,6 +185,8 @@ export default function Users() {
               </div>
             ) : (
               <div className="max-w-6xl mx-auto">
+                {/* the card names are h3s under the page's h1: a heading between them keeps the order */}
+                <h2 className="sr-only">researchers</h2>
                 <VirtualCardGrid
                   items={researchers}
                   getKey={(researcher) => researcher.user_id}

@@ -2,6 +2,7 @@ import { QRCodeDialog } from '@/components/vaults/QRCodeDialog';
 import { NotFoundMessage } from '@/components/layout/NotFoundMessage';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { PageLoader } from '@/components/ui/loading';
+import { PublicVaultTopBar } from '@/components/vaults/PublicVaultTopBar';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { logger } from '@/lib/logger';
 import { tagIdsByPaper } from '@/lib/tagIdsByPaper';
@@ -34,7 +35,6 @@ import { ExportDialog } from '@/components/publications/ExportDialog';
 import { VaultDialog } from '@/components/vaults/VaultDialog';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Wordmark } from '@/components/branding/BrandMark';
 import {
   ArrowLeft,
   Globe,
@@ -308,7 +308,9 @@ export default function PublicVault() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-background flex">
+      <div className={`min-h-screen bg-background flex ${user ? '' : 'flex-col lg:flex-row'}`}>
+        {/* signed out, the same top bar as the loaded page, so it doesn't appear above the content later */}
+        {!user && <PublicVaultTopBar />}
         {user && (
           <SidebarDndBoundary
             vaults={userVaults}
@@ -392,20 +394,10 @@ export default function PublicVault() {
         />
       ) : (
         // Show logo only for non-logged in users
-        <div className="lg:fixed top-0 left-0 right-0 lg:z-50 border-b-2 border-border bg-card/50 backdrop-blur-xl">
-          <div className="px-4 py-4 flex items-center justify-between">
-            <Link to="/" className="flex items-center gap-3 hover:opacity-80 transition-opacity">
-              <Wordmark className="text-xl" />
-            </Link>
-            <Badge variant="neon" className="gap-1 font-mono">
-              <Globe className="w-3 h-3" />
-              public_vault
-            </Badge>
-          </div>
-        </div>
+        <PublicVaultTopBar />
       )}
 
-      <div className={`flex-1 ${user ? 'lg:pl-72' : 'lg:pt-20'} min-w-0`}>
+      <main className={`flex-1 ${user ? 'lg:pl-72' : 'lg:pt-20'} min-w-0`}>
         {/* Header with vault info and actions */}
         {vault && (
           <div
@@ -451,9 +443,10 @@ export default function PublicVault() {
                       deleted_vault
                     </Badge>
                   )}
-                  <span className="flex items-center gap-1 text-xs text-muted-foreground font-mono">
+                  {/* own row on phones from the start: the name of who updated it arrives later and is longer */}
+                  <span className="flex w-full min-w-0 items-center gap-1 text-xs text-muted-foreground font-mono sm:w-auto">
                     <Clock className="w-3.5 h-3.5 shrink-0" />
-                    <span className="truncate">
+                    <span className="min-w-0 truncate">
                       {lastUpdatedBy && lastUpdatedActivity
                         ? `${lastUpdatedBy.display_name || lastUpdatedBy.username || 'someone'}.last_update() // ${formatTimeAgo(lastUpdatedActivity.timestamp)}`
                         : `last_sync() // ${formatTimeAgo(lastUpdatedActivity?.timestamp || vault.updated_at)}`
@@ -708,7 +701,7 @@ export default function PublicVault() {
           publicationTags={wholeTagging?.publicationTags ?? []}
           onSelectPublication={(publication) => setViewingPublication(publication)}
         />
-      </div>
+      </main>
     </div>
   );
 }
