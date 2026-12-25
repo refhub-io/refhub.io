@@ -110,6 +110,19 @@ server-side access policies, a necessary boundary for shared and public
 research collections. Import and export use BibTeX, which provides a
 practical interchange route with existing reference-management workflows.
 
+![High-level RefHub system boundary: a browser client uses Supabase authentication, PostgreSQL storage protected by row-level security, and realtime subscriptions; it calls a backend API that mediates Semantic Scholar discovery and returns results for user review.](docs/figures/refhub-system-architecture.svg)
+
+Figure 1. High-level system boundary and data flows represented in the
+repository. The figure is not a deployment topology: it shows the browser,
+Supabase, API, and Semantic Scholar boundaries relevant to reviewable curation.
+
+![Conceptual RefHub data model: users own vaults; vault publications are collection-local paper placements that may follow a common publication; tags and typed paper relations attach to placements; vault shares connect a vault to a collaborator role.](docs/figures/refhub-conceptual-data-model.svg)
+
+Figure 2. Selected conceptual relationships in RefHub's data model. This is
+not an exhaustive physical schema: it highlights the separation between a
+common bibliographic record and vault-local curation, plus tag, relation, and
+sharing links.
+
 # Research impact statement
 
 RefHub has a public source repository, deployment, documentation, tests, and
