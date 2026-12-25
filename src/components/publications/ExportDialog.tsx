@@ -42,6 +42,7 @@ const BIBTEX_FIELDS: { key: BibtexField; label: string; description: string }[] 
 const DEFAULT_SELECTED: BibtexField[] = ['title', 'author', 'year', 'journal', 'doi'];
 
 const CSV_PREVIEW_ROW_LIMIT = 5;
+const BIBTEX_PREVIEW_ENTRY_LIMIT = 3;
 
 const CSV_FIELDS: { key: CsvField; label: string; description: string }[] = [
   { key: 'title', label: 'title', description: 'publication title' },
@@ -135,30 +136,30 @@ export function ExportDialog({
     return map;
   }, [publicationTags]);
 
-  // Build BibTeX content with optional tags and notes
-  const buildBibtexContent = (): string => {
-    return publications.map(pub => {
-      let entry = publicationToBibtex(pub, selectedFields);
+  // One paper's entry, with the chosen fields, tags-as-keywords and notes options applied.
+  const buildBibtexEntry = (pub: Publication): string => {
+    let entry = publicationToBibtex(pub, selectedFields);
 
-      // Inject hierarchical tags as keywords if enabled
-      if (includeHierarchicalTags && tags && tagIdsByPublicationId) {
-        const pubTagIds = tagIdsByPublicationId.get(pub.id) ?? [];
-        const keywords = buildTagKeywords(pubTagIds, tags);
-        if (keywords) {
-          // Insert keywords before closing brace
-          entry = entry.replace(/\n\}$/, `,\n  keywords = {${keywords}}\n}`);
-        }
+    // Inject hierarchical tags as keywords if enabled
+    if (includeHierarchicalTags && tags && tagIdsByPublicationId) {
+      const pubTagIds = tagIdsByPublicationId.get(pub.id) ?? [];
+      const keywords = buildTagKeywords(pubTagIds, tags);
+      if (keywords) {
+        // Insert keywords before closing brace
+        entry = entry.replace(/\n\}$/, `,\n  keywords = {${keywords}}\n}`);
       }
+    }
 
-      // Inject notes if enabled
-      if (includeNotes && pub.notes) {
-        const sanitizedNotes = pub.notes.replace(/[{}]/g, '');
-        entry = entry.replace(/\n\}$/, `,\n  note = {${sanitizedNotes}}\n}`);
-      }
+    // Inject notes if enabled
+    if (includeNotes && pub.notes) {
+      const sanitizedNotes = pub.notes.replace(/[{}]/g, '');
+      entry = entry.replace(/\n\}$/, `,\n  note = {${sanitizedNotes}}\n}`);
+    }
 
-      return entry;
-    }).join('\n\n');
+    return entry;
   };
+  const buildBibtexContent = (): string => publications.map(buildBibtexEntry).join('\n\n');
+  const bibtexPreview = publications.slice(0, BIBTEX_PREVIEW_ENTRY_LIMIT).map(buildBibtexEntry).join('\n\n');
 
   // APA preview text
   const apaContent = useMemo(() => {
@@ -334,10 +335,25 @@ export function ExportDialog({
                 </label>
               </div>
 
-              {selectedFields.length === 0 && (
+              {selectedFields.length === 0 ? (
                 <p className="text-sm text-destructive text-center font-mono">
                   // please select at least one field
                 </p>
+              ) : (
+                <div className="space-y-2 min-w-0">
+                  <div className="flex items-center justify-between gap-2">
+                    <Label className="text-xs sm:text-sm font-medium font-mono">preview:</Label>
+                    <span className="text-xs text-muted-foreground font-mono">
+                      {`// ${Math.min(BIBTEX_PREVIEW_ENTRY_LIMIT, publications.length)} of ${publications.length} ${publications.length === 1 ? 'entry' : 'entries'}`}
+                    </span>
+                  </div>
+                  <pre
+                    data-testid="bibtex-preview"
+                    className="max-h-[30dvh] sm:max-h-[28vh] overflow-auto border rounded-lg bg-muted/30 p-3 font-mono text-xs leading-relaxed whitespace-pre"
+                  >
+                    {bibtexPreview}
+                  </pre>
+                </div>
               )}
             </TabsContent>
 

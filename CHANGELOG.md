@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.16.10] - 2026-12-25
+
+### Added
+- **The export dialog's bibtex tab shows a preview**, like the apa and csv tabs: the first three entries as they'll be written (citation keys, the chosen fields, tags as keywords and notes when those options are on), with `// 3 of 8 entries`. The download and copy still have every entry. (#498)
+
 ## [3.16.7] - 2026-12-25
 
 ### Fixed

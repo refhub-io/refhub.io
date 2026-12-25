@@ -2,6 +2,7 @@ import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { ExportDialog } from './ExportDialog';
 import { downloadTextFile } from '@/lib/export';
+import { downloadBibtex } from '@/lib/bibtex';
 
 vi.mock('@/lib/toast', () => ({ showToast: vi.fn() }));
 vi.mock('@/contexts/KeyboardContext', () => ({
@@ -14,7 +15,13 @@ vi.mock('@/lib/export', async (importOriginal) => {
   return { ...actual, downloadTextFile: vi.fn() };
 });
 
+vi.mock('@/lib/bibtex', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/bibtex')>();
+  return { ...actual, downloadBibtex: vi.fn() };
+});
+
 const mockedDownloadTextFile = vi.mocked(downloadTextFile);
+const mockedDownloadBibtex = vi.mocked(downloadBibtex);
 
 const pub = {
   id: 'pub-1', user_id: 'u1', title: 'A Paper', authors: ['Ada'], year: 2024,
@@ -125,5 +132,35 @@ describe('ExportDialog CSV tab', () => {
     fireEvent.mouseDown(screen.getByRole('tab', { name: /csv/i }));
     const preview = document.body.querySelector('table');
     expect(preview?.textContent?.includes('\uFEFF')).toBe(false);
+  });
+});
+
+describe('ExportDialog BibTeX tab preview', () => {
+  beforeEach(() => {
+    mockedDownloadTextFile.mockClear();
+  });
+
+  const preview = () => document.body.querySelector('[data-testid="bibtex-preview"]')?.textContent ?? '';
+
+  it('previews the first entries and says how many there are in all', () => {
+    const pubs = Array.from({ length: 7 }, (_, i) => ({ ...pub, id: `pub-${i}`, title: `Paper ${i}`, bibtex_key: `key${i}` }));
+    render(<ExportDialog open onOpenChange={() => {}} publications={pubs as never[]} />);
+
+    expect(preview()).toContain('@article{key0,');
+    expect(preview()).toContain('@article{key2,');
+    expect(preview()).not.toContain('key3');
+    expect(screen.getByText('// 3 of 7 entries')).toBeInTheDocument();
+    // The download still has every entry.
+    fireEvent.click(screen.getByRole('button', { name: /export_\.bib/i }));
+    const [content] = mockedDownloadBibtex.mock.calls[0];
+    expect((content.match(/^@article\{/gm) ?? []).length).toBe(7);
+  });
+
+  it('follows the options: notes appear in the preview when included', () => {
+    render(<ExportDialog open onOpenChange={() => {}} publications={[{ ...pub, notes: 'read twice' }] as never[]} />);
+    expect(preview()).not.toContain('note = {read twice}');
+    fireEvent.click(screen.getByRole('checkbox', { name: /include notes/i }));
+    expect(preview()).toContain('note = {read twice}');
+    expect(screen.getByText('// 1 of 1 entry')).toBeInTheDocument();
   });
 });
