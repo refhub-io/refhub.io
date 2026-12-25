@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.16.11] - 2026-12-25
+
+### Fixed
+- **Keywords on separate lines import as separate keywords.** EndNote can write one keyword per line (`keywords = {interaction` / `taxonomy}`); refhub joined them into one keyword (`interaction taxonomy`). A line break in `keywords` or `mendeley-tags` now separates keywords like a comma or semicolon, Windows line breaks too, and a comma list wrapped after its commas reads the same as before. Pinned by three new cases in the shared `src/lib/bibtex-import-golden.json` (same in the API). Closes #492.
+
 ## [3.16.10] - 2026-12-25
 
 ### Added
