@@ -15,6 +15,10 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
   - **Mendeley's own tags** (`mendeley-tags`) are kept as keywords, merged with `keywords` without repeats; they used to be dropped.
   - **EndNote's `type`** (`Journal Article`, `Conference Proceedings`, …) is dropped when it only repeats the entry type, so refhub's `type` stays BibTeX's (a thesis or report kind).
 - `src/lib/bibtexFields.ts` holds these rules. The new shared fixture `src/lib/bibtex-import-golden.json`, which uses samples in each manager's style, pins them for the web and the API (refhub-io/.netlify, same file), and `bibtex-golden.json` gained two page-range export cases.
+## [3.16.8] - 2026-12-25
+
+### Fixed
+- **A public vault's app address works for visitors.** Opening `/vault/<id>` of a public vault while signed out showed an empty app page (a placeholder "User", "0 distinct papers", `no_papers_yet`). Links copied from the app by a signed-in owner land there. Visitors are now sent to the vault's public page, `/public/<slug>`. Private and protected vaults keep their not-found and request-access screens, and signed-in people stay on the app page. Covered by `src/lib/publicVaultRedirect.test.ts` and an end-to-end test in `test/e2e/views/public/vault-page.mjs`.
 
 ## [3.16.7] - 2026-12-25
 

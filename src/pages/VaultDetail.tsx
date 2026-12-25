@@ -1,6 +1,6 @@
 import { QRCodeDialog } from '@/components/vaults/QRCodeDialog';
 import { useState, useEffect, useMemo, useRef } from 'react';
-import { Link, useParams, useNavigate, useLocation } from 'react-router-dom';
+import { Link, Navigate, useParams, useNavigate, useLocation } from 'react-router-dom';
 import { BrandMark } from '@/components/branding/BrandMark';
 import { useAuth } from '@/hooks/useAuth';
 import { useProfile } from '@/hooks/useProfile';
@@ -37,6 +37,7 @@ import { VaultRemovalDialogs } from '@/components/vaults/VaultRemovalDialogs';
 import { usePaperActions } from '@/hooks/usePaperActions';
 import { storeRedirectAfterLogin } from '@/lib/authRedirect';
 import { useVaultAccess, hasCachedVaultAccess } from '@/hooks/useVaultAccess';
+import { publicVaultRedirect } from '@/lib/publicVaultRedirect';
 import { useVaultAccessRequest } from '@/hooks/useVaultAccessRequest';
 import { useVaultHeaderInfo } from '@/hooks/useVaultHeaderInfo';
 import { useVaultPaperHandlers } from '@/hooks/useVaultPaperHandlers';
@@ -435,6 +436,10 @@ function VaultDetailPage() {
   // Cached vaults should render immediately while access/content silently refresh.
   const hasCachedContentForRoute = hasCachedVaultData.current && Boolean(currentVault || publications.length > 0);
   const shouldShowLoading = !hasCachedContentForRoute && hasStartedInitialLoad && !dataReady;
+
+  // Signed out at a public vault's app address: its public page is the one made for visitors (#494).
+  const visitorRedirect = publicVaultRedirect({ signedIn: !!user, authLoading, vault });
+  if (visitorRedirect) return <Navigate to={visitorRedirect} replace />;
 
   // Show loading state while access is being checked and content is loading.
   // Do not regress cached route transitions back to the cold-load phase screen.
