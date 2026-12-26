@@ -1,4 +1,4 @@
-import { bibtexPageRange, meaningfulType, mergeKeywords, normalizePageRange, splitKeywords } from './bibtexFields';
+import { bibtexPageRange, KEYWORD_FIELDS, keywordLinesAsSeparators, meaningfulType, mergeKeywords, normalizePageRange, splitKeywords } from './bibtexFields';
 import { Publication } from "@/types/database";
 import { supabase } from '@/integrations/supabase/client';
 import { getBackendApiBaseUrl } from '@/lib/apiKeys';
@@ -403,8 +403,11 @@ function parseBibtexEntry(entry: string): ParsedEntry | null {
     }
     const { value, end } = readValue(content, i + 1);
     i = end;
-    const cleaned = cleanValue(value);
-    if (cleaned) fields[name[0].toLowerCase()] = cleaned;
+    const field = name[0].toLowerCase();
+    // In keyword lists a line break separates keywords (EndNote puts one per line), so it's kept
+    // as a separator before whitespace is squeezed.
+    const cleaned = cleanValue(KEYWORD_FIELDS.has(field) ? keywordLinesAsSeparators(value) : value);
+    if (cleaned) fields[field] = cleaned;
   }
 
   return { type, key, fields };

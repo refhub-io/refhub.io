@@ -102,6 +102,44 @@
         "keywords": null,
         "type": null
       }
+    },
+    {
+      "name": "keywords on separate lines are separate keywords (EndNote)",
+      "bibtex": "@article{x,\n   title = {T},\n   keywords = {interaction\n   taxonomy\n   visual analytics}\n}",
+      "expected": {
+        "pages": null,
+        "keywords": [
+          "interaction",
+          "taxonomy",
+          "visual analytics"
+        ],
+        "type": null
+      }
+    },
+    {
+      "name": "a keyword list wrapped after its commas reads the same",
+      "bibtex": "@article{x,\ntitle = {T},\nkeywords = {design, evaluation,\n  methodology}\n}",
+      "expected": {
+        "pages": null,
+        "keywords": [
+          "design",
+          "evaluation",
+          "methodology"
+        ],
+        "type": null
+      }
+    },
+    {
+      "name": "Windows line breaks separate keywords too",
+      "bibtex": "@article{x,\r\n title = {T},\r\n keywords = {alpha\r\n beta}\r\n}",
+      "expected": {
+        "pages": null,
+        "keywords": [
+          "alpha",
+          "beta"
+        ],
+        "type": null
+      }
     }
   ]
 }

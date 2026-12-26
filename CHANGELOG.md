@@ -13,6 +13,10 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
 - Text lives in `src/content/guides/<slug>.json` and screenshots in `public/assets/guides/<slug>/`, both made by the scripted captures (refhub-promo/guides). `src/lib/guides.test.ts` checks every guide has its screenshots in both themes and lowercase ui copy. Captions render `**bold**` and `` `code` `` marks only, never html.
 - `scripts/prerender.mjs` prerenders `/guides` (as `guides/index.html`) and every guide page, each with its own title and description.
 - The migration guides now say that Mendeley tags and Paperpile labels come across as keywords (3.16.9).
+## [3.16.11] - 2026-12-25
+
+### Fixed
+- **Keywords on separate lines import as separate keywords.** EndNote can write one keyword per line (`keywords = {interaction` / `taxonomy}`); refhub joined them into one keyword (`interaction taxonomy`). A line break in `keywords` or `mendeley-tags` now separates keywords like a comma or semicolon, Windows line breaks too, and a comma list wrapped after its commas reads the same as before. Pinned by three new cases in the shared `src/lib/bibtex-import-golden.json` (same in the API). Closes #492.
 
 ## [3.16.10] - 2026-12-25
 

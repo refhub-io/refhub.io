@@ -21,6 +21,14 @@ export function bibtexPageRange(pages: string): string {
   return normalizePageRange(pages).replace(new RegExp(`(${PAGE})–(${PAGE})`, 'g'), '$1--$2');
 }
 
+/** Fields that hold keyword lists. */
+export const KEYWORD_FIELDS = new Set(['keywords', 'mendeley-tags']);
+
+/** A raw keyword value with each line break turned into a separator (";"), for EndNote's one-per-line lists. */
+export function keywordLinesAsSeparators(value: string): string {
+  return value.replace(/[ \t]*\r?\n\s*/g, ';');
+}
+
 /** A keywords value split on commas or semicolons (Paperpile writes "thesis;design"). */
 export function splitKeywords(value: string | undefined): string[] {
   return value ? value.split(/[,;]/).map((k) => k.trim()).filter(Boolean) : [];
