@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bibtexPageRange, meaningfulType, mergeKeywords, normalizePageRange, splitKeywords } from './bibtexFields';
+import { bibtexPageRange, keywordLinesAsSeparators, meaningfulType, mergeKeywords, normalizePageRange, splitKeywords } from './bibtexFields';
 
 describe('bibtexFields (#492)', () => {
   it('normalizes every range in a page list and keeps the rest', () => {
@@ -29,5 +29,12 @@ describe('bibtexFields (#492)', () => {
     expect(meaningfulType('phdthesis', 'Thesis')).toBeUndefined();
     expect(meaningfulType('phdthesis', 'PhD dissertation')).toBe('PhD dissertation');
     expect(meaningfulType('techreport', 'Technical Memo')).toBe('Technical Memo');
+  });
+});
+
+describe('keyword line breaks (#492)', () => {
+  it('turns each line break into a separator', () => {
+    expect(splitKeywords(keywordLinesAsSeparators('interaction\n   taxonomy\r\nvisual analytics'))).toEqual(['interaction', 'taxonomy', 'visual analytics']);
+    expect(splitKeywords(keywordLinesAsSeparators('design, evaluation,\n  methodology'))).toEqual(['design', 'evaluation', 'methodology']);
   });
 });
