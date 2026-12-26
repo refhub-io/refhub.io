@@ -32,6 +32,18 @@ beforeAll(async () => {
 }, 30_000);
 
 describe('KeyboardHelpOverlay new tabs', () => {
+  it('links the guide tab to the step-by-step guides', async () => {
+    await act(async () => {
+      render(
+        <KeyboardProvider>
+          <Harness tab="guide" />
+        </KeyboardProvider>,
+      );
+    });
+    const link = await screen.findByRole('link', { name: /step-by-step guides/i });
+    expect(link).toHaveAttribute('href', '/guides');
+  });
+
   it('lists every configured resource with a working link on the resources tab', async () => {
     await act(async () => {
       render(

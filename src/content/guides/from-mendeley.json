@@ -1,0 +1,102 @@
+{
+  "slug": "from-mendeley",
+  "category": "move-to-refhub",
+  "order": 12,
+  "title": "from mendeley to refhub",
+  "summary": "A step-by-step guide, in screenshots, to moving a Mendeley collection into refhub: exporting it from Mendeley as BibTeX, creating a vault, uploading the file, reviewing the parsed papers and possible duplicates, importing, and checking what came across.",
+  "intro": "bring a mendeley collection over in a few minutes: export it as a bibtex file, make a vault for it, and import. refhub reads every paper, flags the ones already in your library, and lets you choose what comes in.",
+  "facts": [
+    "about 5 minutes",
+    "one collection → one vault",
+    "nothing changes in mendeley"
+  ],
+  "note": "screenshots from refhub running locally with a demo account (sara) and a sample mendeley export of eight visualization and hci papers; one of them, lora, was already in her library. the mendeley step is described in words for now: screenshots of mendeley itself come next.",
+  "sections": [
+    {
+      "title": "in mendeley",
+      "steps": [
+        {
+          "title": "export the collection as bibtex",
+          "text": "in mendeley reference manager, **right-click the collection** and choose **export collection…**, or select papers and press **export**. pick **bibtex (*.bib)** and save the file. in the older mendeley desktop it's **file → export…**.",
+          "menu": {
+            "items": [
+              "right-click a collection",
+              "export collection…",
+              "bibtex (*.bib)",
+              "save thesis-visualization.bib"
+            ],
+            "tip": "menu names differ a little between mendeley versions; the format to pick is always bibtex."
+          }
+        }
+      ]
+    },
+    {
+      "title": "in refhub",
+      "steps": [
+        {
+          "title": "make a vault for it",
+          "text": "in the sidebar, press **new_vault**. name it after the collection, add a line about it if you like, pick a colour, and keep it **private** for now. you can share it or publish it to the codex later.",
+          "image": "01-new-vault"
+        },
+        {
+          "title": "open it and add papers",
+          "text": "the new vault opens empty. press **add_paper** in its toolbar (or **add_your_first_paper** in the middle).",
+          "image": "02-empty-vault"
+        },
+        {
+          "title": "upload the file",
+          "text": "switch to the **bibtex** tab, press **upload .bib** and pick `thesis-visualization.bib`. its entries fill the box; you can also paste bibtex straight in. then press **parse_bibtex**.",
+          "image": "04-file-loaded"
+        },
+        {
+          "title": "check what was found",
+          "text": "refhub lists every paper it read (**parsed 8/8**) and checks them against your library. possible duplicates get an orange **dupe** label and a warning at the top: here, lora is already in one of sara's vaults.",
+          "image": "05-preview-duplicate"
+        },
+        {
+          "title": "untick duplicates, then import",
+          "text": "click a paper to untick it. **import_to_vault** is already set to the vault you're in. press **import_7_papers**.",
+          "image": "06-duplicate-unticked"
+        },
+        {
+          "title": "your collection, in refhub",
+          "text": "the papers are in the vault, with their venues, volumes and pages. from here you can tag them, link how they cite each other, read and annotate, or invite collaborators.",
+          "image": "07-imported"
+        },
+        {
+          "title": "see what came across",
+          "text": "open a paper to check its fields. add refhub tags from your own tag list, and write notes in the notes field below.",
+          "image": "08-paper-detail"
+        }
+      ]
+    }
+  ],
+  "lists": [
+    {
+      "title": "comes across",
+      "items": [
+        "**title, authors, year, venue**, volume, issue, pages",
+        "**doi and url**, abstract, isbn / issn, publisher",
+        "the papers' **keywords** (author keywords)",
+        "arxiv preprints, with their arxiv link",
+        "your **mendeley tags**, as keywords"
+      ]
+    },
+    {
+      "title": "doesn't",
+      "items": [
+        "**notes, highlights and pdfs**",
+        "**groups**: export each one and import it into its own vault",
+        "fields refhub has no place for; refhub tells you which after parsing"
+      ]
+    },
+    {
+      "title": "good to know",
+      "items": [
+        "export **one collection at a time** to keep them as separate vaults; a whole-library export works too",
+        "importing again is safe: papers you already have are flagged before anything is added",
+        "your mendeley library stays exactly as it was"
+      ]
+    }
+  ]
+}

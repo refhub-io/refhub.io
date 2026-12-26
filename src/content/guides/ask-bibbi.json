@@ -1,0 +1,86 @@
+{
+  "slug": "ask-bibbi",
+  "category": "ai",
+  "order": 9,
+  "title": "ask bibbi about your papers",
+  "summary": "A step-by-step guide, in screenshots, to bibbi, refhub's research assistant: connecting your own language model key or an OpenAI-compatible endpoint, starting a chat about a vault, getting answers that cite your papers, seeing the tool calls bibbi made, mentioning a paper with @, and approving the changes bibbi proposes (tags, stars, notes) before anything in your vault changes. Each step pairs a caption with a screenshot that follows the reader's light or dark theme, like a product help article.",
+  "intro": "bibbi is refhub's research assistant. ask it about a vault and it searches and reads your papers, answers with citations you can click, and can suggest tags, stars, notes and links. nothing in your vault changes until you approve it. bibbi runs on your own model: a key for openai, mistral, deepseek or gemini, or any openai-compatible endpoint.",
+  "facts": [
+    "about 5 minutes",
+    "your own model key",
+    "nothing changes without your approval"
+  ],
+  "note": "screenshots from refhub running locally with a demo account (alex), using qwen3-coder on an openai-compatible endpoint; the endpoint's address and the key are hidden. bibbi's answers are real and differ every time you ask. bibbi is in preview.",
+  "sections": [
+    {
+      "title": "set up",
+      "steps": [
+        {
+          "title": "connect a model",
+          "text": "in **settings → api_keys**, under **llm_provider_keys**, pick a provider and paste your key, or choose **custom endpoint** for any openai-compatible service (the key is optional there). refhub checks the key with the provider, stores it encrypted, and shows only its last four characters. under **// model**, pick the model and how hard it should think.",
+          "image": "01-model-key"
+        }
+      ]
+    },
+    {
+      "title": "ask",
+      "steps": [
+        {
+          "title": "start a chat about a vault",
+          "text": "in a vault, press **ask bibbi**; or open **bibbi** in the sidebar and pick a vault. a chat is about one vault, and the top bar shows which model answers. start with a suggestion or type your own question.",
+          "image": "03-new-chat"
+        },
+        {
+          "title": "answers that cite your papers",
+          "text": "ask in plain words. bibbi searches the vault, reads abstracts (and pdfs, where you've attached them), and answers. every paper it relies on is a chip you can click to open the paper.",
+          "image": "05-answer"
+        },
+        {
+          "title": "see what it did",
+          "text": "open **// tool calls** above the message box to see each step: what it searched for and which papers it read. bibbi works inside the vault the chat is about, plus any paper you mention.",
+          "image": "06-tool-calls"
+        },
+        {
+          "title": "mention a paper",
+          "text": "type **@** and a few letters to pick one of your papers, from any vault you can read. bibbi gets that exact paper, not a guess from the title.",
+          "image": "07-mention"
+        },
+        {
+          "title": "follow up",
+          "text": "keep going in the same chat; bibbi remembers the conversation.",
+          "image": "08-mention-answer"
+        }
+      ]
+    },
+    {
+      "title": "let it help",
+      "steps": [
+        {
+          "title": "bibbi suggests changes",
+          "text": "ask bibbi to tag, star, add notes or link papers, and it answers with suggestions instead of making changes. each card says what would change, where, and on which papers.",
+          "image": "09-proposals"
+        },
+        {
+          "title": "approve or reject",
+          "text": "press **approve** (or **approve all**) and the change is made as you, as if you'd done it by hand; **reject** drops it. in a shared vault, approved changes are seen by everyone in it.",
+          "image": "10-approved"
+        },
+        {
+          "title": "it's in your vault",
+          "text": "back in the vault, the papers have the new **#attention** tag and the speculative decoding paper is starred.",
+          "image": "11-vault-after"
+        }
+      ]
+    },
+    {
+      "title": "your chats",
+      "steps": [
+        {
+          "title": "pick up where you left off",
+          "text": "**chats** lists your conversations with the vault each is about; rename or delete any of them. chats are deleted 7 days after their last message, and what you send goes to your model provider under your key and its terms.",
+          "image": "12-chats"
+        }
+      ]
+    }
+  ]
+}

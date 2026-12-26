@@ -1,0 +1,81 @@
+{
+  "slug": "favorite-fork-sync",
+  "category": "work-together",
+  "order": 7,
+  "title": "favorite, fork and sync a vault",
+  "summary": "A step-by-step guide, in screenshots, to following other people's public vaults in refhub: favoriting a vault so it stays in your sidebar, forking it into your own copy, and later syncing the fork from its original by reviewing every change (edited fields, tags, new and removed papers, links) and taking in only what you want. Each step pairs a caption with a screenshot that follows the reader's light or dark theme, like a product help article.",
+  "intro": "found a public vault you want to keep an eye on? **favorite** it to keep it one click away. want to build on it? **fork** it: you get your own copy to edit, and when the original moves on you can review what changed and take in only what you want. here sara follows lin's \"language model alignment\" vault.",
+  "facts": [
+    "about 4 minutes",
+    "any public vault",
+    "only your fork ever changes"
+  ],
+  "note": "screenshots from refhub running locally with demo accounts (sara and lin). the original's later changes were made directly in the database to set up the example; in practice they're whatever the owner does.",
+  "sections": [
+    {
+      "title": "favorite",
+      "steps": [
+        {
+          "title": "find a public vault",
+          "text": "public vaults open for anyone, signed in or not: from **the_codex**, a researcher's profile, or a link someone sends. when you're signed in, the top bar has **favorite** and **fork**.",
+          "image": "01-public-vault"
+        },
+        {
+          "title": "favorite it",
+          "text": "press **favorite**. the heart fills in, the vault appears under **favorites** in your sidebar, and its owner sees one more favorite. you're following it, read-only: press **favorited** again to stop.",
+          "image": "02-favorited"
+        }
+      ]
+    },
+    {
+      "title": "fork",
+      "steps": [
+        {
+          "title": "fork it",
+          "text": "press **fork** and refhub makes your own copy and opens it. it shows where it came from (**lin_zhou:language model alignment**) and you're its **owner**: edit, tag, add and remove papers as you like. the fork starts public, like the original; change that in **vault_settings**. forking copies the papers; their tags and links come with your first sync.",
+          "image": "04-fork"
+        }
+      ]
+    },
+    {
+      "title": "sync",
+      "steps": [
+        {
+          "title": "review what changed",
+          "text": "later, lin keeps working on the original. in your fork, press **sync**. the dialog lists only what the original changed since your last sync. lin's new **title** is ticked. the **venue** is unticked and marked **you changed this too**, because you edited it yourself. lin's new tag is ticked.",
+          "image": "05-review"
+        },
+        {
+          "title": "new, removed and linked papers",
+          "text": "further down: **new in original** (ticked; it comes with its tags and links), **removed from original** (unticked; unless you tick it, it stays in your fork as yours) and **relationships** between papers you have. each section has **all** and **none**.",
+          "image": "06-review-more"
+        },
+        {
+          "title": "apply",
+          "text": "one button applies what's ticked and rejects the rest. rejections are remembered: an item only comes back if the original changes it again. anything that changed after you opened the review is skipped as out of date.",
+          "image": "07-applied"
+        },
+        {
+          "title": "back in your fork",
+          "text": "the new paper is there, with lin's tag and links. your own venue stayed, and the paper lin removed is still in your fork, now simply yours.",
+          "image": "08-fork-after"
+        },
+        {
+          "title": "sync again",
+          "text": "open sync again and it says **nothing new since your last sync**: every decision was recorded. come back whenever the original changes.",
+          "image": "09-nothing-new"
+        }
+      ]
+    },
+    {
+      "title": "the owner's side",
+      "steps": [
+        {
+          "title": "what the owner sees",
+          "text": "lin's **activity** page shows that sara favorited and forked the vault. lin's vault never changes because of a fork: syncing only ever pulls into the fork.",
+          "image": "10-lin-activity"
+        }
+      ]
+    }
+  ]
+}

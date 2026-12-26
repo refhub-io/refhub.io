@@ -25,6 +25,21 @@ export interface ChangelogEntry {
 
 const changelog: ChangelogEntry[] = [
   {
+    id: 39,
+    date: '2026-12-25',
+    title: 'guides, step by step',
+    features: [
+      {
+        tag: 'feature',
+        title: 'fifteen guides with screenshots',
+        description:
+          'your first vault, the inbox, export and cite, smart collections, discovering papers, sharing, forking, curating the codex, bibbi, ai agents, and moving from zotero, mendeley, endnote, paperpile or jabref. click any screenshot to see it larger; they follow your light or dark theme.',
+        href: '/guides',
+        linkLabel: 'open the guides',
+      },
+    ],
+  },
+  {
     id: 38,
     date: '2026-12-25',
     title: 'a walkthrough of refhub',

@@ -1,0 +1,86 @@
+{
+  "slug": "sharing",
+  "category": "work-together",
+  "order": 6,
+  "title": "sharing a vault",
+  "summary": "A step-by-step guide, in screenshots, to sharing a refhub vault: inviting a collaborator as an editor or viewer, what they see, editing together, following changes on the activity page, and handling requests for access to a protected vault. Each step pairs a caption with a screenshot that follows the reader's light or dark theme, like a product help article.",
+  "intro": "work on a vault with other people. invite collaborators by name, choose what each of them may do, follow what changes, and let others ask to join.",
+  "facts": [
+    "about 5 minutes",
+    "three people: an owner, an editor, a viewer",
+    "notes stay inside the vault"
+  ],
+  "note": "screenshots from refhub running locally with three demo accounts: sara owns the vault, lin edits it, tom asks to join.",
+  "sections": [
+    {
+      "title": "invite",
+      "steps": [
+        {
+          "title": "find your collaborator",
+          "text": "open the vault, press **vault_settings** and choose **protected**: only the people you share it with can see it. under **share_with_users**, type a name, username or email; matching refhub accounts appear as you type.",
+          "image": "01-share-search"
+        },
+        {
+          "title": "choose what they can do",
+          "text": "pick them, set their role and press **add**. a **viewer** can read the vault; an **editor** can also add, edit and organise papers. you can change a role or remove someone at any time. press **save_changes**.",
+          "image": "02-shared-with-lin"
+        }
+      ]
+    },
+    {
+      "title": "work together",
+      "steps": [
+        {
+          "title": "they hear about it",
+          "text": "lin gets a notification: **new vault shared with you**. the **activity** page lists what happened in the vaults you own and share.",
+          "image": "03-lin-activity"
+        },
+        {
+          "title": "they see the vault",
+          "text": "the vault is in lin's sidebar now. the badges at the top say who owns it and what she may do here: **editor**.",
+          "image": "04-lin-in-vault"
+        },
+        {
+          "title": "they add to it",
+          "text": "as an editor, lin adds a paper the usual way, here by doi. it lands in the vault for everyone who can see it.",
+          "image": "05-lin-added"
+        },
+        {
+          "title": "you follow along",
+          "text": "back on sara's side, **activity** shows **papers added**: who added what, to which vault. edits, new members and access requests show up the same way.",
+          "image": "06-sara-activity"
+        }
+      ]
+    },
+    {
+      "title": "let others ask",
+      "steps": [
+        {
+          "title": "someone finds the vault",
+          "text": "tom opens the vault's link. it's protected, so he sees its name, a note that it's protected, and **request_access**.",
+          "image": "07-tom-protected"
+        },
+        {
+          "title": "they ask to join",
+          "text": "after asking, tom sees **request_pending**. sara is notified.",
+          "image": "08-tom-pending"
+        },
+        {
+          "title": "you decide",
+          "text": "in **vault_settings**, **access_requests** lists each request with who asked and when. pick the role to give them, then approve (✓) or reject.",
+          "image": "09-request"
+        },
+        {
+          "title": "your members",
+          "text": "tom joins as a viewer, next to lin as an editor. change a role from its menu, or remove someone with the bin.",
+          "image": "10-members"
+        },
+        {
+          "title": "what a viewer sees",
+          "text": "tom can now read the vault: papers, tags, links and notes. the **viewer** badge shows he can't change anything, so there's no add_paper for him.",
+          "image": "11-tom-viewer"
+        }
+      ]
+    }
+  ]
+}

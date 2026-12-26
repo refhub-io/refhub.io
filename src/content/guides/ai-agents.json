@@ -1,0 +1,76 @@
+{
+  "slug": "ai-agents",
+  "category": "ai",
+  "order": 10,
+  "title": "working with ai agents",
+  "summary": "A step-by-step guide, in screenshots and commands, to letting an AI agent work in refhub: creating a scoped API key limited to chosen vaults with an expiry, installing the refhub skill in Claude Code, Codex, Pi or OpenCode, the /refhub command, what the agent runs, the key's request log, and revoking it. Each step pairs a caption with a screenshot or code that follows the reader's light or dark theme, like a developer help article.",
+  "intro": "let claude code, codex, pi or opencode search, add, tag and export papers for you. the agent gets its own key, limited to what it needs, and you can see every request it makes and switch it off at any time.",
+  "facts": [
+    "about 5 minutes",
+    "one key per agent",
+    "every request logged"
+  ],
+  "note": "screenshots and command output from refhub running locally with a demo account (alex). the key shown was made for this guide and revoked straight after.",
+  "sections": [
+    {
+      "title": "give it a key",
+      "steps": [
+        {
+          "title": "name the key and choose what it may do",
+          "text": "in **account_settings → api_keys**, give the key a label and a line about what it's for. every key can read (**vaults:read**); add **vaults:write** to let it add and edit papers, tags and links, **vaults:export** for exports, **vaults:admin** only if it should manage vaults themselves.",
+          "image": "01-key-form"
+        },
+        {
+          "title": "limit where and how long",
+          "text": "set an **expiration** and, under **vault_access**, choose **selected_vaults_only** and tick the vaults it may touch. start narrow; you can always make another key.",
+          "image": "02-key-limits"
+        },
+        {
+          "title": "copy it now",
+          "text": "press **create_api_key**. the full key is shown **once** (**new_key_visible_once**): copy it into your agent's environment. afterwards refhub only keeps its prefix.",
+          "image": "03-key-created"
+        }
+      ]
+    },
+    {
+      "title": "connect your agent",
+      "steps": [
+        {
+          "title": "install the refhub skill",
+          "text": "put the key in the environment your agent runs in, never in the chat. then install the skill, which teaches the agent refhub's commands and rules. it uses the **refhub** cli when it's installed (`npm install -g @refhub/cli`).",
+          "code": "# your key, in the environment (not in the chat)\nexport REFHUB_API_KEY=rhk_…\n\n# claude code\nclaude plugin marketplace add https://github.com/refhub-io/refhub-skill\nclaude plugin install refhub-skill@refhub-skill\n\n# pi\npi install git:github.com/refhub-io/refhub-skill\n\n# codex, opencode and other agents: see github.com/refhub-io/refhub-skill"
+        },
+        {
+          "title": "ask in plain words",
+          "text": "**/refhub** followed by what you want; the agent works out the steps. **/refhub paper** hands drafting to the paper drafter.",
+          "code": "/refhub list my vaults\n/refhub add 10.48550/arXiv.2205.14135 to efficient inference and tag it serving\n/refhub find papers on speculative decoding and add the best three to efficient inference\n/refhub which papers in efficient inference have no DOI?\n/refhub paper draft a related work section from efficient inference\n\n# in codex: $refhub list my vaults"
+        },
+        {
+          "title": "what the agent runs",
+          "text": "behind the scenes it calls refhub with your key, here through the cli. the key reaches only the vault it was given: asking for another one is refused with **vault_not_allowed**.",
+          "code": "$ refhub vaults list --table\n┌──────────────────────────────────────┬─────────────────────┬────────────┬─────────────┬────────────┬──────────────────────────────────┐\n│ id                                   │ name                │ visibility │ archived_at │ item_count │ updated_at                       │\n├──────────────────────────────────────┼─────────────────────┼────────────┼─────────────┼────────────┼──────────────────────────────────┤\n│ 6763a369-ecaa-4646-8b2d-a9ff8bf9fe3f │ efficient inference │ private    │             │ 8          │ 2026-12-25T07:30:17.056927+00:00 │\n└──────────────────────────────────────┴─────────────────────┴────────────┴─────────────┴────────────┴──────────────────────────────────┘\n\n$ refhub items search --vault 6763a369-ecaa-4646-8b2d-a9ff8bf9fe3f --q attention --table\n┌──────────────────────────────────────┬──────────────────────────────────────────────────────────────────────────────────┬────────────────────────┬──────┬───────────────────────────┐\n│ id                                   │ title                                                                            │ authors                │ year │ doi                       │\n├──────────────────────────────────────┼──────────────────────────────────────────────────────────────────────────────────┼────────────────────────┼──────┼───────────────────────────┤\n│ d2eb9181-222d-4c4b-8fd0-75169bd7f501 │ Efficient Memory Management for Large Language Model Serving with PagedAttention │ Woosuk Kwon,Zhuohan Li │ 2023 │ 10.1145/3600006.3613165   │\n├──────────────────────────────────────┼──────────────────────────────────────────────────────────────────────────────────┼────────────────────────┼──────┼───────────────────────────┤\n│ 4ade7acb-c43e-4382-943e-81897f64116f │ FlashAttention-2: Faster Attention with Better Parallelism and Work Partitioning │ Tri Dao                │ 2024 │ 10.48550/arXiv.2307.08691 │\n└──────────────────────────────────────┴──────────────────────────────────────────────────────────────────────────────────┴────────────────────────┴──────┴───────────────────────────┘\n\n$ refhub items list --vault 0b90b774-4aef-423d-ae3c-c592c4b43904 --limit 3\n{\"error\":{\"code\":\"vault_not_allowed\",\"message\":\"Vault access denied\",\"request_id\":\"703a0ccf-9097-49ff-a32e-6734295e9ab3\"}}"
+        }
+      ]
+    },
+    {
+      "title": "keep control",
+      "steps": [
+        {
+          "title": "see every request",
+          "text": "under **active_keys**, each key shows its scopes, vaults, expiry and when it was last used. **recent_activity** lists its requests: what it called and the answer, including the one that was refused.",
+          "image": "04-key-activity"
+        },
+        {
+          "title": "switch it off",
+          "text": "**revoke** stops the key at once; scripts using it get an error on their next request. its record stays for the history.",
+          "image": "05-revoke"
+        },
+        {
+          "title": "revoked",
+          "text": "the key is marked **revoked**. make a fresh one whenever you need to.",
+          "image": "06-revoked"
+        }
+      ]
+    }
+  ]
+}

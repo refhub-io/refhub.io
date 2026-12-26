@@ -1,0 +1,76 @@
+{
+  "slug": "discover-papers",
+  "category": "organise-and-find",
+  "order": 5,
+  "title": "discover papers",
+  "summary": "A step-by-step guide, in screenshots, to discovering papers in refhub with Semantic Scholar: papers related to the ones you pick, the references they cite and the papers that cite them, adding a find to your vault in one click, checking citation links between your papers, and filling an empty vault by searching a topic. Each step pairs a caption with a screenshot that follows the reader's light or dark theme, like a product help article.",
+  "intro": "found one good paper and want the ones around it? refhub asks **semantic scholar** for papers related to it, the papers it cites, and the papers that cite it, and adds any of them to your vault in one click. starting from nothing, search a topic instead.",
+  "facts": [
+    "about 3 minutes",
+    "related, cites and cited by",
+    "one click to add"
+  ],
+  "note": "screenshots from refhub running locally with a demo account (alex). results come live from semantic scholar, so yours will differ and grow over time.",
+  "sections": [
+    {
+      "title": "from papers you have",
+      "steps": [
+        {
+          "title": "pick a paper",
+          "text": "in a vault, tick one or more papers. a **discover_related** button appears next to **export**; press it.",
+          "image": "01-select"
+        },
+        {
+          "title": "related papers",
+          "text": "the **related** tab lists papers semantic scholar recommends for what you picked, newest research included, each with its authors, year, abstract and how often it's been cited.",
+          "image": "02-related"
+        },
+        {
+          "title": "what it cites",
+          "text": "**cites→** lists the paper's references: the work it builds on. here, flashattention-2's 18 references include the original flashattention.",
+          "image": "03-cites"
+        },
+        {
+          "title": "what cites it",
+          "text": "**←cited_by** lists newer papers that cite it: who built on it since. if semantic scholar is busy, wait a moment and press **retry_failed**.",
+          "image": "04-cited-by"
+        },
+        {
+          "title": "add with one click",
+          "text": "press **add** on any result. it's added to the vault with its details filled in, and the card says **in_vault** so you don't add it twice.",
+          "image": "05-added"
+        },
+        {
+          "title": "it's in your vault",
+          "text": "close the dialog: the new paper is at the top of the vault, ready to tag, read or link.",
+          "image": "06-vault-after"
+        }
+      ]
+    },
+    {
+      "title": "links between your papers",
+      "steps": [
+        {
+          "title": "check relationships",
+          "text": "open a paper's **edit** dialog. under **related papers** are its links to other papers in the vault. **check_relationships** looks for citations between this paper and the rest of the vault and suggests links for you to approve; **link_paper** adds one by hand.",
+          "image": "07-paper-related"
+        }
+      ]
+    },
+    {
+      "title": "start from a topic",
+      "steps": [
+        {
+          "title": "an empty vault",
+          "text": "a new vault has nothing to discover from yet, so it offers **discover_by_topic** next to **add_your_first_paper**.",
+          "image": "08-empty-vault"
+        },
+        {
+          "title": "search a topic",
+          "text": "type a topic and press **search**. results come with how often each paper is cited, so the classics stand out; add the ones you want, then discover outward from them.",
+          "image": "09-topic"
+        }
+      ]
+    }
+  ]
+}

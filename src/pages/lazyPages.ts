@@ -31,6 +31,8 @@ const pageImports = {
   PrivacyPolicy: () => import('./PrivacyPolicy'),
   TermsOfService: () => import('./TermsOfService'),
   Walkthrough: () => import('./Walkthrough'),
+  Guides: () => import('./Guides'),
+  Guide: () => import('./Guide'),
 } satisfies Record<string, () => Promise<{ default: ComponentType }>>;
 
 type PageName = keyof typeof pageImports;

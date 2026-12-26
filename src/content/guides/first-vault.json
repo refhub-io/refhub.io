@@ -1,0 +1,131 @@
+{
+  "slug": "first-vault",
+  "category": "start-here",
+  "order": 1,
+  "title": "your first vault",
+  "summary": "A step-by-step guide, in screenshots, to a first refhub vault: creating it, adding papers from your library and by DOI, tagging, linking related papers, writing notes, syncing details from Semantic Scholar, the vault health check and enrichment, exporting, and choosing private, protected or public.",
+  "intro": "a vault is a collection of papers for one project, topic or reading group. this guide builds one from scratch: add papers, organise them with tags, links and notes, keep their details complete, and decide who can see it.",
+  "facts": [
+    "about 10 minutes",
+    "19 steps",
+    "works the same for any topic"
+  ],
+  "note": "screenshots from refhub running locally with a demo account (sara), building a vault of papers on efficient transformers.",
+  "sections": [
+    {
+      "title": "set up",
+      "steps": [
+        {
+          "title": "make a vault",
+          "text": "in the sidebar, press **new_vault**. give it a name and a line about what it's for, pick a colour, and leave it **private**: only you can see it until you decide otherwise.",
+          "image": "01-new-vault"
+        },
+        {
+          "title": "assign papers from your library",
+          "text": "press **add_paper** and stay on the **library** tab. search by title or author: it looks through your library and the vaults shared with you. a paper can live in as many vaults as you like.",
+          "image": "02-library-search"
+        },
+        {
+          "title": "add it to the vault",
+          "text": "pick the paper. **add_to_vaults** already has the vault you're in ticked; tick more if it belongs elsewhere too. **scan_for_relationships** can look for papers it cites. press **add_to_1_vault**.",
+          "image": "03-library-add"
+        },
+        {
+          "title": "add a new paper by doi",
+          "text": "for a paper you don't have yet, use the **doi** tab: paste a doi (or a doi.org link) and press **lookup**. refhub fills in the title, authors, venue and abstract, and checks it isn't already in your library.",
+          "image": "04-doi-preview"
+        },
+        {
+          "title": "your vault",
+          "text": "four papers in. the toolbar has everything else in this guide: **vault_analytics**, **vault_settings**, **manage_tags**, the **health check** and **ask bibbi**.",
+          "image": "05-vault-papers"
+        }
+      ]
+    },
+    {
+      "title": "organise",
+      "steps": [
+        {
+          "title": "tag papers",
+          "text": "open a paper by clicking its title. under **tags**, type a tag: if it's new, press **create #…**. tags can nest, and they're how you filter and group a vault later.",
+          "image": "06-tag"
+        },
+        {
+          "title": "link related papers",
+          "text": "further down, under **related papers**, press **link_paper**, pick the other paper, and choose how they relate (**cites**, extends, builds on, contradicts, reviews, or just related). **check_relationships** finds citation links for you.",
+          "image": "07-link"
+        },
+        {
+          "title": "write notes",
+          "text": "the **notes** field takes markdown; **preview** shows it formatted. notes are yours and your collaborators': visitors of a public vault never see them. press **save**.",
+          "image": "08-notes-link"
+        },
+        {
+          "title": "see it on the card",
+          "text": "the paper's card now shows its tag, how many papers it's linked to, and that it has notes.",
+          "image": "09-vault-tagged"
+        },
+        {
+          "title": "see the connections",
+          "text": "**vault_analytics** draws the vault: papers as nodes, their relationships as lines, the tags beside them, and a timeline of when the papers came out.",
+          "image": "10-graph"
+        }
+      ]
+    },
+    {
+      "title": "keep it complete",
+      "steps": [
+        {
+          "title": "sync a paper's details",
+          "text": "in a paper, **sync_details** asks semantic scholar for what it knows. you see each field side by side, current and incoming, and choose what to take: nothing changes until you press **apply**. notes and tags are never touched.",
+          "image": "11-sync"
+        },
+        {
+          "title": "run the health check",
+          "text": "the **health check** in the toolbar scores the vault and lists what's missing (volumes, issues, pages, dois, abstracts), paper by paper.",
+          "image": "12-health"
+        },
+        {
+          "title": "fill in the gaps",
+          "text": "**run_enrichment** looks up every incomplete paper at once and shows the same field-by-field review. tick what's right and press **apply_selected**.",
+          "image": "13-enrichment"
+        }
+      ]
+    },
+    {
+      "title": "share it",
+      "steps": [
+        {
+          "title": "export",
+          "text": "select papers (or all of them with **select_all**) and press **export**: **bibtex**, **apa** or **csv**, with the fields you choose. **copy** puts it on the clipboard; **export_.bib** downloads it.",
+          "image": "14-export"
+        },
+        {
+          "title": "private: only you",
+          "text": "this is what anyone else sees at a private vault's address: nothing. it doesn't exist for them.",
+          "image": "15-visitor-private"
+        },
+        {
+          "title": "protected: people you choose",
+          "text": "in **vault_settings**, choose **protected**. share it with people by name, username or email, as viewers or editors. others can ask for access, and their requests show up here.",
+          "image": "16-visibility"
+        },
+        {
+          "title": "what visitors see when it's protected",
+          "text": "visitors see the vault's name and description, and can sign in to request access. you approve or decline each request.",
+          "image": "17-visitor-protected"
+        },
+        {
+          "title": "public: anyone, and the codex",
+          "text": "choose **public** and pick its address (**public_url_slug**). a public vault is listed in the codex, where people browse vaults by topic.",
+          "image": "18-visibility-public"
+        },
+        {
+          "title": "what visitors see when it's public",
+          "text": "anyone can read it, without an account: the papers, tags and links, but not your notes or reading state. they can cite the whole collection, favourite it, or fork their own copy.",
+          "image": "19-visitor-public"
+        }
+      ]
+    }
+  ]
+}
