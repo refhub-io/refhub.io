@@ -54,6 +54,26 @@ BEGIN
   EXECUTE 'RESET ROLE';
   RETURN coalesce(v, 'null');
 END $$;
+-- Runs p_sql as p_user and returns the error's message, or 'ok'.
+CREATE FUNCTION pg_temp.message_as(p_user text, p_sql text) RETURNS text LANGUAGE plpgsql AS $$
+BEGIN
+  PERFORM set_config('request.jwt.claim.sub', pg_temp.uid(p_user)::text, true);
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', pg_temp.uid(p_user), 'role', 'authenticated')::text, true);
+  EXECUTE 'SET LOCAL ROLE authenticated';
+  BEGIN
+    EXECUTE p_sql;
+  EXCEPTION WHEN OTHERS THEN
+    EXECUTE 'RESET ROLE';
+    RETURN SQLERRM;
+  END;
+  EXECUTE 'RESET ROLE';
+  RETURN 'ok';
+END $$;
+-- Whether this session holds the advisory lock the write functions take for a key.
+CREATE FUNCTION pg_temp.holds_lock(p_key text) RETURNS boolean LANGUAGE sql AS $$
+  SELECT EXISTS (SELECT 1 FROM pg_locks AS l
+    WHERE l.locktype = 'advisory' AND l.pid = pg_backend_pid() AND l.granted
+      AND ((l.classid::bigint << 32) | l.objid::bigint) = hashtextextended(p_key, 0)) $$;
 CREATE FUNCTION pg_temp.expect(p_name text, p_ok boolean) RETURNS void LANGUAGE plpgsql AS $$
 BEGIN
   IF p_ok IS NOT TRUE THEN RAISE EXCEPTION 'FAIL: %', p_name; END IF;
@@ -176,6 +196,39 @@ SELECT pg_temp.expect('sections are made, renamed and ordered; listed papers fil
              AND r -> 'section_ids' -> 1 = to_jsonb(pg_temp.fx('S1')) FROM arranged));
 SELECT pg_temp.arrange('alex_chen', '[{"section_id": "S2", "name": "S2"}, {"section_id": "S1", "name": "renamed"}]');
 SELECT pg_temp.expect('a section listed without papers keeps the ones it has (a plain reorder)', pg_temp.layout() = 'S2[] renamed[A] new[C]');
+
+-- Input of the wrong shape is refused as bad input (22023), never a raw cast error or quietly kept.
+SELECT pg_temp.expect('ids that aren''t uuids are refused as bad input',
+  pg_temp.arrange('alex_chen', '[{"name": "x"}]') <> 'error 22023'
+  AND pg_temp.as_user('alex_chen', format('SELECT public.arrange_sections(%L, %L)::text', pg_temp.fx('P'), '[{"section_id": "not-a-uuid", "name": "x"}]')) = 'error 22023'
+  AND pg_temp.as_user('alex_chen', format('SELECT public.arrange_sections(%L, %L)::text', pg_temp.fx('P'), '[{"name": "x", "item_ids": ["nope"]}]')) = 'error 22023');
+SELECT pg_temp.expect('fields of the wrong type are refused, and nothing changes',
+  pg_temp.as_user('alex_chen', format('SELECT public.arrange_sections(%L, %L)::text', pg_temp.fx('P'), '[{"section_id": "' || pg_temp.fx('S2') || '", "name": "S2", "item_ids": "abc"}]')) = 'error 22023'
+  AND pg_temp.as_user('alex_chen', format('SELECT public.arrange_sections(%L, %L)::text', pg_temp.fx('P'), '[{"name": {"a": 1}}]')) = 'error 22023'
+  AND pg_temp.as_user('alex_chen', format('SELECT public.arrange_sections(%L, %L)::text', pg_temp.fx('P'), '[{"name": "x", "description": 5}]')) = 'error 22023'
+  AND pg_temp.as_user('alex_chen', format('SELECT public.arrange_sections(%L, %L)::text', pg_temp.fx('P'), '["x"]')) = 'error 22023'
+  AND pg_temp.layout() LIKE 'x[] S2[] renamed[A] new[C]%');
+SELECT pg_temp.arrange('alex_chen', '[{"section_id": "S2", "name": "S2"}, {"section_id": "S1", "name": "renamed"}]');
+SELECT pg_temp.expect('a missing paper id says so (not "given twice")',
+  pg_temp.message_as('alex_chen', format('SELECT public.tag_papers(%L, %L, %L)', pg_temp.fx('P'), ARRAY[pg_temp.fx('A'), NULL], pg_temp.ids(ARRAY['T1']))) LIKE 'invalid_items: a paper id is missing%'
+  AND pg_temp.message_as('alex_chen', format('SELECT public.arrange_sections(%L, %L)', pg_temp.fx('P'), '[{"name": "x", "item_ids": [null]}]')) LIKE 'invalid_items: a paper id is missing%');
+UPDATE public.vault_publications SET section_position = 3 WHERE id = pg_temp.fx('A');
+CREATE TEMP TABLE removed_only AS SELECT pg_temp.arrange('alex_chen', '[]', ARRAY['S1'])::jsonb AS r;
+SELECT pg_temp.expect('sections can be removed without listing any; their papers leave at position 0 and count as emptied',
+  (SELECT (r ->> 'removed')::int = 1 AND (r ->> 'emptied')::int = 1 FROM removed_only)
+  AND (SELECT section_id IS NULL AND section_position = 0 FROM public.vault_publications WHERE id = pg_temp.fx('A'))
+  AND NOT EXISTS (SELECT 1 FROM public.vault_sections WHERE id = pg_temp.fx('S1')));
+SELECT pg_temp.expect('nothing to list and nothing to remove is refused', pg_temp.arrange('alex_chen', '[]') = 'error 22023');
+
+-- Overlapping calls on one vault run one after another: each holds the vault's write lock until its
+-- transaction ends, so two can't deadlock or both create a tag (a real two-session race is
+-- scripted outside these tests).
+SELECT pg_temp.tag('alex_chen', ARRAY['B'], ARRAY['T1']);
+SELECT pg_temp.expect('tag_papers, set_paper_tags and arrange_sections hold the vault''s write lock until the transaction ends',
+  pg_temp.holds_lock('refhub:vault-writes:' || pg_temp.fx('P')));
+SELECT pg_temp.as_user('alex_chen', format('SELECT public.set_paper_tags(p_publication_id => %L, p_tag_ids => %L)::text', pg_temp.fx('L'), pg_temp.ids(ARRAY['TL'])));
+SELECT pg_temp.expect('set_paper_tags on a library paper holds that paper''s write lock',
+  pg_temp.holds_lock('refhub:paper-writes:' || pg_temp.fx('L')));
 
 -- At scale: 12 sections, 300 papers, well under the 8 s statement timeout.
 WITH made AS (

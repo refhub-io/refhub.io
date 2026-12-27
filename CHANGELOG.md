@@ -6,6 +6,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.19.1] - 2026-12-27
+
+### Fixed
+- **Edge cases in the tag and section write functions** from 3.19.0's review (new migration `20270107000000_tag_section_writes_edge_cases.sql`; signatures unchanged).
+  - **Overlapping calls on one vault now queue.** Each call holds the vault's write lock until its transaction ends; `set_paper_tags` on a library paper holds that paper's own lock. So two calls can't deadlock, and can't both create a tag whose names differ only in case. Locally, a two-session race used to make both "Race" and "race"; now it makes one.
+  - `tag_papers` uses a tag that a plain tag create made in the meantime, instead of failing on the duplicate.
+  - A missing paper id says so, rather than "a paper is given twice".
+  - `arrange_sections`:
+    - ids that aren't uuids, and fields of the wrong JSON type, are refused as bad input (22023). Before, they were a raw cast error or quietly kept.
+    - sections can be removed without listing any;
+    - papers of a removed section leave at position 0 and count as emptied.
+
 ## [3.19.0] - 2026-12-27
 
 ### Added
