@@ -1,7 +1,7 @@
 {
   "slug": "from-endnote",
   "category": "move-to-refhub",
-  "order": 13,
+  "order": 14,
   "title": "from endnote to refhub",
   "summary": "A step-by-step guide, in screenshots, to moving an EndNote group into refhub: exporting it from EndNote as BibTeX, creating a vault, uploading the file, reviewing the parsed papers and possible duplicates, importing, and checking what came across.",
   "intro": "bring an endnote group over in a few minutes: export it as bibtex, make a vault for it, and import. refhub reads every paper, flags the ones already in your library, and lets you choose what comes in.",
