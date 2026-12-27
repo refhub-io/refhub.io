@@ -51,14 +51,14 @@ isOneToOne: false
                   ]
                 },"api_keys": {
                   Row: {
-                    "created_at": string,"created_by": string | null,"description": string | null,"expires_at": string | null,"id": string,"key_hash": string,"key_prefix": string,"label": string,"last_used_at": string | null,"owner_user_id": string,"revoked_at": string | null,"scopes": (string)[]
+                    "created_at": string,"created_by": string | null,"description": string | null,"expires_at": string | null,"id": string,"key_hash": string,"key_prefix": string,"label": string,"last_used_at": string | null,"oauth_client_id": string | null,"owner_user_id": string,"revoked_at": string | null,"scopes": (string)[]
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"created_by"?: string | null,"description"?: string | null,"expires_at"?: string | null,"id"?: string,"key_hash": string,"key_prefix": string,"label": string,"last_used_at"?: string | null,"owner_user_id": string,"revoked_at"?: string | null,"scopes": (string)[]
+                    "created_at"?: string,"created_by"?: string | null,"description"?: string | null,"expires_at"?: string | null,"id"?: string,"key_hash": string,"key_prefix": string,"label": string,"last_used_at"?: string | null,"oauth_client_id"?: string | null,"owner_user_id": string,"revoked_at"?: string | null,"scopes": (string)[]
                   }
                   Update: {
-                    "created_at"?: string,"created_by"?: string | null,"description"?: string | null,"expires_at"?: string | null,"id"?: string,"key_hash"?: string,"key_prefix"?: string,"label"?: string,"last_used_at"?: string | null,"owner_user_id"?: string,"revoked_at"?: string | null,"scopes"?: (string)[]
+                    "created_at"?: string,"created_by"?: string | null,"description"?: string | null,"expires_at"?: string | null,"id"?: string,"key_hash"?: string,"key_prefix"?: string,"label"?: string,"last_used_at"?: string | null,"oauth_client_id"?: string | null,"owner_user_id"?: string,"revoked_at"?: string | null,"scopes"?: (string)[]
                   }
                   Relationships: [
                     

@@ -6,6 +6,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.19.4] - 2026-12-27
+
+### Added
+- **`api_keys.oauth_client_id`** (part of refhub-io/.netlify#102), so claude.ai and ChatGPT can connect to refhub's MCP server through Supabase's OAuth 2.1 server. When you approve a chat app on refhub's consent page (coming next), refhub makes an API key for it with the access you choose. The app never sees the key; the API matches the app's token to it.
+  - One active key per user per app (a partial unique index). Revoked keys don't count, and ordinary keys (no app) aren't limited.
+  - `test/sql/api-key-oauth-client.sql` covers the uniqueness rules, and that signed-in users still can't read keys directly.
+
 ## [3.19.3] - 2026-12-27
 
 ### Fixed
