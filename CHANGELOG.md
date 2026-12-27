@@ -6,6 +6,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.18.1] - 2026-12-27
+
+### Security
+- **A key limited to some vaults is revoked when the last of them is deleted** (migration `20270105000000_revoke_key_without_vaults.sql`).
+  - A key's vault limits are rows in `api_key_vaults`, deleted along with their vault. The API read a key with no rows as unlimited.
+  - So deleting a limited key's last vault turned the key, without notice, into one that reaches every vault you can read. For a vault shared with you, its owner deleting it did the same.
+  - A trigger now revokes the key when its last limit goes, and it shows as revoked in your key list. Keys made without vault limits are untouched.
+  - Checked by `test/sql/api-key-vault-limits.sql` (8 checks): a single vault; two vaults deleted one at a time; a shared vault deleted by its owner; unlimited keys; a key already revoked keeps its time; deleting a key itself; the trigger function isn't callable by users.
+
 ## [3.18.0] - 2026-12-27
 
 ### Fixed
