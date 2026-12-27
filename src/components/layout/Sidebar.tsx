@@ -104,7 +104,8 @@ export function Sidebar({
   const [showAllArchivedVaults, setShowAllArchivedVaults] = useState(false);
   const { user, signOut } = useAuth();
   // Before the first list of vaults arrives (a first visit; later ones draw from the cache), hold
-  // the space the list took last time, so new_vault and what follows don't move when it lands.
+  // the space the list took last time, so new_vault and what follows don't move when it lands. With
+  // nothing remembered (a new browser) the space is a guess, so new_vault waits for the list.
   const { loading: vaultsLoading } = useVaults();
   const vaultRows = useRememberedHeight(`sidebar-vaults:${user?.id ?? 'anon'}`, !vaultsLoading, 132);
   const { favoriteVaults } = useVaultFavorites();
@@ -514,6 +515,7 @@ export function Sidebar({
                 </div>
                 )}
 
+                {(!vaultsLoading || vaultRows.remembered) && (
                 <button
                   onClick={() => {
                     onCreateVault();
@@ -525,6 +527,7 @@ export function Sidebar({
                   <Plus className="w-4 h-4" />
                   <span className="font-mono">new_vault</span>
                 </button>
+                )}
               </div>
             )}
           </div>

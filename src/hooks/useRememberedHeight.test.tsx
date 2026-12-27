@@ -23,4 +23,12 @@ describe('useRememberedHeight', () => {
     localStorage.setItem('refhub_height:rows:u3', '99999');
     expect(renderHook(() => useRememberedHeight('rows:u3', false, 96)).result.current.height).toBe(96);
   });
+
+  it('says whether a height was remembered, so a first visit can hold back what would move', () => {
+    expect(renderHook(() => useRememberedHeight('rows:u4', false, 96)).result.current.remembered).toBe(false);
+    localStorage.setItem('refhub_height:rows:u4', '200');
+    expect(renderHook(() => useRememberedHeight('rows:u4', false, 96)).result.current.remembered).toBe(true);
+    localStorage.setItem('refhub_height:rows:u5', 'nonsense');
+    expect(renderHook(() => useRememberedHeight('rows:u5', false, 96)).result.current.remembered).toBe(false);
+  });
 });

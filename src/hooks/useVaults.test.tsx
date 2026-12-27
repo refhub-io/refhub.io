@@ -1,6 +1,6 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { useAuth } from './useAuth';
 import { useVaults, useInvalidateVaults, vaultsQueryKey } from './useVaults';
@@ -51,6 +51,22 @@ describe('useVaults', () => {
     expect(result.current.vaults).toEqual([]);
     expect(result.current.loading).toBe(false);
     expect(mockedFetchUserVaults).not.toHaveBeenCalled();
+  });
+
+  it('reports loading while signed in with no list yet, even when the fetch is held back', () => {
+    // While the cache is restored (or offline) react-query holds the fetch: no data, but not
+    // "loading". The sidebar then drew an empty list, and moved when the vaults came.
+    mockedUseAuth.mockReturnValue({ user: { id: 'user-1', email: 'a@b.com' }, loading: false } as ReturnType<typeof useAuth>);
+    mockedFetchUserVaults.mockReturnValue(new Promise(() => {}));
+    onlineManager.setOnline(false);
+    try {
+      const { wrapper } = makeWrapper();
+      const { result } = renderHook(() => useVaults(), { wrapper });
+      expect(result.current.vaults).toEqual([]);
+      expect(result.current.loading).toBe(true);
+    } finally {
+      onlineManager.setOnline(true);
+    }
   });
 
   it('merges owned and shared vaults once the query resolves', async () => {
