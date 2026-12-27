@@ -51,14 +51,14 @@ isOneToOne: false
                   ]
                 },"api_keys": {
                   Row: {
-                    "created_at": string,"created_by": string | null,"description": string | null,"expires_at": string | null,"id": string,"key_hash": string,"key_prefix": string,"label": string,"last_used_at": string | null,"owner_user_id": string,"revoked_at": string | null,"scopes": (string)[]
+                    "created_at": string,"created_by": string | null,"description": string | null,"expires_at": string | null,"id": string,"key_hash": string,"key_prefix": string,"label": string,"last_used_at": string | null,"oauth_client_id": string | null,"owner_user_id": string,"revoked_at": string | null,"scopes": (string)[]
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"created_by"?: string | null,"description"?: string | null,"expires_at"?: string | null,"id"?: string,"key_hash": string,"key_prefix": string,"label": string,"last_used_at"?: string | null,"owner_user_id": string,"revoked_at"?: string | null,"scopes": (string)[]
+                    "created_at"?: string,"created_by"?: string | null,"description"?: string | null,"expires_at"?: string | null,"id"?: string,"key_hash": string,"key_prefix": string,"label": string,"last_used_at"?: string | null,"oauth_client_id"?: string | null,"owner_user_id": string,"revoked_at"?: string | null,"scopes": (string)[]
                   }
                   Update: {
-                    "created_at"?: string,"created_by"?: string | null,"description"?: string | null,"expires_at"?: string | null,"id"?: string,"key_hash"?: string,"key_prefix"?: string,"label"?: string,"last_used_at"?: string | null,"owner_user_id"?: string,"revoked_at"?: string | null,"scopes"?: (string)[]
+                    "created_at"?: string,"created_by"?: string | null,"description"?: string | null,"expires_at"?: string | null,"id"?: string,"key_hash"?: string,"key_prefix"?: string,"label"?: string,"last_used_at"?: string | null,"oauth_client_id"?: string | null,"owner_user_id"?: string,"revoked_at"?: string | null,"scopes"?: (string)[]
                   }
                   Relationships: [
                     
@@ -324,6 +324,46 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"oauth_clients": {
+                  Row: {
+                    "client_id": string,"client_name": string,"created_at": string,"redirect_uris": (string)[]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "client_id": string,"client_name": string,"created_at"?: string,"redirect_uris": (string)[]
+                  }
+                  Update: {
+                    "client_id"?: string,"client_name"?: string,"created_at"?: string,"redirect_uris"?: (string)[]
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"oauth_requests": {
+                  Row: {
+                    "api_key_id": string | null,"client_id": string,"code_challenge": string,"code_hash": string | null,"created_at": string,"expires_at": string,"id": string,"redirect_uri": string,"scopes": (string)[] | null,"state": string | null,"status": string,"user_id": string | null,"vault_ids": (string)[] | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "api_key_id"?: string | null,"client_id": string,"code_challenge": string,"code_hash"?: string | null,"created_at"?: string,"expires_at"?: string,"id"?: string,"redirect_uri": string,"scopes"?: (string)[] | null,"state"?: string | null,"status"?: string,"user_id"?: string | null,"vault_ids"?: (string)[] | null
+                  }
+                  Update: {
+                    "api_key_id"?: string | null,"client_id"?: string,"code_challenge"?: string,"code_hash"?: string | null,"created_at"?: string,"expires_at"?: string,"id"?: string,"redirect_uri"?: string,"scopes"?: (string)[] | null,"state"?: string | null,"status"?: string,"user_id"?: string | null,"vault_ids"?: (string)[] | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "oauth_requests_api_key_id_fkey"
+      columns: ["api_key_id"]
+isOneToOne: false
+      referencedRelation: "api_keys"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "oauth_requests_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "oauth_clients"
+      referencedColumns: ["client_id"]
+    }
                   ]
                 },"openalex_budget_state": {
                   Row: {
