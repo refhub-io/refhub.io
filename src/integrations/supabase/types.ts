@@ -927,7 +927,7 @@ isOneToOne: false
 { Args: { "p_fork_vault_id": string }; Returns: undefined
                            },
 "library_entries":
-{ Args: { "p_with_paper"?: boolean }; Returns: {
+{ Args: { "p_vault_ids"?: (string)[],"p_with_paper"?: boolean }; Returns: {
               "copy_ids": (string)[],"entry_id": string,"is_library_record": boolean,"paper": Json,"tag_ids": (string)[],"vault_ids": (string)[]
             }[]
                            },
@@ -947,7 +947,7 @@ isOneToOne: false
 { Args: { "p_after"?: Json,"p_direct"?: boolean,"p_direction"?: string,"p_filters"?: Json,"p_limit"?: number,"p_query"?: string,"p_sort"?: string,"p_topic": string }; Returns: Json
                            },
 "list_library_papers":
-{ Args: { "p_after"?: Json,"p_direction"?: string,"p_filters"?: Json,"p_limit"?: number,"p_query"?: string,"p_sort"?: string }; Returns: Json
+{ Args: { "p_after"?: Json,"p_direction"?: string,"p_filters"?: Json,"p_limit"?: number,"p_query"?: string,"p_sort"?: string,"p_vault_ids"?: (string)[] }; Returns: Json
                            },
 "list_vault_papers":
 { Args: { "p_after"?: Json,"p_direction"?: string,"p_filters"?: Json,"p_limit"?: number,"p_query"?: string,"p_sort"?: string,"p_vault_id": string }; Returns: Json

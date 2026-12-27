@@ -41,6 +41,13 @@ describe('ApiKeyManagementPanel scopes', () => {
     expect(screen.getByRole('button', { name: /selected_vaults_only/, pressed: true })).toBe(access);
   });
 
+  it('says a vault-limited key searches only its vaults, and never papers outside a vault', async () => {
+    const user = userEvent.setup();
+    render(<ApiKeyManagementPanel userId="u1" userEmail="u@example.com" accessToken="session-token" />);
+    await user.click(await screen.findByRole('button', { name: /all_accessible_vaults/ }));
+    expect(screen.getByText(/searching all papers with this key covers only these vaults; papers in no vault stay hidden/)).toBeVisible();
+  });
+
   it('keeps vaults:read checked and locked: every key can read', async () => {
     const user = userEvent.setup();
     render(<ApiKeyManagementPanel userId="u1" userEmail="u@example.com" accessToken="session-token" />);

@@ -14,6 +14,14 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
 ### Added
 - **Resizable columns.** Drag the edge of a column's header to resize it, or focus the edge and use the arrow keys (shift for bigger steps). Double-click the edge to put that column back to its default width; "reset_widths" in the properties menu (table view) puts back all of them. Widths are kept in this browser (`refhub-column-widths`, `src/hooks/useColumnWidths.ts`) and apply to every papers table: all papers, vaults, public vaults and the codex.
 - The toolbar's shortcut hints all sit 4 px from their buttons: the view (v) and properties (p) hints were 8 px away, unlike filter, sort, select, discover and export.
+## [3.17.1] - 2026-12-27
+
+### Added
+- **All papers in a vault scope** (part of refhub-io/.netlify#102): `list_library_papers` and `library_entries` take an optional `p_vault_ids` (migration `20270104000000_library_vault_scope.sql`). The API's coming search across everything you can read uses it for keys limited to some vaults: the list then holds only the copies in those vaults, never a library record (your own paper, with its notes and personal tags), and each entry's vaults, copies and tags name nothing outside them. No scope (the web app's All papers) works as before; an empty scope is nothing; a scope never adds a vault you can't read. Checked by `test/sql/library-scope.sql`.
+- The API key form says so where you pick a key's vaults: searching all papers with that key covers only those vaults, and papers in no vault stay hidden.
+
+### Changed
+- The API key form's "only these vaults will be reachable" line is lowercase, like the rest of the ui.
 
 ## [3.17.0] - 2026-12-25
 
