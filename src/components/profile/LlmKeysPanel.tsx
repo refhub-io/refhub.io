@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useSessionToken } from '@/hooks/useSessionToken';
 import { ArrowUpRight, KeyRound, Loader2 as LoadingIcon, Shield, Trash2 } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -61,10 +62,7 @@ export function LlmKeysPanel({ accessToken }: { accessToken: string | undefined 
   const [baseUrl, setBaseUrl] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const cardRef = useRef<HTMLDivElement>(null);
-  // Session refreshes change the token; only sign-in/out should reload the keys.
-  const tokenRef = useRef(accessToken);
-  tokenRef.current = accessToken;
-  const hasToken = Boolean(accessToken);
+  const { tokenRef, hasToken } = useSessionToken(accessToken);
   const feedbackRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -76,7 +74,7 @@ export function LlmKeysPanel({ accessToken }: { accessToken: string | undefined 
       .catch((error) => showError('Failed to load language model keys', (error as Error).message, { source: feedbackRef }))
       .finally(() => { if (live) setLoading(false); });
     return () => { live = false; };
-  }, [hasToken]);
+  }, [hasToken, tokenRef]);
 
   useEffect(() => {
     if (window.location.hash === '#bibbi-keys') cardRef.current?.scrollIntoView?.({ block: 'start' });

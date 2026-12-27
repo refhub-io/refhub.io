@@ -491,12 +491,12 @@ export default function ProfileEdit() {
               userEmail={user?.email}
               accessToken={session?.access_token}
             />
-            <ProviderKeysPanel accessToken={session?.access_token} />
+            <KeyedByUser><ProviderKeysPanel accessToken={session?.access_token} /></KeyedByUser>
             <KeyedByUser><LlmKeysPanel accessToken={session?.access_token} /></KeyedByUser>
           </TabsContent>
 
           <TabsContent value="storage" className="space-y-6">
-            <GoogleDriveSettingsPanel accessToken={session?.access_token} />
+            <KeyedByUser><GoogleDriveSettingsPanel accessToken={session?.access_token} /></KeyedByUser>
           </TabsContent>
         </Tabs>
       </div>

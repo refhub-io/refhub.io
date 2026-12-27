@@ -14,6 +14,10 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
   - **Connected chat apps:** approving an app gives it its own key with only what you chose, and it never gets your password. What refhub stores about the app and its sign-ins, and that disconnecting revokes the key. What the app reads is handled by its provider, and refhub doesn't see your conversations.
   - Last updated: december 27, 2026. `PrivacyPolicy.test.tsx` checks both sections.
 
+## [3.20.2] - 2026-12-27
+
+### Fixed
+- **Account settings no longer reload when you come back to the tab.** Returning to the tab refreshes the session token, and the API keys, provider keys and Google Drive panels reloaded on every new token, flashing their loading state. Like the language model keys panel, they now reload only when you sign in or out, and their requests always use the latest token. One hook, `src/hooks/useSessionToken.ts`, is shared by all four panels, and `tokenRefresh.test.tsx` pins it. Switching to another account still rebuilds each panel, since every one is keyed by the user, and the Drive panel ignores an answer that arrives after it has gone.
 ## [3.20.1] - 2026-12-27
 
 ### Added

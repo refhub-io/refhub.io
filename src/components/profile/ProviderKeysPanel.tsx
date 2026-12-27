@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useSessionToken } from '@/hooks/useSessionToken';
 import { ArrowUpRight, KeyRound, Loader2 as LoadingIcon, Shield, Trash2 } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -150,20 +151,21 @@ export function ProviderKeysPanel({ accessToken }: { accessToken: string | undef
   const [data, setData] = useState<ProviderKeys | null>(null);
   const [loading, setLoading] = useState(true);
   const feedbackRef = useRef<HTMLDivElement>(null);
+  const { tokenRef, hasToken } = useSessionToken(accessToken);
 
   useEffect(() => {
-    if (!accessToken) {
+    if (!tokenRef.current) {
       setLoading(false);
       return;
     }
     let current = true;
     setLoading(true);
-    fetchProviderKeys(accessToken)
+    fetchProviderKeys(tokenRef.current)
       .then((next) => { if (current) setData(next); })
       .catch((error) => showError('failed to load provider keys', (error as Error).message, { source: feedbackRef }))
       .finally(() => { if (current) setLoading(false); });
     return () => { current = false; };
-  }, [accessToken]);
+  }, [hasToken, tokenRef]);
 
   if (!accessToken) return null;
 
