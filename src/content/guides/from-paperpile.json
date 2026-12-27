@@ -1,7 +1,7 @@
 {
   "slug": "from-paperpile",
   "category": "move-to-refhub",
-  "order": 14,
+  "order": 15,
   "title": "from paperpile to refhub",
   "summary": "A step-by-step guide, in screenshots, to moving a Paperpile folder into refhub: exporting it from Paperpile as BibTeX, creating a vault, uploading the file, reviewing the parsed papers and possible duplicates, importing, and checking what came across.",
   "intro": "bring a paperpile folder over in a few minutes: export it as a bibtex file, make a vault for it, and import. refhub reads every paper, flags the ones already in your library, and lets you choose what comes in.",

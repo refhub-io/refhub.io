@@ -64,6 +64,17 @@ describe('guides pages', () => {
     expect(document.querySelector('pre')?.textContent).toContain('/refhub');
   });
 
+  it('chat apps: each app\'s menu path, the consent screenshots, and example requests', () => {
+    const { container } = renderAt('/guides/chat-apps');
+    expect(screen.getByRole('heading', { level: 1, name: /refhub in claude and chatgpt/ })).toBeInTheDocument();
+    const menus = [...container.querySelectorAll('ol li span')].map((s) => s.textContent);
+    expect(menus).toEqual(expect.arrayContaining(['add custom connector', 'add custom mcp server']));
+    expect(container.textContent).toContain('https://refhub-api.netlify.app/mcp');
+    expect(container.textContent).toContain('automatic registration (dcr)');
+    expect(document.querySelector('pre')?.textContent).toContain('efficient inference');
+    expect([...container.querySelectorAll('img')].some((img) => /chat-apps\/01-consent-/.test(img.getAttribute('src') ?? ''))).toBe(true);
+  });
+
   it('says so for a guide that does not exist, and links back', () => {
     renderAt('/guides/nope');
     expect(screen.getByText(/guide_not_found/)).toBeInTheDocument();

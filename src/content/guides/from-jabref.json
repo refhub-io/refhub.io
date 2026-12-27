@@ -1,7 +1,7 @@
 {
   "slug": "from-jabref",
   "category": "move-to-refhub",
-  "order": 15,
+  "order": 16,
   "title": "from jabref to refhub",
   "summary": "A step-by-step guide, in screenshots, to moving a JabRef library into refhub: exporting it from JabRef as BibTeX, creating a vault, uploading the file, reviewing the parsed papers and possible duplicates, importing, and checking what came across.",
   "intro": "bring a jabref library over in a few minutes: it already is a bibtex file, so make a vault for it and import. refhub reads every paper, flags the ones already in your library, and lets you choose what comes in.",
