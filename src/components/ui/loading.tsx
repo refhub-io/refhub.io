@@ -5,6 +5,8 @@ interface LoadingSpinnerProps {
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
   variant?: 'default' | 'subtle' | 'inverted' | 'gradient';
   className?: string;
+  /** Keep the width of the longest word and three dots, for a loader centred on its own. */
+  fixedWidth?: boolean;
 }
 
 interface LoadingTextProps {
@@ -22,13 +24,17 @@ interface LoadingTextProps {
 // above is for full-sentence contexts (Loader), these need to fit
 // inline next to other UI (buttons, headers) without wrapping.
 const spinnerWords = ['loading', 'fetching', 'syncing', 'indexing', 'computing', 'parsing'];
+// The width of the longest text it shows (a word and three dots). A centred loader keeps it
+// (fixedWidth), so it doesn't slide as the words change; the dots always have their own slot, so
+// nothing beside them jitters (the e2e layout check counted both as shifts).
+const SPINNER_WIDTH = `${Math.max(...spinnerWords.map((word) => word.length)) + 3}ch`;
 
 // Text-based "spinner": a CSS animate-spin ring can visually freeze mid-
 // rotation under heavy compositor load (e.g. many backdrop-blur layers on
 // screen at once) while the page stays fully interactive — the animation
 // itself just never gets composited. Cycling text is driven by React state
 // on the main thread, so it can't get stuck the same way.
-export function LoadingSpinner({ size = 'md', variant = 'default', className }: LoadingSpinnerProps) {
+export function LoadingSpinner({ size = 'md', variant = 'default', className, fixedWidth = false }: LoadingSpinnerProps) {
   const [wordIndex, setWordIndex] = useState(0);
   const [dotCount, setDotCount] = useState(0);
 
@@ -63,11 +69,12 @@ export function LoadingSpinner({ size = 'md', variant = 'default', className }: 
   return (
     <span className={cn(
       "font-mono select-none whitespace-nowrap",
+      fixedWidth && "inline-block text-left",
       sizeClasses[size],
       variantClasses[variant],
       className
-    )}>
-      {spinnerWords[wordIndex]}{'.'.repeat(dotCount)}
+    )} style={fixedWidth ? { width: SPINNER_WIDTH } : undefined}>
+      {spinnerWords[wordIndex]}<span data-spinner-dots className="inline-block text-left" style={{ width: '3ch' }}>{'.'.repeat(dotCount)}</span>
     </span>
   );
 }
@@ -110,7 +117,7 @@ export function PageLoader({ message, fullScreen = false, className }: { message
         className,
       )}
     >
-      <LoadingSpinner size="lg" />
+      <LoadingSpinner size="lg" fixedWidth />
       <LoadingText text={`// ${message.replace(/^\/\/\s*/, '')}`} className="mt-3" />
     </div>
   );

@@ -163,7 +163,7 @@ export function ExistingPaperSelector({
                     </button>
                   ))
                 ) : !library.loaded || library.loading ? (
-                  <div className="flex justify-center py-8"><LoadingSpinner size="sm" /></div>
+                  <div className="flex justify-center py-8"><LoadingSpinner size="sm" fixedWidth /></div>
                 ) : (
                   <div className="text-center py-8 text-muted-foreground font-mono text-sm">
                     {searchQuery.trim() 

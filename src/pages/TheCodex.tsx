@@ -279,7 +279,7 @@ export default function TheCodex() {
             />
             {loadingMore && (
               <div className="flex justify-center py-6">
-                <LoadingSpinner />
+                <LoadingSpinner fixedWidth />
               </div>
             )}
           </>

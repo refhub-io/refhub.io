@@ -29,6 +29,33 @@ describe('LoadingSpinner', () => {
     expect(second).not.toEqual(first);
   });
 
+  it('keeps a slot for three dots, so text next to it never jitters as the dots change', () => {
+    const { container } = render(<LoadingSpinner />);
+    const dots = container.querySelector('[data-spinner-dots]') as HTMLSpanElement;
+    expect(dots.style.width).toBe('3ch');
+    expect(dots.className).toMatch(/inline-block/);
+    expect((container.firstChild as HTMLSpanElement).style.width).toBe('');
+  });
+
+  it('with fixedWidth keeps one width while its words and dots change, so a centred loader never slides', () => {
+    const { container } = render(<LoadingSpinner fixedWidth />);
+    const root = () => container.firstChild as HTMLSpanElement;
+    // "computing..." is the longest text: 9 letters and 3 dots, in a monospace font.
+    expect(root().style.width).toBe('12ch');
+    expect(root().className).toMatch(/inline-block/);
+    const widths = new Set<string>();
+    for (let i = 0; i < 24; i++) {
+      act(() => { vi.advanceTimersByTime(400); });
+      widths.add(root().style.width);
+    }
+    expect([...widths]).toEqual(['12ch']);
+  });
+
+  it('the page loader keeps its spinner at one width', () => {
+    const { container } = render(<PageLoader message="loading_vault" />);
+    expect((container.querySelector('[data-spinner-dots]')?.parentElement as HTMLSpanElement).style.width).toBe('12ch');
+  });
+
   it('applies the requested variant as a text color class', () => {
     const { container } = render(<LoadingSpinner variant="subtle" />);
     expect(container.querySelector('.text-muted-foreground')).not.toBeNull();

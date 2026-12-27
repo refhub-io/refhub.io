@@ -202,7 +202,7 @@ export default function Users() {
                 />
                 {loadingMore && (
                   <div className="flex justify-center py-6">
-                    <LoadingSpinner />
+                    <LoadingSpinner fixedWidth />
                   </div>
                 )}
               </div>
