@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -119,5 +119,39 @@ describe('ApiKeyManagementPanel recent activity', () => {
 
     await user.click(toggle);
     expect(screen.queryByTestId('api-key-activity')).toBeNull();
+  });
+});
+
+describe('ApiKeyManagementPanel connected apps', () => {
+  const row = (over: Record<string, unknown>) => ({ id: 'k1', label: 'my script', description: null, key_prefix: 'rhk_a', scopes: ['vaults:read'], expires_at: null, revoked_at: null, last_used_at: null, created_at: '2026-12-03T00:00:00Z', vault_ids: [], oauth_client_id: null, ...over });
+  beforeEach(() => {
+    fetchMock.mockReset();
+    fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
+      if (init?.method === 'POST' && String(url).endsWith('/revoke')) return new Response(JSON.stringify({ data: row({ id: 'k2', revoked_at: '2026-12-27T00:00:00Z', oauth_client_id: 'rhc_1' }) }), { status: 200 });
+      return new Response(JSON.stringify({ data: [
+        row({}),
+        row({ id: 'k2', label: 'Claude via claude.ai (connected app)', key_prefix: 'rhk_b', oauth_client_id: 'rhc_1' }),
+        row({ id: 'k3', label: 'Claude via claude.ai (connected app)', key_prefix: 'rhk_c', oauth_client_id: 'rhc_1', revoked_at: '2026-12-20T00:00:00Z' }),
+      ] }), { status: 200 });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('lists an app’s key under connected apps, not with the keys, and hides replaced ones', async () => {
+    render(<ApiKeyManagementPanel userId="u1" userEmail="u@example.com" accessToken="session-token" />);
+    expect(await screen.findByText('my script')).toBeVisible();
+    expect(screen.getByText('connected_apps')).toBeVisible();
+    expect(screen.getAllByText('Claude')).toHaveLength(1);
+    expect(screen.queryByText('rhk_b')).not.toBeInTheDocument();
+    expect(screen.queryByText('rhk_c')).not.toBeInTheDocument();
+  });
+
+  it('disconnecting revokes the app’s key', async () => {
+    const user = userEvent.setup();
+    render(<ApiKeyManagementPanel userId="u1" userEmail="u@example.com" accessToken="session-token" />);
+    await user.click(await screen.findByRole('button', { name: /disconnect/i }));
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: /^disconnect$/i }));
+    await waitFor(() => expect(fetchMock.mock.calls.some(([url, init]) => String(url).endsWith('/k2/revoke') && init?.method === 'POST')).toBe(true));
   });
 });

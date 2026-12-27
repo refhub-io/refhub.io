@@ -1,3 +1,6 @@
+import { loadAccessibleVaults, type AccessibleVault } from '@/lib/accessibleVaults';
+import { ConnectedAppsCard } from './ConnectedAppsCard';
+import { describeConnectedApp } from '@/lib/connectedApps';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { formatDistanceToNowStrict } from 'date-fns';
 import { Activity, AlertCircle, CheckCircle2, Copy, KeyRound, Loader2 as LoadingIcon, RefreshCw, ShieldOff, Trash2 } from 'lucide-react';
@@ -30,7 +33,6 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
-import { supabase } from '@/integrations/supabase/client';
 import { showError, showSuccess, showWarning } from '@/lib/toast';
 import {
   API_KEY_SCOPES,
@@ -52,12 +54,6 @@ interface ApiKeyManagementPanelProps {
   accessToken: string | undefined;
 }
 
-interface AccessibleVault {
-  id: string;
-  name: string;
-  updatedAt: string;
-  permission: 'owner' | 'editor' | 'viewer';
-}
 
 const EXPIRATION_OPTIONS = [
   { value: 'never', label: 'never_expires' },
@@ -111,6 +107,7 @@ export function ApiKeyManagementPanel({ userId, userEmail, accessToken }: ApiKey
   const createKeyFeedbackRef = useRef<HTMLDivElement>(null);
   const secretFeedbackRef = useRef<HTMLDivElement>(null);
   const keyListFeedbackRef = useRef<HTMLDivElement>(null);
+  const connectedAppsFeedbackRef = useRef<HTMLDivElement>(null);
 
   const [label, setLabel] = useState('');
   const [description, setDescription] = useState('');
@@ -171,62 +168,7 @@ export function ApiKeyManagementPanel({ userId, userEmail, accessToken }: ApiKey
     setVaultLoadError(null);
 
     try {
-      const shareFilters = [`shared_with_user_id.eq.${userId}`];
-      if (userEmail) {
-        shareFilters.unshift(`shared_with_email.eq.${userEmail}`);
-      }
-
-      const [{ data: ownedVaults, error: ownedError }, { data: shares, error: shareError }] = await Promise.all([
-        supabase.from('vaults').select('id, name, updated_at').eq('user_id', userId).order('name'),
-        supabase
-          .from('vault_shares')
-          .select('vault_id, role')
-          .or(shareFilters.join(',')),
-      ]);
-
-      if (ownedError) throw ownedError;
-      if (shareError) throw shareError;
-
-      const vaultMap = new Map<string, AccessibleVault>();
-
-      for (const vault of ownedVaults ?? []) {
-        vaultMap.set(vault.id, {
-          id: vault.id,
-          name: vault.name,
-          updatedAt: vault.updated_at,
-          permission: 'owner',
-        });
-      }
-
-      const sharedVaultIds = Array.from(
-        new Set((shares ?? []).map((share) => share.vault_id).filter((vaultId): vaultId is string => Boolean(vaultId))),
-      );
-
-      if (sharedVaultIds.length > 0) {
-        const { data: sharedVaults, error: sharedVaultsError } = await supabase
-          .from('vaults')
-          .select('id, name, updated_at')
-          .in('id', sharedVaultIds);
-
-        if (sharedVaultsError) throw sharedVaultsError;
-
-        for (const vault of sharedVaults ?? []) {
-          const role = shares?.find((share) => share.vault_id === vault.id)?.role;
-          const permission: AccessibleVault['permission'] =
-            role === 'owner' || role === 'editor' || role === 'viewer' ? role : 'viewer';
-
-          if (!vaultMap.has(vault.id)) {
-            vaultMap.set(vault.id, {
-              id: vault.id,
-              name: vault.name,
-              updatedAt: vault.updated_at,
-              permission,
-            });
-          }
-        }
-      }
-
-      setVaults(Array.from(vaultMap.values()).sort((a, b) => a.name.localeCompare(b.name)));
+      setVaults(await loadAccessibleVaults(userId, userEmail));
     } catch (error) {
       setVaultLoadError((error as Error).message);
     } finally {
@@ -331,6 +273,9 @@ export function ApiKeyManagementPanel({ userId, userEmail, accessToken }: ApiKey
     }
   };
 
+  const ownKeys = apiKeys.filter((key) => !key.oauthClientId);
+  const connectedApps = apiKeys.filter((key) => key.oauthClientId && !key.revokedAt);
+
   const handleConfirmRevoke = async () => {
     if (!revokeTarget || !accessToken) return;
 
@@ -345,6 +290,20 @@ export function ApiKeyManagementPanel({ userId, userEmail, accessToken }: ApiKey
       showError('Failed to revoke API key', (error as Error).message, { source: keyListFeedbackRef });
     } finally {
       setIsRevoking(false);
+    }
+  };
+
+  // A chat app's key (connected app) is disconnected by revoking it; replaced ones stay hidden.
+  const handleDisconnectApp = async (app: ApiKeyRecord) => {
+    if (!accessToken) return;
+    const { name } = describeConnectedApp(app.label);
+    try {
+      const updated = await revokeApiKey(accessToken, app.id);
+      setApiKeys((current) => current.map((key) => (key.id === updated.id ? updated : key)));
+      showSuccess(`${name} disconnected`, 'Its key no longer works.', { source: connectedAppsFeedbackRef });
+    } catch (error) {
+      showError(`Failed to disconnect ${name}`, (error as Error).message, { source: connectedAppsFeedbackRef });
+      throw error;
     }
   };
 
@@ -402,6 +361,13 @@ export function ApiKeyManagementPanel({ userId, userEmail, accessToken }: ApiKey
             </div>
           </AlertDescription>
         </Alert>
+      )}
+
+      {!loadingKeys && !keyLoadError && (
+        <div className="space-y-2">
+          <div ref={connectedAppsFeedbackRef} data-quoterm-anchor="account-connected-apps" />
+          <ConnectedAppsCard apps={connectedApps} onDisconnect={handleDisconnectApp} />
+        </div>
       )}
 
       <div className="grid items-start gap-4 sm:gap-6 xl:grid-cols-[1.1fr_0.9fr]">
@@ -623,7 +589,7 @@ export function ApiKeyManagementPanel({ userId, userEmail, accessToken }: ApiKey
               </Alert>
             )}
 
-            {!loadingKeys && !keyLoadError && apiKeys.length === 0 && (
+            {!loadingKeys && !keyLoadError && ownKeys.length === 0 && (
               <div className="rounded-xl border border-dashed border-border p-6 text-center">
                 <p className="font-mono text-sm text-foreground">no_api_keys_yet</p>
                 <p className="mt-2 text-sm text-muted-foreground">
@@ -634,7 +600,7 @@ export function ApiKeyManagementPanel({ userId, userEmail, accessToken }: ApiKey
 
             {!loadingKeys &&
               !keyLoadError &&
-              apiKeys.map((apiKey) => {
+              ownKeys.map((apiKey) => {
                 const isRevoked = Boolean(apiKey.revokedAt);
                 const isExpired = Boolean(apiKey.expiresAt && new Date(apiKey.expiresAt).getTime() <= Date.now());
 
