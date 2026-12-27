@@ -7,10 +7,16 @@ import { join } from 'node:path';
 const src = (path: string) => readFileSync(join(process.cwd(), path), 'utf8');
 
 describe('page structure for assistive technology', () => {
-  it.each(['src/pages/Dashboard.tsx', 'src/pages/VaultDetail.tsx', 'src/pages/PublicVaultSimple.tsx', 'src/pages/CodexTopic.tsx'])(
-    '%s marks its content as the main landmark',
-    (path) => {
-      expect(src(path)).toMatch(/<main[\s>]/);
+  // The app shell (#511) draws the one main landmark, signed in or out; the pages inside it don't
+  // draw another (a <main> inside <main> confuses screen readers).
+  it('the app shell marks the page content as the main landmark, signed in and signed out', () => {
+    expect(src('src/components/layout/AppShell.tsx').match(/<main[\s>]/g)?.length).toBe(2);
+  });
+
+  it.each(['Dashboard', 'VaultDetail', 'PublicVaultSimple', 'CodexTopic', 'TheCodex', 'Users', 'UserProfile', 'Inbox', 'Activity', 'BibbiChat', 'SmartCollections', 'SmartCollectionDetail'])(
+    'src/pages/%s.tsx, inside the shell, draws no main landmark of its own',
+    (page) => {
+      expect(src(`src/pages/${page}.tsx`)).not.toMatch(/<main[\s>]/);
     },
   );
 

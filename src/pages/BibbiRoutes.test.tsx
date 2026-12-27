@@ -9,8 +9,8 @@ vi.mock('@/lib/bibbi', async (importOriginal) => ({ ...(await importOriginal<typ
 
 vi.mock('@/hooks/useVaults', () => ({ useVaults: () => ({ ownedVaults: [], sharedVaults: [] }) }));
 vi.mock('@/hooks/useProfile', () => ({ useProfile: () => ({ profile: null }) }));
-vi.mock('@/components/layout/SidebarDndBoundary', () => ({ SidebarDndBoundary: () => null }));
-vi.mock('@/components/profile/ProfileDialog', () => ({ ProfileDialog: () => null }));
+// Inside the app shell (#511): the page asks it for the mobile menu.
+vi.mock('@/components/layout/appShellContext', () => ({ useAppShell: () => ({ isMobileMenuOpen: false, openMobileMenu: () => {}, openCreateVault: () => {}, openEditVault: () => {}, onVaultsChanged: () => () => {}, setDropHandler: () => {} }), useShellDropHandler: () => {} }));
 
 import AuthWrapper from '@/components/layout/AuthWrapper';
 import BibbiRedirect from './BibbiRedirect';

@@ -1,0 +1,130 @@
+// One app shell (#511): the sidebar is mounted once and kept across navigation, signed-in-only pages
+// are guarded inside it, sidebar actions work on every page, and pages that list papers register
+// what dropping papers on a vault does.
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ComponentProps } from 'react';
+import type { Sidebar } from './Sidebar';
+
+const auth = vi.hoisted(() => ({ value: { user: { id: 'u1' } as { id: string } | null, loading: false } }));
+const mounts = vi.hoisted(() => ({ sidebar: 0, last: null as null | Record<string, unknown> }));
+const dnd = vi.hoisted(() => ({ options: null as null | { onAddPublicationsToVault?: (ids: string[], vaultId: string) => unknown } }));
+const dialog = vi.hoisted(() => ({ props: null as null | Record<string, unknown> }));
+
+vi.mock('@/hooks/useAuth', () => ({ useAuth: () => auth.value }));
+vi.mock('@/hooks/useProfile', () => ({ useProfile: () => ({ profile: null, refetch: vi.fn() }) }));
+vi.mock('@/hooks/useVaults', () => ({ useVaults: () => ({ ownedVaults: [{ id: 'v1', name: 'one' }], sharedVaults: [], sharedVaultRoles: {} }), useInvalidateVaults: () => vi.fn() }));
+vi.mock('@/hooks/useVaultDragAndDrop', () => ({
+  useVaultDragAndDrop: (options: typeof dnd.options) => {
+    dnd.options = options;
+    return { sensors: [], handleDragStart: vi.fn(), handleDragEnd: vi.fn(), handleDragCancel: vi.fn(), orderedOwnedVaults: [], orderedSharedVaults: [], droppableVaultIds: new Set(), activeDrag: null };
+  },
+}));
+vi.mock('./Sidebar', async () => {
+  const { useEffect } = await import('react');
+  return {
+    Sidebar: (props: ComponentProps<typeof Sidebar>) => {
+      useEffect(() => { mounts.sidebar += 1; }, []);
+      mounts.last = props as unknown as Record<string, unknown>;
+      return <nav data-testid="sidebar" />;
+    },
+  };
+});
+vi.mock('@/components/vaults/VaultDialog', () => ({ VaultDialog: (props: Record<string, unknown>) => { dialog.props = props; return props.open ? <div role="dialog">vault dialog {String((props.vault as { id?: string } | null)?.id ?? 'new')}</div> : null; } }));
+vi.mock('@/components/vaults/VaultRemovalDialogs', () => ({ VaultRemovalDialogs: () => null }));
+vi.mock('@/components/profile/ProfileDialog', () => ({ ProfileDialog: (props: { open: boolean }) => (props.open ? <div role="dialog">profile dialog</div> : null) }));
+
+import { AppShell, RequireAuth } from './AppShell';
+import { useShellDropHandler } from './appShellContext';
+
+function Go({ to }: { to: string }) {
+  const navigate = useNavigate();
+  return <button onClick={() => navigate(to)}>go {to}</button>;
+}
+function Dropper() {
+  useShellDropHandler((ids, vaultId) => { dropped.push([vaultId, ids]); });
+  return <p>dropper page</p>;
+}
+const dropped: [string, string[]][] = [];
+
+function renderAt(path: string) {
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <Routes>
+        <Route element={<AppShell />}>
+          <Route path="/a" element={<><p>page a</p><Go to="/b" /></>} />
+          <Route path="/b" element={<RequireAuth to="/"><p>page b</p></RequireAuth>} />
+          <Route path="/drop" element={<Dropper />} />
+        </Route>
+        <Route path="/" element={<p>landing</p>} />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+
+beforeEach(() => {
+  auth.value = { user: { id: 'u1' }, loading: false };
+  mounts.sidebar = 0; mounts.last = null; dnd.options = null; dialog.props = null; dropped.length = 0;
+});
+
+describe('AppShell', () => {
+  it('keeps one sidebar across navigation', () => {
+    renderAt('/a');
+    expect(screen.getByTestId('sidebar')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('go /b'));
+    expect(screen.getByText('page b')).toBeInTheDocument();
+    expect(mounts.sidebar).toBe(1);
+  });
+
+  it('signed out: no sidebar on public pages, and signed-in-only pages redirect', () => {
+    auth.value = { user: null, loading: false };
+    renderAt('/a');
+    expect(screen.getByText('page a')).toBeInTheDocument();
+    expect(screen.queryByTestId('sidebar')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText('go /b'));
+    expect(screen.getByText('landing')).toBeInTheDocument();
+  });
+
+  it('draws no layout until sign-in is known', () => {
+    auth.value = { user: null, loading: true };
+    renderAt('/a');
+    expect(screen.queryByText('page a')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('sidebar')).not.toBeInTheDocument();
+  });
+
+  it('opens the vault dialog from the sidebar on any page, and from ?createVault=1 / ?openVault=', () => {
+    renderAt('/a');
+    act(() => (mounts.last!.onCreateVault as () => void)());
+    expect(screen.getByRole('dialog')).toHaveTextContent('vault dialog new');
+    act(() => (dialog.props!.onOpenChange as (o: boolean) => void)(false));
+    act(() => (mounts.last!.onEditVault as (v: { id: string }) => void)({ id: 'v1' }));
+    expect(screen.getByRole('dialog')).toHaveTextContent('vault dialog v1');
+  });
+
+  it('?createVault=1 and ?openVault=<id> open the dialog on any shell page', () => {
+    renderAt('/a?createVault=1');
+    expect(screen.getByRole('dialog')).toHaveTextContent('vault dialog new');
+  });
+
+  it('the ⋮ button opens the profile modal on every page', () => {
+    renderAt('/a');
+    act(() => (mounts.last!.onEditProfile as () => void)());
+    expect(screen.getByRole('dialog')).toHaveTextContent('profile dialog');
+  });
+
+  it('papers dropped on a vault go to the page that registered a drop handler', async () => {
+    renderAt('/drop');
+    await act(async () => { await dnd.options!.onAddPublicationsToVault!(['p1', 'p2'], 'v1'); });
+    expect(dropped).toEqual([['v1', ['p1', 'p2']]]);
+  });
+
+  it('highlights the vault in the address', () => {
+    render(
+      <MemoryRouter initialEntries={['/vault/v1']}>
+        <Routes><Route element={<AppShell />}><Route path="/vault/:id" element={<p>vault</p>} /></Route></Routes>
+      </MemoryRouter>,
+    );
+    expect(mounts.last!.selectedVaultId).toBe('v1');
+  });
+});

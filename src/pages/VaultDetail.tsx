@@ -1,23 +1,18 @@
 import { QRCodeDialog } from '@/components/vaults/QRCodeDialog';
-import { useState, useEffect, useMemo, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { Link, Navigate, useParams, useNavigate, useLocation } from 'react-router-dom';
 import { BrandMark } from '@/components/branding/BrandMark';
 import { useAuth } from '@/hooks/useAuth';
-import { useProfile } from '@/hooks/useProfile';
 import { useVaults, useInvalidateVaults } from '@/hooks/useVaults';
 import { supabase } from '@/integrations/supabase/client';
-import { Publication, Vault } from '@/types/database';
-import { DndContext, DragOverlay } from '@dnd-kit/core';
-import { snapCenterToCursor } from '@dnd-kit/modifiers';
+import { Publication } from '@/types/database';
 import { isEditableRole } from '@/lib/vaultSidebarDnd';
 import { canAskBibbi } from '@/lib/bibbiVaults';
-import { useVaultDragAndDrop } from '@/hooks/useVaultDragAndDrop';
-import { VaultDragOverlayContent } from '@/components/dnd/VaultDragOverlayContent';
 import { formatTimeAgo } from '@/lib/utils';
 import { hasVaultContentSnapshot } from '@/lib/vaultContentCache';
 import { useQueryClient } from '@tanstack/react-query';
 import { formatVaultPublication } from '@/lib/formatVaultPublication';
-import { Sidebar } from '@/components/layout/Sidebar';
+import { useAppShell, useShellDropHandler } from '@/components/layout/appShellContext';
 import { PublicationList } from '@/components/publications/PublicationList';
 import { SyncedPaperNotice } from '@/components/publications/SyncedPaperNotice';
 import { PublicationDialog } from '@/components/publications/PublicationDialog';
@@ -25,15 +20,11 @@ import { PublicationViewDialog } from '@/components/publications/PublicationView
 import { VaultAugmentDialog } from '@/components/publications/VaultAugmentDialog';
 import { PublicationSyncDialog } from '@/components/publications/PublicationSyncDialog';
 import { AddImportDialog } from '@/components/publications/AddImportDialog';
-import { VaultDialog } from '@/components/vaults/VaultDialog';
 import { VaultHealthCheckDialog } from '@/components/vaults/VaultHealthCheckDialog';
 import { CollectionAnalytics } from '@/components/publications/CollectionAnalytics';
-import { ProfileDialog } from '@/components/profile/ProfileDialog';
 import { ExportDialog } from '@/components/publications/ExportDialog';
-import { PageLoadingShell } from '@/components/layout/PageLoadingShell';
+import { PageLoader } from '@/components/ui/loading';
 import { useBibtexExport } from '@/hooks/useBibtexExport';
-import { useVaultLifecycle } from '@/hooks/useVaultLifecycle';
-import { VaultRemovalDialogs } from '@/components/vaults/VaultRemovalDialogs';
 import { usePaperActions } from '@/hooks/usePaperActions';
 import { storeRedirectAfterLogin } from '@/lib/authRedirect';
 import { useVaultAccess, hasCachedVaultAccess } from '@/hooks/useVaultAccess';
@@ -81,8 +72,9 @@ export default function VaultDetail() {
 function VaultDetailPage() {
   const { id: vaultId } = useParams<{ id: string }>();
   const location = useLocation();
-  const { user, loading: authLoading } = useAuth();
-  const { profile } = useProfile();
+  // Inside the app shell (#511), sign-in is always known by now.
+  const { user } = useAuth();
+  const { openMobileMenu, openEditVault, onVaultsChanged } = useAppShell();
   
   // Check if we have cached data for this vault (for instant navigation)
   const queryClient = useQueryClient();
@@ -125,7 +117,6 @@ function VaultDetailPage() {
   // Local state for UI elements
   const { ownedVaults: vaults, sharedVaults, sharedVaultRoles } = useVaults();
   const invalidateVaults = useInvalidateVaults();
-  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
   const { isOpen: isExportDialogOpen, setIsOpen: setIsExportDialogOpen, publications: exportPublications, openExport: handleExportBibtex } = useBibtexExport();
   const [dataReady, setDataReady] = useState(false); // Track when actual data loading is complete
@@ -138,20 +129,14 @@ function VaultDetailPage() {
   const [viewingPublication, setViewingPublication] = useState<Publication | null>(null);
   const currentlyEditingPublicationId = useRef<string | null>(null);
 
-  const [isVaultDialogOpen, setIsVaultDialogOpen] = useState(false);
-  const [editingVault, setEditingVault] = useState<Vault | null>(null);
   // Whether the vault dialog shows a vault the user owns. It can be any vault from the sidebar,
   // so this page's isOwner doesn't decide it.
-  const ownsEditingVault = !!editingVault && !!user && editingVault.user_id === user.id;
   const [isGraphOpen, setIsGraphOpen] = useState(false);
-  const [isProfileDialogOpen, setIsProfileDialogOpen] = useState(false);
   const [isHealthCheckOpen, setIsHealthCheckOpen] = useState(false);
 
   const [deleteConfirmation, setDeleteConfirmation] = useState<Publication | null>(null);
   const [forkSyncOpen, setForkSyncOpen] = useState(false);
   const [bulkDeleteConfirmation, setBulkDeleteConfirmation] = useState<Publication[]>([]);
-  const [deleteVaultConfirmation, setDeleteVaultConfirmation] = useState<Vault | null>(null);
-  const [archiveVaultConfirmation, setArchiveVaultConfirmation] = useState<Vault | null>(null);
 
   // Sync editingPublication with publications array for realtime updates
   // This ensures the dialog shows updated notes when another client makes changes
@@ -257,11 +242,11 @@ function VaultDetailPage() {
     tagCounts: paging.tagCounts,
   }), [paging.total, paging.nextCursor, paging.tagCounts, loadingMore, loadMore, loadAll, setQuery]);
 
-  const refetchVault = async () => {
+  const refetchVault = useCallback(async () => {
     if (!user || !vaultId) return;
     silentRefresh(); // Use silent refresh to avoid showing loading screen
     void invalidateVaults(); // Also refresh sidebar vaults to update visibility icons
-  };
+  }, [user, vaultId, silentRefresh, invalidateVaults]);
 
   // Writing papers and tags: saves, creates, imports, sync and health-check patches, removals.
   const {
@@ -299,13 +284,8 @@ function VaultDetailPage() {
     [vaults, sharedVaults, sharedVaultRoles, vaultId],
   );
 
-  const vaultDnd = useVaultDragAndDrop({
-    userId: user?.id ?? null,
-    ownedVaults: vaults,
-    sharedVaults,
-    sharedVaultRoles,
-    onAddPublicationsToVault: paperActions.addPapersToVault,
-  });
+  // Papers dropped on a sidebar vault (the shell's drag-and-drop) are copied there.
+  useShellDropHandler(paperActions.addPapersToVault);
 
   const handleDeletePublication = async () => {
     if (!deleteConfirmation || !vaultId || !canEdit) return;
@@ -319,21 +299,17 @@ function VaultDetailPage() {
     setBulkDeleteConfirmation([]);
   };
 
-  const { createVault, updateVault } = useVaultLifecycle();
 
   // The vault dialog can show any of the user's vaults (from the sidebar), not just this page's,
   // so what follows a delete or an archive depends on which vault it was.
-  const afterVaultDeleted = (deleted: Vault) => {
-    setIsVaultDialogOpen(false);
-    if (deleted.id === vaultId) navigate('/dashboard');
-  };
-  const afterVaultArchived = (archived: Vault) => {
-    if (archived.id !== vaultId) return;
-    // useVaultAccess's realtime subscription refreshes this page's own `vault`/`isArchived`, but
-    // `currentVault` in VaultContentContext (which QRCodeDialog and other content-area consumers
-    // read) is separate state with its own fetch lifecycle: it doesn't pick up the change itself.
-    updateCurrentVault(archived);
-  };
+  // The shell's vault dialog changed a vault. If it's this one, the page shows the new settings: an
+  // archived vault stays here, marked archived; the shell leaves a deleted one. Other vaults only
+  // change the sidebar, which refreshes itself.
+  useEffect(() => onVaultsChanged((changed, change) => {
+    if (changed.id !== vaultId || change === 'deleted') return;
+    if (change !== 'updated') updateCurrentVault(changed);
+    void refetchVault();
+  }), [onVaultsChanged, vaultId, updateCurrentVault, refetchVault]);
 
 
   const handleFavorite = async () => {
@@ -379,25 +355,6 @@ function VaultDetailPage() {
     }
   };
 
-  // Throws on failure, after a toast, so VaultDialog stays open.
-  const handleSaveVault = async (data: Partial<Vault>) => {
-    if (editingVault) {
-      // The sidebar can open any vault's settings here, not just this page's vault. The database
-      // refuses a vault the user doesn't own, and updateVault says so.
-      const updated = await updateVault(editingVault.id, data);
-      // Keep the dialog open with the saved data
-      setEditingVault(updated);
-      if (updated.id === vaultId) {
-        updateCurrentVault(updated);
-        silentRefresh();
-      }
-      return updated;
-    }
-    const created = await createVault(data);
-    navigate(`/vault/${created.id}`);
-    silentRefresh();
-    return created;
-  };
 
 
   // State to track loading state to prevent flickering
@@ -421,16 +378,16 @@ function VaultDetailPage() {
 
   // Track loading state changes to prevent flickering
   useEffect(() => {
-    const isLoading = accessStatus === 'loading' || authLoading || contentLoading;
+    const isLoading = accessStatus === 'loading' || contentLoading;
 
-    if (!hasStartedInitialLoad && (accessStatus === 'loading' || authLoading || contentLoading)) {
+    if (!hasStartedInitialLoad && (accessStatus === 'loading' || contentLoading)) {
       setHasStartedInitialLoad(true);
     }
 
     if (hasStartedInitialLoad && !isLoading && !dataReady) {
       setDataReady(true);
     }
-  }, [accessStatus, authLoading, contentLoading, hasStartedInitialLoad, dataReady]);
+  }, [accessStatus, contentLoading, hasStartedInitialLoad, dataReady]);
 
   // Determine if we should show the loading screen.
   // Cached vaults should render immediately while access/content silently refresh.
@@ -438,13 +395,13 @@ function VaultDetailPage() {
   const shouldShowLoading = !hasCachedContentForRoute && hasStartedInitialLoad && !dataReady;
 
   // Signed out at a public vault's app address: its public page is the one made for visitors (#494).
-  const visitorRedirect = publicVaultRedirect({ signedIn: !!user, authLoading, vault });
+  const visitorRedirect = publicVaultRedirect({ signedIn: !!user, authLoading: false, vault });
   if (visitorRedirect) return <Navigate to={visitorRedirect} replace />;
 
   // Show loading state while access is being checked and content is loading.
   // Do not regress cached route transitions back to the cold-load phase screen.
   if (shouldShowLoading || (accessStatus === 'loading' && !hasCachedContentForRoute)) {
-    return <PageLoadingShell message="loading_vault" selectedVaultId={vaultId ?? null} />;
+    return <PageLoader message="loading_vault" />;
   }
 
   // Only show access-related screens after access check is fully complete
@@ -496,35 +453,7 @@ function VaultDetailPage() {
   })();
 
   return (
-    <DndContext
-      sensors={vaultDnd.sensors}
-      onDragStart={vaultDnd.handleDragStart}
-      onDragEnd={vaultDnd.handleDragEnd}
-      onDragCancel={vaultDnd.handleDragCancel}
-    >
-    <div className="min-h-screen bg-background flex">
-      <Sidebar
-        vaults={vaultDnd.orderedOwnedVaults}
-        sharedVaults={vaultDnd.orderedSharedVaults}
-        droppableVaultIds={vaultDnd.droppableVaultIds}
-        isDraggingPublication={vaultDnd.activeDrag?.type === 'publication'}
-        selectedVaultId={currentVault?.id || null}
-        onSelectVault={() => {}}
-        onCreateVault={() => {
-          setEditingVault(null);
-          setIsVaultDialogOpen(true);
-        }}
-        onEditVault={(vault) => {
-          setEditingVault(vault);
-          setIsVaultDialogOpen(true);
-        }}
-        isMobileOpen={isMobileSidebarOpen}
-        onMobileClose={() => setIsMobileSidebarOpen(false)}
-        profile={profile}
-        onEditProfile={() => setIsProfileDialogOpen(true)}
-      />
-
-      <main className="flex-1 lg:pl-72 min-w-0 flex flex-col min-h-screen">
+    <>
         {/* Vault Header */}
         <div className="border-b border-border bg-card/50 backdrop-blur-xl lg:sticky lg:top-0 lg:z-30 shrink-0">
           <div className="px-3 sm:px-4 py-1.5 sm:py-3">
@@ -747,12 +676,16 @@ function VaultDetailPage() {
             setAugmentPublications([]);
             setIsAugmentDialogOpen(true);
           } : undefined}
-          onMobileMenuOpen={() => setIsMobileSidebarOpen(true)}
+          onMobileMenuOpen={openMobileMenu}
           onOpenGraph={() => setIsGraphOpen(true)}
-          onEditVault={isOwner && currentVault ? () => {
-            setEditingVault(vault);
-            setIsVaultDialogOpen(true);
-          } : undefined}
+          onEditVault={isOwner && currentVault ? () => openEditVault(vault, {
+            // The panel works on its own copy of the papers and changes only their sections, so
+            // only those fields come back: other changes made meanwhile stay.
+            onPublicationsChange: (next) => updatePublications(next.map((pub) => ({
+              id: pub.id,
+              patch: { section_id: pub.section_id, section_position: pub.section_position },
+            }))),
+          }) : undefined}
           canEditTags={canEdit}
           onUpdateTag={canEdit ? handleUpdateTag : undefined}
           onDeleteTag={canEdit ? handleDeleteTag : undefined}
@@ -766,7 +699,6 @@ function VaultDetailPage() {
           isLoadingPublications={contentLoading && publications.length === 0}
           loadingMessage="loading_papers"
         />
-      </main>
 
       <PublicationDialog
         open={isPublicationDialogOpen}
@@ -846,35 +778,6 @@ function VaultDetailPage() {
         updatePdfAsset={canEdit ? updatePdfAsset : undefined}
       />
 
-      <VaultDialog
-          key={editingVault ? `${editingVault.id}-${editingVault.updated_at}` : 'new-vault'}
-          open={isVaultDialogOpen}
-          onOpenChange={(open) => {
-            setIsVaultDialogOpen(open);
-          }}
-          vault={editingVault}
-          // The panel works on its own copy of the papers and changes only their sections, so
-          // only those fields come back: other changes made meanwhile stay.
-          onPublicationsChange={(next) => updatePublications(next.map((pub) => ({
-            id: pub.id,
-            patch: { section_id: pub.section_id, section_position: pub.section_position },
-          })))}
-          onSave={!editingVault || ownsEditingVault ? handleSaveVault : undefined}
-          onUpdate={refetchVault}
-          onDelete={ownsEditingVault ? (vault) => {
-            setDeleteVaultConfirmation(vault);
-            setIsVaultDialogOpen(false);
-          } : undefined}
-          onArchive={ownsEditingVault ? (vault) => {
-            setArchiveVaultConfirmation(vault);
-            setIsVaultDialogOpen(false);
-          } : undefined}
-      />
-
-      <ProfileDialog
-        open={isProfileDialogOpen}
-        onOpenChange={setIsProfileDialogOpen}
-      />
 
       <CollectionAnalytics
         open={isGraphOpen && wholeVaultReady != null}
@@ -962,19 +865,6 @@ function VaultDetailPage() {
         </AlertDialogContent>
       </AlertDialog>
 
-      <VaultRemovalDialogs
-        deleteTarget={deleteVaultConfirmation}
-        onDeleteTargetChange={setDeleteVaultConfirmation}
-        archiveTarget={archiveVaultConfirmation}
-        onArchiveTargetChange={setArchiveVaultConfirmation}
-        onDeleted={afterVaultDeleted}
-        onArchived={afterVaultArchived}
-      />
-
-      <DragOverlay modifiers={[snapCenterToCursor]} style={{ width: 'fit-content' }}>
-        <VaultDragOverlayContent activeDrag={vaultDnd.activeDrag} />
-      </DragOverlay>
-    </div>
-    </DndContext>
+    </>
   );
 }

@@ -1,40 +1,24 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { PageLoadingShell } from '@/components/layout/PageLoadingShell';
-import { useNavigate } from 'react-router-dom';
 import { useInbox } from '@/hooks/useInbox';
 import { useLibraryScope } from '@/hooks/useLibraryScope';
 import { useAuth } from '@/hooks/useAuth';
-import { useProfile } from '@/hooks/useProfile';
 import { supabase } from '@/integrations/supabase/client';
 import { fetchMatchCandidates, fetchPaperTitles } from '@/lib/libraryPaging';
-import { useVaultLifecycle } from '@/hooks/useVaultLifecycle';
 import { duplicateColumns, duplicateIdOf, findDuplicateForItem } from '@/lib/inboxDedup';
 import { suggestVaultForItem, suggestTagsForItem } from '@/lib/inboxSuggestions';
 import { InboxCaptureForm } from '@/components/inbox/InboxCaptureForm';
 import { InboxQueue } from '@/components/inbox/InboxQueue';
 import { handleError, showError } from '@/lib/toast';
-import { SidebarDndBoundary } from '@/components/layout/SidebarDndBoundary';
 import { MobileMenuButton } from '@/components/layout/MobileMenuButton';
-import { ProfileDialog } from '@/components/profile/ProfileDialog';
-import { VaultDialog } from '@/components/vaults/VaultDialog';
+import { useAppShell } from '@/components/layout/appShellContext';
 import { Inbox as InboxIcon, AlertCircle, Compass } from 'lucide-react';
-import type { Vault } from '@/types/database';
 
 export function Inbox() {
-  const navigate = useNavigate();
-  const { user, loading: authLoading } = useAuth();
-  const { profile, refetch: refetchProfile } = useProfile();
+  const { user } = useAuth();
+  const { isMobileMenuOpen, openMobileMenu } = useAppShell();
   const { ownedVaults, sharedVaults, sharedVaultRoles, tags, loading: scopeLoading } = useLibraryScope();
   const { items, acceptItem, rejectItem, mergeItem, postponeItem, updateItemHints, refresh } = useInbox();
   const [duplicateTitles, setDuplicateTitles] = useState<Record<string, string>>({});
-  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
-  const [isProfileDialogOpen, setIsProfileDialogOpen] = useState(false);
-  const [isVaultDialogOpen, setIsVaultDialogOpen] = useState(false);
-  const [editingVault, setEditingVault] = useState<Vault | null>(null);
-
-  useEffect(() => {
-    if (!authLoading && !user) navigate('/');
-  }, [user, authLoading, navigate]);
 
   // Filing a paper requires write access, so a viewer-only shared vault isn't
   // offered: accepting into it would be refused. Also used for the suggestion
@@ -45,12 +29,6 @@ export function Inbox() {
     [ownedVaults, sharedVaults, sharedVaultRoles],
   );
 
-  const { updateVault } = useVaultLifecycle();
-  // Throws on failure, after a toast, so VaultDialog stays open.
-  const handleSaveVault = async (data: Partial<Vault>) => {
-    if (!editingVault) return;
-    return updateVault(editingVault.id, data);
-  };
 
   // Score each not-yet-scored item, once the vaults it could be filed into are known.
   //
@@ -149,34 +127,14 @@ export function Inbox() {
   const duplicateCount = items.filter((item) => duplicateTitles[item.id]).length;
   const readyToFileCount = items.filter((item) => item.suggested_vault_id !== null).length;
 
-  if (authLoading) {
-    return <PageLoadingShell message="loading_inbox" />;
-  }
-
   if (!user) {
     return null;
   }
 
   return (
-    <div className="flex min-h-screen bg-background">
-      <SidebarDndBoundary
-        vaults={ownedVaults}
-        sharedVaults={sharedVaults}
-        selectedVaultId={null}
-        onSelectVault={(vaultId) => (vaultId ? navigate(`/vault/${vaultId}`) : navigate('/dashboard'))}
-        onCreateVault={() => navigate('/dashboard?createVault=1')}
-        isMobileOpen={isMobileSidebarOpen}
-        onMobileClose={() => setIsMobileSidebarOpen(false)}
-        profile={profile}
-        onEditProfile={() => setIsProfileDialogOpen(true)}
-        onEditVault={(vault) => {
-          setEditingVault(vault);
-          setIsVaultDialogOpen(true);
-        }}
-      />
-      <main className="flex-1 lg:pl-72 min-w-0 flex flex-col min-h-screen">
-        {!isMobileSidebarOpen && (
-          <MobileMenuButton onClick={() => setIsMobileSidebarOpen(true)} className="absolute top-2 left-2 z-10 sm:top-4 sm:left-4" />
+    <>
+        {!isMobileMenuOpen && (
+          <MobileMenuButton onClick={openMobileMenu} className="absolute top-2 left-2 z-10 sm:top-4 sm:left-4" />
         )}
 
         {/* Overview header -- explains what the inbox is for (not obvious to
@@ -225,25 +183,6 @@ export function Inbox() {
             onPostpone={handlePostpone}
           />
         </div>
-      </main>
-
-      <ProfileDialog
-        open={isProfileDialogOpen}
-        onOpenChange={(open) => {
-          setIsProfileDialogOpen(open);
-          if (!open) {
-            void refetchProfile();
-          }
-        }}
-      />
-
-      <VaultDialog
-        open={isVaultDialogOpen}
-        onOpenChange={setIsVaultDialogOpen}
-        vault={editingVault}
-        onSave={handleSaveVault}
-        onUpdate={() => {}}
-      />
-    </div>
+    </>
   );
 }

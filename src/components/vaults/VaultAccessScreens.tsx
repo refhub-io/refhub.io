@@ -51,13 +51,13 @@ export function VaultAccessErrorScreen({ signedIn, onBack, onRetry }: BackProps 
 /** The vault doesn't exist, or is private and not yours. */
 export function VaultNotFoundScreen({ signedIn, onBack }: BackProps) {
   return (
-    <main className="flex min-h-screen items-center bg-background">
+    <div className="flex min-h-screen items-center bg-background">
       <NotFoundMessage subject="vault">
         <Button onClick={onBack} className="rounded-full font-mono">
           {backLabel(signedIn)}
         </Button>
       </NotFoundMessage>
-    </main>
+    </div>
   );
 }
 

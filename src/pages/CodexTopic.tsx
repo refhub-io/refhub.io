@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { PageLoadingShell } from '@/components/layout/PageLoadingShell';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { PageLoader } from '@/components/ui/loading';
+import { useParams, Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { logger } from '@/lib/logger';
 import { cn } from '@/lib/utils';
@@ -14,17 +14,12 @@ import { fetchCodexTopicSummary, type CodexTopicSummary } from '@/lib/codexTopic
 import { usePagedCodexTopic } from '@/hooks/usePagedCodexTopic';
 import { persistedVaultQuery } from '@/lib/vaultPaging';
 import { useAuth } from '@/hooks/useAuth';
-import { useProfile } from '@/hooks/useProfile';
-import { useVaults } from '@/hooks/useVaults';
-import { useVaultLifecycle } from '@/hooks/useVaultLifecycle';
-import { SidebarDndBoundary } from '@/components/layout/SidebarDndBoundary';
+import { useAppShell } from '@/components/layout/appShellContext';
 import { MobileMenuButton } from '@/components/layout/MobileMenuButton';
 import { usePublicColumns } from '@/hooks/usePublicColumns';
 import { PublicationList } from '@/components/publications/PublicationList';
 import { PublicationViewDialog } from '@/components/publications/PublicationViewDialog';
 import { ExportDialog } from '@/components/publications/ExportDialog';
-import { ProfileDialog } from '@/components/profile/ProfileDialog';
-import { VaultDialog } from '@/components/vaults/VaultDialog';
 import {
   Select,
   SelectContent,
@@ -56,20 +51,14 @@ function toTopicMatches(
 
 export default function CodexTopic() {
   const { topicSlug } = useParams();
-  const navigate = useNavigate();
   const topic = topicSlug ? slugToTopic(topicSlug) : '';
   useDocumentTitle(topic ? `${topic} · the codex` : null);
   // The properties visitors see on topic pages (public defaults), shared by both lists.
   const topicColumns = usePublicColumns('topic');
 
-  const { user, loading: authLoading } = useAuth();
-  const { profile, refetch: refetchProfile } = useProfile();
-  const { ownedVaults, sharedVaults } = useVaults();
-  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+  const { user } = useAuth();
+  const { openMobileMenu } = useAppShell();
   const [topicContextOpen, setTopicContextOpen] = useState(false);
-  const [isProfileDialogOpen, setIsProfileDialogOpen] = useState(false);
-  const [isVaultDialogOpen, setIsVaultDialogOpen] = useState(false);
-  const [editingVault, setEditingVault] = useState<Vault | null>(null);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -149,21 +138,8 @@ export default function CodexTopic() {
   // Tag badges on this page come from each match's `signals`, not FilterBuilder's tag picker.
   const tagsForList: Tag[] = [];
 
-  const { updateVault } = useVaultLifecycle();
-  // Throws on failure, after a toast, so VaultDialog stays open.
-  const handleSaveVault = async (data: Partial<Vault>) => {
-    if (!editingVault) return;
-    return updateVault(editingVault.id, data);
-  };
-
-  // Until sign-in is known, no layout: drawn signed-out first, the page would jump sideways when the
-  // user arrives (the sidebar and its room come with them).
-  if (authLoading) {
-    return <PageLoadingShell message="loading_topic" />;
-  }
-
   if (loading) {
-    return <PageLoadingShell message="loading_topic" />;
+    return <PageLoader message="loading_topic" />;
   }
 
   if (error) {
@@ -176,25 +152,7 @@ export default function CodexTopic() {
   }
 
   return (
-    <div className="min-h-screen bg-background flex">
-      {user && (
-        <SidebarDndBoundary
-          vaults={ownedVaults}
-          sharedVaults={sharedVaults}
-          selectedVaultId={null}
-          onSelectVault={(vaultId) => (vaultId ? navigate(`/vault/${vaultId}`) : navigate('/dashboard'))}
-          onCreateVault={() => navigate('/dashboard?createVault=1')}
-          isMobileOpen={isMobileSidebarOpen}
-          onMobileClose={() => setIsMobileSidebarOpen(false)}
-          profile={profile}
-          onEditProfile={() => setIsProfileDialogOpen(true)}
-          onEditVault={(vault) => {
-            setEditingVault(vault);
-            setIsVaultDialogOpen(true);
-          }}
-        />
-      )}
-      <main className={`flex-1 min-w-0 flex flex-col min-h-screen ${user ? 'lg:pl-72' : ''}`}>
+    <div className="flex-1 min-w-0 flex flex-col min-h-screen">
         <div className="border-b border-border bg-card/50 backdrop-blur-xl px-4 py-3">
           <div className="flex items-center gap-3">
             <div className="flex items-center gap-2 shrink-0">
@@ -273,7 +231,7 @@ export default function CodexTopic() {
         {(summary?.directTotal ?? 0) === 0 ? (
           <div className="p-8 text-center">
             {user && (
-              <MobileMenuButton onClick={() => setIsMobileSidebarOpen(true)} className="mb-4" />
+              <MobileMenuButton onClick={openMobileMenu} className="mb-4" />
             )}
             <p className="text-muted-foreground font-mono text-sm">// no_public_papers_match_this_topic_yet</p>
           </div>
@@ -302,7 +260,7 @@ export default function CodexTopic() {
               onExportBibtex={(pubs) => {
                 if (pubs.length > 0) setExportPublications(pubs);
               }}
-              onMobileMenuOpen={() => setIsMobileSidebarOpen(true)}
+              onMobileMenuOpen={openMobileMenu}
             />
           </>
         )}
@@ -339,11 +297,10 @@ export default function CodexTopic() {
               onExportBibtex={(pubs) => {
                 if (pubs.length > 0) setExportPublications(pubs);
               }}
-              onMobileMenuOpen={() => setIsMobileSidebarOpen(true)}
+              onMobileMenuOpen={openMobileMenu}
             />
           </div>
         )}
-      </main>
 
       <PublicationViewDialog
         open={!!viewingPublication}
@@ -365,23 +322,6 @@ export default function CodexTopic() {
         vaultName={topic}
       />
 
-      <ProfileDialog
-        open={isProfileDialogOpen}
-        onOpenChange={(open) => {
-          setIsProfileDialogOpen(open);
-          if (!open) {
-            void refetchProfile();
-          }
-        }}
-      />
-
-      <VaultDialog
-        open={isVaultDialogOpen}
-        onOpenChange={setIsVaultDialogOpen}
-        vault={editingVault}
-        onSave={handleSaveVault}
-        onUpdate={() => {}}
-      />
     </div>
   );
 }
