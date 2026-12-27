@@ -63,5 +63,6 @@ export function useVaultHeaderInfo(vault: Pick<Vault, 'id' | 'user_id'> | null) 
       prev && { ...prev, favoritesCount: Math.max(0, prev.favoritesCount + delta) });
   }, [queryClient, vaultId]);
 
-  return { ...(query.data ?? EMPTY), adjustFavorites };
+  // loaded: the counts, owner and fork info are known (or failed), so a header can draw them once.
+  return { ...(query.data ?? EMPTY), adjustFavorites, loaded: query.data !== undefined || query.isError };
 }

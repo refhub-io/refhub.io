@@ -61,7 +61,8 @@ Every PR description mentions the GitHub issue(s) it relates to — never leave 
 - one toast, loader and shortcut API;
 - database functions are measured at scale, under the 8 s timeout;
 - tests that fail first, SQL tests for migrations, a browser check for UI;
-- contracts across repos have a test or scheduled check.
+- contracts across repos have a test or scheduled check;
+- a section waits for its data or reserves its final size, so nothing moves once drawn (the `layout` e2e view checks it, with sign-in held back too).
 
 If a change can't follow one of them, say so in the PR and why.
 
