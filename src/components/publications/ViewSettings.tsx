@@ -1,6 +1,7 @@
 import { type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { useColumnWidths } from '@/hooks/useColumnWidths';
 import { Label } from '@/components/ui/label';
 import {
   Popover,
@@ -104,6 +105,7 @@ export function ViewSettings({
 
   // Use external props if provided, otherwise use persisted values
   const currentViewMode = externalViewMode ?? persistedViewMode;
+  const { widths: columnWidths, resetAll: resetColumnWidths } = useColumnWidths();
   const currentVisibleColumns = externalVisibleColumns ?? persistedVisibleColumns;
 
   const handleViewModeChange = (mode: ViewMode) => {
@@ -134,9 +136,10 @@ export function ViewSettings({
 
   return (
     <div className="flex items-center gap-2">
-      {/* View Mode Toggle */}
-      {showViewMode && viewHint}
-      {showViewMode && <div className={cn(
+      {/* View Mode Toggle, its shortcut hint 4px before it like the toolbar's other hints */}
+      {showViewMode && <div className="flex items-center gap-1">
+      {viewHint}
+      <div className={cn(
         "flex items-center border border-input rounded-lg overflow-visible relative",
         (isViewModeChanged || isVisibleColumnsChanged) && 'bg-primary/10 border-primary'
       )}>
@@ -170,9 +173,11 @@ export function ViewSettings({
         {currentViewMode === 'table' && ( // Show indicator when current mode is table (not default)
           <span className="absolute -top-1 -right-1 w-2 h-2 bg-primary rounded-full z-10"></span>
         )}
+      </div>
       </div>}
 
-      {/* Column Settings */}
+      {/* Column Settings, with its hint the same way */}
+      <div className="flex items-center gap-1">
       {propertiesHint}
       <Popover open={propertiesOpen} onOpenChange={onPropertiesOpenChange}>
         <PopoverTrigger asChild>
@@ -229,9 +234,25 @@ export function ViewSettings({
                 </div>
               ))}
             </div>
+            {currentViewMode === 'table' && (
+              <div className="space-y-2 border-t border-border pt-3">
+                <p className="text-xs text-muted-foreground font-mono">// drag a header's edge to resize a column</p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-7 w-full px-2 font-mono text-xs"
+                  disabled={Object.keys(columnWidths).length === 0}
+                  onClick={resetColumnWidths}
+                >
+                  reset_widths
+                </Button>
+              </div>
+            )}
           </div>
         </PopoverContent>
       </Popover>
+      </div>
     </div>
   );
 }
