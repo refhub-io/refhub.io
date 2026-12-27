@@ -8,35 +8,16 @@ export interface PaperRow {
 }
 
 /**
- * Gives a paper exactly these tags, adding and removing links as needed. A vault copy's links
- * name it in vault_publication_id, a library paper's in publication_id.
+ * Gives a paper exactly these tags, in one transaction (set_paper_tags): a vault copy by its
+ * vault_publications id, a library paper by its publications id.
  */
 export async function replacePaperTags(
   supabase: SupabaseClient,
   paper: { id: string; vaultCopy: boolean },
   tagIds: string[],
 ): Promise<void> {
-  const column = paper.vaultCopy ? 'vault_publication_id' : 'publication_id';
-  const { data: existing, error: fetchError } = await supabase
-    .from('publication_tags')
-    .select('tag_id')
-    .eq(column, paper.id);
-  if (fetchError) throw fetchError;
-
-  const existingIds = (existing ?? []).map((row: { tag_id: string }) => row.tag_id);
-  const toRemove = existingIds.filter((id) => !tagIds.includes(id));
-  const toAdd = tagIds.filter((id) => !existingIds.includes(id));
-
-  if (toRemove.length > 0) {
-    const { error } = await supabase.from('publication_tags').delete().eq(column, paper.id).in('tag_id', toRemove);
-    if (error) throw error;
-  }
-  if (toAdd.length > 0) {
-    const { error } = await supabase.from('publication_tags').insert(toAdd.map((tagId) => ({
-      publication_id: paper.vaultCopy ? null : paper.id,
-      vault_publication_id: paper.vaultCopy ? paper.id : null,
-      tag_id: tagId,
-    })));
-    if (error) throw error;
-  }
+  const { error } = await supabase.rpc('set_paper_tags', paper.vaultCopy
+    ? { p_vault_publication_id: paper.id, p_tag_ids: tagIds }
+    : { p_publication_id: paper.id, p_tag_ids: tagIds });
+  if (error) throw error;
 }

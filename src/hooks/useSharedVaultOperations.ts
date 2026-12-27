@@ -273,61 +273,25 @@ export function useSharedVaultOperations({
     edits.addPublicationTagLinks(tempLinks);
 
     try {
-      // Validate that all tag IDs belong to this vault, or are one of the
-      // signed-in user's own personal (vault_id IS NULL) tags -- VaultContentContext's
-      // `tags` now surfaces both kinds (issue #233), so a paper that already
-      // carries a personal tag must still pass this check on any edit that
-      // resubmits the full tag set, not just the vault-scoped ones being
-      // added/removed.
-      if (newTagIds.length > 0) {
-        const [vaultScopedRes, userScopedRes] = await Promise.all([
-          supabase.from('tags').select('id').in('id', newTagIds).eq('vault_id', vaultId),
-          supabase.from('tags').select('id').in('id', newTagIds).eq('user_id', userId).is('vault_id', null),
-        ]);
-        if (vaultScopedRes.error) throw vaultScopedRes.error;
-        if (userScopedRes.error) throw userScopedRes.error;
+      // One transaction (set_paper_tags), which also checks every tag is one this paper may have:
+      // the vault's, or the signed-in user's own personal tag (issue #233).
+      const { error: saveError } = await supabase.rpc('set_paper_tags', {
+        p_vault_publication_id: publicationId,
+        p_tag_ids: newTagIds,
+      });
+      if (saveError) throw saveError;
 
-        const validTagIds = new Set([
-          ...(vaultScopedRes.data?.map(tag => tag.id) || []),
-          ...(userScopedRes.data?.map(tag => tag.id) || []),
-        ]);
-        const invalidTags = newTagIds.filter(id => !validTagIds.has(id));
-
-        if (invalidTags.length > 0) {
-          throw new Error('Some tags do not belong to this vault');
-        }
-      }
-
-      // Delete removed tags
-      if (tagsToRemove.length > 0) {
-        const { error: deleteError } = await supabase
-          .from('publication_tags')
-          .delete()
-          .eq('vault_publication_id', publicationId)
-          .in('tag_id', tagsToRemove);
-
-        if (deleteError) throw deleteError;
-      }
-
-      // Insert new tags
+      // Swap the temporary links for the saved ones.
       if (tagsToAdd.length > 0) {
-        const { data: insertedTags, error: insertError } = await supabase
+        const { data: savedLinks, error: readError } = await supabase
           .from('publication_tags')
-          .insert(
-            tagsToAdd.map(tagId => ({
-              publication_id: null,
-              vault_publication_id: publicationId,
-              tag_id: tagId,
-            }))
-          )
-          .select();
-
-        if (insertError) throw insertError;
-
-        // Replace temporary IDs with real ones
-        if (insertedTags) {
+          .select('*')
+          .eq('vault_publication_id', publicationId);
+        // The tags are saved either way; if the read fails, the temporary links stand in until the
+        // next load.
+        if (!readError) {
           edits.removePublicationTagLinks(tempLinks.map(link => link.id));
-          edits.addPublicationTagLinks(insertedTags as PublicationTag[]);
+          edits.addPublicationTagLinks((savedLinks ?? []).filter(row => tagsToAdd.includes(row.tag_id)) as PublicationTag[]);
         }
       }
 

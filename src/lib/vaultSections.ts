@@ -64,15 +64,20 @@ export async function deleteVaultSection(
   if (error) throw error;
 }
 
-/** Persists a new section order — orderedIds is the full list of a vault's section ids, in the desired order. */
+/**
+ * Persists a new section order in one transaction (arrange_sections): every section of the vault,
+ * in the new order. Papers are left where they are.
+ */
 export async function reorderVaultSections(
   supabase: SupabaseClient,
-  orderedIds: string[],
+  vaultId: string,
+  sections: { id: string; name: string }[],
 ): Promise<void> {
-  for (let i = 0; i < orderedIds.length; i++) {
-    const { error } = await supabase.from('vault_sections').update({ position: i }).eq('id', orderedIds[i]);
-    if (error) throw error;
-  }
+  const { error } = await supabase.rpc('arrange_sections', {
+    p_vault_id: vaultId,
+    p_sections: sections.map((section) => ({ section_id: section.id, name: section.name })),
+  });
+  if (error) throw error;
 }
 
 /** Patches a vault_publications row's section/featured fields. Owner-only — enforced server-side by the vault_publications_section_owner_only trigger. */
