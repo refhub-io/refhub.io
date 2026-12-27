@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.20.2] - 2026-12-27
+
+### Fixed
+- **Account settings no longer reload when you come back to the tab.** Returning to the tab refreshes the session token, and the API keys, provider keys and Google Drive panels reloaded on every new token, flashing their loading state. Like the language model keys panel, they now reload only when you sign in or out, and their requests always use the latest token. One hook, `src/hooks/useSessionToken.ts`, is shared by all four panels, and `tokenRefresh.test.tsx` pins it.
+
 ## [3.20.0] - 2026-12-27
 
 ### Added
