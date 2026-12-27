@@ -28,9 +28,12 @@ export async function openBrowser({ repo, chrome = process.env.CHROME_PATH ?? 'c
   let id = 0;
   const pending = new Map();
   const consoleErrors = [];
+  /** @type {Set<(msg: any) => void>} */
+  const listeners = new Set();
   ws.addEventListener('message', (event) => {
     const msg = JSON.parse(event.data);
     if (msg.id && pending.has(msg.id)) { pending.get(msg.id)(msg); pending.delete(msg.id); return; }
+    for (const listener of listeners) listener(msg);
     if (msg.method === 'Runtime.exceptionThrown') consoleErrors.push(msg.params.exceptionDetails?.exception?.description ?? msg.params.exceptionDetails?.text);
     if (msg.method === 'Runtime.consoleAPICalled' && msg.params.type === 'error') consoleErrors.push(msg.params.args.map((a) => a.value ?? a.description).join(' '));
     // A JavaScript dialog blocks the page and every call into it: accept it, and count it as an error.
@@ -57,6 +60,8 @@ export async function openBrowser({ repo, chrome = process.env.CHROME_PATH ?? 'c
   };
   return {
     send, evaluate, consoleErrors,
+    /** Listens to browser events (e.g. Fetch.requestPaused); returns a function that stops listening. */
+    on(listener) { listeners.add(listener); return () => listeners.delete(listener); },
     async goto(url) { await send('Page.navigate', { url }); await sleep(400); },
     /** Waits until a page expression is truthy; throws with `label` after `timeout`. */
     async waitFor(expression, { timeout = 20000, label = expression } = {}) {
