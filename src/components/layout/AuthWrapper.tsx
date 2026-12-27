@@ -12,7 +12,7 @@ const AuthWrapper = ({ children }: { children: React.ReactNode }) => {
   if (loading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
-        <LoadingSpinner size="md" />
+        <LoadingSpinner size="md" fixedWidth />
       </div>
     );
   }

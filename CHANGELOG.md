@@ -6,6 +6,21 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.18.1] - 2026-12-27
+
+### Security
+- **A key limited to some vaults is revoked when the last of them is deleted** (migration `20270105000000_revoke_key_without_vaults.sql`).
+  - A key's vault limits are rows in `api_key_vaults`, deleted along with their vault. The API read a key with no rows as unlimited.
+  - So deleting a limited key's last vault turned the key, without notice, into one that reaches every vault you can read. For a vault shared with you, its owner deleting it did the same.
+  - A trigger now revokes the key when its last limit goes, and it shows as revoked in your key list. Keys made without vault limits are untouched.
+  - The trigger locks the key's row first. Otherwise two of a key's vaults deleted at the same moment would each still see the other's row, and neither would revoke the key (reproduced with two concurrent sessions; with the lock, the key is revoked).
+  - Checked by `test/sql/api-key-vault-limits.sql` (8 checks): a single vault; two vaults deleted one at a time; a shared vault deleted by its owner; unlimited keys; a key already revoked keeps its time; deleting a key itself; the trigger function isn't callable by users.
+
+### Fixed
+- **The loading spinner doesn't move while it cycles.** Its text ("loading.", "fetching..") changed width every 400 ms, so a centred loader slid a few pixels each time, and the e2e layout check failed whenever a page took a moment to load.
+  - The dots now always have a three-character slot, so text beside an inline spinner doesn't jitter.
+  - Loaders centred on their own (`fixedWidth`: the page loader, sign-in, the codex and researchers lists while loading more, the paper picker) keep the width of the longest word.
+
 ## [3.18.0] - 2026-12-27
 
 ### Fixed
