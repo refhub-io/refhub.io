@@ -145,12 +145,12 @@ export default function OAuthConsent() {
         <fieldset className="space-y-2">
           <legend className="mb-2 font-mono text-xs text-primary">// what_it_may_do</legend>
           <Choice name="access" checked={access === 'read'} onChange={() => setAccess('read')} label="read only" hint="search and read your papers, tags, notes and pdfs" />
-          <Choice name="access" checked={access === 'write'} onChange={() => setAccess('write')} label="read and write" hint="also add and edit papers, tags, sections and relations, and export" />
+          <Choice name="access" checked={access === 'write'} onChange={() => setAccess('write')} label="read and write" hint="also add and edit papers, tags and links between papers, and export" />
           <div className="flex items-start gap-3 rounded-xl border border-border p-3">
             <Checkbox id="oauth-manage" checked={manageVaults} onCheckedChange={(v) => setManageVaults(v === true)} className="mt-0.5" />
             <Label htmlFor="oauth-manage" className="space-y-0.5">
               <span className="block text-sm">manage vaults</span>
-              <span className="block text-xs font-normal text-muted-foreground">create vaults, share them and change who sees them. it still asks you before anything permanent.</span>
+              <span className="block text-xs font-normal text-muted-foreground">create vaults, arrange sections, share vaults and change who sees them. it still asks you before anything permanent.</span>
             </Label>
           </div>
         </fieldset>

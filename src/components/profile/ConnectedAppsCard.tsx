@@ -2,7 +2,7 @@
 // consent page. Each is an API key made for that app, labelled "<name> via <host> (connected app)";
 // disconnecting revokes it, and the app has to ask again.
 import { useState } from 'react';
-import { Loader2 as LoadingIcon, Plug, Unplug } from 'lucide-react';
+import { ExternalLink, Loader2 as LoadingIcon, Plug, Unplug } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { getMcpUrl, type ApiKeyRecord } from '@/lib/apiKeys';
 import { describeConnectedApp } from '@/lib/connectedApps';
+import { CHAT_APP_LISTINGS, type ChatAppListing } from '@/config/chatAppListings';
 
 
 function accessOf(app: ApiKeyRecord) {
@@ -21,10 +22,11 @@ function accessOf(app: ApiKeyRecord) {
 
 const when = (value: string | null) => (value ? new Date(value).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : 'never');
 
-export function ConnectedAppsCard({ apps, onDisconnect, mcpUrl = getMcpUrl() }: {
+export function ConnectedAppsCard({ apps, onDisconnect, mcpUrl = getMcpUrl(), listings = CHAT_APP_LISTINGS }: {
   apps: ApiKeyRecord[];
   onDisconnect: (app: ApiKeyRecord) => Promise<void>;
   mcpUrl?: string;
+  listings?: ChatAppListing[];
 }) {
   const [target, setTarget] = useState<ApiKeyRecord | null>(null);
   const [busy, setBusy] = useState(false);
@@ -48,6 +50,18 @@ export function ConnectedAppsCard({ apps, onDisconnect, mcpUrl = getMcpUrl() }: 
         <CardDescription className="font-mono">chat apps you let into refhub. each has its own key; disconnect one and it has to ask again.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-3 px-4 pb-4 sm:px-6 sm:pb-6">
+        {/* refhub's listings in each chat app's directory: links once live, pending until then */}
+        <div className="flex flex-wrap gap-2">
+          {listings.map(({ app, url }) => (url ? (
+            <Button key={app} asChild variant="outline" size="sm" className="font-mono">
+              <a href={url} target="_blank" rel="noopener noreferrer"><ExternalLink className="h-4 w-4" />add to {app}</a>
+            </Button>
+          ) : (
+            <Button key={app} type="button" variant="outline" size="sm" className="font-mono" disabled title="refhub's listing is waiting for review; add it as a custom connector meanwhile">
+              <ExternalLink className="h-4 w-4" />add to {app}<span className="text-xs text-muted-foreground">· pending review</span>
+            </Button>
+          )))}
+        </div>
         {apps.length === 0 && (
           <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-border p-6 text-center sm:flex-row sm:text-left">
             <ProgressiveImage src="/assets/bibbi/curious.webp" sizes="64px" alt="" className="size-16 shrink-0 rounded-full" />

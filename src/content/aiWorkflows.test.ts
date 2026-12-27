@@ -31,7 +31,25 @@ describe('the ai workflows guide', () => {
   });
 });
 
+describe('chat apps (claude.ai, chatgpt)', () => {
+  it('connect through the mcp server, with the guide linked and no key to copy', () => {
+    const chat = section('## chat apps: claude.ai and chatgpt');
+    expect(chat).toContain('https://refhub-api.netlify.app/mcp');
+    expect(chat).toContain('/guides/chat-apps');
+    expect(chat).toMatch(/manage vaults/);
+    expect(chat).toMatch(/connected_apps/);
+  });
+
+  it('come before the key and cli setup, which chat apps do not need', () => {
+    expect(guide.indexOf('## chat apps: claude.ai and chatgpt')).toBeLessThan(guide.indexOf('## setup'));
+  });
+});
+
 describe('resources', () => {
+  it('says the api is also the mcp server for chat apps', () => {
+    expect(resources.find((r) => r.name === 'refhub-api')?.description).toMatch(/mcp/i);
+  });
+
   it('describes refhub-skill as the agent skill it is, not an mcp server', () => {
     const skill = resources.find((r) => r.name === 'refhub-skill');
     expect(skill?.description).not.toMatch(/mcp/i);

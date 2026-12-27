@@ -36,3 +36,23 @@ describe('ConnectedAppsCard', () => {
     expect(screen.getByText('https://api.test/mcp')).toBeInTheDocument();
   });
 });
+
+describe('ConnectedAppsCard directory listings', () => {
+  it('shows each chat app directory: a link once it is live, disabled and marked pending until then', () => {
+    render(<ConnectedAppsCard apps={[]} onDisconnect={vi.fn()} listings={[
+      { app: 'claude', url: 'https://claude.example/refhub' },
+      { app: 'chatgpt', url: null },
+    ]} />);
+    expect(screen.getByRole('link', { name: /add to claude/i })).toHaveAttribute('href', 'https://claude.example/refhub');
+    const pending = screen.getByRole('button', { name: /add to chatgpt/i });
+    expect(pending).toBeDisabled();
+    expect(pending.textContent).toMatch(/pending/i);
+  });
+
+  it('starts with both pending (the directories are still reviewing refhub)', async () => {
+    const { CHAT_APP_LISTINGS } = await import('@/config/chatAppListings');
+    expect(CHAT_APP_LISTINGS.map((l) => l.app)).toEqual(['claude', 'chatgpt']);
+    render(<ConnectedAppsCard apps={[]} onDisconnect={vi.fn()} />);
+    expect(screen.getAllByRole('button', { name: /add to (claude|chatgpt)/i }).every((b) => (b as HTMLButtonElement).disabled)).toBe(true);
+  });
+});
