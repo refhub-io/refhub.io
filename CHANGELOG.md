@@ -12,11 +12,11 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
 - **`api_keys.oauth_client_id`** (part of refhub-io/.netlify#102), so claude.ai and ChatGPT can connect to refhub's MCP server through Supabase's OAuth 2.1 server. When you approve a chat app on refhub's consent page (coming next), refhub makes an API key for it with the access you choose. The app never sees the key; the API matches the app's token to it.
   - One active key per user per app (a partial unique index). Revoked keys don't count, and ordinary keys (no app) aren't limited.
   - `test/sql/api-key-oauth-client.sql` covers the uniqueness rules, and that signed-in users still can't read keys directly.
-- **Chat apps' tokens work only through refhub's API, never directly against Supabase** (`20270108000001_oauth_app_tokens_blocked.sql`). A Supabase OAuth token is the user's sign-in token plus the app's `client_id`. As it comes, it would let the app read and change the user's data directly (database, functions, files, live updates), skipping the scopes and vaults chosen on the consent page. Now:
-  - **The access token hook** (`public.custom_access_token_hook`) gives an app's token the role `oauth_app`, which can do nothing. Web sign-ins are untouched. **It needs turning on in the dashboard:** Authentication → Hooks → Customize Access Token.
-  - **The database's request check** (`public.reject_oauth_app_requests`, PostgREST's `db_pre_request`) refuses any request whose token has a `client_id`, database functions included.
-  - **For the case where the hook is off,** restrictive rules on `storage.objects`, on every table with live updates and on `realtime.messages` refuse app tokens. A test fails if a table is added to live updates without one.
-  - `test/sql/oauth-app-tokens-blocked.sql`, 11 checks. Also checked over HTTP on the local stack (an app token gets 403 on tables and functions; web sign-ins and the API work as before), with the full SQL suite (timings unchanged) and e2e.
+- **Two tables for refhub's own OAuth server** (`20270108000001_oauth_server.sql`). Chat apps sign in to refhub, not to Supabase's OAuth server, so they never hold a Supabase token: their access token is the API key made on approval, which works only with refhub's API.
+  - **`oauth_clients`:** apps that registered themselves, with a name and 1 to 10 exact redirect addresses. Public clients, no secret, PKCE.
+  - **`oauth_requests`:** sign-ins in progress. Each holds the PKCE challenge, its status (`pending`, `approved`, `denied`, `exchanged`, valid for 10 minutes), and the approved user, scopes and vaults. The one-time code is stored only as a hash (unique), and the request is linked to the key it made.
+  - Both have RLS on and no policies: the API's alone. Removing an app removes its sign-ins.
+  - `test/sql/oauth-server.sql`, 8 checks.
 
 ## [3.19.3] - 2026-12-27
 
