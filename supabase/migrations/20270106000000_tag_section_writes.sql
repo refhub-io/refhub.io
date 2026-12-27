@@ -95,6 +95,10 @@ BEGIN
   IF NOT public.user_can_access_vault(p_vault_id, 'editor') THEN
     RAISE EXCEPTION 'insufficient_access: you can''t tag this vault''s papers' USING ERRCODE = '42501';
   END IF;
+  -- user_can_access_vault doesn't look at archiving; the tag policies do, and would skip rows quietly.
+  IF EXISTS (SELECT 1 FROM public.vaults AS v WHERE v.id = p_vault_id AND v.archived_at IS NOT NULL) THEN
+    RAISE EXCEPTION 'insufficient_access: the vault is archived' USING ERRCODE = '42501';
+  END IF;
   IF cardinality(v_items) = 0 OR cardinality(v_items) > 50 THEN
     RAISE EXCEPTION 'invalid_items: give 1 to 50 papers' USING ERRCODE = '22023';
   END IF;
@@ -107,8 +111,9 @@ BEGIN
   IF (SELECT count(*) FROM public.vault_publications AS vp WHERE vp.id = ANY (v_items) AND vp.vault_id = p_vault_id) <> cardinality(v_items) THEN
     RAISE EXCEPTION 'item_not_found: a paper isn''t in this vault' USING ERRCODE = 'P0002';
   END IF;
-  IF (SELECT count(*) FROM public.tags AS t WHERE t.id = ANY (v_add_ids || v_remove_ids) AND t.vault_id = p_vault_id)
-     <> (SELECT count(DISTINCT x) FROM unnest(v_add_ids || v_remove_ids) AS x) THEN
+  -- Tags to add must be the vault's. Tags to remove needn't be: removing is limited to these papers,
+  -- so a personal tag, or one deleted since, comes off or is simply not there.
+  IF (SELECT count(*) FROM public.tags AS t WHERE t.id = ANY (v_add_ids) AND t.vault_id = p_vault_id) <> cardinality(v_add_ids) THEN
     RAISE EXCEPTION 'invalid_tags: a tag isn''t this vault''s' USING ERRCODE = '22023';
   END IF;
 

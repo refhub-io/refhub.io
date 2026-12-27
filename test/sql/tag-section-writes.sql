@@ -118,6 +118,11 @@ SELECT pg_temp.expect('a viewer and a stranger can''t tag papers',
   pg_temp.tag('marcus_webb', ARRAY['A'], ARRAY['T1']) = 'error 42501' AND pg_temp.tag('sara_kessler', ARRAY['A'], ARRAY['T1']) = 'error 42501'
   AND pg_temp.tags_of('A') = 'Method');
 
+SELECT pg_temp.expect('removing a tag that isn''t the vault''s (a personal tag, or one deleted since) removes it or nothing, without an error',
+  (pg_temp.tag('alex_chen', ARRAY['A'], p_remove => ARRAY['TL'])::jsonb ->> 'links_removed')::int = 0
+  AND pg_temp.as_user('alex_chen', format('SELECT public.tag_papers(%L, %L, %L, %L, %L)::text', pg_temp.fx('P'), pg_temp.ids(ARRAY['A']), '{}'::uuid[], '{}'::text[], ARRAY[gen_random_uuid()])) NOT LIKE 'error%'
+  AND pg_temp.tags_of('A') = 'Method');
+
 -- ─── arrange_sections ────────────────────────────────────────────────────────
 -- S1 holds A and B, S2 holds C, S3 is empty; QS is a section of vault Q.
 DO $$
@@ -184,5 +189,13 @@ INSERT INTO timing SELECT clock_timestamp(), pg_temp.arrange('alex_chen', (
   FROM generate_series(1, 12) AS k));
 SELECT pg_temp.expect(format('arranging 12 sections and 300 papers takes %s ms', (SELECT round(extract(epoch FROM clock_timestamp() - started) * 1000) FROM timing)),
   (SELECT (result::jsonb ->> 'placed')::int = 300 AND clock_timestamp() - started < interval '8 seconds' FROM timing));
+
+-- Last, as a vault can't be unarchived by a plain update.
+UPDATE public.vaults SET archived_at = now() WHERE id = pg_temp.fx('P');
+SELECT pg_temp.expect('in an archived vault, tagging and setting tags are refused with a clear error, and nothing changes',
+  pg_temp.tag('alex_chen', ARRAY['A'], p_remove => ARRAY['T2']) = 'error 42501'
+  AND pg_temp.tag('alex_chen', ARRAY['A'], ARRAY['T1']) = 'error 42501'
+  AND pg_temp.set_tags('alex_chen', 'A', '{}') = 'error 42501'
+  AND pg_temp.tags_of('A') = 'Method');
 
 ROLLBACK;
