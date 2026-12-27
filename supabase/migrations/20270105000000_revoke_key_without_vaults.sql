@@ -6,6 +6,11 @@
 -- user can. No rows must not mean no limit: the key is revoked instead, and shows as revoked in
 -- the user's key list. Keys created without vault limits never have rows, so they're untouched.
 -- Deleting the key itself also deletes its rows; the update then finds no key, and does nothing.
+--
+-- Two vaults of one key deleted at the same time: each delete, checking alone, would still see the
+-- other's row (not yet committed), and neither would revoke the key. So the trigger first locks the
+-- key's row: the second delete waits for the first to commit, and its check (a new statement, so a
+-- new snapshot) then sees no rows left and revokes the key.
 
 CREATE OR REPLACE FUNCTION public.revoke_api_key_without_vaults()
 RETURNS trigger
@@ -14,6 +19,7 @@ SECURITY DEFINER
 SET search_path = ''
 AS $$
 BEGIN
+  PERFORM 1 FROM public.api_keys WHERE id = OLD.api_key_id FOR UPDATE;
   UPDATE public.api_keys AS k
   SET revoked_at = now()
   WHERE k.id = OLD.api_key_id
