@@ -1,3 +1,4 @@
+import { useSessionToken } from '@/hooks/useSessionToken';
 import { loadAccessibleVaults, type AccessibleVault } from '@/lib/accessibleVaults';
 import { ConnectedAppsCard } from './ConnectedAppsCard';
 import { describeConnectedApp } from '@/lib/connectedApps';
@@ -126,6 +127,9 @@ export function ApiKeyManagementPanel({ userId, userEmail, accessToken }: ApiKey
     [selectedScopes],
   );
 
+  // Reload on sign-in or sign-out, not on every token refresh (coming back to the tab).
+  const { tokenRef, hasToken } = useSessionToken(accessToken);
+
   const fetchApiKeys = useCallback(async () => {
     if (!userId) {
       setApiKeys([]);
@@ -133,7 +137,8 @@ export function ApiKeyManagementPanel({ userId, userEmail, accessToken }: ApiKey
       return;
     }
 
-    if (!accessToken) {
+    const token = tokenRef.current;
+    if (!hasToken || !token) {
       setApiKeys([]);
       setKeyLoadError('No authenticated session available for API key management.');
       setLoadingKeys(false);
@@ -144,7 +149,7 @@ export function ApiKeyManagementPanel({ userId, userEmail, accessToken }: ApiKey
     setKeyLoadError(null);
 
     try {
-      const keys = await listApiKeys(accessToken);
+      const keys = await listApiKeys(token);
       setApiKeys(keys);
     } catch (error) {
       if (error instanceof ApiKeyManagementUnavailableError) {
@@ -155,7 +160,7 @@ export function ApiKeyManagementPanel({ userId, userEmail, accessToken }: ApiKey
     } finally {
       setLoadingKeys(false);
     }
-  }, [accessToken, userId]);
+  }, [hasToken, tokenRef, userId]);
 
   const fetchAccessibleVaults = useCallback(async () => {
     if (!userId) {

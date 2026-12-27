@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useSessionToken } from '@/hooks/useSessionToken';
 import { Check, ExternalLink, FolderSync, HardDrive, Link2, Loader2 as LoadingIcon, Shield, Unplug } from 'lucide-react';
 
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -39,26 +40,31 @@ export function GoogleDriveSettingsPanel({ accessToken }: GoogleDriveSettingsPan
   const [loading, setLoading] = useState(true);
   const [action, setAction] = useState<'connect' | 'ensure' | 'disconnect' | null>(null);
   const driveFeedbackRef = useRef<HTMLDivElement>(null);
+  const { tokenRef, hasToken } = useSessionToken(accessToken);
 
   useEffect(() => {
-    if (!accessToken) {
+    const token = tokenRef.current;
+    if (!token) {
       setLoading(false);
       return;
     }
 
+    let live = true;
     const load = async () => {
       setLoading(true);
       try {
-        setStatus(await fetchGoogleDriveStatus(accessToken));
+        const next = await fetchGoogleDriveStatus(token);
+        if (live) setStatus(next);
       } catch (error) {
-        showError('failed to load google drive status', (error as Error).message, { source: driveFeedbackRef });
+        if (live) showError('failed to load google drive status', (error as Error).message, { source: driveFeedbackRef });
       } finally {
-        setLoading(false);
+        if (live) setLoading(false);
       }
     };
 
     void load();
-  }, [accessToken]);
+    return () => { live = false; };
+  }, [hasToken, tokenRef]);
 
   const handleConnect = async () => {
     if (!accessToken) return;
