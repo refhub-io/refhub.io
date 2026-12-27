@@ -869,6 +869,9 @@ isOneToOne: false
 "create_vault_publication_as":
 { Args: { "p_actor_user_id": string,"p_data": Json,"p_tag_ids": (string)[],"p_vault_id": string }; Returns: Json
                            },
+"custom_access_token_hook":
+{ Args: { "event": Json }; Returns: Json
+                           },
 "delete_user":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
@@ -993,6 +996,9 @@ isOneToOne: false
                            },
 "publication_tag_vault_paper_writable":
 { Args: { "p_vault_publication_id": string }; Returns: boolean
+                           },
+"reject_oauth_app_requests":
+{ Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "relations_for_papers":
 { Args: { "p_publication_ids": (string)[] }; Returns: {
