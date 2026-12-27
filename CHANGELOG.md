@@ -6,6 +6,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.18.2] - 2026-12-27
+
+### Fixed
+- **The sidebar's vault list no longer moves while a page loads.** new_vault, and whatever comes after the list, jumped down when the vaults arrived. There were three causes:
+  - **Reported as not loading.** While the cache is restored, react-query holds the vault fetch and doesn't call that loading. The sidebar drew an empty list instead of holding its space. `useVaults().loading` is now true whenever you're signed in and the list isn't there yet.
+  - **A guessed height in a new browser.** The space held while the list loads is its height from last time. A new browser has none, so the sidebar guessed 132 px. Now new_vault waits for the list there instead. The onboarding tour, which points at new_vault, opens once the list is in.
+  - **The loading shell's sidebar had no vault settings buttons.** They appeared when the page replaced the shell, narrowing the names so some wrapped and every row grew. The shell now has the same settings action as the pages (open the vault from the dashboard).
+- This also fixes the e2e layout check that failed now and then (dashboard, a vault or researchers). It starts each run with a fresh browser.
+
 ## [3.18.1] - 2026-12-27
 
 ### Security

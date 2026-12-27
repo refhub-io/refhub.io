@@ -40,8 +40,10 @@ export function useVaults() {
     // isLoading is true only for the very first fetch with no cached data —
     // a background revalidation on an already-cached navigation reports
     // isFetching, not isLoading, so the sidebar doesn't flash a spinner for
-    // every silent refresh.
-    loading: query.isLoading,
+    // every silent refresh. Signed in with no list yet counts too: while the cache is restored (or
+    // offline) react-query holds the fetch, which it doesn't call loading, and the sidebar would
+    // draw an empty list that then moves.
+    loading: !!user && query.isPending,
     error: query.error,
     refetch: query.refetch,
   };

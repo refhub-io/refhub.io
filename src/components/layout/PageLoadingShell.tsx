@@ -27,6 +27,9 @@ export function PageLoadingShell({ message, selectedVaultId = null }: { message:
         selectedVaultId={selectedVaultId}
         onSelectVault={(vaultId) => navigate(vaultId ? `/vault/${vaultId}` : '/dashboard')}
         onCreateVault={() => navigate('/dashboard?createVault=1')}
+        // Every page gives its sidebar a settings action per vault; the shell does too, or the rows
+        // gain their settings button when the page arrives, and names that then wrap move the list.
+        onEditVault={(vault) => navigate(`/dashboard?openVault=${vault.id}`)}
         isMobileOpen={isMobileSidebarOpen}
         onMobileClose={() => setIsMobileSidebarOpen(false)}
         profile={profile}
