@@ -51,7 +51,7 @@
         },
         {
           "title": "choose what it may do",
-          "text": "**read only** lets it search and read; **read and write** also lets it add and edit papers, tags, sections and links, and export. **manage vaults** adds creating and sharing vaults. under **which_vaults** keep **every vault** or tick the ones it may use, then press **approve**: you're back in the chat.",
+          "text": "**read only** lets it search and read; **read and write** also lets it add and edit papers, tags and links, and export. **manage vaults** adds creating vaults, arranging sections and sharing. under **which_vaults** keep **every vault** or tick the ones it may use, then press **approve**: you're back in the chat.",
           "image": "02-choices"
         },
         {

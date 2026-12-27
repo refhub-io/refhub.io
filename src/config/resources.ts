@@ -17,7 +17,7 @@ export const resources: RefHubResource[] = [
   },
   {
     name: 'refhub-api',
-    description: 'serverless backend / api layer.',
+    description: 'serverless backend / api layer, and the mcp server that connects claude.ai, chatgpt and other ai apps.',
     url: 'https://github.com/refhub-io/.netlify',
   },
   {

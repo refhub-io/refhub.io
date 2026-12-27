@@ -11,8 +11,21 @@ the pieces fit together like this:
 - **[refhub cli](https://github.com/refhub-io/refhub-cli)** (`@refhub/cli`) — the execution layer. agents run `refhub ...` commands instead of raw http calls: consistent auth, json output, and error handling.
 - **[refhub-skill](https://github.com/refhub-io/refhub-skill)** — an agent skill that teaches claude code, codex, pi, opencode and other harnesses the refhub workflows and exact route contracts. once installed, `/refhub <what to do>` runs a refhub task and `/refhub paper <what to do>` runs the paper drafter (in codex: `$refhub …`).
 - **[refhub-paper-drafter](https://github.com/refhub-io/refhub-paper-drafter)** — a skill on top of both for drafting hci/visualization research papers from a vault and local notes.
+- **mcp server** (`https://refhub-api.netlify.app/mcp`) — refhub's tools for chat apps such as claude.ai and chatgpt, and any other mcp client. you approve each app on refhub and it gets its own key; see below.
 
 the **resources** tab in this help center links every refhub repository.
+
+## chat apps: claude.ai and chatgpt
+
+in claude.ai, chatgpt and other apps that connect mcp servers, there is nothing to install and no key to copy: add refhub as a custom connector with the address `https://refhub-api.netlify.app/mcp` (in claude.ai, choose oauth and **automatic registration (dcr)**). the app sends you to refhub to approve it, and you choose:
+
+- **read only**, or **read and write** (add and edit papers, tags and links between papers, and export);
+- **manage vaults**, to also create vaults, arrange sections and change sharing;
+- every vault, or only the ones you tick.
+
+the app gets its own api key with exactly that. it asks before changes, and refhub asks again before anything permanent. you'll find it under **api keys → connected_apps**, where **disconnect** stops it at once. step by step, with screenshots: [refhub in claude and chatgpt](/guides/chat-apps).
+
+coding agents can connect the same way if they support mcp sign-in, but the setup below does more for them: the `/refhub` command, the paper drafter, and the cli, which can also read files on your computer (pdf uploads, bibtex imports) that a remote connector can't reach.
 
 ## setup
 

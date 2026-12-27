@@ -57,6 +57,13 @@ describe('OAuthConsent', () => {
     expect(screen.getByRole('img', { name: /bibbi/i })).toBeInTheDocument();
   });
 
+  it('says which choice covers sections: they need manage vaults (vaults:admin), not read and write', async () => {
+    renderAt();
+    const write = (await screen.findByRole('radio', { name: /read and write/i })).closest('label')!;
+    expect(write.textContent).not.toMatch(/sections/);
+    expect(screen.getByText(/arrange sections/i).closest('label')?.textContent).toMatch(/manage vaults/);
+  });
+
   it('an unknown host: the name is shown as unverified, the host as who it is', async () => {
     api.getOAuthRequest.mockResolvedValue(pending({ clientName: 'Claude', redirectHost: 'claude-ai.attacker.net', verified: false }));
     renderAt();

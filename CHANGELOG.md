@@ -6,6 +6,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.20.4] - 2026-12-27
+
+### Fixed
+- **The consent page says which choice covers sections:** arranging sections needs **manage vaults** (`vaults:admin`), not "read and write". The read-and-write hint no longer mentions sections, and the manage-vaults hint now does. The guide's text and screenshots match, and `OAuthConsent.test.tsx` checks the wording.
+
+### Added
+- **The ai workflows guide covers chat apps** (help center): a "chat apps: claude.ai and chatgpt" section with the connector address, what each choice allows, connected apps and disconnecting, and a link to the step-by-step guide. It also says when coding agents are better served by the skill and CLI. "the stack" lists the mcp server, and the resources tab says the API is also the mcp server.
+- **Connected apps show refhub's chat-app directory listings:** **add to claude** and **add to chatgpt**. Both are under review, so they're disabled and marked "pending review". Each turns into a link when its address is set in `src/config/chatAppListings.ts`.
+
 ## [3.20.3] - 2026-12-27
 
 ### Changed
