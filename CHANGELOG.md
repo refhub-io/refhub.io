@@ -6,6 +6,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.17.1] - 2026-12-27
+
+### Added
+- **All papers in a vault scope** (part of refhub-io/.netlify#102): `list_library_papers` and `library_entries` take an optional `p_vault_ids` (migration `20270104000000_library_vault_scope.sql`). The API's coming search across everything you can read uses it for keys limited to some vaults: the list then holds only the copies in those vaults, never a library record (your own paper, with its notes and personal tags), and each entry's vaults, copies and tags name nothing outside them. No scope (the web app's All papers) works as before; an empty scope is nothing; a scope never adds a vault you can't read. Checked by `test/sql/library-scope.sql`.
+- The API key form says so where you pick a key's vaults: searching all papers with that key covers only those vaults, and papers in no vault stay hidden.
+
+### Changed
+- The API key form's "only these vaults will be reachable" line is lowercase, like the rest of the ui.
+
 ## [3.17.0] - 2026-12-25
 
 ### Added
