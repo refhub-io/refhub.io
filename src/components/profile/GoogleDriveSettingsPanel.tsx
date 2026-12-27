@@ -49,18 +49,21 @@ export function GoogleDriveSettingsPanel({ accessToken }: GoogleDriveSettingsPan
       return;
     }
 
+    let live = true;
     const load = async () => {
       setLoading(true);
       try {
-        setStatus(await fetchGoogleDriveStatus(token));
+        const next = await fetchGoogleDriveStatus(token);
+        if (live) setStatus(next);
       } catch (error) {
-        showError('failed to load google drive status', (error as Error).message, { source: driveFeedbackRef });
+        if (live) showError('failed to load google drive status', (error as Error).message, { source: driveFeedbackRef });
       } finally {
-        setLoading(false);
+        if (live) setLoading(false);
       }
     };
 
     void load();
+    return () => { live = false; };
   }, [hasToken, tokenRef]);
 
   const handleConnect = async () => {

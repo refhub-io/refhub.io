@@ -50,3 +50,18 @@ describe.each(panels)('%s panel', (_name, panel) => {
     await waitFor(() => expect(fetchMock.mock.calls.length).toBeGreaterThan(before));
   });
 });
+
+// Because the panels no longer reload on a new token, a switch to another account (a new token, never
+// none in between) must rebuild them: the settings page keys every token-only panel by the user.
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+describe('the settings page', () => {
+  const src = readFileSync(join(__dirname, '../../pages/ProfileEdit.tsx'), 'utf8');
+  it.each(['ProviderKeysPanel', 'LlmKeysPanel', 'GoogleDriveSettingsPanel'])('rebuilds %s for another account (KeyedByUser)', (panel) => {
+    expect(src).toMatch(new RegExp(`<KeyedByUser>\\s*<${panel}\\b`));
+  });
+  it('gives the api keys panel the user id it reloads on', () => {
+    expect(src).toMatch(/<ApiKeyManagementPanel\s+userId=\{user\?\.id\}/);
+  });
+});
