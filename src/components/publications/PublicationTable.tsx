@@ -1,4 +1,4 @@
-import { memo, forwardRef, useEffect, useLayoutEffect, useRef, useState, type MutableRefObject } from 'react';
+import { memo, forwardRef, useEffect, useLayoutEffect, useRef, useState, type MutableRefObject, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { Publication, Tag, Vault } from '@/types/database';
 import { DraggablePublication, PublicationDragHandle } from '@/components/dnd/DraggablePublication';
@@ -41,6 +41,8 @@ import { cn } from '@/lib/utils';
 import { getValidHttpUrl } from '@/lib/safeUrl';
 import { SharedPaperCue } from './SharedPaperCue';
 import type { SharedPublicationInfo } from '@/lib/sharedPublications';
+import { COLUMN_WIDTHS, MAX_COLUMN_WIDTH, clampColumnWidth, tableColumnWidths, type TableColumnKey } from '@/lib/tableColumns';
+import { useColumnWidths } from '@/hooks/useColumnWidths';
 
 interface PublicationTableProps {
   publications: Publication[];
@@ -98,6 +100,101 @@ function truncateText(text: string | null, maxLength: number = 50) {
   return text.substring(0, maxLength) + '...';
 }
 
+/** The sort arrow of a sortable column's header. */
+function SortIndicator({ field, sortBy, sortDirection }: { field: SortField; sortBy: SortField; sortDirection: SortDirection }) {
+  if (sortBy !== field) return <ArrowUpDown className="w-3 h-3 ml-1 opacity-0 group-hover/sort:opacity-50 transition-opacity" />;
+  return sortDirection === 'asc'
+    ? <ArrowUp className="w-3 h-3 ml-1 text-primary" />
+    : <ArrowDown className="w-3 h-3 ml-1 text-primary" />;
+}
+
+interface ColumnResize {
+  /** The column's width as shown. */
+  width: number;
+  /** While its edge is dragged: the width so far, not yet stored. */
+  onDrag: (column: TableColumnKey, width: number) => void;
+  /** The width to keep (dragging ended, or an arrow key). */
+  onResize: (column: TableColumnKey, width: number) => void;
+  onReset: (column: TableColumnKey) => void;
+}
+
+/**
+ * The edge of a column's header: drag it, or focus it and use the arrow keys (shift for bigger
+ * steps), to resize the column; double-click it to put the column back to its default width.
+ * Defined at module level so it stays mounted, and keeps its pointer capture, while the table
+ * re-renders during a drag.
+ */
+function ColumnResizeHandle({ column, label, width, onDrag, onResize, onReset }: { column: TableColumnKey; label: string } & ColumnResize) {
+  const start = useRef<{ x: number; width: number } | null>(null);
+  const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    start.current = { x: e.clientX, width };
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+  };
+  const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (start.current) onDrag(column, clampColumnWidth(column, start.current.width + e.clientX - start.current.x));
+  };
+  const onPointerUp = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (!start.current) return;
+    const next = start.current.width + e.clientX - start.current.x;
+    start.current = null;
+    onResize(column, next);
+  };
+  const onKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault();
+    e.stopPropagation();
+    onResize(column, width + (e.shiftKey ? 64 : 16) * (e.key === 'ArrowRight' ? 1 : -1));
+  };
+  return (
+    <div
+      role="separator"
+      aria-orientation="vertical"
+      aria-label={`resize ${label} column`}
+      aria-valuenow={width}
+      aria-valuemin={COLUMN_WIDTHS[column].min}
+      aria-valuemax={MAX_COLUMN_WIDTH}
+      tabIndex={0}
+      title="drag to resize, double-click to reset"
+      className="absolute right-0 top-0 z-10 h-full w-2 cursor-col-resize touch-none select-none border-r-2 border-transparent hover:border-primary/60 focus-visible:border-primary focus-visible:outline-none"
+      onClick={(e) => e.stopPropagation()}
+      onDoubleClick={(e) => { e.stopPropagation(); onReset(column); }}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+      onPointerCancel={onPointerUp}
+      onKeyDown={onKeyDown}
+    />
+  );
+}
+
+/** A resizable header cell; sortable when given a field. */
+function ColumnHead({ column, label, field, sort, resize, className, children }: {
+  column: TableColumnKey;
+  label: string;
+  field?: SortField;
+  sort: { sortBy: SortField; sortDirection: SortDirection; onSort: (field: SortField) => void };
+  resize: ColumnResize;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <TableHead
+      className={cn('relative font-mono text-xs', field && 'cursor-pointer select-none group/sort hover:text-foreground transition-colors', className)}
+      onClick={field ? () => sort.onSort(field) : undefined}
+    >
+      {field ? (
+        <span className="inline-flex items-center">
+          {children}
+          <SortIndicator field={field} sortBy={sort.sortBy} sortDirection={sort.sortDirection} />
+        </span>
+      ) : children}
+      <ColumnResizeHandle column={column} label={label} {...resize} />
+    </TableHead>
+  );
+}
+
 export function PublicationTable({
   publications,
   tags,
@@ -145,6 +242,30 @@ export function PublicationTable({
     observer.observe(head);
     return () => observer.disconnect();
   }, []);
+  // Fixed column widths (src/lib/tableColumns.ts): the browser can't size columns from the rows,
+  // because only the mounted rows would count and the columns would jump while scrolling.
+  const [areaWidth, setAreaWidth] = useState(0);
+  useLayoutEffect(() => {
+    const area = scrollRef.current;
+    if (!area) return;
+    const measure = () => setAreaWidth(area.clientWidth);
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(area);
+    return () => observer.disconnect();
+  }, []);
+  const { widths: storedWidths, setWidth, resetWidth } = useColumnWidths();
+  // While a column's edge is dragged its width lives here, and is stored when the drag ends.
+  const [dragWidth, setDragWidth] = useState<{ key: TableColumnKey; width: number } | null>(null);
+  const columns = tableColumnWidths(visibleColumns, dragWidth ? { ...storedWidths, [dragWidth.key]: dragWidth.width } : storedWidths, areaWidth);
+  const tableWidth = columns.reduce((sum, c) => sum + c.width, 0);
+  const widthOf = (key: TableColumnKey) => columns.find((c) => c.key === key)?.width ?? COLUMN_WIDTHS[key].initial;
+  const sort = { sortBy, sortDirection, onSort };
+  const onDrag = (key: TableColumnKey, width: number) => setDragWidth({ key, width });
+  const onResize = (key: TableColumnKey, width: number) => { setWidth(key, width); setDragWidth(null); };
+  const head = (key: TableColumnKey) => ({ sort, resize: { width: widthOf(key), onDrag, onResize, onReset: resetWidth } });
+
   const rowVirtualizer = useVirtualizer({
     count: publications.length,
     getScrollElement: () => scrollRef.current,
@@ -168,78 +289,60 @@ export function PublicationTable({
   const spaceAbove = virtualRows.length > 0 ? virtualRows[0].start - headHeight : 0;
   const spaceBelow = lastRow ? rowVirtualizer.getTotalSize() - (lastRow.end - headHeight) : 0;
 
-  // Sort indicator component for sortable column headers
-  const SortIndicator = ({ field }: { field: SortField }) => {
-    if (sortBy !== field) return <ArrowUpDown className="w-3 h-3 ml-1 opacity-0 group-hover/sort:opacity-50 transition-opacity" />;
-    return sortDirection === 'asc'
-      ? <ArrowUp className="w-3 h-3 ml-1 text-primary" />
-      : <ArrowDown className="w-3 h-3 ml-1 text-primary" />;
-  };
-
-  // Sortable header cell
-  const SortableHead = ({ field, children, className }: { field: SortField; children: React.ReactNode; className?: string }) => (
-    <TableHead
-      className={cn("font-mono text-xs cursor-pointer select-none group/sort hover:text-foreground transition-colors", className)}
-      onClick={() => onSort(field)}
-    >
-      <span className="inline-flex items-center">
-        {children}
-        <SortIndicator field={field} />
-      </span>
-    </TableHead>
-  );
-
   return (
     <div ref={scrollRef} className="w-full border border-border rounded-lg overflow-auto scrollbar-thin max-h-[calc(100vh-16rem)]">
-      <table className="w-full min-w-max caption-bottom text-sm">
+      <table className="caption-bottom text-sm [&_td]:overflow-hidden" style={{ tableLayout: 'fixed', width: tableWidth }}>
+        <colgroup>
+          {columns.map((c) => <col key={c.key} data-column={c.key} style={{ width: `${c.width}px` }} />)}
+        </colgroup>
         <thead ref={headRef} className="[&_tr]:border-b sticky top-0 z-10 bg-background/95 backdrop-blur-sm">
           <TableRow className="bg-muted/30 hover:bg-muted/30">
-            <TableHead className="w-10">
+            <TableHead>
               <span className="sr-only">select</span>
             </TableHead>
             {visibleColumns.title && (
-              <SortableHead field="title">title</SortableHead>
+              <ColumnHead {...head('title')} column="title" label="title" field="title">title</ColumnHead>
             )}
             {visibleColumns.authors && (
-              <SortableHead field="authors">authors</SortableHead>
+              <ColumnHead {...head('authors')} column="authors" label="authors" field="authors">authors</ColumnHead>
             )}
             {visibleColumns.year && (
-              <SortableHead field="year" className="w-16">year</SortableHead>
+              <ColumnHead {...head('year')} column="year" label="year" field="year">year</ColumnHead>
             )}
             {visibleColumns.journal && (
-              <SortableHead field="journal">journal</SortableHead>
+              <ColumnHead {...head('journal')} column="journal" label="journal" field="journal">journal</ColumnHead>
             )}
             {visibleColumns.tags && (
-              <TableHead className="font-mono text-xs">tags</TableHead>
+              <ColumnHead {...head('tags')} column="tags" label="tags">tags</ColumnHead>
             )}
             {visibleColumns.vault && (
-              <TableHead className="font-mono text-xs">vault</TableHead>
+              <ColumnHead {...head('vault')} column="vault" label="vault">vault</ColumnHead>
             )}
             {visibleColumns.type && (
-              <SortableHead field="type" className="w-24">type</SortableHead>
+              <ColumnHead {...head('type')} column="type" label="type" field="type">type</ColumnHead>
             )}
             {visibleColumns.reading_state && (
-              <SortableHead field="reading_state" className="w-28">state</SortableHead>
+              <ColumnHead {...head('reading_state')} column="reading_state" label="state" field="reading_state">state</ColumnHead>
             )}
             {visibleColumns.important && (
-              <SortableHead field="important" className="w-12 text-center">★</SortableHead>
+              <ColumnHead {...head('important')} column="important" label="important" field="important" className="text-center">★</ColumnHead>
             )}
             {visibleColumns.relations && (
-              <TableHead className="font-mono text-xs w-16 text-center">links</TableHead>
+              <ColumnHead {...head('relations')} column="relations" label="links" className="text-center">links</ColumnHead>
             )}
             {visibleColumns.doi && (
-              <TableHead className="font-mono text-xs w-16 text-center">doi</TableHead>
+              <ColumnHead {...head('doi')} column="doi" label="doi" className="text-center">doi</ColumnHead>
             )}
             {visibleColumns.pdf && (
-              <TableHead className="font-mono text-xs w-24 text-center">pdf</TableHead>
+              <ColumnHead {...head('pdf')} column="pdf" label="pdf" className="text-center">pdf</ColumnHead>
             )}
             {visibleColumns.notes && (
-              <TableHead className="font-mono text-xs w-16 text-center">notes</TableHead>
+              <ColumnHead {...head('notes')} column="notes" label="notes" className="text-center">notes</ColumnHead>
             )}
             {visibleColumns.abstract && (
-              <TableHead className="font-mono text-xs max-w-xs">abstract</TableHead>
+              <ColumnHead {...head('abstract')} column="abstract" label="abstract">abstract</ColumnHead>
             )}
-            <TableHead className="w-10">
+            <TableHead>
               <span className="sr-only">actions</span>
             </TableHead>
           </TableRow>
@@ -424,7 +527,7 @@ const PublicationTableRow = memo(forwardRef<HTMLTableRowElement, PublicationTabl
       </TableCell>
 
       {visibleColumns.title && (
-        <TableCell className="font-medium max-w-xs">
+        <TableCell className="font-medium">
           <span className="line-clamp-2 hover:text-primary transition-colors">
             {shared && <SharedPaperCue shared={shared} />}
             {pub.title}
@@ -438,7 +541,7 @@ const PublicationTableRow = memo(forwardRef<HTMLTableRowElement, PublicationTabl
       )}
 
       {visibleColumns.authors && (
-        <TableCell className="text-muted-foreground text-sm font-mono max-w-[200px]">
+        <TableCell className="text-muted-foreground text-sm font-mono break-words">
           {formatAuthors(pub.authors ?? [])}
         </TableCell>
       )}
@@ -450,14 +553,14 @@ const PublicationTableRow = memo(forwardRef<HTMLTableRowElement, PublicationTabl
       )}
 
       {visibleColumns.journal && (
-        <TableCell className="text-muted-foreground text-sm italic max-w-[200px] truncate">
+        <TableCell className="text-muted-foreground text-sm italic truncate">
           {pub.journal || '—'}
         </TableCell>
       )}
 
       {visibleColumns.tags && (
         <TableCell onClick={(e) => e.stopPropagation()}>
-          <div className="flex flex-wrap gap-1 max-w-[200px]">
+          <div className="flex flex-wrap gap-1">
             {pubTags.length === 0 ? (
               <span className="text-muted-foreground text-xs">—</span>
             ) : (
@@ -612,7 +715,7 @@ const PublicationTableRow = memo(forwardRef<HTMLTableRowElement, PublicationTabl
       )}
 
       {visibleColumns.abstract && (
-        <TableCell className="text-xs text-muted-foreground max-w-xs">
+        <TableCell className="text-xs text-muted-foreground">
           {truncateText(pub.abstract, 100)}
         </TableCell>
       )}

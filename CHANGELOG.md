@@ -6,6 +6,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.18.0] - 2026-12-27
+
+### Fixed
+- **The papers table no longer reflows while you scroll.** It mounts only the rows on screen, and the browser sized each column from those, so title, authors, journal and tags grew and shrank as rows with longer content scrolled in and out (tags went from 158 px to 70 px and back). Every column now has a fixed width (`src/lib/tableColumns.ts`). Long content wraps or ends in "…" within it, and a paper still shows three tags and "+n" for the rest. When the columns add up to less than the table area, the title takes the rest.
+
+### Added
+- **Resizable columns.** Drag the edge of a column's header to resize it, or focus the edge and use the arrow keys (shift for bigger steps). Double-click the edge to put that column back to its default width; "reset_widths" in the properties menu (table view) puts back all of them. Widths are kept in this browser (`refhub-column-widths`, `src/hooks/useColumnWidths.ts`) and apply to every papers table: all papers, vaults, public vaults and the codex.
+- The toolbar's shortcut hints all sit 4 px from their buttons: the view (v) and properties (p) hints were 8 px away, unlike filter, sort, select, discover and export.
+
 ## [3.17.0] - 2026-12-25
 
 ### Added
