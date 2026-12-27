@@ -12,6 +12,7 @@ const pageImports = {
   BibbiRedirect: () => import('./BibbiRedirect'),
   Auth: () => import('./Auth'),
   AuthCallback: () => import('./AuthCallback'),
+  OAuthConsent: () => import('./OAuthConsent'),
   Dashboard: () => import('./Dashboard'),
   Activity: () => import('./Activity').then((m) => ({ default: m.Activity })),
   Inbox: () => import('./Inbox').then((m) => ({ default: m.Inbox })),

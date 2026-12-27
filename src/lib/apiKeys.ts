@@ -18,6 +18,8 @@ export interface ApiKeyRecord {
   lastUsedAt: string | null;
   createdAt: string;
   vaultIds: string[];
+  /** The chat app this key was made for on the consent page (a connected app); null for an ordinary key. */
+  oauthClientId: string | null;
 }
 
 export interface ApiKeyCreateInput {
@@ -50,6 +52,7 @@ interface ApiKeyResponseRecord {
   createdAt?: string;
   vault_ids?: string[];
   vaultIds?: string[];
+  oauth_client_id?: string | null;
 }
 
 const API_V1_PATH = '/api/v1';
@@ -87,6 +90,7 @@ function mapApiKey(record: ApiKeyResponseRecord): ApiKeyRecord {
     lastUsedAt: record.last_used_at ?? record.lastUsedAt ?? null,
     createdAt: record.created_at ?? record.createdAt ?? new Date(0).toISOString(),
     vaultIds: record.vault_ids ?? record.vaultIds ?? [],
+    oauthClientId: record.oauth_client_id ?? null,
   };
 }
 
@@ -96,6 +100,15 @@ export function getBackendApiBaseUrl() {
     : configuredApiKeyManagementBaseUrl;
 
   return `${backendBaseUrl}${API_V1_PATH}`;
+}
+
+/** refhub's MCP server, for connecting AI apps: on the API's own origin. */
+export function getMcpUrl() {
+  try {
+    return `${new URL(getBackendApiBaseUrl()).origin}/mcp`;
+  } catch {
+    return 'https://refhub-api.netlify.app/mcp';
+  }
 }
 
 export function getApiKeyManagementBaseUrl() {

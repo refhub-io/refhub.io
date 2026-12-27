@@ -6,10 +6,25 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.20.0] - 2026-12-27
+
+### Added
+- **Connect claude.ai and ChatGPT to refhub** (part of refhub-io/.netlify#102). Needs the API's OAuth server (refhub-io/.netlify#146).
+  - **`/oauth/consent`:** a chat app sends you here to approve it. You choose read only or read and write (which includes export), optionally managing vaults, and every vault or chosen ones. The app gets its own API key with exactly that, and the page sends the browser back to the app.
+    - **Who's asking:** the page shows the address the app returns to, which is its real identity. The name is marked verified only for known apps (claude.ai, chatgpt.com). Any other app is titled by its address and noted as "calls itself …", since anyone can register a name.
+    - **Signed out:** you sign in first and come straight back. Expired, answered or unknown requests say to start again from the app.
+    - It won't run inside another site's frame.
+    - **Bibbi** checks who's asking: curious while you choose, an idea once you approve, thinking when something's off.
+  - **Connected apps** on the API keys page: each app with its return host, access, vaults and last use, and **disconnect** (revokes its key). Keys replaced by re-approving stay hidden, and app keys no longer appear among your own keys. With none yet, bibbi shows refhub's MCP address to add as a connector.
+- What's New: connecting chat apps.
+
+### Changed
+- The vaults you can limit a key to come from one function (`src/lib/accessibleVaults.ts`), shared by the API keys page and the consent page.
+
 ## [3.19.4] - 2026-12-27
 
 ### Added
-- **`api_keys.oauth_client_id`** (part of refhub-io/.netlify#102), so claude.ai and ChatGPT can connect to refhub's MCP server through Supabase's OAuth 2.1 server. When you approve a chat app on refhub's consent page (coming next), refhub makes an API key for it with the access you choose. The app never sees the key; the API matches the app's token to it.
+- **`api_keys.oauth_client_id`** (part of refhub-io/.netlify#102): the chat app (claude.ai, ChatGPT) a key was made for when you approved it on refhub's consent page. The key is the app's access token from refhub's own OAuth server (see below).
   - One active key per user per app (a partial unique index). Revoked keys don't count, and ordinary keys (no app) aren't limited.
   - `test/sql/api-key-oauth-client.sql` covers the uniqueness rules, and that signed-in users still can't read keys directly.
 - **Two tables for refhub's own OAuth server** (`20270108000001_oauth_server.sql`). Chat apps sign in to refhub, not to Supabase's OAuth server, so they never hold a Supabase token: their access token is the API key made on approval, which works only with refhub's API.

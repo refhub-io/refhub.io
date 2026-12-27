@@ -25,6 +25,21 @@ export interface ChangelogEntry {
 
 const changelog: ChangelogEntry[] = [
   {
+    id: 40,
+    date: '2026-12-27',
+    title: 'refhub in claude and chatgpt',
+    features: [
+      {
+        tag: 'feature',
+        title: 'connect chat apps to your library',
+        description:
+          'add refhub as a connector in claude.ai or chatgpt, approve it here, and ask about your papers right in the chat: search, read pdfs, tag, arrange sections. you choose read only or read and write, and which vaults; it asks before anything permanent. disconnect any time from your api keys.',
+        href: '/profile-edit?tab=api-keys',
+        linkLabel: 'see connected apps',
+      },
+    ],
+  },
+  {
     id: 39,
     date: '2026-12-25',
     title: 'guides, step by step',
