@@ -9,6 +9,8 @@ const updated: Record<string, { value: unknown; filters: unknown[][] }[]> = {};
 const rpcCalls: Record<string, Record<string, unknown>[]> = {};
 const createResult: { error: unknown; links: PublicationTag[] } = { error: null, links: [] };
 const batchWrites = { inFlight: 0, maxInFlight: 0, failIds: new Set<string>() };
+// set_paper_tags' answer, and the links a read of publication_tags then finds.
+const setTags: { error: unknown; links: PublicationTag[] } = { error: null, links: [] };
 const rows: Record<string, Record<string, unknown>> = {
   publications: { id: 'pub-1', title: 'A Paper', user_id: 'user-1' },
   vault_publications: {
@@ -38,9 +40,14 @@ vi.mock('@/integrations/supabase/client', () => ({
             : { data: { ...rows.vault_publications, ...(params.p_patch as object) }, error: null };
         });
       }
+      if (fn === 'set_paper_tags') {
+        return Promise.resolve(setTags.error ? { data: null, error: setTags.error } : { data: params.p_tag_ids, error: null });
+      }
       return Promise.resolve({ data: null, error: { message: `unexpected call to ${fn}` } });
     },
     from: (table: string) => ({
+      select: () => ({ eq: () => Promise.resolve({ data: table === 'publication_tags' ? setTags.links : [], error: null }) }),
+      delete: () => { throw new Error(`unexpected delete from ${table}`); },
       insert: (value: unknown) => {
         (inserted[table] ||= []).push(value);
         return { select: () => ({ single: () => Promise.resolve({ data: rows[table], error: null }) }) };
@@ -277,5 +284,50 @@ describe('useSharedVaultOperations.updateVaultPublications', () => {
     expect(outcome?.succeeded).toHaveLength(11);
     expect(getState().find((p) => p.id === 'vp-3')?.title).toBe('Paper 3');
     expect(getState().filter((p) => p.title.endsWith('(fixed)'))).toHaveLength(11);
+  });
+});
+
+describe('useSharedVaultOperations.updatePublicationTags', () => {
+  const link = (id: string, tagId: string): PublicationTag => ({ id, publication_id: null, vault_publication_id: 'vp-1', tag_id: tagId } as PublicationTag);
+  const setup = (initial: PublicationTag[]) => {
+    let links = initial.map((l) => ({ ...l }));
+    const edits = createVaultContentEdits({
+      publications: () => {},
+      tags: () => {},
+      publicationTags: (update) => { links = update(links); },
+    });
+    const { result } = renderHook(() => useSharedVaultOperations({
+      vaultId: 'vault-1', userId: 'user-1', canEdit: true,
+      publications: [], tags: [], publicationTags: links, edits,
+    }));
+    return { result, getLinks: () => links };
+  };
+
+  beforeEach(() => {
+    for (const key of Object.keys(rpcCalls)) delete rpcCalls[key];
+    for (const key of Object.keys(inserted)) delete inserted[key];
+    setTags.error = null;
+    setTags.links = [];
+    vi.mocked(showToast).mockClear();
+  });
+
+  it('saves the whole tag set with one set_paper_tags call, then shows the saved links', async () => {
+    const { result, getLinks } = setup([link('l-a', 'a'), link('l-b', 'b')]);
+    setTags.links = [link('l-b', 'b'), link('l-c', 'c')];
+    let outcome: { success: boolean } | undefined;
+    await act(async () => { outcome = await result.current.updatePublicationTags('vp-1', ['b', 'c'], { silent: true }); });
+    expect(outcome?.success).toBe(true);
+    expect(rpcCalls.set_paper_tags).toEqual([{ p_vault_publication_id: 'vp-1', p_tag_ids: ['b', 'c'] }]);
+    expect(inserted.publication_tags).toBeUndefined();
+    expect(getLinks().map((l) => l.id).sort()).toEqual(['l-b', 'l-c']);
+  });
+
+  it('puts the old links back when the save fails', async () => {
+    const { result, getLinks } = setup([link('l-a', 'a')]);
+    setTags.error = { message: 'invalid_tags: a tag isn\'t one this paper can have' };
+    let outcome: { success: boolean } | undefined;
+    await act(async () => { outcome = await result.current.updatePublicationTags('vp-1', ['c'], { silent: true }); });
+    expect(outcome?.success).toBe(false);
+    expect(getLinks().map((l) => l.id)).toEqual(['l-a']);
   });
 });

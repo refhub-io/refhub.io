@@ -105,25 +105,18 @@ describe('deleteVaultSection', () => {
 });
 
 describe('reorderVaultSections', () => {
-  it('updates position for every id in the given order', async () => {
-    const updates: { id: string; position: number }[] = [];
+  it('saves the order with one arrange_sections call that leaves papers where they are', async () => {
+    const calls: { fn: string; params: unknown }[] = [];
     const supabase = {
-      from: () => ({
-        update: (patch: { position: number }) => ({
-          eq: (_col: string, id: string) => {
-            updates.push({ id, position: patch.position });
-            return Promise.resolve({ error: null });
-          },
-        }),
-      }),
+      rpc: (fn: string, params: unknown) => { calls.push({ fn, params }); return Promise.resolve({ data: {}, error: null }); },
     } as unknown as SupabaseClient;
+    await reorderVaultSections(supabase, 'v1', [{ id: 's2', name: 'b' }, { id: 's1', name: 'a' }]);
+    expect(calls).toEqual([{ fn: 'arrange_sections', params: { p_vault_id: 'v1', p_sections: [{ section_id: 's2', name: 'b' }, { section_id: 's1', name: 'a' }] } }]);
+  });
 
-    await reorderVaultSections(supabase, ['s2', 's1', 's3']);
-    expect(updates).toEqual([
-      { id: 's2', position: 0 },
-      { id: 's1', position: 1 },
-      { id: 's3', position: 2 },
-    ]);
+  it('throws when the save fails', async () => {
+    const supabase = { rpc: () => Promise.resolve({ data: null, error: { message: 'insufficient_access' } }) } as unknown as SupabaseClient;
+    await expect(reorderVaultSections(supabase, 'v1', [{ id: 's1', name: 'a' }])).rejects.toMatchObject({ message: 'insufficient_access' });
   });
 });
 

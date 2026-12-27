@@ -79,19 +79,21 @@ export function useVaultSections(vaultId: string | null) {
 
   const reorderSections = useCallback(
     async (orderedIds: string[]): Promise<void> => {
+      if (!vaultId) return;
       const previous = sections;
-      setSections(orderedIds.map((id, i) => {
+      const next = orderedIds.map((id, i) => {
         const found = previous.find((s) => s.id === id);
         return found ? { ...found, position: i } : found;
-      }).filter((s): s is VaultSection => Boolean(s)));
+      }).filter((s): s is VaultSection => Boolean(s));
+      setSections(next);
       try {
-        await reorderVaultSections(supabase, orderedIds);
+        await reorderVaultSections(supabase, vaultId, next.map((s) => ({ id: s.id, name: s.name })));
       } catch (error) {
         setSections(previous);
         showToast({ title: 'Could not reorder sections', description: (error as Error).message, severity: 'error' });
       }
     },
-    [sections],
+    [sections, vaultId],
   );
 
   return { sections, loading, createSection, renameSection, deleteSection, reorderSections, refresh: load };

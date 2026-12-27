@@ -6,6 +6,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.19.2] - 2026-12-27
+
+### Fixed
+- **Saving a paper's tags and reordering sections each happen in one go** (part of refhub-io/.netlify#102). Before, a failure part-way could leave a paper with only some of its tags, or none, and sections half reordered.
+  - The paper dialog's tag save (vault papers), and tag edits on All papers (library papers), call `set_paper_tags`. That replaces separate delete and insert writes, and the client-side tag check, which the function now does.
+  - Dragging sections into a new order calls `arrange_sections` once, instead of one write per section.
+  - The page still updates at once and goes back if the save fails.
+
 ## [3.19.1] - 2026-12-27
 
 ### Fixed
