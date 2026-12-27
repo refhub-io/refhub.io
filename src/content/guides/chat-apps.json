@@ -1,0 +1,90 @@
+{
+  "slug": "chat-apps",
+  "category": "ai",
+  "order": 11,
+  "title": "refhub in claude and chatgpt",
+  "summary": "A step-by-step guide, in screenshots, to using refhub inside claude.ai and ChatGPT: adding refhub's MCP server as a custom connector, approving the app on refhub's consent page with read-only or read-and-write access on chosen vaults, spotting an app refhub can't verify, asking about your papers in the chat, and seeing or disconnecting connected apps. Each step pairs a caption with a screenshot that follows the reader's light or dark theme.",
+  "intro": "ask about your papers right in claude.ai or chatgpt: search your library, read pdfs, and with your say-so add, tag and arrange papers. you sign in once on refhub and choose exactly what the chat app may do; nothing to copy, and you can disconnect it any time.",
+  "facts": [
+    "about 3 minutes",
+    "no key to copy",
+    "disconnect any time"
+  ],
+  "note": "screenshots from refhub running locally with a demo account (alex). the chat app's sign-in was played out locally; nothing was sent to claude.ai.",
+  "sections": [
+    {
+      "title": "add refhub to your chat app",
+      "steps": [
+        {
+          "title": "in claude.ai",
+          "text": "paste refhub's address `https://refhub-api.netlify.app/mcp` and press **continue**. under **sign-in method** choose **oauth**, then **automatic registration (dcr)**, and press **add**.",
+          "menu": {
+            "items": [
+              "customize → connectors",
+              "+ add",
+              "add custom connector"
+            ],
+            "tip": "on team and enterprise an owner adds it under organization settings → connectors, and each person then presses connect. the free plan has room for one custom connector."
+          }
+        },
+        {
+          "title": "in chatgpt",
+          "text": "name it **refhub**, give the server url `https://refhub-api.netlify.app/mcp`, choose **oauth** and leave the client id and secret empty. tick **i understand and want to continue**, press **create as a plugin**, then install it.",
+          "menu": {
+            "items": [
+              "plugins",
+              "+",
+              "add custom mcp server"
+            ],
+            "tip": "chatgpt lets business, enterprise and edu workspaces add custom mcp servers, on the web. on business, admins and owners add it."
+          }
+        }
+      ]
+    },
+    {
+      "title": "approve it on refhub",
+      "steps": [
+        {
+          "title": "check who's asking",
+          "text": "the chat app sends you to refhub (sign in first if you aren't). the page shows where the app will send you back: **claude.ai** and **chatgpt.com** are marked **verified**.",
+          "image": "01-consent"
+        },
+        {
+          "title": "choose what it may do",
+          "text": "**read only** lets it search and read; **read and write** also lets it add and edit papers, tags, sections and links, and export. **manage vaults** adds creating and sharing vaults. under **which_vaults** keep **every vault** or tick the ones it may use, then press **approve**: you're back in the chat.",
+          "image": "02-choices"
+        },
+        {
+          "title": "an app refhub doesn't know",
+          "text": "when the return address isn't a known chat app, the page is titled with that address, marks it **unverified** and shows the name the app gave itself. approve only if you started this from that site; otherwise press **deny**.",
+          "image": "03-unverified"
+        }
+      ]
+    },
+    {
+      "title": "ask in the chat",
+      "steps": [
+        {
+          "title": "ask in plain words",
+          "text": "in claude.ai, turn refhub on under **+ → connectors**; in chatgpt, type **@** and pick it. it works with what you approved: reading needs nothing more, while the chat app asks before each change, and refhub asks again before anything permanent, like removing papers or sharing a vault.",
+          "code": "what's in my efficient inference vault?\nfind recent papers on speculative decoding and add the best three to efficient inference\ntag the papers in transformer architectures that use sparse attention with sparsity\nwhat does the flashattention-2 pdf say about memory use?\nwhich papers in efficient inference have no doi?"
+        }
+      ]
+    },
+    {
+      "title": "keep control",
+      "steps": [
+        {
+          "title": "see what's connected",
+          "text": "under **account_settings → api_keys**, **connected_apps** lists each app with where it returns, what it may do, its vaults and when it was last used. approving the same app again replaces its access.",
+          "image": "04-connected-apps"
+        },
+        {
+          "title": "disconnect",
+          "text": "**disconnect** stops the app's access at once. to use refhub there again, connect it again from the chat app.",
+          "image": "05-disconnect"
+        }
+      ]
+    }
+  ]
+}

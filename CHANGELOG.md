@@ -6,6 +6,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.20.1] - 2026-12-27
+
+### Added
+- **Guide: "refhub in claude and chatgpt"** (`/guides/chat-apps`, part of refhub-io/.netlify#102). Nine steps:
+  - adding refhub's MCP address as a custom connector in claude.ai (sign-in method oauth, automatic registration) and in ChatGPT (plugins → add custom mcp server), with each app's plan limits;
+  - the consent page: who's asking, what it may do, and an app refhub can't verify;
+  - example requests;
+  - connected apps and disconnecting.
+
+  The screenshots are in light and dark, from the local stack. The app's sign-in was played out locally, without reaching claude.ai.
+- **A 256×256 refhub logo** (`public/assets/brand/refhub-logo-256.png`): the octopus mark on blush, square corners with room for a round mask, for connector and directory listings. A 32-colour PNG, 3.3 KB.
+
 ## [3.20.0] - 2026-12-27
 
 ### Added
