@@ -6,6 +6,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.20.3] - 2026-12-27
+
+### Changed
+- **The privacy policy covers API keys and connected chat apps** (part of refhub-io/.netlify#102), ahead of listing refhub in Claude's connector directory.
+  - **API keys and request logs:** keys are stored only as a hash. Each request made with a key is logged: what was asked, the result, the time, and the IP address and client. Who can see those records, and that they're detached when a key or account is deleted.
+  - **Connected chat apps:** approving an app gives it its own key with only what you chose, and it never gets your password. What refhub stores about the app and its sign-ins, and that disconnecting revokes the key. What the app reads is handled by its provider, and refhub doesn't see your conversations.
+  - Last updated: december 27, 2026. `PrivacyPolicy.test.tsx` checks both sections.
+
 ## [3.20.2] - 2026-12-27
 
 ### Fixed

@@ -30,6 +30,21 @@ const sections = [
     ],
   },
   {
+    heading: "api keys and request logs",
+    body: [
+      "you can create api keys that let scripts, tools or ai agents use refhub for you, limited to the scopes and vaults you choose. we store only a hash of each key, never the key itself; its full value is shown once, when it is created.",
+      "every request made with an api key is logged: which key, when, what it asked for (the method, path and vault), the result, how long it took, and the ip address and the browser or client it came from. you can see a key's recent requests in account settings, and a vault's owner can see the requests made in that vault. we keep these records to protect accounts and investigate abuse; when a key or an account is deleted, its records are no longer linked to it.",
+    ],
+  },
+  {
+    heading: "connected chat apps",
+    body: [
+      "you can connect refhub to ai chat apps such as claude.ai and chatgpt. the app sends you to refhub to approve it, and you choose what it may do and on which vaults. approving gives that app its own api key with exactly those permissions; the app never receives your password or your refhub sign-in.",
+      "to do this we store the name the app registered with and the addresses it sends you back to, and each sign-in request until it is answered (sign-in requests expire after 10 minutes, and expired ones are cleared out as new sign-ins happen). the app's key is listed under connected apps in account settings, and disconnecting it revokes the key at once.",
+      "what a connected app reads from refhub, such as papers, notes, tags and pdf text, is sent to that app and handled by its provider under their own terms and privacy policy. refhub doesn’t receive your conversations with the app, only the requests the app makes to refhub, which are logged like any api key's.",
+    ],
+  },
+  {
     heading: "sharing",
     body: [
       "we do not sell personal information. we may share information with service providers and infrastructure vendors that help us host, authenticate, secure, analyze, or support refhub, subject to appropriate contractual or operational safeguards.",
@@ -65,7 +80,7 @@ export default function PrivacyPolicy() {
       title="privacy policy"
       eyebrow="privacy"
       summary="refhub collects the minimum information needed to operate account access, save your research workspace, and keep the service secure and reliable."
-      lastUpdated="march 25, 2026"
+      lastUpdated="december 27, 2026"
       icon="privacy"
       sections={[...sections]}
     />
