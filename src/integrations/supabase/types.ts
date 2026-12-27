@@ -826,6 +826,9 @@ isOneToOne: false
 "apply_fork_sync":
 { Args: { "p_decisions": Json,"p_final"?: boolean,"p_fork_vault_id": string }; Returns: Json
                            },
+"arrange_sections":
+{ Args: { "p_remove_section_ids"?: (string)[],"p_sections": Json,"p_vault_id": string }; Returns: Json
+                           },
 "biblio_last_name":
 { Args: { "author": string }; Returns: string
                            },
@@ -1020,6 +1023,9 @@ isOneToOne: false
 "search_words":
 { Args: { "query": string }; Returns: (string)[]
                            },
+"set_paper_tags":
+{ Args: { "p_publication_id"?: string,"p_tag_ids"?: (string)[],"p_vault_publication_id"?: string }; Returns: (string)[]
+                           },
 "shared_vault_ids":
 { Args: Record<PropertyKey, never>; Returns: (string)[]
                            },
@@ -1036,6 +1042,9 @@ isOneToOne: false
         isOneToOne: false
         isSetofReturn: true
       } },
+"tag_papers":
+{ Args: { "p_add"?: (string)[],"p_add_names"?: (string)[],"p_item_ids": (string)[],"p_remove"?: (string)[],"p_vault_id": string }; Returns: Json
+                           },
 "take_api_rate_limit":
 { Args: { "p_bucket_key": string,"p_max_requests": number,"p_window_ms": number }; Returns: {
               "allowed": boolean,"request_count": number,"retry_after_seconds": number
