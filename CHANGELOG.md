@@ -6,6 +6,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.19.0] - 2026-12-27
+
+### Added
+- **Three database functions that do a tag or section change in one go**, all or nothing (part of refhub-io/.netlify#102). Before, each took several writes, and a failure part-way left things half done. They run as the caller, so the usual access rules apply. The web app and the API move to them in their next releases.
+  - `set_paper_tags`: gives a paper (a vault copy or a library paper) exactly these tags. Before, the old tags were deleted and the new ones inserted, so a failed insert left the paper with none.
+  - `tag_papers`: adds and removes tags on up to 50 of a vault's papers. Tags can be given by name: a name matches the vault's tag in any case, and a missing one is created. A tag a paper already has is skipped. Before, attaching through the API added none of the tags when the paper already had one of them.
+  - `arrange_sections`: the vault owner creates, renames, orders, fills and removes sections in one call (at most 12 sections and 300 papers; 300 papers take about 150 ms locally).
+  - `test/sql/tag-section-writes.sql` covers access, refusals, and that a failure changes nothing.
+
 ## [3.18.2] - 2026-12-27
 
 ### Fixed

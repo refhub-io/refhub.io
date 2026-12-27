@@ -155,7 +155,132 @@ BEGIN
 END;
 $$;
 
+-- ─── arrange_sections ────────────────────────────────────────────────────────
+-- The vault owner's sections in one go. p_sections lists sections in their new order, each
+-- { section_id?, name, description?, item_ids? }: one with no id is made; one with an id is the
+-- vault's, renamed (and described when "description" is given). With item_ids, those papers are
+-- filed there in that order and the section's other papers leave it; without, its papers stay.
+-- Sections in p_remove_section_ids are deleted; sections not mentioned at all keep their order
+-- after the listed ones. At most 12 sections and 300 papers.
+CREATE OR REPLACE FUNCTION public.arrange_sections(
+  p_vault_id uuid,
+  p_sections jsonb,
+  p_remove_section_ids uuid[] DEFAULT '{}'
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = ''
+AS $$
+DECLARE
+  v_remove uuid[] := ARRAY(SELECT DISTINCT r FROM unnest(coalesce(p_remove_section_ids, '{}')) AS r WHERE r IS NOT NULL);
+  v_ids uuid[] := '{}';
+  v_entry record;
+  v_id uuid;
+  v_count int;
+  v_placed int := 0;
+  v_emptied int := 0;
+  v_removed int := 0;
+  v_items uuid[];
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM public.vaults AS v
+                 WHERE v.id = p_vault_id AND v.user_id = (SELECT auth.uid()) AND v.archived_at IS NULL) THEN
+    RAISE EXCEPTION 'insufficient_access: only the vault''s owner can arrange its sections' USING ERRCODE = '42501';
+  END IF;
+  IF jsonb_typeof(p_sections) IS DISTINCT FROM 'array' OR jsonb_array_length(p_sections) NOT BETWEEN 1 AND 12 THEN
+    RAISE EXCEPTION 'invalid_sections: give 1 to 12 sections' USING ERRCODE = '22023';
+  END IF;
+
+  CREATE TEMP TABLE _arrange ON COMMIT DROP AS
+  SELECT (e.ord - 1)::int AS pos,
+         nullif(e.x ->> 'section_id', '')::uuid AS section_id,
+         btrim(coalesce(e.x ->> 'name', '')) AS name,
+         e.x ? 'description' AS has_description,
+         e.x ->> 'description' AS description,
+         CASE WHEN jsonb_typeof(e.x -> 'item_ids') = 'array'
+              THEN ARRAY(SELECT i::uuid FROM jsonb_array_elements_text(e.x -> 'item_ids') AS i) END AS item_ids
+  FROM jsonb_array_elements(p_sections) WITH ORDINALITY AS e(x, ord);
+
+  IF EXISTS (SELECT 1 FROM _arrange WHERE name = '') THEN
+    RAISE EXCEPTION 'invalid_sections: every section needs a name' USING ERRCODE = '22023';
+  END IF;
+  IF (SELECT count(section_id) <> count(DISTINCT section_id) FROM _arrange)
+     OR EXISTS (SELECT 1 FROM _arrange WHERE section_id = ANY (v_remove)) THEN
+    RAISE EXCEPTION 'invalid_sections: a section is listed twice, or both kept and removed' USING ERRCODE = '22023';
+  END IF;
+  SELECT coalesce(array_agg(i), '{}') INTO v_items FROM _arrange, unnest(item_ids) AS i;
+  IF cardinality(v_items) > 300 THEN
+    RAISE EXCEPTION 'invalid_items: at most 300 papers across the sections' USING ERRCODE = '22023';
+  END IF;
+  IF (SELECT count(DISTINCT i) FROM unnest(v_items) AS i) <> cardinality(v_items) OR array_position(v_items, NULL) IS NOT NULL THEN
+    RAISE EXCEPTION 'invalid_items: a paper is given twice' USING ERRCODE = '22023';
+  END IF;
+  IF (SELECT count(*) FROM public.vault_sections AS s
+      WHERE s.vault_id = p_vault_id AND (s.id IN (SELECT section_id FROM _arrange) OR s.id = ANY (v_remove)))
+     <> (SELECT count(section_id) FROM _arrange) + cardinality(v_remove) THEN
+    RAISE EXCEPTION 'section_not_found: a section isn''t in this vault' USING ERRCODE = 'P0002';
+  END IF;
+  IF (SELECT count(*) FROM public.vault_publications AS vp WHERE vp.id = ANY (v_items) AND vp.vault_id = p_vault_id) <> cardinality(v_items) THEN
+    RAISE EXCEPTION 'item_not_found: a paper isn''t in this vault' USING ERRCODE = 'P0002';
+  END IF;
+
+  -- Sections, in the listed order.
+  FOR v_entry IN SELECT * FROM _arrange ORDER BY pos LOOP
+    IF v_entry.section_id IS NULL THEN
+      INSERT INTO public.vault_sections (vault_id, name, description, position)
+      VALUES (p_vault_id, v_entry.name, v_entry.description, v_entry.pos) RETURNING id INTO v_id;
+    ELSE
+      UPDATE public.vault_sections AS s
+      SET name = v_entry.name, position = v_entry.pos,
+          description = CASE WHEN v_entry.has_description THEN v_entry.description ELSE s.description END
+      WHERE s.id = v_entry.section_id AND s.vault_id = p_vault_id;
+      GET DIAGNOSTICS v_count = ROW_COUNT;
+      IF v_count <> 1 THEN RAISE EXCEPTION 'insufficient_access: a section could not be changed' USING ERRCODE = '42501'; END IF;
+      v_id := v_entry.section_id;
+    END IF;
+    UPDATE _arrange SET section_id = v_id WHERE pos = v_entry.pos;
+    v_ids := v_ids || v_id;
+  END LOOP;
+
+  -- Sections not mentioned keep their order, after the listed ones.
+  UPDATE public.vault_sections AS s SET position = cardinality(v_ids) + o.rank - 1
+  FROM (SELECT s2.id, row_number() OVER (ORDER BY s2.position, s2.name, s2.id) AS rank
+        FROM public.vault_sections AS s2
+        WHERE s2.vault_id = p_vault_id AND NOT (s2.id = ANY (v_ids)) AND NOT (s2.id = ANY (v_remove))) AS o
+  WHERE s.id = o.id;
+
+  -- Papers: a listed section's papers that aren't listed anywhere leave it; listed papers are filed.
+  UPDATE public.vault_publications AS vp SET section_id = NULL, section_position = 0
+  WHERE vp.vault_id = p_vault_id
+    AND vp.section_id IN (SELECT section_id FROM _arrange WHERE item_ids IS NOT NULL)
+    AND NOT (vp.id = ANY (v_items));
+  GET DIAGNOSTICS v_emptied = ROW_COUNT;
+
+  UPDATE public.vault_publications AS vp SET section_id = f.section_id, section_position = f.position
+  FROM (SELECT a.section_id, (i.ord - 1)::int AS position, i.id
+        FROM _arrange AS a, unnest(a.item_ids) WITH ORDINALITY AS i(id, ord)) AS f
+  WHERE vp.id = f.id AND vp.vault_id = p_vault_id;
+  GET DIAGNOSTICS v_placed = ROW_COUNT;
+  IF v_placed <> cardinality(v_items) THEN
+    RAISE EXCEPTION 'insufficient_access: not every paper could be filed' USING ERRCODE = '42501';
+  END IF;
+
+  IF cardinality(v_remove) > 0 THEN
+    DELETE FROM public.vault_sections AS s WHERE s.id = ANY (v_remove) AND s.vault_id = p_vault_id;
+    GET DIAGNOSTICS v_removed = ROW_COUNT;
+    IF v_removed <> cardinality(v_remove) THEN
+      RAISE EXCEPTION 'insufficient_access: not every section could be removed' USING ERRCODE = '42501';
+    END IF;
+  END IF;
+
+  DROP TABLE _arrange;
+  RETURN jsonb_build_object('section_ids', to_jsonb(v_ids), 'placed', v_placed, 'emptied', v_emptied, 'removed', v_removed);
+END;
+$$;
+
 REVOKE ALL ON FUNCTION public.set_paper_tags(uuid, uuid, uuid[]) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.set_paper_tags(uuid, uuid, uuid[]) TO authenticated;
 REVOKE ALL ON FUNCTION public.tag_papers(uuid, uuid[], uuid[], text[], uuid[]) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.tag_papers(uuid, uuid[], uuid[], text[], uuid[]) TO authenticated;
+REVOKE ALL ON FUNCTION public.arrange_sections(uuid, jsonb, uuid[]) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.arrange_sections(uuid, jsonb, uuid[]) TO authenticated;

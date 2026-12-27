@@ -118,4 +118,71 @@ SELECT pg_temp.expect('a viewer and a stranger can''t tag papers',
   pg_temp.tag('marcus_webb', ARRAY['A'], ARRAY['T1']) = 'error 42501' AND pg_temp.tag('sara_kessler', ARRAY['A'], ARRAY['T1']) = 'error 42501'
   AND pg_temp.tags_of('A') = 'Method');
 
+-- ─── arrange_sections ────────────────────────────────────────────────────────
+-- S1 holds A and B, S2 holds C, S3 is empty; QS is a section of vault Q.
+DO $$
+DECLARE sid uuid;
+BEGIN
+  INSERT INTO public.vault_sections (vault_id, name, position) VALUES (pg_temp.fx('P'), 'S1', 0) RETURNING vault_sections.id INTO sid; INSERT INTO fx VALUES ('S1', sid);
+  INSERT INTO public.vault_sections (vault_id, name, position) VALUES (pg_temp.fx('P'), 'S2', 1) RETURNING vault_sections.id INTO sid; INSERT INTO fx VALUES ('S2', sid);
+  INSERT INTO public.vault_sections (vault_id, name, position) VALUES (pg_temp.fx('P'), 'S3', 2) RETURNING vault_sections.id INTO sid; INSERT INTO fx VALUES ('S3', sid);
+  INSERT INTO public.vault_sections (vault_id, name, position) VALUES (pg_temp.fx('Q'), 'QS', 0) RETURNING vault_sections.id INTO sid; INSERT INTO fx VALUES ('QS', sid);
+  -- Filing papers is the owner's (the section trigger asks who is acting).
+  PERFORM set_config('request.jwt.claim.sub', pg_temp.uid('alex_chen')::text, true);
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', pg_temp.uid('alex_chen'), 'role', 'authenticated')::text, true);
+  UPDATE public.vault_publications SET section_id = pg_temp.fx('S1'), section_position = 0 WHERE id = pg_temp.fx('A');
+  UPDATE public.vault_publications SET section_id = pg_temp.fx('S1'), section_position = 1 WHERE id = pg_temp.fx('B');
+  UPDATE public.vault_publications SET section_id = pg_temp.fx('S2'), section_position = 0 WHERE id = pg_temp.fx('C');
+END $$;
+-- The vault's sections in order, each with its papers in order: "S1[A,B] S2[C] S3[]".
+CREATE FUNCTION pg_temp.layout() RETURNS text LANGUAGE sql AS $$
+  SELECT string_agg(s.name || '[' || coalesce((
+    SELECT string_agg(replace(vp.title, 'paper ', ''), ',' ORDER BY vp.section_position, vp.title)
+    FROM public.vault_publications AS vp WHERE vp.section_id = s.id), '') || ']', ' ' ORDER BY s.position, s.name)
+  FROM public.vault_sections AS s WHERE s.vault_id = pg_temp.fx('P') $$;
+-- p_sections as jsonb, with fixture names in "section_id" and "item_ids" swapped for their ids.
+CREATE FUNCTION pg_temp.sections(spec jsonb) RETURNS jsonb LANGUAGE sql AS $$
+  SELECT coalesce(jsonb_agg(
+    (x - 'section_id' - 'item_ids')
+    || CASE WHEN x ? 'section_id' THEN jsonb_build_object('section_id', pg_temp.fx(x ->> 'section_id')) ELSE '{}' END
+    || CASE WHEN x ? 'item_ids' THEN jsonb_build_object('item_ids', (SELECT coalesce(jsonb_agg(pg_temp.fx(i)), '[]') FROM jsonb_array_elements_text(x -> 'item_ids') AS i)) ELSE '{}' END
+    ORDER BY ord), '[]')
+  FROM jsonb_array_elements(spec) WITH ORDINALITY AS e(x, ord) $$;
+CREATE FUNCTION pg_temp.arrange(p_user text, spec jsonb, p_remove text[] DEFAULT '{}') RETURNS text LANGUAGE sql AS $$
+  SELECT pg_temp.as_user(p_user, format('SELECT public.arrange_sections(%L, %L, %L)::text', pg_temp.fx('P'), pg_temp.sections(spec), pg_temp.ids(p_remove))) $$;
+
+SELECT pg_temp.expect('the starting layout', pg_temp.layout() = 'S1[A,B] S2[C] S3[]');
+SELECT pg_temp.expect('an editor can''t arrange sections, and nothing changes',
+  pg_temp.arrange('lin_zhou', '[{"section_id": "S1", "name": "x", "item_ids": []}]') = 'error 42501' AND pg_temp.layout() = 'S1[A,B] S2[C] S3[]');
+SELECT pg_temp.expect('a section both kept and removed, or a paper in two sections, is refused',
+  pg_temp.arrange('alex_chen', '[{"section_id": "S1", "name": "S1"}]', ARRAY['S1']) = 'error 22023'
+  AND pg_temp.arrange('alex_chen', '[{"name": "a", "item_ids": ["A"]}, {"name": "b", "item_ids": ["A"]}]') = 'error 22023');
+SELECT pg_temp.expect('a section from another vault is refused',
+  pg_temp.arrange('alex_chen', '[{"section_id": "QS", "name": "QS"}]') = 'error P0002');
+SELECT pg_temp.expect('a paper not in the vault, in the last section, fails the whole call',
+  pg_temp.arrange('alex_chen', '[{"section_id": "S1", "name": "renamed", "item_ids": ["B"]}, {"name": "new", "item_ids": ["X"]}]') = 'error P0002'
+  AND pg_temp.layout() = 'S1[A,B] S2[C] S3[]');
+CREATE TEMP TABLE arranged AS SELECT pg_temp.arrange('alex_chen',
+  '[{"name": "new", "item_ids": ["C"]}, {"section_id": "S1", "name": "renamed", "item_ids": ["A"]}]', ARRAY['S3'])::jsonb AS r;
+SELECT pg_temp.expect('sections are made, renamed and ordered; listed papers filed in order; unlisted ones leave; removed ones go; unmentioned ones follow',
+  pg_temp.layout() = 'new[C] renamed[A] S2[]'
+  AND (SELECT section_id FROM public.vault_publications WHERE id = pg_temp.fx('B')) IS NULL
+  AND (SELECT (r ->> 'placed')::int = 2 AND (r ->> 'emptied')::int = 1 AND (r ->> 'removed')::int = 1
+             AND r -> 'section_ids' -> 1 = to_jsonb(pg_temp.fx('S1')) FROM arranged));
+SELECT pg_temp.arrange('alex_chen', '[{"section_id": "S2", "name": "S2"}, {"section_id": "S1", "name": "renamed"}]');
+SELECT pg_temp.expect('a section listed without papers keeps the ones it has (a plain reorder)', pg_temp.layout() = 'S2[] renamed[A] new[C]');
+
+-- At scale: 12 sections, 300 papers, well under the 8 s statement timeout.
+WITH made AS (
+  INSERT INTO public.vault_publications (vault_id, title, created_by)
+  SELECT pg_temp.fx('P'), 'z ' || g, pg_temp.uid('alex_chen') FROM generate_series(1, 300) AS g
+  RETURNING id, title)
+INSERT INTO fx SELECT replace(title, 'z ', 'Z'), id FROM made;
+CREATE TEMP TABLE timing (started timestamptz, result text);
+INSERT INTO timing SELECT clock_timestamp(), pg_temp.arrange('alex_chen', (
+  SELECT jsonb_agg(jsonb_build_object('name', 'big ' || k, 'item_ids', (SELECT jsonb_agg('Z' || g) FROM generate_series(k * 25 - 24, k * 25) AS g)) ORDER BY k)
+  FROM generate_series(1, 12) AS k));
+SELECT pg_temp.expect(format('arranging 12 sections and 300 papers takes %s ms', (SELECT round(extract(epoch FROM clock_timestamp() - started) * 1000) FROM timing)),
+  (SELECT (result::jsonb ->> 'placed')::int = 300 AND clock_timestamp() - started < interval '8 seconds' FROM timing));
+
 ROLLBACK;
