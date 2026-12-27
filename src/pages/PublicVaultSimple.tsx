@@ -23,6 +23,7 @@ import { useVaultAccess, requestVaultAccess } from '@/hooks/useVaultAccess';
 import { useVaultHeaderInfo } from '@/hooks/useVaultHeaderInfo';
 import { getForkSourceHref, getForkSourceLabel } from '@/lib/vaultFork';
 import { SidebarDndBoundary } from '@/components/layout/SidebarDndBoundary';
+import { PageLoadingShell } from '@/components/layout/PageLoadingShell';
 import { PublicationList } from '@/components/publications/PublicationList';
 import { usePublicColumns } from '@/hooks/usePublicColumns';
 import { PublicVaultSectionsView } from '@/components/vaults/PublicVaultSectionsView';
@@ -57,7 +58,7 @@ const PUBLIC_FILTERABLE_FIELDS: FilterField[] = ['title', 'authors', 'year', 'jo
 
 export default function PublicVault() {
   const { slug } = useParams();
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const { profile } = useProfile();
   const { ownedVaults: userVaults, sharedVaults } = useVaults();
   const invalidateVaults = useInvalidateVaults();
@@ -305,6 +306,12 @@ export default function PublicVault() {
     if (!editingVault) return;
     return updateVault(editingVault.id, data);
   };
+
+  // Until sign-in is known, no layout: drawn signed-out first, the page would jump sideways when the
+  // user arrives (the sidebar and its room come with them).
+  if (authLoading) {
+    return <PageLoadingShell message="loading_vault" />;
+  }
 
   if (loading) {
     return (

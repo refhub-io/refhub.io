@@ -62,7 +62,7 @@ export default function CodexTopic() {
   // The properties visitors see on topic pages (public defaults), shared by both lists.
   const topicColumns = usePublicColumns('topic');
 
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const { profile, refetch: refetchProfile } = useProfile();
   const { ownedVaults, sharedVaults } = useVaults();
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
@@ -155,6 +155,12 @@ export default function CodexTopic() {
     if (!editingVault) return;
     return updateVault(editingVault.id, data);
   };
+
+  // Until sign-in is known, no layout: drawn signed-out first, the page would jump sideways when the
+  // user arrives (the sidebar and its room come with them).
+  if (authLoading) {
+    return <PageLoadingShell message="loading_topic" />;
+  }
 
   if (loading) {
     return <PageLoadingShell message="loading_topic" />;

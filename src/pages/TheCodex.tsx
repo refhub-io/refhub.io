@@ -18,6 +18,7 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { LoadingSpinner, PageLoader } from '@/components/ui/loading';
 import { SidebarDndBoundary } from '@/components/layout/SidebarDndBoundary';
+import { PageLoadingShell } from '@/components/layout/PageLoadingShell';
 import { ProfileDialog } from '@/components/profile/ProfileDialog';
 import { VaultDialog } from '@/components/vaults/VaultDialog';
 import { 
@@ -41,7 +42,7 @@ import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 
 export default function TheCodex() {
   useDocumentTitle('the codex');
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const { profile, refetch: refetchProfile } = useProfile();
   const { isFavorite, toggleFavorite } = useVaultFavorites();
   const { forkVault } = useVaultFork();
@@ -127,6 +128,12 @@ export default function TheCodex() {
     setEditingVault(updated);
     return updated;
   };
+
+  // Until sign-in is known, no layout: drawn signed-out first, the page would jump sideways when the
+  // user arrives (the sidebar and its room come with them).
+  if (authLoading) {
+    return <PageLoadingShell message="loading_the_codex" />;
+  }
 
   return (
     <div className="min-h-screen bg-background flex">

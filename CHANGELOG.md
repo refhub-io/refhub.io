@@ -6,6 +6,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.19.3] - 2026-12-27
+
+### Fixed
+- **The codex, a codex topic and a public vault page no longer jump sideways when you're signed in.** They drew the signed-out layout until sign-in was known, then added the sidebar and moved everything right. When sign-in resolved late (a token refresh on a busy connection), you saw it, and the e2e layout check failed now and then on /codex (0.21).
+  - Now they show the loading shell until sign-in is known, as researchers and profiles already did.
+  - A test pins it for every page whose layout follows sign-in.
+  - Checked by delaying only sign-in's token request: /codex went from a 0.2035 shift to none.
 ## [3.19.2] - 2026-12-27
 
 ### Fixed
