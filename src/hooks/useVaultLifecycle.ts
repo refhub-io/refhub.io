@@ -1,4 +1,5 @@
 import { useCallback } from 'react';
+import { vaultWrite } from '@/lib/tableRows';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useInvalidateVaults } from '@/hooks/useVaults';
@@ -41,9 +42,11 @@ export function useVaultLifecycle() {
   const createVault = useCallback(async (data: Partial<Vault>): Promise<Vault> => {
     try {
       if (!userId) throw new Error('Sign in to create a vault.');
+      const name = data.name;
+      if (!name?.trim()) throw new Error('Name the vault first.');
       const { data: created, error } = await supabase
         .from('vaults')
-        .insert([{ ...data, user_id: userId } as Omit<Vault, 'id' | 'created_at' | 'updated_at'>])
+        .insert([{ ...vaultWrite(data), name, user_id: userId }])
         .select()
         .single();
       if (error) throw error;
@@ -63,7 +66,7 @@ export function useVaultLifecycle() {
     try {
       const { data: updated, error } = await supabase
         .from('vaults')
-        .update(data)
+        .update(vaultWrite(data))
         .eq('id', vaultId)
         .select()
         .single();
