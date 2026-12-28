@@ -3,6 +3,7 @@ import { ChevronRight } from 'lucide-react';
 import { LazyMarkdownRenderer as MarkdownRenderer } from '@/components/ui/LazyMarkdownRenderer';
 import { markdownSections } from '@/lib/helpSections';
 import { cn } from '@/lib/utils';
+import { scrollToSection } from './scrollToSection';
 
 /**
  * The help center's faq: topics (h2) as headings, each question (h3) a button that opens its answer in
@@ -19,7 +20,7 @@ export function FaqTab({ markdown, openId }: { markdown: string; openId?: string
   useEffect(() => {
     if (!openId) return;
     setOpen((current) => new Set(current).add(openId));
-    document.getElementById(openId)?.scrollIntoView({ block: 'start' });
+    scrollToSection(document.getElementById(openId));
   }, [openId]);
 
   const toggle = (id: string) => setOpen((current) => {

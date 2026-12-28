@@ -3,6 +3,7 @@ import { GuidesLayout } from '@/components/guides/GuidesLayout';
 import { guideImageSrc, guidesByCategory, guideStepCount, type Guide } from '@/lib/guides';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { InlineMarks } from '@/components/guides/InlineMarks';
+import { MoreHelp } from '@/components/help/MoreHelp';
 
 function firstImage(guide: Guide): string | undefined {
   return guide.sections.flatMap((section) => section.steps).find((step) => step.image)?.image;
@@ -52,6 +53,11 @@ export default function Guides() {
           </section>
         ))}
       </div>
+
+      <section aria-labelledby="guides-more-help" className="mt-14 border-t border-border/60 pt-8">
+        <h2 id="guides-more-help" className="mb-4 font-mono text-sm font-semibold text-primary">// more_help</h2>
+        <MoreHelp exclude="guides" />
+      </section>
     </GuidesLayout>
   );
 }

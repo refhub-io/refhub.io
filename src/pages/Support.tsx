@@ -2,6 +2,7 @@
 // Connector directories (ChatGPT's) need a support page on HTTPS, not an email address alone.
 import { Link } from "react-router-dom";
 import { LegalDocumentLayout } from "@/components/layout/LegalDocumentLayout";
+import { MoreHelp } from "@/components/help/MoreHelp";
 
 const SUPPORT_EMAIL = "support@refhub.io";
 const link = "text-primary underline-offset-4 hover:underline";
@@ -26,6 +27,8 @@ const sections = [
     body: [
       <>the <Link to="/guides" className={link}>guides</Link> walk through every part of refhub step by step, with screenshots. press <span className="font-mono">?</span> anywhere in the app for the keyboard shortcuts and the help center.</>,
       <>connecting refhub to claude or chatgpt: see <Link to="/guides/chat-apps" className={link}>refhub in claude and chatgpt</Link>. to disconnect an app, open account settings → api keys → connected_apps.</>,
+      <>everything else, at a glance: the help center's faq, guide, shortcuts and ai workflows open right here.</>,
+      <MoreHelp exclude="support" />,
     ],
   },
   {

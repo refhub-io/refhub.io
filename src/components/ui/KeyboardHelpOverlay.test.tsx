@@ -33,6 +33,8 @@ function Harness({ tab }: { tab: 'keyboard' | 'guide' | 'resources' | 'ai-workfl
 // resolves from the module cache instead of racing findBy's timeout on a busy test run.
 beforeAll(async () => {
   await import('@/components/ui/MarkdownRenderer');
+  // the help center's content loads lazily too: preloaded, findBy doesn't race it under load
+  await import('@/components/help/HelpCenter');
 }, 30_000);
 
 describe('KeyboardHelpOverlay new tabs', () => {
@@ -44,7 +46,7 @@ describe('KeyboardHelpOverlay new tabs', () => {
         </KeyboardProvider></MemoryRouter>,
       );
     });
-    const links = await screen.findAllByRole('link');
+    const links = await screen.findAllByRole('link', {}, { timeout: 5000 });
     expect(links.some((a) => a.getAttribute('href') === '/guides/first-vault')).toBe(true);
   });
 
