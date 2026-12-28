@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildHelpIndex, searchHelp } from './helpSearch';
+import { buildHelpIndex, highlightParts, searchHelp } from './helpSearch';
 
 const content = {
   guide: '# refhub guide\n\n## sharing and access\n\ninvite people to a vault from its settings.\n\n## export\n\nbibtex for every paper.',
@@ -40,5 +40,29 @@ describe('searchHelp', () => {
     const hit = searchHelp(index, 'invite')[0];
     expect(hit.snippet.toLowerCase()).toContain('invite');
     expect(hit.snippet.length).toBeLessThanOrEqual(130);
+  });
+});
+
+describe('highlightParts', () => {
+  const marked = (text: string, query: string) =>
+    highlightParts(text, query).filter((p) => p.match).map((p) => p.text);
+
+  it('marks what was typed at the start of a word', () => {
+    expect(marked('share a vault with your group', 'vau')).toEqual(['vau']);
+  });
+
+  it('marks a whole word the search matched by its stem', () => {
+    expect(marked('how to share a vault', 'sharing')).toEqual(['share']);
+  });
+
+  it('every query word, any case, and keeps the text whole', () => {
+    const parts = highlightParts('Share a Vault', 'vault share');
+    expect(parts.map((p) => p.text).join('')).toBe('Share a Vault');
+    expect(parts.filter((p) => p.match).map((p) => p.text)).toEqual(['Share', 'Vault']);
+  });
+
+  it('nothing marked for a one-letter query, or inside words', () => {
+    expect(marked('a vault', 'a')).toEqual([]);
+    expect(marked('unvaulted', 'vault')).toEqual([]);
   });
 });

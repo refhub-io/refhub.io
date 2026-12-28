@@ -44,3 +44,12 @@ describe('HelpSearch', () => {
     expect(event.defaultPrevented).toBe(true);
   });
 });
+
+describe('HelpSearch highlights', () => {
+  it('marks the matched words in each result', () => {
+    const index = buildHelpIndex({ guide: '## vaults\n\nshare a vault with your group', faq: '', aiWorkflows: '' });
+    render(<HelpSearch index={index} query="vau" onQueryChange={vi.fn()} onChoose={vi.fn()} />);
+    const marks = [...document.querySelectorAll('[role=option] mark')].map((m) => m.textContent);
+    expect(marks).toContain('vau');
+  });
+});
