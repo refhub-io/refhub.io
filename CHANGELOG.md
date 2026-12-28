@@ -6,7 +6,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
-## [3.26.4] - 2026-12-28
+## [3.27.1] - 2026-12-28
 
 ### Fixed
 - **The help center's ai workflows page gives the CLI's Node version as it is now:** `@refhub/cli` 4.0 needs Node 22.12 or newer, and `npm install -g @refhub/cli@3` covers Node 18 and 20. It said "node ≥ 18".
