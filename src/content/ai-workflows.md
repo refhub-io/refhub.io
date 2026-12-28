@@ -15,6 +15,16 @@ the pieces fit together like this:
 
 the **resources** tab in this help center links every refhub repository.
 
+## which one when
+
+three ways to work with refhub through ai, from least to most setup:
+
+- **bibbi**, inside refhub: ask about one vault, with your own model key. it reads your papers and pdfs, cites them, and suggests tags, stars, notes and links for you to approve. nothing to install. see **bibbi** in the guide tab.
+- **a chat app** (claude.ai, chatgpt): ask about your library where you already chat. it searches and reads across your vaults and, if you allow it, adds, tags and arranges papers. nothing to install or copy; you approve it once on refhub (below).
+- **a coding agent** (claude code, codex, pi, opencode): for bigger jobs and files on your computer: importing a bibtex file, uploading pdfs, scripted clean-ups, drafting a paper section from a vault with the paper drafter. it needs a key and a short setup (from **setup** on).
+
+each works only with the access you give it. chat apps and agents each get their own key, so their requests are listed under **api_keys** and you can switch any of them off at once.
+
 ## chat apps: claude.ai and chatgpt
 
 in claude.ai, refhub is in the connector directory: [refhub in claude](https://claude.ai/directory/connectors/refhub). in chatgpt and other apps that connect mcp servers, there is nothing to install and no key to copy either: add refhub as a custom connector with the address `https://refhub-api.netlify.app/mcp` (in claude.ai, choose oauth and **automatic registration (dcr)**). the app sends you to refhub to approve it, and you choose:
