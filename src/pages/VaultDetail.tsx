@@ -20,7 +20,7 @@ import { PublicationList } from '@/components/publications/PublicationList';
 import { SyncedPaperNotice } from '@/components/publications/SyncedPaperNotice';
 import { PublicationDialog } from '@/components/publications/PublicationDialog';
 import { PublicationViewDialog } from '@/components/publications/PublicationViewDialog';
-import { VaultAugmentDialog } from '@/components/publications/VaultAugmentDialog';
+import { CascadeExpansionDialog, EXPAND_DIALOG_FRAME } from '@/components/publications/CascadeExpansionDialog';
 import { PublicationSyncDialog } from '@/components/publications/PublicationSyncDialog';
 import { AddImportDialog } from '@/components/publications/AddImportDialog';
 import { VaultHealthCheckDialog } from '@/components/vaults/VaultHealthCheckDialog';
@@ -258,8 +258,7 @@ function VaultDetailPage() {
     handleUpdateReadingState,
     handleSavePublication,
     handleManualCreate,
-    handleAddSSPaper,
-    handleApproveAugmentSuggestion,
+    handleAddExpandedPaper,
     handleBulkImport,
     sync: {
       syncDiffCounts,
@@ -673,17 +672,21 @@ function VaultDetailPage() {
           onDeletePublication={canEdit ? (pub) => setDeleteConfirmation(pub) : undefined}
           onDeletePublications={canEdit ? (pubs) => pubs.length === 1 ? setDeleteConfirmation(pubs[0]) : setBulkDeleteConfirmation(pubs) : undefined}
           onExportBibtex={handleExportBibtex}
-          onDiscoverRelated={canEdit ? (pubs) => {
+          onDiscoverRelated={isOwner ? (pubs) => {
             setAugmentPublications(pubs);
             setIsAugmentDialogOpen(true);
           } : undefined}
-          onDiscoverByTopic={canEdit ? () => {
+          onDiscoverByTopic={isOwner ? () => {
             setAugmentPublications([]);
             setIsAugmentDialogOpen(true);
           } : undefined}
           onMobileMenuOpen={openMobileMenu}
           onOpenGraph={() => setIsGraphOpen(true)}
           onFindDuplicates={canEdit ? () => setIsDupeCheckOpen(true) : undefined}
+          onExpandVault={isOwner ? () => {
+            setAugmentPublications([]);
+            setIsAugmentDialogOpen(true);
+          } : undefined}
           onEditVault={isOwner && currentVault ? () => openEditVault(vault, {
             // The panel works on its own copy of the papers and changes only their sections, so
             // only those fields come back: other changes made meanwhile stay.
@@ -763,15 +766,25 @@ function VaultDetailPage() {
 
       <PublicationSyncDialog {...syncDialogProps} disabled={!canEdit} />
 
-      <VaultAugmentDialog
-        open={isAugmentDialogOpen && wholeVaultReady != null}
+      <LoadingDialog
+        open={isAugmentDialogOpen && wholeVaultReady == null}
         onOpenChange={setIsAugmentDialogOpen}
-        publications={augmentPublications}
-        vaultPublications={wholeVaultReady?.publications ?? publications}
-        onAddPaper={handleAddSSPaper}
-        relations={wholeVaultReady?.publicationRelations ?? []}
-        onApproveSuggestion={canEdit ? handleApproveAugmentSuggestion : undefined}
+        title="expand vault"
+        message="loading_papers"
+        className={cn(EXPAND_DIALOG_FRAME, 'sm:h-[50vh]')}
       />
+      {isAugmentDialogOpen && wholeVaultReady != null && currentVault && (
+        <CascadeExpansionDialog
+          open
+          onOpenChange={setIsAugmentDialogOpen}
+          vaultId={currentVault.id}
+          vaultName={currentVault.name}
+          vaultPapers={wholeVaultReady.publications}
+          relations={wholeVaultReady.publicationRelations ?? []}
+          initialSelection={augmentPublications.map((p) => p.id)}
+          onAddPaper={handleAddExpandedPaper}
+        />
+      )}
 
       <AddImportDialog
         open={isImportDialogOpen}

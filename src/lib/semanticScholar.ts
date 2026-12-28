@@ -436,32 +436,7 @@ async function fetchPaperListFromBackend(
 /** The most results our API returns for one request (MAX_PAPER_LIST_LIMIT and MAX_SEARCH_LIMIT there). */
 export const MAX_RESULTS_PER_REQUEST = 25;
 
-/** Recommended papers to ask for per seed paper, so the number of results scales with the selection. */
-export const RECOMMENDATIONS_PER_SEED = 5;
 
-/**
- * Seed papers per recommendations request: as many as can each get their RECOMMENDATIONS_PER_SEED
- * within one request's results. Larger sets are split into batches of this size and queued.
- */
-export const RECOMMENDATION_BATCH_SIZE = Math.floor(MAX_RESULTS_PER_REQUEST / RECOMMENDATIONS_PER_SEED);
-
-async function fetchRecommendationsFromBackend(paperIds: string[], limit: number): Promise<SSPaper[]> {
-  const accessToken = await getAccessToken();
-  const payload = await fetchWithSemanticScholarError('/recommendations', {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ paper_ids: paperIds, limit }),
-  });
-
-  const records = Array.isArray((payload as { data?: unknown } | null)?.data)
-    ? ((payload as { data: BackendPaper[] }).data ?? [])
-    : [];
-
-  return records.map(normalizePaper).filter((paper): paper is SSPaper => paper !== null);
-}
 
 export async function searchPapersByTopic(query: string, limit = 20): Promise<SSPaper[]> {
   const cleanQuery = query.trim();
@@ -492,9 +467,6 @@ export async function lookupPaperByDOI(doi: string): Promise<string | null> {
   return lookupPaperIdFromBackend({ doi });
 }
 
-export async function lookupPaperByTitle(title: string): Promise<string | null> {
-  return lookupPaperIdFromBackend({ title });
-}
 
 export async function getReferences(paperId: string): Promise<SSPaper[]> {
   const cacheKey = `refs:${paperId}`;
@@ -514,21 +486,6 @@ export async function getCitations(paperId: string): Promise<SSPaper[]> {
   return papers;
 }
 
-/**
- * Papers related to a batch of seed papers, in one request: at most RECOMMENDATION_BATCH_SIZE
- * seeds. Split a larger set with lib/chunk and run it through runSemanticScholarQueue.
- */
-export async function getRecommendations(paperIds: string[]): Promise<SSPaper[]> {
-  const seedIds = [...new Set(paperIds)].filter(Boolean);
-  if (seedIds.length === 0) return [];
-
-  const cacheKey = `recs:${[...seedIds].sort().join(',')}`;
-  if (paperCache.has(cacheKey)) return paperCache.get(cacheKey)!;
-
-  const papers = await fetchRecommendationsFromBackend(seedIds, seedIds.length * RECOMMENDATIONS_PER_SEED);
-  paperCache.set(cacheKey, papers);
-  return papers;
-}
 
 export async function fetchSemanticScholarMetadataByDoi(doi: string): Promise<SemanticScholarMetadata | null> {
   const cleanDoi = stripDoiPrefix(doi);

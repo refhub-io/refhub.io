@@ -17,9 +17,6 @@ import { supabase } from '@/integrations/supabase/client';
 import {
   fetchSemanticScholarMetadataByDoi,
   formatSemanticScholarErrorMessage,
-  getRecommendations,
-  RECOMMENDATION_BATCH_SIZE,
-  RECOMMENDATIONS_PER_SEED,
   runSemanticScholarQueue,
   searchPapersByTopic,
   type SemanticScholarQueueProgress,
@@ -123,33 +120,7 @@ describe('semanticScholar', () => {
     }));
   });
 
-  it('requests recommendations for a batch of seed papers in one call, scaled to the batch', async () => {
-    vi.mocked(fetch).mockResolvedValue(
-      new Response(
-        JSON.stringify({ data: [{ paper_id: 'rec-1', title: 'Recommended' }] }),
-        { status: 200, headers: { 'content-type': 'application/json' } },
-      ),
-    );
 
-    const papers = await getRecommendations(['p1', 'p2', 'p1', 'p3']);
-
-    expect(fetch).toHaveBeenCalledTimes(1);
-    expect(fetch).toHaveBeenCalledWith('https://refhub.test/semantic-scholar/recommendations', expect.objectContaining({
-      method: 'POST',
-      body: JSON.stringify({ paper_ids: ['p1', 'p2', 'p3'], limit: 3 * RECOMMENDATIONS_PER_SEED }),
-    }));
-    expect(papers).toEqual([expect.objectContaining({ paperId: 'rec-1' })]);
-  });
-
-  it('asks for every seed\'s full share in a full batch, within the API\'s limit of 25 (#435)', async () => {
-    vi.mocked(fetch).mockResolvedValue(new Response(JSON.stringify({ data: [] }), { status: 200 }));
-
-    await getRecommendations(Array.from({ length: RECOMMENDATION_BATCH_SIZE }, (_, i) => `full-${i}`));
-
-    const { limit } = JSON.parse(vi.mocked(fetch).mock.calls[0][1]!.body as string);
-    expect(limit).toBe(RECOMMENDATION_BATCH_SIZE * RECOMMENDATIONS_PER_SEED);
-    expect(limit).toBeLessThanOrEqual(25);
-  });
 
   it('runs queued tasks with bounded concurrency and progress updates', async () => {
     let active = 0;

@@ -323,7 +323,7 @@ export function useSharedVaultOperations({
   const createVaultPublication = useCallback(async (
     data: Partial<Publication>,
     tagIds: string[] = [],
-    options: { silent?: boolean } = {}
+    options: { silent?: boolean; citations?: { cites: string[]; citedBy: string[] } } = {}
   ): Promise<{ success: boolean; publication?: Publication; error?: Error }> => {
     if (!vaultId || !userId || !canEdit) {
       return { success: false, error: new Error('Not authorized to create publications') };
@@ -350,12 +350,10 @@ export function useSharedVaultOperations({
       // The canonical record, this vault's copy and its tag links, in one transaction (#260). They
       // were three writes; a failure after the first left a canonical record without a copy, and
       // a failed tag insert was ignored while the page showed made-up links.
-      const { publication: vaultPub, publication_tags: links } = await paperWrites.createVaultPublication(
-        supabase,
-        vaultId,
-        { ...data, title: data.title || '' },
-        tagIds,
-      );
+      // A paper found by cascading expansion comes with its citation links: one call for both.
+      const { publication: vaultPub, publication_tags: links } = options.citations
+        ? { ...(await paperWrites.addVaultPaperWithCitations(supabase, vaultId, { ...data, title: data.title || '' }, options.citations)), publication_tags: [] }
+        : await paperWrites.createVaultPublication(supabase, vaultId, { ...data, title: data.title || '' }, tagIds);
 
       // The full row, including original_publication_id and the section/featured fields. A
       // hand-built copy used to drop them, so the first edit in the same session found no

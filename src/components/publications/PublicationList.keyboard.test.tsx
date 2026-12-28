@@ -130,3 +130,19 @@ describe('PublicationList: d for find_duplicates (#543)', () => {
     expect(screen.getByRole('button', { name: 'find_duplicates' }).textContent).toContain('d');
   });
 });
+
+describe('PublicationList: expand vault (cascading citation expansion)', () => {
+  beforeEach(() => localStorage.clear());
+
+  it('offers expand_vault in the header when the vault can be expanded, and opens it', () => {
+    const onExpandVault = vi.fn();
+    renderList({ onExpandVault });
+    fireEvent.click(screen.getByRole('button', { name: 'expand_vault' }));
+    expect(onExpandVault).toHaveBeenCalled();
+  });
+
+  it('nothing when it can\'t (not the owner)', () => {
+    renderList();
+    expect(screen.queryByRole('button', { name: 'expand_vault' })).toBeNull();
+  });
+});

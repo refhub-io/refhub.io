@@ -34,18 +34,21 @@ export interface AddPaperData { title: string | null; authors: string[]; year: n
  * the papers added in round 1. Each round asks the API for its three sources in parallel, so cards
  * arrive as each answers.
  */
-export function CascadeExpansionDialog({ open, onOpenChange, vaultId, vaultName, vaultPapers, relations, initialSelection, onAddPaper }: {
+export function CascadeExpansionDialog({ open, onOpenChange, vaultId, vaultName, vaultPapers, seedPapers: seedPapersProp, relations, initialSelection, onAddPaper }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   vaultId: string;
   vaultName: string;
   vaultPapers: CascadeVaultPaper[];
+  /** The papers seeds are picked from: the vault's (default), or a smart collection's. */
+  seedPapers?: CascadeVaultPaper[];
   relations: { publication_id: string; related_publication_id: string }[];
   initialSelection: string[];
   onAddPaper: (paper: AddPaperData, links: { cites: string[]; citedBy: string[] }) => Promise<{ id: string }>;
 }) {
+  const seedPapers = seedPapersProp ?? vaultPapers;
   const [maxSeeds, setMaxSeeds] = useState(DEFAULT_MAX_SEEDS);
-  const [seeds, setSeeds] = useState<string[]>(() => defaultSeeds(vaultPapers, relations, initialSelection, DEFAULT_MAX_SEEDS));
+  const [seeds, setSeeds] = useState<string[]>(() => defaultSeeds(seedPapers, relations, initialSelection, DEFAULT_MAX_SEEDS));
   const [pickingSeeds, setPickingSeeds] = useState(false);
   const [rounds, setRounds] = useState<{ 1?: Round; 2?: Round }>({});
   const [tab, setTab] = useState<1 | 2>(1);
@@ -59,11 +62,11 @@ export function CascadeExpansionDialog({ open, onOpenChange, vaultId, vaultName,
   const controller = useRef<AbortController | null>(null);
 
   const titleOf = useCallback((id: string) => {
-    const v = vaultPapers.find((p) => p.id === id);
+    const v = vaultPapers.find((p) => p.id === id) ?? seedPapers.find((p) => p.id === id);
     if (v) return v.title ?? 'untitled';
     for (const a of added.values()) if (a.id === id) return a.title ?? 'untitled';
     return 'a paper';
-  }, [vaultPapers, added]);
+  }, [vaultPapers, seedPapers, added]);
 
   const ask = useCallback((round: 1 | 2, source: ExpandSource, body: Round['body']) => {
     const signal = controller.current?.signal;
@@ -89,7 +92,7 @@ export function CascadeExpansionDialog({ open, onOpenChange, vaultId, vaultName,
   // Round 1 on open (a vault with papers); closing stops whatever is still on its way.
   useEffect(() => {
     if (!open) { controller.current?.abort(); return; }
-    if (!rounds[1] && vaultPapers.length > 0) startRound(1, { seeds });
+    if (!rounds[1] && seedPapers.length > 0) startRound(1, { seeds });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per opening
   }, [open]);
   useEffect(() => () => controller.current?.abort(), []);
@@ -148,7 +151,7 @@ export function CascadeExpansionDialog({ open, onOpenChange, vaultId, vaultName,
   };
 
   const round = rounds[tab];
-  const overCap = vaultPapers.length > maxSeeds;
+  const overCap = seedPapers.length > maxSeeds;
   const round2Seeds = addedInRound1.slice(0, maxSeeds).map((a) => a.id);
 
   return (
@@ -160,7 +163,7 @@ export function CascadeExpansionDialog({ open, onOpenChange, vaultId, vaultName,
         </DialogHeader>
 
         <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3 sm:px-6">
-          {vaultPapers.length === 0 && !rounds[1] && (
+          {seedPapers.length === 0 && !rounds[1] && (
             <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (topic.trim()) startRound(1, { topic: topic.trim() }); }}>
               <Input aria-label="topic" placeholder="a topic to start from…" value={topic} onChange={(e) => setTopic(e.target.value)} className="font-mono" />
               <Button type="submit" variant="glow" className="font-mono" disabled={!topic.trim()}>search</Button>
@@ -170,11 +173,11 @@ export function CascadeExpansionDialog({ open, onOpenChange, vaultId, vaultName,
           {overCap && (
             <div className="space-y-2">
               <div className="flex items-center gap-2 font-mono text-xs text-muted-foreground">
-                <span>{`${seeds.length} of ${vaultPapers.length} selected`}</span>
+                <span>{`${seeds.length} of ${seedPapers.length} selected`}</span>
                 <Button size="sm" variant="ghost" className="h-6 px-2 font-mono text-xs" onClick={() => setPickingSeeds((v) => !v)}>change</Button>
                 {pickingSeeds && <Button size="sm" variant="outline" className="h-6 px-2 font-mono text-xs" onClick={() => { setPickingSeeds(false); startRound(1, { seeds }); }}>expand again</Button>}
               </div>
-              {pickingSeeds && <CascadeSeedPicker papers={vaultPapers} selected={seeds} max={maxSeeds} onChange={setSeeds} />}
+              {pickingSeeds && <CascadeSeedPicker papers={seedPapers} selected={seeds} max={maxSeeds} onChange={setSeeds} />}
             </div>
           )}
 

@@ -30,9 +30,9 @@ import { useSmartCollections } from '@/hooks/useSmartCollections';
 import { supabase } from '@/integrations/supabase/client';
 import { PublicationList } from '@/components/publications/PublicationList';
 import { SmartCollectionDialog } from '@/components/collections/SmartCollectionDialog';
-import { VaultAugmentDialog, type AugmentTab } from '@/components/publications/VaultAugmentDialog';
+import { CascadeExpansionDialog, type AddPaperData } from '@/components/publications/CascadeExpansionDialog';
+import { addVaultPaperWithCitations } from '@/lib/paperWrites';
 import { exportMultipleToBibtex, downloadBibtex } from '@/lib/bibtex';
-import type { SSPaper } from '@/lib/semanticScholar';
 import type { Publication } from '@/types/database';
 import { showToast } from '@/lib/toast';
 
@@ -93,24 +93,14 @@ export default function SmartCollectionDetail() {
     return () => { cancelled = true; };
   }, [targetVaultId]);
 
-  const handleAddSSPaper = async (paper: SSPaper, _tab: AugmentTab, _sourcePublicationIds: string[]) => {
-    if (!user || !targetVaultId) return;
-    const { error } = await supabase.from('vault_publications').insert({
-      vault_id: targetVaultId,
-      created_by: user.id,
-      title: paper.title,
-      authors: paper.authors.map((a) => a.name),
-      year: paper.year,
-      doi: paper.externalIds?.DOI ?? null,
-      url: paper.externalIds?.DOI ? `https://doi.org/${paper.externalIds.DOI}` : null,
-      publication_type: 'article',
-      abstract: paper.abstract,
-      pdf_url: paper.openAccessPdfUrl,
-      reading_state: 'unread',
-    });
-    if (error) throw error;
+  // A paper found by cascading expansion goes to the chosen vault with its citation links, through
+  // the same database function as on a vault page (a library record and its copy, in one call).
+  const handleAddExpandedPaper = async (data: AddPaperData, citations: { cites: string[]; citedBy: string[] }) => {
+    if (!user || !targetVaultId) throw new Error('Pick a vault to add papers to.');
+    const { publication } = await addVaultPaperWithCitations(supabase, targetVaultId, { ...data, reading_state: 'unread' }, citations);
     showToast({ title: 'paper_added ✨' });
     void paged.refresh();
+    return { id: publication.id };
   };
 
   if (!user) {
@@ -202,7 +192,7 @@ export default function SmartCollectionDetail() {
         <Dialog open={isVaultPickerOpen} onOpenChange={setIsVaultPickerOpen}>
           <DialogContent className="max-w-sm">
             <DialogHeader>
-              <DialogTitle className="font-mono">discover_related_papers</DialogTitle>
+              <DialogTitle className="font-mono">expand_from_collection</DialogTitle>
             </DialogHeader>
             <p className="text-xs text-muted-foreground/60 font-mono">// a_smart_collection_has_no_papers_of_its_own</p>
             <p className="text-sm text-muted-foreground">pick a vault to add anything you find to.</p>
@@ -237,13 +227,19 @@ export default function SmartCollectionDetail() {
           </DialogContent>
         </Dialog>
 
-        <VaultAugmentDialog
-          open={isAugmentDialogOpen}
-          onOpenChange={setIsAugmentDialogOpen}
-          publications={augmentSeedPublications}
-          vaultPublications={targetVaultPublications}
-          onAddPaper={handleAddSSPaper}
-        />
+        {isAugmentDialogOpen && targetVaultId && (
+          <CascadeExpansionDialog
+            open
+            onOpenChange={setIsAugmentDialogOpen}
+            vaultId={targetVaultId}
+            vaultName={ownedVaults.find((v) => v.id === targetVaultId)?.name ?? ''}
+            vaultPapers={targetVaultPublications}
+            seedPapers={augmentSeedPublications}
+            relations={[]}
+            initialSelection={augmentSeedPublications.map((p) => p.id)}
+            onAddPaper={handleAddExpandedPaper}
+          />
+        )}
 
         {collection && (
           <SmartCollectionDialog

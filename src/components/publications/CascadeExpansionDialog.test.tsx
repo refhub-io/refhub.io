@@ -138,4 +138,10 @@ describe('CascadeExpansionDialog', () => {
     rerender(<CascadeExpansionDialog open={false} onOpenChange={vi.fn()} vaultId="vault" vaultName="transformers" vaultPapers={vaultPapers} relations={[]} initialSelection={[]} onAddPaper={vi.fn()} />);
     expect(pending.every((p) => p.signal?.aborted)).toBe(true);
   });
+  it('smart collections: seeds from the collection\'s papers, adds to the target vault', async () => {
+    const seedPapers = [{ id: 'c1', title: 'Collection paper', abstract: null, year: 2020, created_at: null }];
+    renderDialog({ seedPapers });
+    await waitFor(() => expect(requestExpand).toHaveBeenCalledTimes(3));
+    expect(pending[0].body.seeds).toEqual(['c1']);
+  });
 });
