@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { computeGraphLayout, computeLabelZooms, LABEL_CHAR_PX, LABEL_HEIGHT_PX, nearestNeighbourDistances, pointerRadius, screenRadius } from './graphLayout';
+import { computeGraphLayout, computeLabelZooms, LABEL_CHAR_PX, LABEL_HEIGHT_PX, nearestNeighbourDistances, placeLabels, pointerRadius, screenRadius } from './graphLayout';
 
 let seed = 5;
 const rand = () => (seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31;
@@ -117,5 +117,20 @@ describe('pointerRadius', () => {
     expect(pointerRadius(3, 8, 1)).toBe(4); // tight: half the gap to the nearest node
     expect(pointerRadius(3, 8, 0.1)).toBeCloseTo(0.4); // zoomed far out: half the gap, still more than the dot
     expect(pointerRadius(3, 4, 0.1)).toBeCloseTo(screenRadius(3, 0.1)); // never less than the dot
+  });
+});
+
+describe('placeLabels', () => {
+  const box = (id: string, x: number, y: number, width = 40, height = 10) => ({ id, x, y, width, height });
+
+  it('keeps labels in order of priority, leaving out any that would overlap one already kept', () => {
+    const kept = placeLabels([box('hovered', 0, 0), box('overlaps-hovered', 20, 5), box('clear', 0, 30), box('overlaps-clear', 30, 32)]);
+    expect([...kept]).toEqual(['hovered', 'clear']);
+  });
+
+  it('always keeps the first (the hovered paper), and labels that only touch are both kept', () => {
+    expect([...placeLabels([box('a', 0, 0), box('b', 40, 0), box('c', 0, 10)])]).toEqual(['a', 'b', 'c']);
+    expect([...placeLabels([box('only', 5, 5)])]).toEqual(['only']);
+    expect(placeLabels([]).size).toBe(0);
   });
 });

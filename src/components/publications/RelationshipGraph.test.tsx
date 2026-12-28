@@ -160,4 +160,45 @@ describe('RelationshipGraphPanel', () => {
       expect(graph.mounts).toBe(1);
     });
   });
+  it("gives edges no hover area: they aren't hoverable, and painting thousands onto the hover canvas slowed every highlight (#514)", async () => {
+    const props = await renderGraph();
+    const paint = props.linkPointerAreaPaint as ((link: unknown, color: string, ctx: CanvasRenderingContext2D) => void) | undefined;
+    expect(typeof paint).toBe('function');
+    const ctx = { beginPath: vi.fn(), moveTo: vi.fn(), lineTo: vi.fn(), stroke: vi.fn(), fill: vi.fn(), arc: vi.fn() };
+    paint!(props.graphData.links[0], '#123456', ctx as unknown as CanvasRenderingContext2D);
+    expect(Object.values(ctx).every((fn) => fn.mock.calls.length === 0)).toBe(true);
+  });
+  it('labels a hovered neighbourhood without overlaps: the hovered paper first, then the best connected (#514)', async () => {
+    // a hub with eight neighbours packed close together
+    const hub = ['h', 'n1', 'n2', 'n3', 'n4', 'n5', 'n6', 'n7', 'n8'].map(pub);
+    const spokes = hub.slice(1).map((p, i) => rel(`s${i}`, 'h', p.id, 'cites'));
+    render(<RelationshipGraphPanel publications={hub} relations={spokes} />);
+    await waitFor(() => expect(screen.getByTestId('force-graph')).toBeInTheDocument());
+    const props = latest() as Record<string, unknown> & { graphData: { nodes: (Node & { radius: number })[]; links: Link[] } };
+    // squeeze the neighbours together so their labels would collide
+    props.graphData.nodes.forEach((n, i) => { n.x = n.id === 'h' ? 0 : (i % 3) * 3; n.y = n.id === 'h' ? 0 : Math.floor(i / 3) * 2; });
+    props.graphData.links.forEach((l) => { const s = l as unknown as { source: unknown; target: unknown }; s.source = props.graphData.nodes.find((n) => n.id === l.source) ?? s.source; s.target = props.graphData.nodes.find((n) => n.id === l.target) ?? s.target; });
+    act(() => (props.onNodeHover as (n: unknown) => void)(props.graphData.nodes.find((n) => n.id === 'h')));
+    const draw = (latest().onRenderFramePost as (ctx: CanvasRenderingContext2D, scale: number) => void);
+    const boxes: { text: string; x: number; y: number; w: number; h: number }[] = [];
+    let last: { x: number; y: number; w: number; h: number } | null = null;
+    const ctx = {
+      save: vi.fn(), restore: vi.fn(), font: '', textAlign: '', textBaseline: '', fillStyle: '',
+      measureText: (t: string) => ({ width: t.length * 7 }),
+      fillRect: (x: number, y: number, w: number, h: number) => { last = { x, y, w, h }; },
+      fillText: (text: string) => { if (last) boxes.push({ text, ...last }); },
+    };
+    draw(ctx as unknown as CanvasRenderingContext2D, 1);
+    const names = boxes.map((b) => b.text);
+    expect(names).toContain('key_h');
+    expect(names.length).toBeGreaterThan(1);
+    const overlap = (a: typeof boxes[number], b: typeof boxes[number]) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+    for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) expect(overlap(boxes[i], boxes[j]), `${boxes[i].text} / ${boxes[j].text}`).toBe(false);
+  });
+  it("shows no library tooltip at the pointer: the hovered paper's label is drawn on the graph, and the tooltip covered a neighbour's (#514)", async () => {
+    const props = await renderGraph();
+    const label = props.nodeLabel as ((node: unknown) => string) | undefined;
+    expect(typeof label).toBe('function');
+    expect(label!(props.graphData.nodes[0])).toBe('');
+  });
 });

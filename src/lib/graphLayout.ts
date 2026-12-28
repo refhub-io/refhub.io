@@ -157,3 +157,20 @@ export function nearestNeighbourDistances(x: number[], y: number[]): number[] {
 export function pointerRadius(radius: number, nearest: number, zoom: number): number {
   return Math.max(screenRadius(radius, zoom), Math.min(POINTER_MIN_PX, (nearest * zoom) / 2));
 }
+
+/** A label's box: its top-left corner and size, in any one unit. */
+export interface LabelBox { id: string; x: number; y: number; width: number; height: number }
+
+/**
+ * Which labels to draw, given in order of priority: each is kept unless it overlaps one already
+ * kept (boxes that only touch don't overlap). The first is always kept. A hovered paper's
+ * neighbourhood is labelled this way, so a hub's neighbours don't pile their labels on each other.
+ */
+export function placeLabels(boxes: LabelBox[]): Set<string> {
+  const kept: LabelBox[] = [];
+  for (const b of boxes) {
+    const clash = kept.some((k) => b.x < k.x + k.width && k.x < b.x + b.width && b.y < k.y + k.height && k.y < b.y + b.height);
+    if (!clash || kept.length === 0) kept.push(b);
+  }
+  return new Set(kept.map((b) => b.id));
+}
