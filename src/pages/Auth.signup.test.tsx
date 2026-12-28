@@ -17,6 +17,8 @@ vi.mock('@/integrations/supabase/client', () => ({
 }));
 
 import Auth from './Auth';
+// the shared site header and footer open the help center
+vi.mock('@/contexts/KeyboardContext', () => ({ useKeyboardContext: () => ({ openHelpOverlay: () => {} }) }));
 
 async function submitSignUp() {
   render(<MemoryRouter><Auth /></MemoryRouter>);
