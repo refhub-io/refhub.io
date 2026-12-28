@@ -23,7 +23,7 @@ import { WhatsNewProvider } from "./contexts/WhatsNewContext";
 import { useCluckEasterEgg } from "@/hooks/useCluckEasterEgg";
 import { ChickenOverlay } from "@/components/easter-egg/ChickenOverlay";
 
-const { Activity, Auth, AuthCallback, OAuthConsent, Bibbi, BibbiChat, BibbiRedirect, CodexTopic, Dashboard, Inbox, Landing, NotFound, OpenGraphPreview, PrivacyPolicy, ProfileEdit, PublicVault, ResetPassword, SignupNextSteps, SmartCollectionDetail, SmartCollections, TermsOfService, TheCodex, UserProfile, Users, VaultDetail, Walkthrough, Guides, Guide } = pages;
+const { Activity, Auth, AuthCallback, OAuthConsent, Bibbi, BibbiChat, BibbiRedirect, CodexTopic, Dashboard, Inbox, Landing, NotFound, OpenGraphPreview, PrivacyPolicy, Support, ProfileEdit, PublicVault, ResetPassword, SignupNextSteps, SmartCollectionDetail, SmartCollections, TermsOfService, TheCodex, UserProfile, Users, VaultDetail, Walkthrough, Guides, Guide } = pages;
 
 /** Activates keyboard shortcut analytics tracking. Must be inside KeyboardProvider. */
 function KeyboardAnalyticsTracker() {
@@ -114,6 +114,7 @@ const App = () => {
                 <Route path="/bibbi/chat/:conversationId" element={<AuthWrapper><KeyedByUser><BibbiChat /></KeyedByUser></AuthWrapper>} />
                 <Route path="/privacy" element={<PrivacyPolicy />} />
                 <Route path="/tos" element={<TermsOfService />} />
+                <Route path="/support" element={<Support />} />
                 <Route path="*" element={<NotFound />} />
               </Routes>
               </Suspense>

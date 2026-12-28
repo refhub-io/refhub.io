@@ -30,6 +30,7 @@ const pageImports = {
   SignupNextSteps: () => import('./SignupNextSteps'),
   ResetPassword: () => import('./ResetPassword'),
   PrivacyPolicy: () => import('./PrivacyPolicy'),
+  Support: () => import('./Support'),
   TermsOfService: () => import('./TermsOfService'),
   Walkthrough: () => import('./Walkthrough'),
   Guides: () => import('./Guides'),
