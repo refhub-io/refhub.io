@@ -9,6 +9,8 @@ export interface HelpSection {
   level: 2 | 3;
   /** The section's own body, without markdown syntax. */
   text: string;
+  /** The section's own body as markdown, to render it. */
+  markdown: string;
   parentId?: string;
 }
 
@@ -36,13 +38,17 @@ export function markdownSections(markdown: string): HelpSection[] {
       const id = slugger.slug(title);
       if (level === 2 || level === 3) {
         if (level === 2) parentId = id;
-        sections.push({ id, title, level, text: '', parentId: level === 3 ? parentId : undefined, body: [] });
+        sections.push({ id, title, level, text: '', markdown: '', parentId: level === 3 ? parentId : undefined, body: [] });
       } else if (level === 1) {
         parentId = undefined;
       }
       continue;
     }
-    if (!inCode) sections.at(-1)?.body.push(line);
+    sections.at(-1)?.body.push(line);
   }
-  return sections.map(({ body, ...section }) => ({ ...section, text: plain(body.join('\n')) }));
+  // plain text leaves code blocks out; the markdown keeps them
+  return sections.map(({ body, ...section }) => {
+    const markdown = body.join('\n').trim();
+    return { ...section, markdown, text: plain(markdown.replace(/^\s*(```|~~~)[\s\S]*?^\s*\1.*$/gm, '')) };
+  });
 }
