@@ -14,6 +14,10 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
   - On phones, where the bug button stays hidden so it doesn't cover cards, a taller **update** pill (the icon and one word) shows on its own until the reload.
   - It never reloads on its own, so nothing half-typed is lost. A failed check does nothing.
   - Why it's needed: a tab left open kept running the old code, because the background prefetch loads every page's code and the only other sign of a new build was a code file that had disappeared (`chunkReload.ts`). Production builds only; the dev server writes no `version.json`.
+## [3.21.3] - 2026-12-28
+
+### Changed
+- **bibbi on the error screen** (#527): bibbi thinking above "something went wrong", and bibbi with an idea above "a new version is available". It's 144 px on the full screen and 64 px inside a panel. It's a plain image of the static file (the screen can show because code failed to load), with its size reserved so nothing moves when it arrives.
 
 ## [3.21.2] - 2026-12-28
 
