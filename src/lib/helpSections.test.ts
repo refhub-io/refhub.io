@@ -13,6 +13,16 @@ const sample = [
 ].join('\n');
 
 describe('markdownSections', () => {
+  it('keeps snake_case words (all_papers, update_available) in titles, text and ids, like the rendered page', () => {
+    const md = '## what does the update_available button mean?\n\npress `update_available · reload` in _all_papers_ or all_papers.\n\n## the __bold__ way\n\nx';
+    const { container } = render(createElement(MarkdownRenderer, null, md));
+    const sections = markdownSections(md);
+    expect(sections.map((s) => s.id)).toEqual([...container.querySelectorAll('h2')].map((h) => h.id));
+    expect(sections[0].title).toBe('what does the update_available button mean?');
+    expect(sections[0].text).toContain('update_available · reload in all_papers or all_papers.');
+    expect(sections[1].title).toBe('the bold way');
+  });
+
   it("gives each h2 and h3 the id the rendered page gives it (rehype-slug)", () => {
     const { container } = render(createElement(MarkdownRenderer, null, sample));
     const rendered = [...container.querySelectorAll('h2, h3')].map((h) => h.id);

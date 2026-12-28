@@ -1,114 +1,143 @@
 # refhub guide
 
-refhub is a vault-based workspace for collecting papers, curating context, and sharing research collections.
+refhub is a workspace for research papers: collect them into vaults, read and organise them, share collections with collaborators or the public, and ask bibbi, refhub's research assistant, about them.
 
-questions about setup, sharing, markdown, api keys, github links and agent workflows are in the **faq** tab.
+answers to common questions are in the **faq** tab; step-by-step walkthroughs with screenshots are in the **guides** tab.
+
+## getting around
+
+the sidebar holds everything: **inbox**, **bibbi**, **activity**, **all_papers** (your whole library), **smart_collections**, **the_codex**, **researchers**, and your vaults under **my_vaults**. on a phone, the menu button opens it.
+
+- **search**: `ctrl+k` (`⌘k` on a mac) jumps to the search box of the list you're in.
+- **keyboard**: most of refhub works from the keyboard. press `?` for this help center; the **shortcuts** tab lists every key, and you can switch them off at the bottom.
+- **vault by number**: `1`–`9` open your first nine vaults, in sidebar order (drag vaults to reorder them).
+- **cards or a table**: `v` switches a list between cards and a table; the table's columns can be chosen and resized.
+- **updates**: when a newer version of refhub is out, the version pill at the bottom right turns into **update_available · reload** (on a phone, a small **update** button). nothing reloads until you press it.
 
 ## vaults
 
-a **vault** is a research collection. use vaults for a project, reading list, class, survey, lab theme, or public bibliography. a paper can appear in multiple vaults without losing the vault-specific notes, tags, and sharing context around it.
+a **vault** is a collection of papers for one project, topic, class or reading group. a paper can be in several vaults; each vault keeps its own tags, notes and links for it, so the same paper can mean different things in different collections.
+
+- **all_papers** shows every paper in your library once, across vaults.
+- create a vault with **new_vault** in the sidebar; give it a name, a colour, a description and, if it's public, a category and abstract.
 
 ## adding and importing papers
 
-use `add_paper` from `all_papers` or a vault to bring papers into refhub.
+use **add_paper** in a vault or in **all_papers**:
 
-- **doi lookup** fetches publication details when a doi is available.
-- **bibtex import** accepts pasted `.bib` text or uploaded bibtex files for bulk import.
-- **url / manual entry** lets you add papers when structured metadata is incomplete.
-- **existing papers** can be added into another vault without creating a duplicate library item.
-- **pdfs** can be attached to papers. when google drive is connected, refhub can store saved pdfs in your managed drive folder.
+- **doi**: paste a doi and refhub fills in the details.
+- **search by title**: the manual tab finds a paper by its title, or fills a manual entry from its doi.
+- **bibtex**: paste `.bib` text or upload a file to bring in many papers at once (that's how you move over from zotero, mendeley, endnote, paperpile or jabref; see the **guides** tab).
+- **existing papers**: add a paper you already have to another vault without making a copy.
+- **pdfs**: attach a pdf link, or upload the file to your google drive when it's connected.
+
+every import is checked against your library: likely duplicates are flagged before anything is added, and you choose what comes in. papers also arrive from the **browser extension**, the **cli** and ai agents, usually through the inbox.
 
 ## inbox
 
-the **inbox** is a staging area for papers you want to capture now and file properly later, instead of committing every capture straight into a vault.
+the **inbox** holds papers you capture now and file later.
 
-- capture by doi, bibtex, or manual entry — the same sources as `add_paper`, without picking a vault up front.
-- each pending item gets a suggested vault and tags where refhub can infer them; you can change either before filing.
-- refhub checks new captures against your existing library and flags likely duplicates so you don't file the same paper twice.
-- triage each item: **accept** into a vault, **reject** to discard it, **merge** into the duplicate refhub found, or **postpone** to come back to it later.
-- switch between card and list view; a full set of keyboard shortcuts drives the queue without touching the mouse (see the **keyboard** tab).
-- the inbox stays in sync in real time — a capture from a script, an agent, or another tab shows up without a manual refresh.
+- capture by doi, bibtex or manual entry, without choosing a vault first; the extension, the cli and agents send papers here too.
+- each paper gets a suggested vault and tags, and likely duplicates are flagged with the paper they match.
+- triage each one: **accept** it into a vault, **reject** it, **merge** it into the duplicate, or **postpone** it to the end of the queue. on the keyboard: `j`/`k` to move, `a`, `x`, `m`, `s`.
+- it updates live: a paper captured elsewhere appears without a refresh.
 
-## activity
+## reading and organising papers
 
-**activity**, in the sidebar, lists your notifications: papers someone added to or removed from a vault you own or share, access requests and their answers, shares, forks, and favorites. the bell above a paper list shows the latest five.
+each paper has its bibliographic details (title, authors, year, venue, doi, abstract, type). on top, in each vault:
 
-- papers the same person adds to a vault within an hour are grouped into one notification until you read it. removals are grouped the same way.
-- opening a paper change takes you to the vault; opening an access request takes you to the vault's settings, where you can approve or reject it.
+- **reading state**: unread, reading or read, set from the buttons on a paper's card.
+- **star**: mark the papers that matter most (the star on a card; filter on **important**).
+- **tags**: organise papers inside a vault, nested as deeply as you like (`#methods/surveys`). tag suggestions offer up to five of the vault's own tags for a paper, each with its reason; search and collapse tags in the tag manager (**manage_tags**).
+- **notes**: write why a paper matters here, in markdown, math included.
+- **links**: connect papers as references, citations or related work, by hand or from suggestions (see **discovery and enrichment**).
+- **filter and sort**: `f` opens filters (title, authors, year, journal, tags, doi, notes, type, reading state, important), `s` sorting, `p` the properties shown.
+- **duplicates**: **find_duplicates** looks for the same paper entered twice and merges them.
 
-## organizing papers
+## smart collections
 
-each paper has bibliographic metadata such as title, authors, year, venue, doi, url, abstract, and publication type. vaults add curation on top:
+a **smart collection** is a saved filter across all your vaults, such as "unread papers on transformers since 2020" or "papers without a doi". it's worked out again each time you open it, so new papers that match show up on their own. a paper has to match every rule. manage them under **smart_collections**.
 
-- **tags** organize papers inside a vault and can be hierarchical.
-- **notes / comments** capture why a paper matters in this collection.
-- **relationships** connect papers as references, citations, or related work — added manually, or from a suggestion (see **augmentation & analytics** below).
-- **smart collections** are saved, named filter rules that pull matching papers live from across all of your vaults — a standing search rather than a fixed list, so newly added papers that match automatically show up. manage them from the **collections** page.
+## bibbi, the research assistant
 
-paper-level metadata should describe the publication itself. vault-specific metadata should describe how that paper is used in the current vault.
+**bibbi** answers questions about a vault: it searches and reads your papers (abstracts, and pdfs where you've attached them) and replies with citations you can click. it's in preview.
 
-## augmentation & analytics
+- **your own model**: bibbi runs on a language model key of yours, from openai, mistral, deepseek, gemini, or any openai-compatible endpoint. add it in **account settings → api_keys → llm_provider_keys**; refhub checks it, stores it encrypted, and pays nothing on your behalf.
+- **a chat is about one vault**: press **ask bibbi** in a vault, or open **bibbi** in the sidebar. type `@` to mention any paper you can read, from any vault.
+- **see what it did**: **// tool calls** shows each search and each paper it read.
+- **suggestions, not changes**: ask it to tag, star, add notes or link papers and it answers with cards; nothing changes until you **approve**, and then it's done as you. in a shared vault, approved changes are seen by everyone in it.
+- **your chats**: rename or delete them; they're deleted 7 days after their last message. what you send goes to your model provider under your key and its terms.
 
-refhub can look outward (semantic scholar) and inward (your own vault data) to suggest connections and flag gaps, without changing anything until you approve it.
+## discovery and enrichment
 
-- **relationship suggestions** compare a paper's semantic scholar citation graph against your other papers and propose reference/citation links between ones you already have. run it on a single paper right after adding it, or scan an entire vault at once — a vault-wide scan is resumable, so it picks back up rather than restarting if it's interrupted. review each suggestion before it's added; nothing is linked automatically.
-- **vault health check** scans a vault's papers for missing or incomplete metadata (title, authors, year, doi, abstract, and other fields), grouped by how much each gap matters, and rolls the result up into a vault health score. it can also run one-click enrichment (via semantic scholar) to fill in what it finds.
-- see **semantic scholar tools** below for the per-paper enrich/discovery tools these features build on.
+refhub asks **semantic scholar** and **openalex** for what it doesn't know.
 
-## semantic scholar tools
+- **related papers, references and citations** of a paper, added to a vault in one click.
+- **start from a topic** when a vault is empty.
+- **link suggestions** compare papers' citations with the rest of the vault and propose links between papers you already have; a whole vault can be scanned, and the scan picks up where it left off. nothing is linked until you approve it.
+- **enrich / sync** checks a paper's details against the source and shows what would change before you apply it.
+- **health check** scores a vault's completeness (missing dois, abstracts, years and more) and can fill the gaps.
+- **your own keys**: add your semantic scholar or openalex key in **account settings → api_keys** for higher limits. without them, discovery may queue to stay within the shared limits.
 
-refhub uses semantic scholar where available to reduce manual metadata work and support discovery.
+## vault analytics
 
-- **enrich / sync** checks a paper by doi and lets you review incoming metadata before applying it.
-- **related papers, references, and citations** help expand a vault from a selected paper.
-- **topic or empty-vault discovery** can seed a collection when you do not yet have papers.
-- **queue and rate limits** are normal: discovery requests may be queued or slowed so refhub stays within upstream api limits.
+**vault_analytics** shows a vault at a glance: a **graph** of how its papers link, a **timeline** of when they were published, and a **treemap** of its tags.
 
 ## managing a vault
 
-open vault settings from the vault gear or the `o` shortcut when a vault is active. settings cover:
+open **vault_settings** from the gear by the vault's name, or press `o`:
 
-- name, description, category, abstract, and color.
-- visibility: private, protected, or public.
-- public slug for shareable public vault urls.
-- access requests and collaborator management when sharing is enabled.
-- **curated sections** for public vaults: group papers into named, ordered sections and mark individual ones as featured with an optional note, instead of showing one flat list on the public page.
-- **archive**: freezes a vault's content and settings so nothing about it can change again. archiving is irreversible — visibility and read access stay exactly as they were, and you can still delete an archived vault outright.
+- name, description, colour, category and abstract;
+- visibility: **private**, **protected** or **public**, and the public address (its slug);
+- members and access requests;
+- **sections** (public vaults): group papers into ordered sections and feature the essential ones with a curator note;
+- **archive**: freezes a vault for good (it can still be read, and deleted). archiving can't be undone.
 
 ## sharing and access
 
-vaults can stay private, be shared with collaborators, or become public entries in the codex.
+- **private**: only you.
+- **protected**: the people you add, by name, username or email. others can ask for access.
+- **public**: anyone, without an account, can read its papers, tags and links (not your notes or reading state), cite it, favourite it or fork it. it appears in the codex.
+- **roles**: a **viewer** reads; an **editor** also adds, edits and organises papers. change a role or remove someone at any time.
+- papers in a vault you can only view can be **copied** into one of your own vaults; a shared paper can be **detached** into your own copy.
 
-- **protected vaults** require approved access.
-- **public vaults** can be viewed through their public slug.
-- **collaborators** can be invited or approved as viewers or editors.
-- **viewers** can read. **editors** can help curate where permissions allow it.
-- public viewers can request collaborator access when the vault allows it.
+## favorites, forks and sync
 
-## export
+- **favorite** a public vault to keep it one click away.
+- **fork** it to get your own copy to edit; it shows where it came from.
+- **sync**: when the original changes, a fork shows what's new and lets you take in what you want.
 
-use export from a vault, public vault, or selected papers to take data out of refhub. export supports bibliographic workflows such as bibtex and selected-field exports where available.
+## the codex and public vaults
 
-## the codex
+**the codex** is where people browse public vaults: by category, by search, or by **topic**.
 
-the codex is refhub's public discovery surface. public vaults appear there so other researchers can browse, reuse, and request collaboration on curated collections.
+- a **topic page** gathers every public paper on a tag, keyword or topic, across all public vaults, says why each one matched and who curated it, and suggests related topics and papers linked by citation.
+- a public vault's page shows its sections and featured papers; visitors can **cite_collection**, favourite or fork it.
+- its link shows a preview image when shared, and the **qr** button gives a qr code to print or show.
 
-- **topic pages** gather every public paper matching a tag, keyword, or topic across all public vaults, not just one — click a tag or search a topic to open one.
-- each match shows **why it matched** (tag, keyword, note mention, or a citation link to another matching paper) and who curated it.
-- a topic page also surfaces **related-via-citation** papers and **related topics** to keep browsing from, plus sort by relevance, recent, most forked/favorited, or most connected.
-- from the codex you can **favorite** a vault to track it or **fork** it into your own account to build on.
+## export and citing
+
+export a whole vault, a selection or one paper as **bibtex** (for latex and overleaf, with a preview, the fields you choose and tags as keywords), **apa 7** references, or **csv**.
+
+## notifications and activity
+
+**activity** lists what happened around you: papers added to or removed from vaults you share, access requests and their answers, shares, forks and favourites. papers one person adds within an hour are grouped. the bell above a paper list shows the latest.
 
 ## profile and settings
 
-open profile/settings from the sidebar user menu.
+open **account settings** from the menu under your name:
 
-- profile identity controls your display name, username, avatar, bio, and links.
-- google drive connects storage for managed pdf assets.
-- api keys let external tools access allowed refhub data.
-- theme and account controls live alongside profile settings where applicable.
+- **profile**: name, username, picture, bio and links (they show on your researcher page);
+- **api_keys**: keys for scripts and agents, connected chat apps, your model keys for bibbi, and your semantic scholar and openalex keys;
+- **google drive**: where uploaded pdfs are stored;
+- theme and keyboard shortcuts; deleting your account is under **delete_account** in the profile dialog.
 
-## api and external workflows
+## chat apps and agents
 
-api keys are created from profile settings. give each key a clear label, choose scopes such as read/write/export, and optionally restrict access to selected vaults. copy the secret when it is created; only the prefix remains visible later.
+refhub works with ai tools beyond bibbi:
 
-refhub also supports browser-extension and integration workflows where enabled, so papers found elsewhere can be sent into your library or vaults without manual re-entry.
+- **claude.ai and chatgpt** connect to refhub's mcp server: you approve each app on refhub and choose what it may do and on which vaults.
+- **coding agents** (claude code, codex, pi, opencode) use the refhub skill and cli with a key of their own.
+- every key's requests are listed under **api_keys**, and any key can be switched off at once.
+
+the **ai_workflows** tab has the setup and worked examples.

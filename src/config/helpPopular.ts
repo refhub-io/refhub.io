@@ -21,12 +21,16 @@ export const HELP_POPULAR: HelpLink[] = [
 /** Guide / ai workflows section id → the step-by-step guide's slug. */
 export const GUIDE_LINKS: Record<string, string> = {
   vaults: 'first-vault',
-  'adding-and-importing-papers': 'first-vault',
+  'adding-and-importing-papers': 'from-zotero',
   inbox: 'inbox',
+  'smart-collections': 'smart-collections',
+  'bibbi-the-research-assistant': 'ask-bibbi',
+  'discovery-and-enrichment': 'discover-papers',
   'sharing-and-access': 'sharing',
-  export: 'export-and-cite',
-  'the-codex': 'curate-the-codex',
-  'semantic-scholar-tools': 'discover-papers',
+  'favorites-forks-and-sync': 'favorite-fork-sync',
+  'the-codex-and-public-vaults': 'curate-the-codex',
+  'export-and-citing': 'export-and-cite',
+  'chat-apps-and-agents': 'chat-apps',
   'chat-apps-claudeai-and-chatgpt': 'chat-apps',
   setup: 'ai-agents',
 };

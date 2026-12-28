@@ -15,6 +15,19 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
   - **Same place on every page:** both sit at one width, so they don't move between pages, and the bug button no longer covers the walkthrough's footer.
   - The links live in one place (`src/config/siteNav.ts`). A test checks that every public page uses the shared header and footer and draws no other.
 - The e2e help center step waits for the dialog's content to load before typing. It had failed once while the content was still loading.
+## [3.23.1] - 2026-12-28
+
+### Changed
+- **The help center's content is up to date:**
+  - **The guide** covers every current feature, including bibbi, reading states and stars, forks and sync, vault analytics, notifications, chat apps and agents, and the update button.
+  - **The faq** has 33 answers in 7 topics: getting started, papers, vaults and sharing, discovery and the inbox, bibbi, apps and integrations, privacy and your data. New answers include who sees notes and reading states (a vault's members, not public visitors), what bibbi sends to your model provider, and how to delete your account.
+  - **ai workflows** opens with "which one when": bibbi, a chat app or a coding agent.
+- **"step-by-step guide →" links** now cover bibbi, smart collections, forks and chat apps too. A test checks that every link points at a section and a guide that exist.
+- **/guides and /support point to the rest of the help:** the faq, guide, shortcuts and ai workflows (opening the help center right there), the step-by-step guides, the walkthrough and support. The help center works signed out too.
+
+### Fixed
+- **Help center titles keep their underscores** (`all_papers`, `update_available`). They were stripped as if they were emphasis, so those sections' links missed their headings.
+- **Opening a help section no longer shifts the dialog sideways** when the page has a wide code block. Only the section's own scroll area moves, and the tab can't grow wider than the dialog.
 
 ## [3.23.0] - 2026-12-28
 
