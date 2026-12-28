@@ -19,7 +19,7 @@ const pubs = [paper('a', 'Alpha'), paper('b', 'Beta'), paper('c', 'Gamma')];
 let active = '';
 function Probe() { active = useKeyboardContext().activeContext; return null; }
 
-function renderList() {
+function renderList(extra: Record<string, unknown> = {}) {
   render(
     <MemoryRouter>
       <KeyboardProvider>
@@ -30,6 +30,7 @@ function renderList() {
           tags={[]} vaults={[]} publicationTagsMap={{}} relationsCountMap={{}}
           selectedVault={{ id: 'v1', name: 'A vault' } as never}
           onExportBibtex={() => {}}
+          {...extra}
         />
       </KeyboardProvider>
     </MemoryRouter>,
@@ -63,4 +64,36 @@ describe('PublicationList keyboard after leaving the search box', () => {
       }
     });
   }
+
+});
+
+describe('PublicationList: a for vault analytics, t for manage tags (in a vault)', () => {
+  beforeEach(() => localStorage.clear());
+
+  it('a opens the vault analytics', async () => {
+    const onOpenGraph = vi.fn();
+    renderList({ onOpenGraph });
+    await press('a');
+    expect(onOpenGraph).toHaveBeenCalled();
+  });
+
+  it('t opens the tag manager when the vault lets you edit tags', async () => {
+    renderList({ canEditTags: true, onUpdateTag: vi.fn(), onDeleteTag: vi.fn() });
+    await press('t');
+    expect(await screen.findByText('manage_tags()')).toBeInTheDocument();
+  });
+
+  it('neither does anything where there is nothing to open (all_papers)', async () => {
+    renderList();
+    await press('a');
+    await press('t');
+    expect(screen.queryByText('manage_tags()')).toBeNull();
+  });
+
+  it('the help center lists them', async () => {
+    const { SHORTCUT_HELP } = await import('@/lib/keyboard');
+    const all = SHORTCUT_HELP.flatMap((g) => g.shortcuts.map((s) => s.combo));
+    expect(all).toContain('a');
+    expect(all).toContain('t');
+  });
 });

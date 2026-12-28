@@ -410,7 +410,7 @@ export const SHORTCUT_HELP: ShortcutHelpGroup[] = [
   {
     context: 'publication-list:popups-actions',
     label: 'vault actions',
-    shortcuts: pick(kbdConfig['publication-list'], ['filterPopup', 'sortPopup', 'propertiesPopup', 'discoverRelated', 'export', 'delete']),
+    shortcuts: pick(kbdConfig['publication-list'], ['filterPopup', 'sortPopup', 'propertiesPopup', 'vaultAnalytics', 'manageTags', 'discoverRelated', 'export', 'delete']),
   },
   {
     context: 'dialog+editor',

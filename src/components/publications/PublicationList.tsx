@@ -551,6 +551,28 @@ export function PublicationList({
         },
       },
       {
+        combo: getShortcut('publication-list', 'vaultAnalytics').combo,
+        description: getShortcut('publication-list', 'vaultAnalytics').description,
+        appWide: true,
+        handler: (e) => {
+          if (!onOpenGraph) return false;
+          e.preventDefault();
+          onOpenGraph();
+          return true;
+        },
+      },
+      {
+        combo: getShortcut('publication-list', 'manageTags').combo,
+        description: getShortcut('publication-list', 'manageTags').description,
+        appWide: true,
+        handler: (e) => {
+          if (!(canEditTags && onUpdateTag && onDeleteTag)) return false;
+          e.preventDefault();
+          setIsTagManagerOpen(true);
+          return true;
+        },
+      },
+      {
         combo: 'r',
         description: 'Discover related papers',
         appWide: true,
@@ -620,6 +642,7 @@ export function PublicationList({
               >
                 <BarChart3 className="w-4 h-4 mr-2" />
                 vault_analytics
+                <KbdHint shortcut={getShortcut('publication-list', 'vaultAnalytics').combo} size="xs" className="ml-2" />
               </Button>
             )}
 
@@ -646,6 +669,7 @@ export function PublicationList({
                   >
                     <Tags className="w-4 h-4 mr-2" />
                     manage_tags
+                    <KbdHint shortcut={getShortcut('publication-list', 'manageTags').combo} size="xs" className="ml-2" />
                   </Button>
                 </SheetTrigger>
                 <SheetContent className="w-full sm:w-[540px]">
