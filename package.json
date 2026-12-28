@@ -70,7 +70,7 @@
     "react-hook-form": "^7.94.0",
     "react-markdown": "^10.1.0",
     "react-router-dom": "^7.18.8",
-    "recharts": "^2.15.4",
+    "recharts": "^3.11.3",
     "rehype-autolink-headings": "^7.1.0",
     "rehype-highlight": "^7.0.2",
     "rehype-katex": "^7.0.1",
