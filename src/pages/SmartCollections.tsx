@@ -1,8 +1,7 @@
-import { useState, useMemo, useEffect, useRef } from 'react';
+import { useState, useMemo, useRef } from 'react';
 import { PageLoader } from '@/components/ui/loading';
-import { PageLoadingShell } from '@/components/layout/PageLoadingShell';
 import { useNavigate } from 'react-router-dom';
-import { SidebarDndBoundary } from '@/components/layout/SidebarDndBoundary';
+import { useAppShell } from '@/components/layout/appShellContext';
 import { MobileMenuButton } from '@/components/layout/MobileMenuButton';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -12,14 +11,10 @@ import { useFocusSearchShortcut } from '@/hooks/useFocusSearchShortcut';
 import { SearchKbdHint } from '@/components/ui/KbdHint';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/hooks/useAuth';
-import { useProfile } from '@/hooks/useProfile';
 import { useLibraryScope } from '@/hooks/useLibraryScope';
 import { useLibraryFilterCounts } from '@/hooks/useLibraryFilterCounts';
 import { useSmartCollections } from '@/hooks/useSmartCollections';
-import { useVaultLifecycle } from '@/hooks/useVaultLifecycle';
 import { SmartCollectionDialog } from '@/components/collections/SmartCollectionDialog';
-import { ProfileDialog } from '@/components/profile/ProfileDialog';
-import { VaultDialog } from '@/components/vaults/VaultDialog';
 import type { SmartCollection, Tag, Vault } from '@/types/database';
 import {
   AlertDialog,
@@ -50,26 +45,16 @@ const DEFAULT_COLLECTION_COLOR = '#A855F7';
 
 export default function SmartCollections() {
   const navigate = useNavigate();
-  const { user, loading: authLoading } = useAuth();
-  const { profile, refetch: refetchProfile } = useProfile();
-  const { ownedVaults, sharedVaults, vaults, tags } = useLibraryScope();
+  const { user } = useAuth();
+  const { isMobileMenuOpen, openMobileMenu } = useAppShell();
+  const { vaults, tags } = useLibraryScope();
   const { collections, loading, createCollection, updateCollection, deleteCollection } = useSmartCollections();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingCollection, setEditingCollection] = useState<SmartCollection | null>(null);
   const [deletingCollection, setDeletingCollection] = useState<SmartCollection | null>(null);
-  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
-  const [isProfileDialogOpen, setIsProfileDialogOpen] = useState(false);
-  const [isVaultDialogOpen, setIsVaultDialogOpen] = useState(false);
-  const [editingVault, setEditingVault] = useState<Vault | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const searchInputRef = useRef<HTMLInputElement>(null);
   useFocusSearchShortcut(searchInputRef);
-
-  useEffect(() => {
-    if (!authLoading && !user) {
-      navigate('/');
-    }
-  }, [user, authLoading, navigate]);
 
   const filteredCollections = useMemo(() => {
     if (!searchQuery.trim()) return collections;
@@ -114,41 +99,14 @@ export default function SmartCollections() {
     }
   };
 
-  const { updateVault } = useVaultLifecycle();
-  // Throws on failure, after a toast, so VaultDialog stays open.
-  const handleSaveVault = async (data: Partial<Vault>) => {
-    if (!editingVault) return;
-    return updateVault(editingVault.id, data);
-  };
-
-  if (authLoading) {
-    return <PageLoadingShell message="loading_collections" />;
-  }
-
   if (!user) {
     return null;
   }
 
   return (
-    <div className="flex min-h-screen bg-background">
-      <SidebarDndBoundary
-        vaults={ownedVaults}
-        sharedVaults={sharedVaults}
-        selectedVaultId={null}
-        onSelectVault={(vaultId) => (vaultId ? navigate(`/vault/${vaultId}`) : navigate('/dashboard'))}
-        onCreateVault={() => navigate('/dashboard?createVault=1')}
-        isMobileOpen={isMobileSidebarOpen}
-        onMobileClose={() => setIsMobileSidebarOpen(false)}
-        profile={profile}
-        onEditProfile={() => setIsProfileDialogOpen(true)}
-        onEditVault={(vault) => {
-          setEditingVault(vault);
-          setIsVaultDialogOpen(true);
-        }}
-      />
-      <main className="flex-1 lg:pl-72 min-w-0 flex flex-col min-h-screen">
-        {!isMobileSidebarOpen && (
-          <MobileMenuButton onClick={() => setIsMobileSidebarOpen(true)} className="absolute top-2 left-2 z-10 sm:top-4 sm:left-4" />
+    <div className="flex-1 min-w-0 flex flex-col">
+        {!isMobileMenuOpen && (
+          <MobileMenuButton onClick={openMobileMenu} className="absolute top-2 left-2 z-10 sm:top-4 sm:left-4" />
         )}
 
         <div className="w-full border-b border-border bg-gradient-to-b from-primary/10 to-background">
@@ -305,24 +263,6 @@ export default function SmartCollections() {
           onSave={handleSave}
         />
 
-        <ProfileDialog
-          open={isProfileDialogOpen}
-          onOpenChange={(open) => {
-            setIsProfileDialogOpen(open);
-            if (!open) {
-              void refetchProfile();
-            }
-          }}
-        />
-
-        <VaultDialog
-          open={isVaultDialogOpen}
-          onOpenChange={setIsVaultDialogOpen}
-          vault={editingVault}
-          onSave={handleSaveVault}
-          onUpdate={() => {}}
-        />
-
         <AlertDialog open={!!deletingCollection} onOpenChange={(open) => !open && setDeletingCollection(null)}>
           <AlertDialogContent className="border-2 bg-card/95 backdrop-blur-xl">
             <AlertDialogHeader>
@@ -342,7 +282,6 @@ export default function SmartCollections() {
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
-      </main>
     </div>
   );
 }

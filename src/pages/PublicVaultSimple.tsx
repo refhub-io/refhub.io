@@ -1,7 +1,7 @@
 import { QRCodeDialog } from '@/components/vaults/QRCodeDialog';
 import { NotFoundMessage } from '@/components/layout/NotFoundMessage';
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { PageLoader } from '@/components/ui/loading';
+import { VaultPageSkeleton } from '@/components/vaults/VaultPageSkeleton';
 import { PublicVaultTopBar } from '@/components/vaults/PublicVaultTopBar';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { logger } from '@/lib/logger';
@@ -15,25 +15,21 @@ import { usePagedVault } from '@/hooks/usePagedVault';
 import { formatVaultPublication } from '@/lib/formatVaultPublication';
 import { resolveLastUpdatedActivity } from '@/lib/vaultPublicationAttribution';
 import { useAuth } from '@/hooks/useAuth';
-import { useProfile } from '@/hooks/useProfile';
-import { useVaults, useInvalidateVaults } from '@/hooks/useVaults';
+import { useInvalidateVaults } from '@/hooks/useVaults';
 import { useVaultFavorites } from '@/hooks/useVaultFavorites';
 import { useVaultFork } from '@/hooks/useVaultFork';
 import { useVaultAccess, requestVaultAccess } from '@/hooks/useVaultAccess';
 import { useVaultHeaderInfo } from '@/hooks/useVaultHeaderInfo';
 import { getForkSourceHref, getForkSourceLabel } from '@/lib/vaultFork';
-import { SidebarDndBoundary } from '@/components/layout/SidebarDndBoundary';
-import { PageLoadingShell } from '@/components/layout/PageLoadingShell';
+import { useAppShell } from '@/components/layout/appShellContext';
 import { PublicationList } from '@/components/publications/PublicationList';
 import { usePublicColumns } from '@/hooks/usePublicColumns';
 import { PublicVaultSectionsView } from '@/components/vaults/PublicVaultSectionsView';
 import { useVaultSections } from '@/hooks/useVaultSections';
-import { useVaultLifecycle } from '@/hooks/useVaultLifecycle';
 import type { FilterField } from '@/types/filters';
 import { PublicationViewDialog } from '@/components/publications/PublicationViewDialog';
 import { CollectionAnalytics } from '@/components/publications/CollectionAnalytics';
 import { ExportDialog } from '@/components/publications/ExportDialog';
-import { VaultDialog } from '@/components/vaults/VaultDialog';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -58,9 +54,8 @@ const PUBLIC_FILTERABLE_FIELDS: FilterField[] = ['title', 'authors', 'year', 'jo
 
 export default function PublicVault() {
   const { slug } = useParams();
-  const { user, loading: authLoading } = useAuth();
-  const { profile } = useProfile();
-  const { ownedVaults: userVaults, sharedVaults } = useVaults();
+  const { user } = useAuth();
+  const { openMobileMenu, onVaultsChanged } = useAppShell();
   const invalidateVaults = useInvalidateVaults();
   const { isFavorite, toggleFavorite } = useVaultFavorites();
   const { forkVault } = useVaultFork();
@@ -92,9 +87,6 @@ export default function PublicVault() {
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [forking, setForking] = useState(false);
-  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
-  const [isVaultDialogOpen, setIsVaultDialogOpen] = useState(false);
-  const [editingVault, setEditingVault] = useState<Vault | null>(null);
   const [viewingPublication, setViewingPublication] = useState<Publication | null>(null);
   const [isGraphOpen, setIsGraphOpen] = useState(false);
   const [exportPublications, setExportPublications] = useState<Publication[]>([]);
@@ -304,18 +296,10 @@ export default function PublicVault() {
     }
   };
 
-  const { updateVault } = useVaultLifecycle();
-  // Throws on failure, after a toast, so VaultDialog stays open.
-  const handleSaveVault = async (data: Partial<Vault>) => {
-    if (!editingVault) return;
-    return updateVault(editingVault.id, data);
-  };
-
-  // Until sign-in is known, no layout: drawn signed-out first, the page would jump sideways when the
-  // user arrives (the sidebar and its room come with them).
-  if (authLoading) {
-    return <PageLoadingShell message="loading_vault" />;
-  }
+  // The shell's vault dialog changed this vault (from the sidebar): its sections may have moved.
+  useEffect(() => onVaultsChanged((changed) => {
+    if (changed.id === vault?.id) void loadCurated(changed.id);
+  }), [onVaultsChanged, vault?.id, loadCurated]);
 
   // The header draws once, with everything it shows (refhub-io/refhub.io#512): its badges, counts,
   // buttons and who updated the vault each arrive separately, and drawn as they came they re-wrapped
@@ -324,29 +308,12 @@ export default function PublicVault() {
 
   if (loading || !headerReady) {
     return (
-      <div className={`min-h-screen bg-background flex ${user ? '' : 'flex-col lg:flex-row'}`}>
+      <div className={`flex-1 min-w-0 flex ${user ? 'flex-col' : 'flex-col lg:flex-row'}`}>
         {/* signed out, the same top bar as the loaded page, so it doesn't appear above the content later */}
         {!user && <PublicVaultTopBar />}
-        {user && (
-          <SidebarDndBoundary
-            vaults={userVaults}
-            sharedVaults={sharedVaults}
-            selectedVaultId={null}
-            onSelectVault={(vaultId) => (vaultId ? navigate(`/vault/${vaultId}`) : navigate('/dashboard'))}
-            onCreateVault={() => navigate('/dashboard?createVault=1')}
-            onEditVault={(vault) => {
-              setEditingVault(vault);
-              setIsVaultDialogOpen(true);
-            }}
-            isMobileOpen={isMobileSidebarOpen}
-            onMobileClose={() => setIsMobileSidebarOpen(false)}
-            profile={profile}
-            onEditProfile={() => navigate('/profile-edit')}
-          />
-        )}
-
-        <div className={`flex-1 ${user ? 'lg:pl-72' : ''} min-w-0 flex flex-col min-h-screen`}>
-          <PageLoader message="loading_vault" />
+        {/* the page's own layout, in placeholders, until the vault and its header have loaded */}
+        <div className={`flex-1 min-w-0 flex flex-col min-h-screen ${user ? '' : 'lg:pt-20'}`}>
+          <VaultPageSkeleton variant="public" message="loading_vault" />
         </div>
       </div>
     );
@@ -354,66 +321,22 @@ export default function PublicVault() {
 
   if (notFound) {
     return (
-      <div className="min-h-screen bg-background flex">
-        {user && (
-          <SidebarDndBoundary
-            vaults={userVaults}
-            sharedVaults={sharedVaults}
-            selectedVaultId={null}
-            onSelectVault={(vaultId) => (vaultId ? navigate(`/vault/${vaultId}`) : navigate('/dashboard'))}
-            onCreateVault={() => navigate('/dashboard?createVault=1')}
-            onEditVault={(vault) => {
-              setEditingVault(vault);
-              setIsVaultDialogOpen(true);
-            }}
-            isMobileOpen={isMobileSidebarOpen}
-            onMobileClose={() => setIsMobileSidebarOpen(false)}
-            profile={profile}
-            onEditProfile={() => navigate('/profile-edit')}
-          />
-        )}
-        
-        <div className={`flex-1 ${user ? 'lg:pl-72' : ''} min-w-0 flex items-center justify-center`}>
+        <div className="flex-1 min-w-0 flex items-center justify-center">
           <NotFoundMessage subject="vault">
             <Button asChild className="rounded-full font-mono">
               <Link to="/"><ArrowLeft /> back_to_home</Link>
             </Button>
           </NotFoundMessage>
         </div>
-      </div>
     );
   }
 
   return (
-    <div className={`min-h-screen bg-background flex flex-col lg:flex-row ${user ? '' : 'feedback-footer'}`}>
-      {user ? (
-        <SidebarDndBoundary
-          vaults={userVaults}
-          sharedVaults={sharedVaults}
-          selectedVaultId={null}
-          onSelectVault={(vaultId) => {
-            if (vaultId) {
-              navigate(`/vault/${vaultId}`);
-            } else {
-              navigate('/dashboard');
-            }
-          }}
-          onCreateVault={() => navigate('/dashboard?createVault=1')}
-          onEditVault={(vault) => {
-            setEditingVault(vault);
-            setIsVaultDialogOpen(true);
-          }}
-          isMobileOpen={isMobileSidebarOpen}
-          onMobileClose={() => setIsMobileSidebarOpen(false)}
-          profile={profile}
-          onEditProfile={() => navigate('/profile-edit')}
-        />
-      ) : (
-        // Show logo only for non-logged in users
-        <PublicVaultTopBar />
-      )}
+    <div className={`flex-1 flex flex-col lg:flex-row ${user ? '' : 'feedback-footer'}`}>
+      {/* signed out: the logo bar; signed in, the shell's sidebar */}
+      {!user && <PublicVaultTopBar />}
 
-      <main className={`flex-1 ${user ? 'lg:pl-72' : 'lg:pt-20'} min-w-0`}>
+      <div className={`flex-1 ${user ? '' : 'lg:pt-20'} min-w-0`}>
         {/* Header with vault info and actions */}
         {vault && (
           <div
@@ -631,7 +554,7 @@ export default function PublicVault() {
             onOpenPublication={(pub) => setViewingPublication(pub)}
             onExportBibtex={(pub) => setExportPublications([pub])}
             onOpenGraph={() => setIsGraphOpen(true)}
-            onMobileMenuOpen={() => setIsMobileSidebarOpen(true)}
+            onMobileMenuOpen={user ? openMobileMenu : undefined}
           />
         )}
 
@@ -654,7 +577,7 @@ export default function PublicVault() {
                 setExportPublications(pubs);
               }
             }}
-            onMobileMenuOpen={() => setIsMobileSidebarOpen(true)}
+            onMobileMenuOpen={user ? openMobileMenu : undefined}
             filterableFields={PUBLIC_FILTERABLE_FIELDS}
             columns={publicColumns}
           />
@@ -699,15 +622,6 @@ export default function PublicVault() {
           publicationTags={whole?.publicationTags ?? [...publicationTags, ...curated.tagLinks]}
         />
 
-        <VaultDialog
-          open={isVaultDialogOpen}
-          onOpenChange={setIsVaultDialogOpen}
-          vault={editingVault}
-          onSave={handleSaveVault}
-          onUpdate={() => {}}
-          onPublicationsChange={(next) => setCurated((prev) => ({ ...prev, papers: next.filter((pub) => pub.section_id != null) }))}
-        />
-
         <CollectionAnalytics
           open={isGraphOpen && whole != null}
           onOpenChange={setIsGraphOpen}
@@ -717,7 +631,7 @@ export default function PublicVault() {
           publicationTags={wholeTagging?.publicationTags ?? []}
           onSelectPublication={(publication) => setViewingPublication(publication)}
         />
-      </main>
+      </div>
     </div>
   );
 }

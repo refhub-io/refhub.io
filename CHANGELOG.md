@@ -6,6 +6,23 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.21.0] - 2026-12-28
+
+### Changed
+- **One app shell keeps the sidebar across pages** (part of #511). The sidebar, the mobile menu, the vault and profile dialogs and drag-and-drop belonged to each page, which rebuilt them on every visit, so moving between pages redrew the sidebar and could shift the page. Now one layout route draws them once and pages draw only their content.
+  - Signed out, pages draw full width; the sidebar's code isn't loaded at all.
+  - Signed in, the sidebar's code loads at startup alongside the page's code, rather than one after the other.
+  - The vault dialog (create, edit, delete, archive), the profile modal, `?createVault=1` and `?openVault=` work on every page.
+  - Dragging a paper onto a sidebar vault works on every page that lists papers.
+  - Public vault and codex topic pages show the menu button only when there's a sidebar to open.
+- **Pages load faster on phones.** Measured with Lighthouse (devtools throttling, a slow phone), against main:
+  - Merging the build's chunks under 20 kB: a vault page's code came as about 75 files (one per icon, one per small helper), each costing a round trip before the page could ask for its data. It now comes as about 50.
+  - Other pages' code is fetched in the background only after the first interaction, or 10 s after load, instead of while the first page draws.
+  - Result on a slow phone (score, then time until the main content shows): dashboard 58 → 81 (9.5 s → 4.5 s); codex 64 → 79 (5.9 s → 4.1 s); codex signed out 61 → 77 (6.1 s → 4.1 s). The vault and public vault pages are level with main (within a point). Desktop is level or better everywhere, and no page shifts (0.000).
+- **Skeletons in the shape of the page while vault pages load.** Instead of a spinner, the vault and public vault pages show their own layout in shimmering placeholders until the vault arrives: the top bar, the title and toolbar, the keyboard hints row, then paper cards or table rows (whichever view you use). Each band has its real height, so the page doesn't move when the content replaces it. The paper list shows skeleton cards or rows while its papers load. The shimmer stands still for people who ask for less motion.
+
+### Removed
+- `PageLoadingShell` and `SidebarDndBoundary`: the app shell does their work.
 ## [3.20.8] - 2026-12-28
 
 ### Changed

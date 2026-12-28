@@ -52,6 +52,8 @@ let mockCandidates: { candidates: Record<string, string[]>; papers: unknown[]; t
 // null/null) this file regression-tests below.
 let updateItemHintsCallCount = 0;
 let mockHintsError: Error | null = null;
+// Inside the app shell (#511): the page asks it for the mobile menu.
+vi.mock('@/components/layout/appShellContext', () => ({ useAppShell: () => ({ isMobileMenuOpen: false, openMobileMenu: () => {}, openCreateVault: () => {}, openEditVault: () => {}, onVaultsChanged: () => () => {}, setDropHandler: () => {} }), useShellDropHandler: () => {} }));
 vi.mock('@/hooks/useNotifications', () => ({ useNotifications: () => ({ unreadCount: 0 }) }));
 vi.mock('@/hooks/useInbox', () => ({
   useInbox: () => {
