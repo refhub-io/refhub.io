@@ -32,12 +32,8 @@ export class ExpandError extends Error {
   constructor(message: string, readonly code: string, readonly status: number) { super(message); }
 }
 
-/** One source of one round. */
-export async function requestExpand(
-  vaultId: string,
-  body: { source: ExpandSource; seeds?: string[]; topic?: string },
-  signal?: AbortSignal,
-): Promise<{ candidates: Candidate[]; meta: ExpandMeta }> {
+/** One POST to the expand route with the session bearer; the API's error comes back as an ExpandError. */
+async function postExpand<T>(vaultId: string, body: Record<string, unknown>, signal?: AbortSignal): Promise<{ data: T; meta: ExpandMeta }> {
   const { data } = await supabase.auth.getSession();
   const token = data.session?.access_token;
   if (!token) throw new ExpandError('Sign in to expand a vault.', 'not_signed_in', 401);
@@ -47,11 +43,60 @@ export async function requestExpand(
     body: JSON.stringify(body),
     signal,
   });
-  const payload = await response.json().catch(() => null) as { data?: Candidate[]; meta?: ExpandMeta; error?: { code?: string; message?: string } } | null;
+  const payload = await response.json().catch(() => null) as { data?: T; meta?: ExpandMeta; error?: { code?: string; message?: string } } | null;
   if (!response.ok || !payload?.data) {
     throw new ExpandError(payload?.error?.message ?? 'refhub could not expand this vault.', payload?.error?.code ?? 'expand_failed', response.status);
   }
-  return { candidates: payload.data, meta: payload.meta as ExpandMeta };
+  return { data: payload.data, meta: payload.meta as ExpandMeta };
+}
+
+/** One source of one round (the API's POST /vaults/:id/expand), with the signed-in session. */
+export async function requestExpand(
+  vaultId: string,
+  body: { source: ExpandSource; seeds?: string[]; topic?: string },
+  signal?: AbortSignal,
+): Promise<{ candidates: Candidate[]; meta: ExpandMeta }> {
+  const { data, meta } = await postExpand<Candidate[]>(vaultId, body, signal);
+  return { candidates: data, meta };
+}
+
+/** Papers one similarity call scores (the API's limit, with up to 50 seeds in the same batch). */
+export const MAX_SIMILARITY_PAPERS = 450;
+
+/** The cards a round's similarity call scores, best ranked first: by DOI, else Semantic Scholar id. */
+export function similarityPapers(ranked: RoundCandidate[], max = MAX_SIMILARITY_PAPERS): { keys: string[]; papers: ({ doi: string } | { s2: string })[] } {
+  const keys: string[] = [];
+  const papers: ({ doi: string } | { s2: string })[] = [];
+  for (const c of ranked) {
+    if (papers.length >= max) break;
+    const doi = bareDoi(c.paper.doi);
+    if (doi) { keys.push(c.key); papers.push({ doi }); } else if (c.paper.ids.s2) { keys.push(c.key); papers.push({ s2: c.paper.ids.s2 }); }
+  }
+  return { keys, papers };
+}
+
+/**
+ * A round's similarity, its last call: one score per card key (null without an embedding). The
+ * round's sources have just used Semantic Scholar's one-a-second limit, so a 429 waits 2 s and tries
+ * once more.
+ */
+export async function requestSimilarity(
+  vaultId: string,
+  seeds: string[] | undefined,
+  { keys, papers }: { keys: string[]; papers: ({ doi: string } | { s2: string })[] },
+  signal?: AbortSignal,
+  sleep: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms)),
+): Promise<Map<string, number | null>> {
+  const body = { source: 'similarity', ...(seeds ? { seeds } : {}), papers };
+  let answer: { data: { similarity: number | null }[] };
+  try {
+    answer = await postExpand<{ similarity: number | null }[]>(vaultId, body, signal);
+  } catch (error) {
+    if (!(error instanceof ExpandError) || error.status !== 429 || signal?.aborted) throw error;
+    await sleep(2000);
+    answer = await postExpand<{ similarity: number | null }[]>(vaultId, body, signal);
+  }
+  return new Map(keys.map((key, i) => [key, answer.data[i]?.similarity ?? null]));
 }
 
 const bareDoi = (doi: string | null | undefined) =>
@@ -94,13 +139,14 @@ export function matchScore(c: Candidate, corpus: CorpusPaper[]): number {
   return best.reduce((sum, s) => sum + s, 0) / best.length;
 }
 
-/** Ranked: 0.4 match + 0.4 similarity (the match when unknown) + 0.2 links (log, ten or more is full); citations break ties. */
+/** Ranked: new papers first, then 0.4 match + 0.4 similarity (the match when unknown) + 0.2 links (log, ten or more is full); citations break ties. */
 export function rankCandidates(cs: Candidate[], corpus: CorpusPaper[], round: 1 | 2): RoundCandidate[] {
   return cs.map((c) => {
     const match = matchScore(c, corpus);
     const links = Math.min(1, Math.log2(1 + c.links.length) / Math.log2(11));
     return { ...c, key: candidateKey(c), round, match, rank: 0.4 * match + 0.4 * (c.similarity ?? match) + 0.2 * links };
-  }).sort((a, b) => b.rank - a.rank || (b.paper.citation_count ?? 0) - (a.paper.citation_count ?? 0));
+  // Papers already in the vault after the new ones: they can't be added, so they don't take the top.
+  }).sort((a, b) => Number(Boolean(a.in_vault)) - Number(Boolean(b.in_vault)) || b.rank - a.rank || (b.paper.citation_count ?? 0) - (a.paper.citation_count ?? 0));
 }
 
 /** The seeds a round starts with: the selection, then the best connected, then the newest; at most `max`. */

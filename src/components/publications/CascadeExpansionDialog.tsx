@@ -3,16 +3,18 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { ArrowUpDown } from 'lucide-react';
 import {
-  DEFAULT_MAX_SEEDS, defaultSeeds, matchCorpus, mergeCandidates, rankCandidates, requestExpand,
+  DEFAULT_MAX_SEEDS, defaultSeeds, matchCorpus, mergeCandidates, rankCandidates, requestExpand, requestSimilarity, similarityPapers,
   type Candidate, type ExpandSource, type RoundCandidate,
 } from '@/lib/cascadeExpansion';
 import { cn } from '@/lib/utils';
-import { CascadeCandidateCard } from './CascadeCandidateCard';
+import { CascadeCandidateCard, CascadeCardSkeleton } from './CascadeCandidateCard';
 import { CascadeSeedPicker } from './CascadeSeedPicker';
 
-/** Full screen on phones, a large window from sm up (like the other full views). */
-export const EXPAND_DIALOG_FRAME = 'dialog-mobile max-w-[100vw] p-0 border-2 bg-card/95 backdrop-blur-xl overflow-hidden flex flex-col gap-0 min-h-0 sm:rounded-2xl sm:h-auto sm:w-[95vw] sm:max-w-3xl sm:max-h-[90vh]';
+/** Full screen on phones, a large window of fixed height from sm up, so nothing moves as cards arrive. */
+export const EXPAND_DIALOG_FRAME = 'dialog-mobile max-w-[100vw] p-0 border-2 bg-card/95 backdrop-blur-xl overflow-hidden flex flex-col gap-0 min-h-0 sm:rounded-2xl sm:h-[85vh] sm:w-[95vw] sm:max-w-3xl';
 
 const SOURCES: ExpandSource[] = ['similar', 'references', 'citing'];
 const SOURCE_LABEL: Record<ExpandSource, string> = { similar: 'similar', references: 'references', citing: 'citing' };
@@ -21,9 +23,11 @@ const FILTERS: { value: Filter; label: string }[] = [
   { value: 'all', label: 'all' }, { value: 'new', label: 'new only' }, { value: 'similar', label: 'similar' },
   { value: 'cites', label: 'cites' }, { value: 'cited_by', label: 'cited by' },
 ];
-type Sort = 'best' | 'year' | 'citations';
+type Sort = 'best' | 'similar' | 'year' | 'citations';
 type SourceState = { state: 'loading' | 'done' | 'error'; error?: string };
-interface Round { body: { seeds?: string[]; topic?: string }; sources: Partial<Record<ExpandSource, SourceState>>; lists: Partial<Record<ExpandSource, Candidate[]>> }
+/** A round's similarity: its last call, once every source is in (none for a topic round, which has no seeds). */
+type Similarity = { state: 'loading' | 'done' | 'error'; scores: Map<string, number | null> };
+interface Round { body: { seeds?: string[]; topic?: string }; sources: Partial<Record<ExpandSource, SourceState>>; lists: Partial<Record<ExpandSource, Candidate[]>>; similarity?: Similarity }
 
 export interface CascadeVaultPaper { id: string; title: string | null; abstract?: string | null; year?: number | null; created_at?: string | null }
 export interface AddPaperData { title: string | null; authors: string[]; year: number | null; doi: string | null; url: string | null; abstract: string | null; journal: string | null; publication_type: string }
@@ -32,7 +36,9 @@ export interface AddPaperData { title: string | null; authors: string[]; year: n
  * Cascading citation expansion (replaces the augment dialog). Round 1 runs on open from the vault's
  * papers (up to the cap; an empty vault starts with a topic search); round 2 runs on request from
  * the papers added in round 1. Each round asks the API for its three sources in parallel, so cards
- * arrive as each answers.
+ * arrive as each answers; once all are in, one more call scores the cards' similarity. The scores
+ * fill in where the cards already are: the order doesn't change under the reader ("most similar"
+ * re-sorts on request).
  */
 export function CascadeExpansionDialog({ open, onOpenChange, vaultId, vaultName, vaultPapers, seedPapers: seedPapersProp, relations, initialSelection, onAddPaper }: {
   open: boolean;
@@ -98,16 +104,37 @@ export function CascadeExpansionDialog({ open, onOpenChange, vaultId, vaultName,
   useEffect(() => () => controller.current?.abort(), []);
 
   const corpus = useMemo(() => matchCorpus(vaultPapers, seeds), [vaultPapers, seeds]);
+
+  // Each round's similarity, once its sources have all answered (or failed) and one found something.
+  useEffect(() => {
+    for (const n of [1, 2] as const) {
+      const r = rounds[n];
+      if (!r || r.similarity || r.body.topic) continue;
+      const settled = SOURCES.every((src) => r.sources[src] && r.sources[src]!.state !== 'loading');
+      if (!settled || !SOURCES.some((src) => r.sources[src]?.state === 'done')) continue;
+      const cards = similarityPapers(rankCandidates(mergeCandidates(Object.values(r.lists) as Candidate[][]), corpus, n));
+      const setSimilarity = (similarity: Similarity) => setRounds((prev) => (prev[n] === undefined ? prev : { ...prev, [n]: { ...prev[n]!, similarity } }));
+      if (cards.keys.length === 0) { setSimilarity({ state: 'done', scores: new Map() }); continue; }
+      const signal = controller.current?.signal;
+      setSimilarity({ state: 'loading', scores: new Map() });
+      requestSimilarity(vaultId, r.body.seeds, cards, signal).then(
+        (scores) => { if (!signal?.aborted) setSimilarity({ state: 'done', scores }); },
+        () => { if (!signal?.aborted) setSimilarity({ state: 'error', scores: new Map() }); },
+      );
+    }
+  }, [rounds, corpus, vaultId]);
   const ranked = useMemo(() => {
     const r = rounds[tab];
     return r ? rankCandidates(mergeCandidates(Object.values(r.lists) as Candidate[][]), corpus, tab) : [];
   }, [rounds, tab, corpus]);
   const shown = useMemo(() => {
     const kept = ranked.filter((c) => filter === 'all' || (filter === 'new' ? !c.in_vault : c.links.some((l) => l.how === filter)));
+    const scores = rounds[tab]?.similarity?.state === 'done' ? rounds[tab]!.similarity!.scores : null;
+    if (sort === 'similar' && scores) return [...kept].sort((a, b) => (scores.get(b.key) ?? -1) - (scores.get(a.key) ?? -1));
     if (sort === 'year') return [...kept].sort((a, b) => (b.paper.year ?? 0) - (a.paper.year ?? 0));
     if (sort === 'citations') return [...kept].sort((a, b) => (b.paper.citation_count ?? 0) - (a.paper.citation_count ?? 0));
     return kept;
-  }, [ranked, filter, sort]);
+  }, [ranked, filter, sort, rounds, tab]);
 
   useEffect(() => {
     if (!highlight) return;
@@ -135,7 +162,7 @@ export function CascadeExpansionDialog({ open, onOpenChange, vaultId, vaultName,
   };
 
   const origin = (c: RoundCandidate) => {
-    if (c.round === 1) return <span className="font-mono text-[10.5px] text-muted-foreground">{rounds[1]?.body.topic ? 'from your topic search' : 'from your vault'}</span>;
+    if (c.round === 1) return <span className="hidden font-mono text-[10.5px] text-muted-foreground sm:inline">{rounds[1]?.body.topic ? 'from your topic search' : 'from your vault'}</span>;
     const parents = [...added.entries()].filter(([, a]) => a.round === 1 && c.links.some((l) => l.seed_id === a.id));
     const label = parents.length === 1 ? `from round 1 · ${parents[0][1].title ?? 'untitled'}` : `from round 1 · ${parents.length} papers`;
     return (
@@ -151,6 +178,12 @@ export function CascadeExpansionDialog({ open, onOpenChange, vaultId, vaultName,
   };
 
   const round = rounds[tab];
+  const similarityOf = (c: RoundCandidate): number | null | 'loading' => {
+    if (!round || round.body.topic) return null;
+    if (!round.similarity || round.similarity.state === 'loading') return 'loading';
+    return round.similarity.scores.get(c.key) ?? null;
+  };
+  const roundLoading = !!round && (round.body.topic ? round.sources.similar?.state === 'loading' : SOURCES.some((src) => !round.sources[src] || round.sources[src]!.state === 'loading'));
   const overCap = seedPapers.length > maxSeeds;
   const round2Seeds = addedInRound1.slice(0, maxSeeds).map((a) => a.id);
 
@@ -183,18 +216,19 @@ export function CascadeExpansionDialog({ open, onOpenChange, vaultId, vaultName,
 
           {rounds[1] && (
             <>
-              <div className="flex flex-wrap items-center gap-2">
-                <Tabs value={String(tab)} onValueChange={(v) => setTab(Number(v) as 1 | 2)}>
-                  <TabsList>
-                    <TabsTrigger value="1" className="font-mono text-xs">round 1{tab === 1 ? ` · ${ranked.length}` : ''}</TabsTrigger>
-                    <TabsTrigger value="2" className="font-mono text-xs" disabled={!rounds[2]}>round 2{tab === 2 ? ` · ${ranked.length}` : ''}</TabsTrigger>
+              <div className="space-y-2">
+                <Tabs value={String(tab)} onValueChange={(v) => setTab(Number(v) as 1 | 2)} className="w-full">
+                  <TabsList className="grid w-full grid-cols-2 font-mono">
+                    <TabsTrigger value="1">round 1{tab === 1 ? ` · ${ranked.length}` : ''}</TabsTrigger>
+                    <TabsTrigger value="2" disabled={!rounds[2]}>round 2{tab === 2 ? ` · ${ranked.length}` : ''}</TabsTrigger>
                   </TabsList>
                 </Tabs>
+                <div data-testid="cascade-sources" className="flex flex-nowrap items-center gap-1.5 overflow-x-auto">
                 {(round?.body.topic ? (['similar'] as ExpandSource[]) : SOURCES).map((s) => {
                   const st = round?.sources[s];
                   return (
                     <span key={s} data-testid={`source-${s}`} className={cn('flex items-center gap-1 rounded-md border px-2 py-0.5 font-mono text-[10.5px]',
-                      st?.state === 'done' ? 'border-emerald-500/40 text-emerald-700 dark:text-emerald-300' : st?.state === 'error' ? 'border-destructive/50 text-destructive' : 'border-amber-500/40 text-amber-700 dark:text-amber-300')}>
+                      st?.state === 'error' ? 'border-destructive/50 text-destructive' : 'border-border text-muted-foreground')}>
                       {round?.body.topic ? 'topic' : SOURCE_LABEL[s]}{st?.state === 'done' ? ' ✓' : st?.state === 'loading' ? '…' : ''}
                       {st?.state === 'error' && (
                         <button type="button" className="underline" title={st.error} onClick={() => ask(tab, s, round!.body)}>retry</button>
@@ -202,14 +236,27 @@ export function CascadeExpansionDialog({ open, onOpenChange, vaultId, vaultName,
                     </span>
                   );
                 })}
+                </div>
               </div>
-              <div className="flex flex-wrap items-center gap-1.5">
-                {FILTERS.map((f) => (
-                  <Button key={f.value} size="sm" variant={filter === f.value ? 'glow' : 'outline'} className="h-7 rounded-full px-3 font-mono text-xs" onClick={() => setFilter(f.value)}>{f.label}</Button>
-                ))}
-                <select aria-label="sort" value={sort} onChange={(e) => setSort(e.target.value as Sort)} className="ml-auto h-7 rounded-md border border-border bg-background px-2 font-mono text-xs">
-                  <option value="best">best match</option><option value="year">newest</option><option value="citations">most cited</option>
-                </select>
+              <div className="flex items-center gap-1.5">
+                <div data-testid="cascade-filters" className="flex min-w-0 flex-1 flex-nowrap items-center gap-1.5 overflow-x-auto scrollbar-none">
+                  {FILTERS.map((f) => (
+                    <Button key={f.value} size="sm" variant={filter === f.value ? 'glow' : 'outline'} className="h-7 shrink-0 rounded-full px-3 font-mono text-xs" onClick={() => setFilter(f.value)}>{f.label}</Button>
+                  ))}
+                </div>
+                <Select value={sort} onValueChange={(v) => setSort(v as Sort)}>
+                  <SelectTrigger aria-label="sort" className="h-7 w-auto shrink-0 gap-1.5 rounded-full px-2 font-mono text-xs sm:px-3">
+                    <ArrowUpDown className="h-3.5 w-3.5 shrink-0" />
+                    {/* one level down: SelectTrigger line-clamps its direct spans, which would undo `hidden` */}
+                    <span><span data-testid="cascade-sort-label" className="hidden sm:inline"><SelectValue /></span></span>
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="best" className="font-mono text-xs">sort: best match</SelectItem>
+                    <SelectItem value="similar" className="font-mono text-xs" disabled={round?.similarity?.state !== 'done'}>sort: most similar</SelectItem>
+                    <SelectItem value="year" className="font-mono text-xs">sort: newest</SelectItem>
+                    <SelectItem value="citations" className="font-mono text-xs">sort: most cited</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
               {addError && <p role="alert" className="text-xs text-destructive">{addError}</p>}
               <div className="space-y-2">
@@ -217,6 +264,7 @@ export function CascadeExpansionDialog({ open, onOpenChange, vaultId, vaultName,
                   <CascadeCandidateCard
                     key={c.key}
                     candidate={c}
+                    similarity={similarityOf(c)}
                     seedTitle={titleOf}
                     origin={origin(c)}
                     added={added.has(c.key)}
@@ -225,7 +273,8 @@ export function CascadeExpansionDialog({ open, onOpenChange, vaultId, vaultName,
                     onAdd={() => void add(c)}
                   />
                 ))}
-                {round && Object.values(round.sources).every((s) => s?.state !== 'loading') && shown.length === 0 && (
+                {roundLoading && shown.length === 0 && <CascadeCardSkeleton />}
+                {round && !roundLoading && shown.length === 0 && (
                   <p className="font-mono text-xs text-muted-foreground">// nothing found here</p>
                 )}
               </div>
@@ -235,10 +284,10 @@ export function CascadeExpansionDialog({ open, onOpenChange, vaultId, vaultName,
 
         {rounds[1] && !rounds[2] && (
           <div className="dialog-mobile-safe-footer flex shrink-0 items-center gap-2 border-t border-border/60 px-4 py-3 sm:px-6">
-            <span className="font-mono text-xs text-muted-foreground">
+            <span className="hidden font-mono text-xs text-muted-foreground sm:inline">
               {addedInRound1.length ? `${addedInRound1.length} added` : '// add papers to expand from them'}
             </span>
-            <Button variant="glow" className="ml-auto font-mono text-xs" disabled={addedInRound1.length === 0} onClick={() => startRound(2, { seeds: round2Seeds })}>
+            <Button variant="glow" className="w-full font-mono text-xs sm:ml-auto sm:w-auto" disabled={addedInRound1.length === 0} onClick={() => startRound(2, { seeds: round2Seeds })}>
               {`expand from the ${addedInRound1.length} you added → round 2`}
             </Button>
           </div>

@@ -771,7 +771,7 @@ function VaultDetailPage() {
         onOpenChange={setIsAugmentDialogOpen}
         title="expand vault"
         message="loading_papers"
-        className={cn(EXPAND_DIALOG_FRAME, 'sm:h-[50vh]')}
+        className={EXPAND_DIALOG_FRAME}
       />
       {isAugmentDialogOpen && wholeVaultReady != null && currentVault && (
         <CascadeExpansionDialog

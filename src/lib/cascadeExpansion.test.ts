@@ -6,8 +6,8 @@ vi.mock('@/integrations/supabase/client', () => ({
 vi.mock('@/lib/apiKeys', () => ({ getBackendApiBaseUrl: () => 'https://api.test/api/v1' }));
 
 import {
-  candidateKey, defaultSeeds, matchCorpus, mergeCandidates, rankCandidates, requestExpand,
-  type Candidate,
+  candidateKey, defaultSeeds, matchCorpus, mergeCandidates, rankCandidates, requestExpand, requestSimilarity, similarityPapers,
+  MAX_SIMILARITY_PAPERS, type Candidate,
 } from './cascadeExpansion';
 
 const cand = (over: Partial<Candidate> & { title?: string; doi?: string | null; cites?: number } = {}): Candidate => ({
@@ -49,6 +49,14 @@ describe('cascadeExpansion', () => {
     expect(ranked.every((r) => r.round === 1 && typeof r.rank === 'number')).toBe(true);
   });
 
+  // Live: papers already in the vault link to many seeds, so they filled the top; they can't be added.
+  it('rankCandidates puts papers already in the vault after the new ones', () => {
+    const corpus = [{ title: 'Graph drawing aesthetics', abstract: null }];
+    const owned = cand({ title: 'Graph drawing aesthetics', doi: '10.1/o', similarity: 0.99, in_vault: 'v1', links: Array.from({ length: 9 }, (_, i) => ({ seed_id: `s${i}`, how: 'cited_by' as const })) });
+    const fresh = cand({ title: 'Protein folding', doi: '10.1/n', similarity: 0.1 });
+    expect(rankCandidates([owned, fresh], corpus, 1).map((r) => r.paper.doi)).toEqual(['10.1/n', '10.1/o']);
+  });
+
   it('defaultSeeds: the selection first, then the best connected, then the newest, at most max', () => {
     const papers = [
       { id: 'old', year: 2001, created_at: '2020-01-01' }, { id: 'hub', year: 2010, created_at: '2020-01-02' },
@@ -77,5 +85,36 @@ describe('cascadeExpansion', () => {
     expect(init.headers.authorization).toBe('Bearer tok');
     expect(JSON.parse(init.body)).toEqual({ source: 'similar', seeds: ['a'] });
     await expect(requestExpand('v1', { source: 'similar', seeds: ['a'] })).rejects.toMatchObject({ code: 'too_many_seeds', status: 400 });
+  });
+
+  // Similarity is the round's last call: the cards' ids, scored against the seeds.
+  it('similarityPapers: each card by DOI, else its Semantic Scholar id; others skipped; at most 450', () => {
+    expect(MAX_SIMILARITY_PAPERS).toBe(450);
+    const s2 = { ...cand({ doi: null }), paper: { ...cand({ doi: null }).paper, ids: { s2: 'abc' } } };
+    const oa = { ...cand({ doi: null }), paper: { ...cand({ doi: null }).paper, ids: { openalex: 'W1' } } };
+    const ranked = rankCandidates([cand({ doi: '10.1/A' }), s2, oa], [], 1);
+    expect(similarityPapers(ranked)).toEqual({ keys: ['10.1/a', 's2:abc'], papers: [{ doi: '10.1/a' }, { s2: 'abc' }] });
+    const many = rankCandidates(Array.from({ length: 500 }, (_, i) => cand({ doi: `10.1/${i}` })), [], 1);
+    expect(similarityPapers(many).papers).toHaveLength(450);
+  });
+
+  it('requestSimilarity posts source similarity and answers a score per key', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ data: [{ similarity: 0.9 }, { similarity: null }], meta: {} }), { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const scores = await requestSimilarity('v1', ['s1'], { keys: ['a', 'b'], papers: [{ doi: '10.1/a' }, { s2: 'b' }] });
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ source: 'similarity', seeds: ['s1'], papers: [{ doi: '10.1/a' }, { s2: 'b' }] });
+    expect(scores).toEqual(new Map([['a', 0.9], ['b', null]]));
+  });
+
+  it('requestSimilarity waits 2 s and tries once more on a 429 (the round\'s sources just used the rate limit)', async () => {
+    const limited = () => new Response(JSON.stringify({ error: { code: 'semantic_scholar_rate_limited', message: 'slow down' } }), { status: 429 });
+    const fetchMock = vi.fn().mockResolvedValueOnce(limited()).mockResolvedValueOnce(new Response(JSON.stringify({ data: [{ similarity: 0.5 }], meta: {} }), { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const sleep = vi.fn(async () => {});
+    expect(await requestSimilarity('v1', ['s1'], { keys: ['a'], papers: [{ doi: 'a' }] }, undefined, sleep)).toEqual(new Map([['a', 0.5]]));
+    expect(sleep).toHaveBeenCalledWith(2000);
+    fetchMock.mockReset().mockResolvedValue(limited());
+    await expect(requestSimilarity('v1', ['s1'], { keys: ['a'], papers: [{ doi: 'a' }] }, undefined, sleep)).rejects.toMatchObject({ status: 429 });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });

@@ -1,28 +1,34 @@
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 import type { CandidateLink, RoundCandidate } from '@/lib/cascadeExpansion';
 import { cn } from '@/lib/utils';
 
 const PILL = 'rounded-full px-2 py-0.5 text-[10.5px] font-mono';
+/** One quiet style for every pill: the words say how a paper was found, not the colour. */
+const NEUTRAL = 'border border-border bg-muted/40 text-muted-foreground';
 
 /** The pills that say how a paper was found: similar, cites …, cited by … (a title, or a count of yours). */
 function linkPills(links: CandidateLink[], seedTitle: (id: string) => string): { key: string; text: string; className: string }[] {
   const of = (how: CandidateLink['how']) => [...new Set(links.filter((l) => l.how === how).map((l) => l.seed_id))];
   const name = (ids: string[]) => (ids.length === 1 ? seedTitle(ids[0]) : `${ids.length} of yours`);
   const pills = [];
-  if (of('similar').length) pills.push({ key: 'similar', text: 'similar', className: 'bg-violet-500/15 text-violet-700 dark:text-violet-300' });
-  if (of('cites').length) pills.push({ key: 'cites', text: `cites ${name(of('cites'))}`, className: 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300' });
-  if (of('cited_by').length) pills.push({ key: 'cited_by', text: `cited by ${name(of('cited_by'))}`, className: 'bg-amber-500/15 text-amber-800 dark:text-amber-300' });
+  if (of('similar').length) pills.push({ key: 'similar', text: 'similar', className: NEUTRAL });
+  if (of('cites').length) pills.push({ key: 'cites', text: `cites ${name(of('cites'))}`, className: NEUTRAL });
+  if (of('cited_by').length) pills.push({ key: 'cited_by', text: `cited by ${name(of('cited_by'))}`, className: NEUTRAL });
   return pills;
 }
 
 /**
  * One paper found by cascading citation expansion: title, byline, its TF-IDF match against the vault,
  * how it was found, where it came from (`origin`), and the add button (disabled when it's already in
- * the vault).
+ * the vault). Similarity arrives after the cards (the round's last call): a shimmer until then, in a
+ * slot of fixed width so nothing moves when the number lands.
  */
-export function CascadeCandidateCard({ candidate, seedTitle, origin, added, adding, onAdd, highlighted }: {
+export function CascadeCandidateCard({ candidate, similarity, seedTitle, origin, added, adding, onAdd, highlighted }: {
   candidate: RoundCandidate;
+  /** 'loading' until the round's similarity call answers; null without a score. */
+  similarity: number | null | 'loading';
   seedTitle: (id: string) => string;
   origin: ReactNode;
   added: boolean;
@@ -39,7 +45,7 @@ export function CascadeCandidateCard({ candidate, seedTitle, origin, added, addi
       id={`cascade-card-${candidate.key}`}
       data-testid={`cascade-card-${candidate.key}`}
       className={cn(
-        'rounded-xl border-2 border-border/60 bg-card/60 p-3 transition-colors',
+        'rounded-xl border-2 border-border/60 bg-card/60 p-2.5 transition-colors sm:p-3',
         inVault && 'opacity-60',
         highlighted && 'border-primary ring-2 ring-primary/30',
       )}
@@ -62,10 +68,49 @@ export function CascadeCandidateCard({ candidate, seedTitle, origin, added, addi
       <div className="mt-2 flex flex-wrap items-center gap-1.5">
         <span className="font-mono text-xs font-bold text-primary" title="how well it matches the vault's words (tf-idf)">{match.toFixed(2)}</span>
         <span aria-hidden="true" className="h-1 w-14 overflow-hidden rounded bg-muted"><span className="block h-full bg-primary" style={{ width: `${Math.round(match * 100)}%` }} /></span>
-        {inVault && <span className={cn(PILL, 'bg-muted text-foreground')}>in vault</span>}
+        <span
+          data-testid={`cascade-sim-${candidate.key}`}
+          data-state={similarity === 'loading' ? 'loading' : 'done'}
+          title={similarity === 'loading' ? 'similarity loading' : similarity == null ? 'no similarity data' : 'similarity to your papers (specter2 embeddings)'}
+          className="inline-flex w-[4.25rem] items-center gap-1 font-mono text-[10.5px] text-muted-foreground"
+        >
+          <span>sim</span>
+          {similarity === 'loading'
+            ? <Skeleton className="h-3 w-7" />
+            : <span className="font-bold text-foreground">{similarity == null ? '—' : Math.max(0, Math.min(1, similarity)).toFixed(2)}</span>}
+        </span>
+        {inVault && <span className={cn(PILL, NEUTRAL)}>in vault</span>}
         {linkPills(candidate.links, seedTitle).map((p) => <span key={p.key} className={cn(PILL, p.className)}>{p.text}</span>)}
         <span className="ml-auto">{origin}</span>
       </div>
+    </div>
+  );
+}
+
+const SKELETON_TITLES = ['w-3/4', 'w-1/2', 'w-2/3', 'w-3/5'];
+
+/** Cards still on their way: the card's frame, title, byline, button and score row, shimmering. */
+export function CascadeCardSkeleton({ count = 4 }: { count?: number }) {
+  return (
+    <div data-testid="cascade-skeleton" role="status" aria-busy="true" aria-live="polite" className="space-y-2">
+      <span className="sr-only">// finding_papers</span>
+      {Array.from({ length: count }, (_, i) => (
+        <div key={i} className="rounded-xl border-2 border-border/60 bg-card/60 p-2.5 sm:p-3">
+          <div className="flex items-start gap-3">
+            <div className="min-w-0 flex-1">
+              <Skeleton className={`h-4 ${SKELETON_TITLES[i % SKELETON_TITLES.length]}`} />
+              <Skeleton className="mt-1.5 h-3 w-40 max-w-full" />
+            </div>
+            <Skeleton className="h-8 w-16 shrink-0 rounded-md" />
+          </div>
+          <div className="mt-2 flex items-center gap-1.5">
+            <Skeleton className="h-3 w-8" />
+            <Skeleton className="h-1 w-14" />
+            <Skeleton className="h-3 w-14" />
+            <Skeleton className="h-4 w-20 rounded-full" />
+          </div>
+        </div>
+      ))}
     </div>
   );
 }

@@ -3,9 +3,12 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import type { Candidate, ExpandSource } from '@/lib/cascadeExpansion';
 
 const requestExpand = vi.hoisted(() => vi.fn());
-vi.mock('@/lib/cascadeExpansion', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/cascadeExpansion')>()), requestExpand }));
+const requestSimilarity = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/cascadeExpansion', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/cascadeExpansion')>()), requestExpand, requestSimilarity }));
 
-import { CascadeExpansionDialog } from './CascadeExpansionDialog';
+import { CascadeExpansionDialog, EXPAND_DIALOG_FRAME } from './CascadeExpansionDialog';
+import { readFileSync } from 'node:fs';
+import userEvent from '@testing-library/user-event';
 
 const vaultPapers = [
   { id: 'v1', title: 'Attention Is All You Need', abstract: 'transformer attention', year: 2017, created_at: '2026-01-01' },
@@ -19,8 +22,12 @@ const meta = (source: ExpandSource) => ({ source, seeds_used: 2, seeds_unresolve
 
 type Resolver = { resolve: (v: unknown) => void; reject: (e: unknown) => void; body: { source: ExpandSource; seeds?: string[]; topic?: string }; signal?: AbortSignal };
 let pending: Resolver[] = [];
+let similarityCalls: { args: unknown[]; resolve: (v: Map<string, number | null>) => void; reject: (e: unknown) => void }[] = [];
 beforeEach(() => {
   pending = [];
+  similarityCalls = [];
+  requestSimilarity.mockReset();
+  requestSimilarity.mockImplementation((...args: unknown[]) => new Promise((resolve, reject) => { similarityCalls.push({ args, resolve, reject }); }));
   requestExpand.mockReset();
   requestExpand.mockImplementation((_vault: string, body: Resolver['body'], signal?: AbortSignal) => new Promise((resolve, reject) => { pending.push({ resolve, reject, body, signal }); }));
 });
@@ -143,5 +150,119 @@ describe('CascadeExpansionDialog', () => {
     renderDialog({ seedPapers });
     await waitFor(() => expect(requestExpand).toHaveBeenCalledTimes(3));
     expect(pending[0].body.seeds).toEqual(['c1']);
+  });
+
+  // While a round loads: skeleton cards in the card's shape, like the vault list.
+  it('skeleton cards while a round has nothing to show yet', async () => {
+    renderDialog();
+    await waitFor(() => expect(requestExpand).toHaveBeenCalledTimes(3));
+    expect(screen.getByTestId('cascade-skeleton')).toHaveAttribute('aria-busy', 'true');
+    await answer('similar', [cand(1, [{ seed_id: 'v1', how: 'similar' }])]);
+    expect(screen.queryByTestId('cascade-skeleton')).toBeNull();
+  });
+
+  const allThree = async () => {
+    await waitFor(() => expect(requestExpand).toHaveBeenCalledTimes(3));
+    await answer('similar', [cand(1, [{ seed_id: 'v1', how: 'similar' }], { similarity: null })]);
+    await answer('references', [cand(2, [{ seed_id: 'v1', how: 'cited_by' }, { seed_id: 'v2', how: 'cited_by' }], { similarity: null })]);
+    expect(requestSimilarity).not.toHaveBeenCalled();
+    await answer('citing', [cand(3, [{ seed_id: 'v2', how: 'cites' }], { similarity: null })]);
+  };
+  const cardOrder = () => screen.getAllByTestId(/^cascade-card-/).map((el) => el.dataset.testid);
+
+  it('similarity: one call once every source is in; a shimmer until it answers; the order stays put', async () => {
+    renderDialog();
+    await allThree();
+    await waitFor(() => expect(requestSimilarity).toHaveBeenCalledTimes(1));
+    const [vaultId, seeds, { keys, papers }] = similarityCalls[0].args as [string, string[], { keys: string[]; papers: unknown[] }];
+    expect(vaultId).toBe('vault');
+    expect([...seeds].sort()).toEqual(['v1', 'v2']);
+    expect(keys.sort()).toEqual(['10.1/1', '10.1/2', '10.1/3']);
+    expect(papers).toHaveLength(3);
+    expect(screen.getByTestId('cascade-sim-10.1/1')).toHaveAttribute('data-state', 'loading');
+    const before = cardOrder();
+    await act(async () => { similarityCalls[0].resolve(new Map([['10.1/1', 0.91], ['10.1/2', 0.12], ['10.1/3', null]])); });
+    expect(screen.getByTestId('cascade-sim-10.1/1')).toHaveTextContent('0.91');
+    expect(screen.getByTestId('cascade-sim-10.1/3')).toHaveTextContent('—');
+    expect(screen.getByTestId('cascade-sim-10.1/3')).toHaveAttribute('title', 'no similarity data');
+    expect(cardOrder()).toEqual(before);
+  });
+
+  it('most similar sorts once the scores are in, not before', async () => {
+    renderDialog();
+    await allThree();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('combobox', { name: 'sort' }));
+    expect(await screen.findByRole('option', { name: 'sort: most similar' })).toHaveAttribute('aria-disabled', 'true');
+    await user.keyboard('{Escape}');
+    await act(async () => { similarityCalls[0].resolve(new Map([['10.1/1', 0.2], ['10.1/2', 0.1], ['10.1/3', 0.9]])); });
+    await user.click(screen.getByRole('combobox', { name: 'sort' }));
+    await user.click(await screen.findByRole('option', { name: 'sort: most similar' }));
+    expect(cardOrder()[0]).toBe('cascade-card-10.1/3');
+  });
+
+  it('a failed similarity call leaves the cards, with no score', async () => {
+    renderDialog();
+    await allThree();
+    await act(async () => { similarityCalls[0].reject(new Error('rate limited')); });
+    expect(screen.getByTestId('cascade-sim-10.1/1')).toHaveTextContent('—');
+    expect(screen.getByText('Found paper 1')).toBeInTheDocument();
+  });
+
+  it('a topic round has no seeds, so no similarity call', async () => {
+    renderDialog({ vaultPapers: [] });
+    fireEvent.change(screen.getByRole('textbox', { name: /topic/ }), { target: { value: 'graph drawing' } });
+    fireEvent.click(screen.getByRole('button', { name: /search/ }));
+    await waitFor(() => expect(requestExpand).toHaveBeenCalledTimes(1));
+    await answer('similar', [cand(1, [], { similarity: null })]);
+    expect(requestSimilarity).not.toHaveBeenCalled();
+    expect(screen.getByTestId('cascade-sim-10.1/1')).toHaveTextContent('—');
+  });
+
+  // Nothing moves once drawn: the window has its final size while skeletons show, and the loader
+  // in front of it (the whole vault loading) has the same frame.
+  it('the window has a fixed height from sm up, and its loader the same frame', () => {
+    expect(EXPAND_DIALOG_FRAME).toMatch(/sm:h-\[85vh\]/);
+    expect(EXPAND_DIALOG_FRAME).not.toMatch(/sm:h-auto/);
+    const vault = readFileSync('src/pages/VaultDetail.tsx', 'utf8');
+    expect(vault).toMatch(/title="expand vault"[\s\S]*?className=\{EXPAND_DIALOG_FRAME\}/);
+  });
+
+  it('on phones the footer is the round-2 button alone, full width; the hint from sm up', async () => {
+    renderDialog();
+    await waitFor(() => expect(requestExpand).toHaveBeenCalledTimes(3));
+    expect(screen.getByText('// add papers to expand from them').className).toMatch(/(^| )hidden( |$)/);
+    expect(screen.getByText('// add papers to expand from them').className).toMatch(/sm:inline/);
+    expect(screen.getByRole('button', { name: /round 2/ }).className).toMatch(/(^| )w-full( |$)/);
+    expect(screen.getByRole('button', { name: /round 2/ }).className).toMatch(/sm:w-auto/);
+  });
+
+  // Calm colours: pills and source chips are neutral; colour only for a failed source and the
+  // clickable round-1 origin. The tabs and the sort are the app's own.
+  it('pills and source chips are neutral; tabs and sort look like the rest of the app', async () => {
+    renderDialog();
+    await waitFor(() => expect(requestExpand).toHaveBeenCalledTimes(3));
+    await answer('citing', [cand(3, [{ seed_id: 'v1', how: 'cites' }], { in_vault: 'v1' })]);
+    await answer('similar', [cand(4, [{ seed_id: 'v1', how: 'similar' }])]);
+    const colourful = /violet|emerald|amber/;
+    expect(screen.getByTestId('cascade-card-10.1/3').innerHTML).not.toMatch(colourful);
+    expect(screen.getByTestId('cascade-card-10.1/4').innerHTML).not.toMatch(colourful);
+    for (const src of ['similar', 'references', 'citing']) expect(screen.getByTestId(`source-${src}`).className).not.toMatch(colourful);
+    expect(screen.getByRole('tablist').className).toMatch(/grid w-full grid-cols-2 font-mono/);
+    expect(screen.getByRole('combobox', { name: 'sort' }).className).toMatch(/rounded-full/);
+  });
+
+  // Phones: one row each for source chips and filters (filters scroll sideways), the sort as an
+  // icon, and no "from your vault" on every round-1 card (the round-2 origin stays: it's a link).
+  it('on phones the rows don\'t wrap, the sort is an icon, and round-1 cards drop their origin', async () => {
+    renderDialog();
+    await waitFor(() => expect(requestExpand).toHaveBeenCalledTimes(3));
+    await answer('similar', [cand(1, [{ seed_id: 'v1', how: 'similar' }])]);
+    expect(screen.getByTestId('cascade-sources').className).toMatch(/flex-nowrap/);
+    expect(screen.getByTestId('cascade-filters').className).toMatch(/overflow-x-auto/);
+    expect(screen.getByTestId('cascade-filters').className).toMatch(/flex-nowrap/);
+    expect(screen.getByTestId('cascade-sort-label').className).toMatch(/hidden sm:inline/);
+    expect(screen.getByText('from your vault').className).toMatch(/(^| )hidden( |$)/);
+    expect(screen.getByText('from your vault').className).toMatch(/sm:inline/);
   });
 });
