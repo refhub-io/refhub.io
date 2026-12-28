@@ -41,7 +41,7 @@ interface SemanticScholarErrorPayload {
   } | null;
 }
 
-interface SemanticScholarRequestError extends Error {
+export interface SemanticScholarRequestError extends Error {
   code: string;
   status: number;
   retryAfterSeconds: number | null;
