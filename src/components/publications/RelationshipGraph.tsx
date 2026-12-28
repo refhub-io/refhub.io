@@ -2,7 +2,7 @@ import { useRef, useEffect, useCallback, useMemo, useState, useLayoutEffect } fr
 import ForceGraph2D, { ForceGraphMethods, LinkObject, NodeObject } from 'react-force-graph-2d';
 import { Publication, PublicationRelation, RELATION_TYPES } from '@/types/database';
 import { RELATION_COLORS, relationColor } from '@/lib/relationColors';
-import { GraphLayoutInput, LABEL_FONT_PX, nearestNeighbourDistances, pointerRadius, screenRadius } from '@/lib/graphLayout';
+import { GraphLayoutInput, LABEL_FONT_PX, LabelBox, nearestNeighbourDistances, placeLabels, pointerRadius, screenRadius } from '@/lib/graphLayout';
 import { useGraphLayout } from '@/hooks/useGraphLayout';
 import { Progress } from '@/components/ui/progress';
 import { SpinnerLoader } from '@/components/ui/loading';
@@ -235,6 +235,8 @@ export function RelationshipGraphPanel({
   // every edge onto its hover canvas a few pixels wide on each redraw: thousands of lines that do
   // nothing but slow the frame that shows the highlight (Firefox most).
   const linkPointerAreaPaint = useCallback(() => {}, []);
+  // No library tooltip at the pointer: the hovered paper's label is drawn on the graph already.
+  const noTooltip = useCallback(() => '', []);
   // A dragged paper has new neighbours: work the gaps out again.
   const handleNodeDragEnd = useCallback(() => {
     const nodes = graphDataRef.current?.nodes;
@@ -249,8 +251,8 @@ export function RelationshipGraphPanel({
 
   // Labels, drawn after every node and edge so nothing covers them: the hovered paper's relation
   // types at the middle of its edges, then paper labels. A paper's label shows from the zoom at
-  // which it can't overlap a better-connected one's; when a paper is hovered, its neighbourhood's
-  // labels show whatever the zoom.
+  // which it can't overlap a better-connected one's; when a paper is hovered, its neighbourhood is
+  // labelled whatever the zoom, as many as fit without overlapping (placeLabels).
   const graphDataRef = useRef<{ nodes: GraphNode[]; links: GraphLink[] } | null>(null);
   graphDataRef.current = graphData;
   const drawLabels = useCallback((ctx: CanvasRenderingContext2D, globalScale: number) => {
@@ -262,30 +264,51 @@ export function RelationshipGraphPanel({
     ctx.save();
     ctx.font = `${fontSize}px "SF Mono", Monaco, monospace`;
     ctx.textAlign = 'center';
+    const nodeBox = (node: GraphNode): LabelBox => {
+      const width = ctx.measureText(node.name).width;
+      const top = node.y + screenRadius(node.radius, globalScale) / globalScale + pad;
+      return { id: node.id, x: node.x - width / 2 - pad, y: top, width: width + 2 * pad, height: fontSize + pad };
+    };
+    // A hovered paper's neighbourhood: its own label, then its neighbours' (best connected first),
+    // then the relation types at mid-edge, each left out where it would overlap one already placed.
+    let shown: Set<string> | null = null;
+    const edgeLabels: { key: string; link: GraphLink & { source: GraphNode; target: GraphNode }; label: string; box: LabelBox }[] = [];
     if (highlighted) {
-      ctx.textBaseline = 'middle';
-      for (const link of data.links) {
-        if (!touchesHovered(link) || hiddenTypesRef.current.has(link.type)) continue;
-        if (typeof link.source === 'string' || typeof link.target === 'string') continue;
-        const midX = (link.source.x + link.target.x) / 2;
-        const midY = (link.source.y + link.target.y) / 2;
+      const hovered = hoveredRef.current;
+      const neighbourhood = data.nodes.filter((n) => highlighted.has(n.id))
+        .sort((a, b) => (a.id === hovered ? -1 : b.id === hovered ? 1 : b.radius - a.radius));
+      data.links.forEach((link, i) => {
+        if (!touchesHovered(link) || hiddenTypesRef.current.has(link.type)) return;
+        if (typeof link.source === 'string' || typeof link.target === 'string') return;
         const label = RELATION_TYPES.find((t) => t.value === link.type)?.label || link.type;
         const width = ctx.measureText(label).width;
+        const midX = (link.source.x + link.target.x) / 2;
+        const midY = (link.source.y + link.target.y) / 2;
+        edgeLabels.push({
+          key: `edge:${i}`,
+          link: link as GraphLink & { source: GraphNode; target: GraphNode },
+          label,
+          box: { id: `edge:${i}`, x: midX - width / 2 - pad, y: midY - fontSize / 2 - pad / 2, width: width + 2 * pad, height: fontSize + pad },
+        });
+      });
+      shown = placeLabels([...neighbourhood.map(nodeBox), ...edgeLabels.map((e) => e.box)]);
+      ctx.textBaseline = 'middle';
+      for (const { key, link, label, box } of edgeLabels) {
+        if (!shown.has(key)) continue;
         ctx.fillStyle = 'hsla(240, 10%, 8%, 0.9)';
-        ctx.fillRect(midX - width / 2 - pad, midY - fontSize / 2 - pad / 2, width + 2 * pad, fontSize + pad);
+        ctx.fillRect(box.x, box.y, box.width, box.height);
         ctx.fillStyle = relationColor(link.type);
-        ctx.fillText(label, midX, midY);
+        ctx.fillText(label, box.x + box.width / 2, box.y + box.height / 2);
       }
     }
     ctx.textBaseline = 'top';
     for (const node of data.nodes) {
-      if (highlighted ? !highlighted.has(node.id) : globalScale < node.labelZoom) continue;
-      const top = node.y + screenRadius(node.radius, globalScale) / globalScale + pad;
-      const width = ctx.measureText(node.name).width;
+      if (shown ? !shown.has(node.id) : globalScale < node.labelZoom) continue;
+      const box = nodeBox(node);
       ctx.fillStyle = 'hsla(240, 10%, 10%, 0.85)';
-      ctx.fillRect(node.x - width / 2 - pad, top, width + 2 * pad, fontSize + pad);
+      ctx.fillRect(box.x, box.y, box.width, box.height);
       ctx.fillStyle = 'hsl(0, 0%, 95%)';
-      ctx.fillText(node.name, node.x, top + pad / 2);
+      ctx.fillText(node.name, node.x, box.y + pad / 2);
     }
     ctx.restore();
   }, [touchesHovered]);
@@ -358,6 +381,7 @@ export function RelationshipGraphPanel({
             onNodeHover={handleNodeHover}
             nodePointerAreaPaint={nodePointerAreaPaint}
             linkPointerAreaPaint={linkPointerAreaPaint}
+            nodeLabel={noTooltip}
             onNodeDragEnd={handleNodeDragEnd}
             linkColor={linkColor}
             linkWidth={linkWidth}
