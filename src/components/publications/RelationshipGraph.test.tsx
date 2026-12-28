@@ -160,4 +160,12 @@ describe('RelationshipGraphPanel', () => {
       expect(graph.mounts).toBe(1);
     });
   });
+  it("gives edges no hover area: they aren't hoverable, and painting thousands onto the hover canvas slowed every highlight (#514)", async () => {
+    const props = await renderGraph();
+    const paint = props.linkPointerAreaPaint as ((link: unknown, color: string, ctx: CanvasRenderingContext2D) => void) | undefined;
+    expect(typeof paint).toBe('function');
+    const ctx = { beginPath: vi.fn(), moveTo: vi.fn(), lineTo: vi.fn(), stroke: vi.fn(), fill: vi.fn(), arc: vi.fn() };
+    paint!(props.graphData.links[0], '#123456', ctx as unknown as CanvasRenderingContext2D);
+    expect(Object.values(ctx).every((fn) => fn.mock.calls.length === 0)).toBe(true);
+  });
 });

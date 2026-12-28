@@ -231,6 +231,10 @@ export function RelationshipGraphPanel({
     ctx.fillStyle = color;
     ctx.fill();
   }, []);
+  // Edges aren't hoverable or clickable, so they take no hover area. Without this, the library paints
+  // every edge onto its hover canvas a few pixels wide on each redraw: thousands of lines that do
+  // nothing but slow the frame that shows the highlight (Firefox most).
+  const linkPointerAreaPaint = useCallback(() => {}, []);
   // A dragged paper has new neighbours: work the gaps out again.
   const handleNodeDragEnd = useCallback(() => {
     const nodes = graphDataRef.current?.nodes;
@@ -353,6 +357,7 @@ export function RelationshipGraphPanel({
             onNodeClick={handleNodeClick}
             onNodeHover={handleNodeHover}
             nodePointerAreaPaint={nodePointerAreaPaint}
+            linkPointerAreaPaint={linkPointerAreaPaint}
             onNodeDragEnd={handleNodeDragEnd}
             linkColor={linkColor}
             linkWidth={linkWidth}
