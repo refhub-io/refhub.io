@@ -12,11 +12,11 @@ const setup = () => {
 describe('HomeTab', () => {
   it('greets with bibbi, curious, at a reserved size', () => {
     const { container } = setup();
-    const img = container.querySelector('img')!;
-    expect(img.getAttribute('src')).toContain('/assets/bibbi/curious');
-    expect(img).toHaveAttribute('width', '128');
-    expect(img).toHaveAttribute('height', '128');
-    expect(img).toHaveAttribute('alt', '');
+    const img = [...container.querySelectorAll('img')].find((i) => (i.getAttribute('src') ?? '').includes('/assets/bibbi/curious'))!;
+    expect(img).toBeDefined();
+    expect(img.getAttribute('alt')).toBe('');
+    // the size is reserved on the picture's frame: 96 px on phones, 128 px from sm
+    expect(container.querySelector('.size-24.sm\\:size-32')).not.toBeNull();
     expect(screen.getByRole('heading', { name: /how_can_we_help\(\)/ })).toBeInTheDocument();
     expect(screen.getByLabelText('search help')).toBeInTheDocument();
   });

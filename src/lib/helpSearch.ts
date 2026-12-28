@@ -5,7 +5,9 @@ import { SHORTCUT_HELP } from '@/lib/keyboard';
 import { guides } from '@/lib/guides';
 import { markdownSections } from '@/lib/helpSections';
 
-export type HelpTab = 'home' | 'keyboard' | 'guide' | 'faq' | 'guides' | 'ai-workflows' | 'resources';
+import type { HelpTab } from '@/lib/helpTabs';
+
+export type { HelpTab };
 export type HelpSource = 'faq' | 'guide' | 'step-by-step guide' | 'ai workflows' | 'shortcut';
 
 export interface HelpHit {

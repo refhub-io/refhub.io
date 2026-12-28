@@ -17,6 +17,7 @@ import {
   isNativeInteractiveTarget,
 } from '@/lib/keyboard';
 import { debug } from '@/lib/logger';
+import type { HelpTab } from '@/lib/helpTabs';
 
 const MODAL_CONTEXTS = new Set<KeyboardContextName>(['dialog', 'editor', 'export', 'search']);
 
@@ -81,7 +82,9 @@ interface KeyboardState {
   /** Whether the help overlay is visible. */
   helpOverlayOpen: boolean;
   /** Active tab in the help center. */
-  helpOverlayTab: 'keyboard' | 'guide' | 'resources' | 'ai-workflows';
+  helpOverlayTab: HelpTab;
+  /** The section to show in it (a heading's id), when a link or search result named one. */
+  helpOverlaySection?: string;
   /** Whether keyboard nav is enabled (feature flag + user pref). */
   enabled: boolean;
 }
@@ -114,9 +117,9 @@ interface KeyboardContextValue extends KeyboardState {
   /** Set the help overlay open state directly. */
   setHelpOverlayOpen: (open: boolean) => void;
   /** Set the active help center tab. */
-  setHelpOverlayTab: (tab: 'keyboard' | 'guide' | 'resources' | 'ai-workflows') => void;
-  /** Open the help center to a specific tab. */
-  openHelpOverlay: (tab?: 'keyboard' | 'guide' | 'resources' | 'ai-workflows') => void;
+  setHelpOverlayTab: (tab: HelpTab) => void;
+  /** Open the help center on a tab (home by default), at a section if named. */
+  openHelpOverlay: (tab?: HelpTab, sectionId?: string) => void;
   /** Enable or disable keyboard navigation. */
   setEnabled: (enabled: boolean) => void;
   /** Register an analytics callback. */
@@ -136,7 +139,8 @@ export function KeyboardProvider({ children }: { children: ReactNode }) {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [rangeAnchor, setRangeAnchor] = useState<number | null>(null);
   const [helpOverlayOpen, setHelpOverlayOpen] = useState(false);
-  const [helpOverlayTab, setHelpOverlayTab] = useState<'keyboard' | 'guide' | 'resources' | 'ai-workflows'>('keyboard');
+  const [helpOverlayTab, setHelpOverlayTab] = useState<HelpTab>('home');
+  const [helpOverlaySection, setHelpOverlaySection] = useState<string | undefined>(undefined);
   const lastFocusedRef = useRef<Element | null>(null);
 
   // Context stack for push/pop
@@ -231,12 +235,17 @@ export function KeyboardProvider({ children }: { children: ReactNode }) {
     setRangeAnchor(null);
   }, []);
 
+  // ? opens the help center on its home tab.
   const toggleHelpOverlay = useCallback(() => {
-    setHelpOverlayOpen((prev) => !prev);
+    setHelpOverlayOpen((prev) => {
+      if (!prev) { setHelpOverlayTab('home'); setHelpOverlaySection(undefined); }
+      return !prev;
+    });
   }, []);
 
-  const openHelpOverlay = useCallback((tab: 'keyboard' | 'guide' | 'resources' | 'ai-workflows' = 'keyboard') => {
+  const openHelpOverlay = useCallback((tab: HelpTab = 'home', sectionId?: string) => {
     setHelpOverlayTab(tab);
+    setHelpOverlaySection(sectionId);
     setHelpOverlayOpen(true);
   }, []);
 
@@ -338,6 +347,7 @@ export function KeyboardProvider({ children }: { children: ReactNode }) {
     rangeAnchor,
     helpOverlayOpen,
     helpOverlayTab,
+    helpOverlaySection,
     enabled,
     pushContext,
     popContext,

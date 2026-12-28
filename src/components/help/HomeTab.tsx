@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { BookOpen, Bot, Compass, HelpCircle, Keyboard, LifeBuoy, type LucideIcon } from 'lucide-react';
 import { HELP_POPULAR } from '@/config/helpPopular';
+import { ProgressiveImage } from '@/components/ui/ProgressiveImage';
 import type { HelpTab } from '@/lib/helpSearch';
 
 const CHANGELOG_URL = 'https://github.com/refhub-io/refhub.io/blob/main/CHANGELOG.md';
@@ -18,24 +19,24 @@ const CARDS: { title: string; line: string; icon: LucideIcon; tab?: HelpTab; hre
  * The help center's front door: bibbi (curious) asking what you're looking for, the search box, the
  * places to go, popular answers, and this page's version.
  */
-export function HomeTab({ onOpen, onNavigate, onWhatsNew, search }: {
+export function HomeTab({ onOpen, onNavigate, onWhatsNew, search, searching = false }: {
   onOpen: (tab: HelpTab, sectionId?: string) => void;
   onNavigate: (href: string) => void;
   onWhatsNew: () => void;
-  search: ReactNode;
+  search?: ReactNode;
+  /** While a search shows its results (under the box), the rest steps aside. */
+  searching?: boolean;
 }) {
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-6 px-6 py-6 sm:py-8">
       <div className="flex flex-col items-center gap-4 text-center sm:flex-row sm:text-left">
-        {/* a plain image with its size reserved, so nothing moves when it arrives */}
-        <img
+        {/* its shape is held while it loads (ProgressiveImage), so nothing moves */}
+        <ProgressiveImage
           src="/assets/bibbi/curious.webp"
-          srcSet="/assets/responsive/bibbi/curious-96.webp 96w, /assets/responsive/bibbi/curious-160.webp 160w, /assets/responsive/bibbi/curious-240.webp 240w, /assets/bibbi/curious.webp 1024w"
           sizes="(min-width: 640px) 128px, 96px"
-          width={128}
-          height={128}
           alt=""
-          className="size-24 shrink-0 rounded-[36%] object-cover sm:size-32"
+          priority
+          className="size-24 shrink-0 rounded-[36%] sm:size-32"
         />
         <div className="min-w-0">
           <h3 className="font-mono text-lg font-bold text-foreground sm:text-xl">
@@ -47,6 +48,7 @@ export function HomeTab({ onOpen, onNavigate, onWhatsNew, search }: {
 
       {search}
 
+      {!searching && <>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {CARDS.map(({ title, line, icon: Icon, tab, href }) => (
           <button
@@ -87,6 +89,7 @@ export function HomeTab({ onOpen, onNavigate, onWhatsNew, search }: {
         <span aria-hidden="true">·</span>
         <a href={CHANGELOG_URL} target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:text-primary hover:underline">changelog</a>
       </p>
+      </>}
     </div>
   );
 }

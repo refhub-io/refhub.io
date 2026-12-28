@@ -1,12 +1,16 @@
 import { useEffect } from 'react';
 import { act, render, screen } from '@testing-library/react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { MemoryRouter } from 'react-router-dom';
 import { KeyboardProvider, useKeyboardContext } from '@/contexts/KeyboardContext';
 import { resources } from '@/config/resources';
 import * as onboardingModule from '@/hooks/useOnboarding';
 import { KeyboardHelpOverlay } from './KeyboardHelpOverlay';
 
 beforeAll(() => {
+  if (!('IntersectionObserver' in globalThis)) {
+    globalThis.IntersectionObserver = class { observe() {} unobserve() {} disconnect() {} takeRecords() { return []; } root = null; rootMargin = ''; thresholds = []; } as unknown as typeof IntersectionObserver;
+  }
   if (!('ResizeObserver' in globalThis)) {
     // jsdom doesn't implement ResizeObserver; Radix ScrollArea needs it to mount.
     globalThis.ResizeObserver = class {
@@ -17,7 +21,7 @@ beforeAll(() => {
   }
 });
 
-function Harness({ tab }: { tab: 'keyboard' | 'guide' | 'resources' | 'ai-workflows' }) {
+function Harness({ tab }: { tab: 'keyboard' | 'guide' | 'resources' | 'ai-workflows' | 'guides' }) {
   const { openHelpOverlay } = useKeyboardContext();
   useEffect(() => {
     openHelpOverlay(tab);
@@ -32,24 +36,24 @@ beforeAll(async () => {
 }, 30_000);
 
 describe('KeyboardHelpOverlay new tabs', () => {
-  it('links the guide tab to the step-by-step guides', async () => {
+  it('offers the step-by-step guides as a tab, linking to their pages', async () => {
     await act(async () => {
       render(
-        <KeyboardProvider>
-          <Harness tab="guide" />
-        </KeyboardProvider>,
+        <MemoryRouter><KeyboardProvider>
+          <Harness tab="guides" />
+        </KeyboardProvider></MemoryRouter>,
       );
     });
-    const link = await screen.findByRole('link', { name: /step-by-step guides/i });
-    expect(link).toHaveAttribute('href', '/guides');
+    const links = await screen.findAllByRole('link');
+    expect(links.some((a) => a.getAttribute('href') === '/guides/first-vault')).toBe(true);
   });
 
   it('lists every configured resource with a working link on the resources tab', async () => {
     await act(async () => {
       render(
-        <KeyboardProvider>
+        <MemoryRouter><KeyboardProvider>
           <Harness tab="resources" />
-        </KeyboardProvider>,
+        </KeyboardProvider></MemoryRouter>,
       );
     });
 
@@ -74,9 +78,9 @@ describe('KeyboardHelpOverlay new tabs', () => {
   it('renders the ai agent workflows guide on the ai-workflows tab', async () => {
     await act(async () => {
       render(
-        <KeyboardProvider>
+        <MemoryRouter><KeyboardProvider>
           <Harness tab="ai-workflows" />
-        </KeyboardProvider>,
+        </KeyboardProvider></MemoryRouter>,
       );
     });
 
@@ -96,9 +100,9 @@ describe('KeyboardHelpOverlay new tabs', () => {
     let keyboardTabRender: ReturnType<typeof render>;
     await act(async () => {
       keyboardTabRender = render(
-        <KeyboardProvider>
+        <MemoryRouter><KeyboardProvider>
           <Harness tab="keyboard" />
-        </KeyboardProvider>,
+        </KeyboardProvider></MemoryRouter>,
       );
     });
     expect(screen.queryByRole('button', { name: /restart_tour/i })).not.toBeInTheDocument();
@@ -112,9 +116,9 @@ describe('KeyboardHelpOverlay new tabs', () => {
 
     await act(async () => {
       render(
-        <KeyboardProvider>
+        <MemoryRouter><KeyboardProvider>
           <Harness tab="guide" />
-        </KeyboardProvider>,
+        </KeyboardProvider></MemoryRouter>,
       );
     });
 
@@ -139,9 +143,9 @@ describe('KeyboardHelpOverlay new tabs', () => {
       let keyboardTabRender: ReturnType<typeof render>;
       await act(async () => {
         keyboardTabRender = render(
-          <KeyboardProvider>
+          <MemoryRouter><KeyboardProvider>
             <Harness tab="keyboard" />
-          </KeyboardProvider>,
+          </KeyboardProvider></MemoryRouter>,
         );
       });
       expect(screen.queryByRole('button', { name: /copy_guide/i })).not.toBeInTheDocument();
@@ -152,9 +156,9 @@ describe('KeyboardHelpOverlay new tabs', () => {
 
       await act(async () => {
         render(
-          <KeyboardProvider>
+          <MemoryRouter><KeyboardProvider>
             <Harness tab="ai-workflows" />
-          </KeyboardProvider>,
+          </KeyboardProvider></MemoryRouter>,
         );
       });
 

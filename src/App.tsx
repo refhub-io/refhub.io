@@ -80,10 +80,11 @@ const App = () => {
             <ScrollToTopButton />
             <BugReportButton />
             <CluckEasterEgg />
-            <KeyboardHelpOverlay />
             <OnboardingWelcome />
             <BrowserRouter>
               <WhatsNewProvider>
+              {/* inside the router and what's new: its links navigate in the app, and it opens what's new */}
+              <KeyboardHelpOverlay />
               <Suspense fallback={<PageLoader message="loading_refhub" fullScreen />}>
               <Routes>
                 <Route path="/" element={<Index />} />
