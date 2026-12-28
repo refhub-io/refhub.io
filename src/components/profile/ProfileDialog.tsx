@@ -48,6 +48,10 @@ const profileLinkField = z
   .refine((value) => !value || getValidHttpUrl(value) !== null, 'use an http:// or https:// link')
   .optional();
 
+// No eval: the content security policy forbids it, and zod would otherwise probe for it (a refused
+// new Function("") the browser reports on every page). Its checks work the same without.
+z.config({ jitless: true });
+
 const profileSchema = z.object({
   display_name: z.string().min(1, 'display_name_required').max(100, 'Display name must be at most 100 characters'),
   username: z
