@@ -48,7 +48,7 @@ tags and keywords are also how a paper shows up on **the codex**'s topic pages.
 
 ### what do reading state and the star do?
 
-**reading state** (unread, reading, read) tracks how far you are with a paper; the **star** marks the papers that matter most. set both from the buttons on a paper's card. in a vault they belong to that vault, so its members see and share them; in **all_papers** they're your own. visitors to a public vault don't see them. filter on them, or build a smart collection such as "unread and starred".
+**reading state** (unread, skimmed, read) tracks how far you are with a paper; the **star** marks the papers that matter most. set both from the buttons on a paper's card. in a vault they belong to that vault, so its members see and share them; in **all_papers** they're your own. visitors to a public vault don't see them. filter on them, or build a smart collection such as "unread and starred".
 
 ### how do i attach a pdf?
 

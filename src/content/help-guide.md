@@ -46,7 +46,7 @@ the **inbox** holds papers you capture now and file later.
 
 each paper has its bibliographic details (title, authors, year, venue, doi, abstract, type). on top, in each vault:
 
-- **reading state**: unread, reading or read, set from the buttons on a paper's card.
+- **reading state**: unread, skimmed or read, set from the buttons on a paper's card.
 - **star**: mark the papers that matter most (the star on a card; filter on **important**).
 - **tags**: organise papers inside a vault, nested as deeply as you like (`#methods/surveys`). tag suggestions offer up to five of the vault's own tags for a paper, each with its reason; search and collapse tags in the tag manager (**manage_tags**).
 - **notes**: write why a paper matters here, in markdown, math included.
