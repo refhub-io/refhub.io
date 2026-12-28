@@ -6,6 +6,22 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.23.0] - 2026-12-28
+
+### Added
+- **A help center with a home, search and navigation.** The `?` dialog is wider on desktop and full screen on phones.
+  - **Home:** bibbi (curious) asks `// how_can_we_help()` above the search box. Below are six places to go (guides, faq, guide, shortcuts, ai agents, support), popular answers, and the version with what's new and the changelog. `?` opens here.
+  - **Search** across the shortcuts, guide, faq, ai workflows and step-by-step guides, in the browser. Every word must match, word forms included ("share" finds "sharing"). Title matches come first. Arrow keys and Enter choose a result, which opens it in its tab. Escape clears the search, then closes the dialog. With no results, it points to the faq and support.
+  - **Contents** for the guide and ai workflows tabs: a column on desktop and "jump to" on phones, following the section being read.
+  - **An faq tab** (`src/content/faq.md`): questions grouped by topic, each opening in place.
+  - **A guides tab:** the step-by-step guides by category. Guide sections with a matching guide get a "step-by-step guide →" link.
+  - **Deep links:** `?help=<tab>#<section>` on any address opens the help center there, for pointing someone at an answer.
+
+### Changed
+- **The help center no longer loads with every page.** The `?` shortcut, deep links and the help button stay in the startup code; the content loads on first open and is fetched in the background once the page settles. The startup entry is 17.9 kB smaller compressed (72.4 → 54.5 kB).
+- **It sits inside the router and what's new,** so its links open pages in the app, without reloading, and it can open what's new.
+- **The faq moved out of the guide** into its own tab, with its questions unchanged. The content update follows separately.
+
 ## [3.22.0] - 2026-12-28
 
 ### Added

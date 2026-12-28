@@ -21,6 +21,27 @@ describe('KeyboardContext help overlay tabs', () => {
   });
 });
 
+describe('KeyboardContext help center: home, sections', () => {
+  it('opens on home unless a tab is named, and passes a section along', () => {
+    const { result } = renderHook(() => useKeyboardContext(), { wrapper: KeyboardProvider });
+    act(() => { result.current.openHelpOverlay(); });
+    expect(result.current.helpOverlayTab).toBe('home');
+    expect(result.current.helpOverlaySection).toBeUndefined();
+    act(() => { result.current.openHelpOverlay('faq', 'how-do-i-share-a-vault'); });
+    expect(result.current.helpOverlayTab).toBe('faq');
+    expect(result.current.helpOverlaySection).toBe('how-do-i-share-a-vault');
+  });
+
+  it('the ? toggle opens on home', () => {
+    const { result } = renderHook(() => useKeyboardContext(), { wrapper: KeyboardProvider });
+    act(() => { result.current.openHelpOverlay('faq'); });
+    act(() => { result.current.setHelpOverlayOpen(false); });
+    act(() => { result.current.toggleHelpOverlay(); });
+    expect(result.current.helpOverlayOpen).toBe(true);
+    expect(result.current.helpOverlayTab).toBe('home');
+  });
+});
+
 describe('KeyboardContext key observers', () => {
   const press = (key: string, target: EventTarget = window, init: KeyboardEventInit = {}) => {
     const e = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init });
