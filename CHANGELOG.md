@@ -19,6 +19,11 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
 
 ### Changed
 - **all_papers' duplicate scan says how many papers it compares** ("1,140 of your papers"). It also explains that copies in vaults (shared with you, or with no paper in your library) aren't scanned there, and are merged by running find_duplicates in their vault. That's why its count differs from the dashboard's distinct papers.
+- **Choosing which paper to keep shows both in detail,** in all_papers and in a vault. Two cards replace the title-only buttons:
+  - each shows authors, year, venue, doi, when it was added, and what it carries (tags, notes, pdf, star, reading state);
+  - in all_papers, also how many vaults it's in;
+  - lines that differ are marked;
+  - the chosen card is the one kept, and the field picks below reconcile the details that differ.
 - **The merge step looks the same in both modes:** what the merge changes is shown in the same place, and the field list takes only the height it needs, without an empty gap.
 
 ### Fixed

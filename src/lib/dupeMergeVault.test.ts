@@ -94,3 +94,15 @@ describe('loadLibraryForCopies', () => {
     expect(db.from).not.toHaveBeenCalled();
   });
 });
+
+describe('tagCounter', () => {
+  it('counts tags per paper, for library papers and vault copies alike', async () => {
+    const { tagCounter } = await import('./dupeMerge');
+    const count = tagCounter([
+      { publication_id: 'p1', vault_publication_id: null }, { publication_id: 'p1', vault_publication_id: null },
+      { publication_id: null, vault_publication_id: 'c1' },
+    ]);
+    expect([count('p1'), count('c1'), count('none')]).toEqual([2, 1, 0]);
+    expect(tagCounter(undefined)('x')).toBe(0);
+  });
+});

@@ -1,6 +1,6 @@
 import { QRCodeDialog } from '@/components/vaults/QRCodeDialog';
 import { DUPLICATES_DIALOG_FRAME, DuplicateCheckDialog } from '@/components/publications/DuplicateCheckDialog';
-import { loadLibraryForCopies } from '@/lib/dupeMerge';
+import { loadLibraryForCopies, tagCounter } from '@/lib/dupeMerge';
 import { cn } from '@/lib/utils';
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { Link, Navigate, useParams, useNavigate, useLocation } from 'react-router-dom';
@@ -799,6 +799,7 @@ function VaultDetailPage() {
           publications={wholeVaultReady?.publications ?? []}
           vaults={[currentVault]}
           vaultCopies={[]}
+          tagCount={tagCounter(wholeVaultReady?.publicationTags)}
           onMergeComplete={() => { void refreshVaultContent(); }}
           scope={{ vaultId: currentVault.id, userId: user?.id, loadLibrary: loadLibraryForCopies }}
         />

@@ -15,6 +15,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Slider } from '@/components/ui/slider';
 import { Switch } from '@/components/ui/switch';
 import { Checkbox } from '@/components/ui/checkbox';
+import { MergeCandidateCards } from './MergeCandidateCards';
 import {
   DUPE_PRESETS,
   type DupeCandidate,
@@ -54,6 +55,8 @@ export interface DuplicateCheckDialogProps {
    * all_papers" checkbox merges the library papers behind them too. `loadLibrary` reads those papers
    * and their vault copies when a pair opens.
    */
+  /** How many tags each paper has (by id), for the cards that compare the two. */
+  tagCount?: (id: string) => number;
   scope?: { vaultId: string; userId?: string; loadLibrary: (ids: string[]) => Promise<{ originals: Publication[]; links: VaultCopyRef[] }> };
 }
 
@@ -82,6 +85,7 @@ export function DuplicateCheckDialog({
   vaultCopies,
   onMergeComplete,
   scope,
+  tagCount,
 }: DuplicateCheckDialogProps) {
   const inVault = !!scope;
   const [alsoLibrary, setAlsoLibrary] = useState(false);
@@ -106,6 +110,14 @@ export function DuplicateCheckDialog({
     const vaultCopyIds = new Set(vaultCopies.map((c) => c.id));
     return publications.filter((p) => !p.original_publication_id && !vaultCopyIds.has(p.id));
   }, [publications, vaultCopies, inVault]);
+
+  // In all_papers, how many vaults each library paper is in: often the reason to keep one over the other.
+  const vaultCount = useMemo(() => {
+    if (inVault) return undefined;
+    const counts = new Map<string, number>();
+    for (const c of vaultCopies) if (c.original_publication_id) counts.set(c.original_publication_id, (counts.get(c.original_publication_id) ?? 0) + 1);
+    return (id: string) => counts.get(id) ?? 0;
+  }, [vaultCopies, inVault]);
 
   const vaultNames = useMemo(() => new Map(vaults.map((v) => [v.id, v.name])), [vaults]);
 
@@ -338,20 +350,16 @@ export function DuplicateCheckDialog({
         </Button>
 
         <div className="space-y-1">
-          <Label className="text-xs text-muted-foreground">// survivor (keeps its id, inherits everything)</Label>
-          <div className="flex gap-2">
-            {(['left', 'right'] as Side[]).map((side) => (
-              <Button
-                key={side}
-                size="sm"
-                variant={survivor === side ? 'glow' : 'outline'}
-                className="min-w-0 flex-1 justify-start font-mono"
-                onClick={() => setSurvivor(side)}
-              >
-                <span className="truncate">{sideLabel(side)}</span>
-              </Button>
-            ))}
-          </div>
+          <Label className="text-xs text-muted-foreground">// which one to keep (it keeps its id; pick the details that differ below)</Label>
+          <MergeCandidateCards
+            left={active.left}
+            right={active.right}
+            survivor={survivor}
+            onChoose={setSurvivor}
+            tagCount={tagCount}
+            vaultCount={vaultCount}
+            disabled={merging}
+          />
         </div>
 
         <div className="max-h-[300px] overflow-y-auto pr-3 [scrollbar-gutter:stable]">

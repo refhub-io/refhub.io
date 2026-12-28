@@ -276,3 +276,13 @@ export async function loadLibraryForCopies(originalIds: string[]): Promise<{ ori
   if (copies.error) throw new Error(copies.error.message);
   return { originals: (papers.data ?? []) as Publication[], links: copies.data ?? [] };
 }
+
+/** How many tags each paper has, from a list of tag links (library papers and vault copies alike). */
+export function tagCounter(links: { publication_id: string | null; vault_publication_id: string | null }[] | undefined) {
+  const counts = new Map<string, number>();
+  for (const l of links ?? []) {
+    const id = l.vault_publication_id ?? l.publication_id;
+    if (id) counts.set(id, (counts.get(id) ?? 0) + 1);
+  }
+  return (id: string) => counts.get(id) ?? 0;
+}
