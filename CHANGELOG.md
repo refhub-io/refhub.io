@@ -6,6 +6,21 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.26.2] - 2026-12-28
+
+### Changed
+- **Dependencies: 36 minor and patch updates** (Dependabot #529), among them:
+  - `@supabase/supabase-js` 2.121, `@tanstack/react-query` 5.108, the Radix UI packages and `react-router-dom` 7.18.8;
+  - `katex` 0.19, `highlight.js` 11.13 and `sharp` 0.35;
+  - the `supabase` CLI 3.8.
+- **The generated database types are unchanged** under the 3.8 CLI.
+
+### Fixed
+- **Paper imports and vault creation or editing send only the table's columns.** supabase-js 2.121's types now reject properties a table doesn't have, and these writes passed whole app objects, which can carry fields the table lacks (a vault copy's fields, a vault's `forked_from_id`). PostgREST refuses unknown columns.
+  - `publicationInsert` and `vaultWrite` (`src/lib/tableRows.ts`) pick the columns.
+  - Their column lists are checked against the generated schema when the code compiles, so a new column fails the build until it's listed.
+- **Creating a vault without a name** now gives a clear error, instead of sending a row with no name.
+
 ## [3.26.1] - 2026-12-28
 
 ### Fixed
