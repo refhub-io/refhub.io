@@ -10,20 +10,6 @@ const toCheckable = (paper: SSPaper): DupeCheckable => ({
 });
 
 /**
- * Finds the vault publication matching `paper`, if any, by the same rule as manual add, import
- * and the inbox (lib/dupeDetection findDuplicate): same DOI, or a strict title/author/year match.
- * Returns the matched Publication (not just a boolean) so callers that need to build a reference
- * to it don't have to re-scan.
- */
-export function findMatchingPublication(paper: SSPaper, vaultPublications: Publication[]): Publication | null {
-  return findDuplicate(toCheckable(paper), vaultPublications)?.publication ?? null;
-}
-
-export function isAlreadyInVault(paper: SSPaper, vaultPublications: Publication[]): boolean {
-  return findMatchingPublication(paper, vaultPublications) !== null;
-}
-
-/**
  * The relationship scans' rule: a duplicate by the strict rule, or else a paper whose author list
  * is incomplete on one side (#430). A wrong match here is only a suggestion to dismiss.
  */
