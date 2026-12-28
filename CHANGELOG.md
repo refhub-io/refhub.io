@@ -6,6 +6,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.26.3] - 2026-12-28
+
+### Changed
+- **Dependencies:** `recharts` 2.15 → 3.11 (Dependabot #531). It draws the papers-per-year timeline in vault analytics, its only use.
+  - **The chart is the same:** the same bars and axes, in both themes.
+  - **One small visible change:** in light mode the dotted gridlines now fall on every axis value (0, 2, 4, 6, 8), where they were only at 0, 4 and 8. In dark mode they don't show, as before.
+
 ## [3.26.2] - 2026-12-28
 
 ### Changed
