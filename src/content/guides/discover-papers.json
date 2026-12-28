@@ -3,47 +3,52 @@
   "category": "organise-and-find",
   "order": 5,
   "title": "discover papers",
-  "summary": "A step-by-step guide, in screenshots, to discovering papers in refhub with Semantic Scholar: papers related to the ones you pick, the references they cite and the papers that cite them, adding a find to your vault in one click, checking citation links between your papers, and filling an empty vault by searching a topic. Each step pairs a caption with a screenshot that follows the reader's light or dark theme, like a product help article.",
-  "intro": "found one good paper and want the ones around it? refhub asks **semantic scholar** for papers related to it, the papers it cites, and the papers that cite it, and adds any of them to your vault in one click. starting from nothing, search a topic instead.",
+  "summary": "A step-by-step guide, in screenshots, to discovering papers in refhub by expanding a vault: one list of the papers yours cite, the papers citing them and similar papers, each showing how it's connected and how similar it is, adding finds with their citation links, a second round from your picks, checking links between your papers, and starting an empty vault from a topic. Each step pairs a caption with a screenshot that follows the reader's light or dark theme, like a product help article.",
+  "intro": "found good papers and want the ones around them? **expand** a vault you own: refhub looks at the papers they cite, the papers citing them and similar papers, all in one list, and adds any of them, with their citation links, in one click. starting from nothing, search a topic instead.",
   "facts": [
     "about 3 minutes",
-    "related, cites and cited by",
-    "one click to add"
+    "references, citing and similar in one list",
+    "two rounds, 50 papers each"
   ],
-  "note": "screenshots from refhub running locally with a demo account (alex). results come live from semantic scholar, so yours will differ and grow over time.",
+  "note": "screenshots from refhub running locally with a demo account (alex). results come live from openalex and semantic scholar, so yours will differ and grow over time.",
   "sections": [
     {
       "title": "from papers you have",
       "steps": [
         {
-          "title": "pick a paper",
-          "text": "in a vault, tick one or more papers. a **discover_related** button appears next to **export**; press it.",
+          "title": "pick papers",
+          "text": "in a vault you own, tick one or more papers. an **expand_from_selected** button appears next to **export**; press it. to start from the whole vault instead, use **expand_vault** in the vault's header.",
           "image": "01-select"
         },
         {
-          "title": "related papers",
-          "text": "the **related** tab lists papers semantic scholar recommends for what you picked, newest research included, each with its authors, year, abstract and how often it's been cited.",
-          "image": "02-related"
+          "title": "one list, as it arrives",
+          "text": "refhub looks in three places at once: the papers yours cite (**references**), the papers citing yours (**citing**) and papers semantic scholar recommends (**similar**). cards appear as each answers; the chips above the list show what's still on its way.",
+          "image": "02-loading"
         },
         {
-          "title": "what it cites",
-          "text": "**cites→** lists the paper's references: the work it builds on. here, flashattention-2's 18 references include the original flashattention.",
-          "image": "03-cites"
+          "title": "how each paper was found",
+          "text": "each card says how it's connected to your papers: it **cites** one of yours, it's **cited by** one of yours, or it's **similar**. the **similarity** bar fills in a moment later: how close the paper is in meaning to the ones you picked (**—** when there's no data for it). papers already in the vault say **in vault** and come last.",
+          "image": "03-round-1"
         },
         {
-          "title": "what cites it",
-          "text": "**←cited_by** lists newer papers that cite it: who built on it since. if semantic scholar is busy, wait a moment and press **retry_failed**.",
-          "image": "04-cited-by"
+          "title": "narrow it down",
+          "text": "**new only** hides what you already have; **cites** and **cited by** keep one kind of link. the **sort** switches between best match, most similar, newest and most cited.",
+          "image": "04-cites"
         },
         {
           "title": "add with one click",
-          "text": "press **add** on any result. it's added to the vault with its details filled in, and the card says **in_vault** so you don't add it twice.",
+          "text": "press **+ add**. the paper is added with its details filled in, and its citation links to your papers are saved with it.",
           "image": "05-added"
         },
         {
+          "title": "expand again",
+          "text": "**expand from the papers you added → round 2** runs the same search from your picks, in its own tab. each card says which round-1 paper led to it; press that to jump back. a round expands from at most 50 papers (the providers' limit), and there are two rounds.",
+          "image": "06-round-2"
+        },
+        {
           "title": "it's in your vault",
-          "text": "close the dialog: the new paper is at the top of the vault, ready to tag, read or link.",
-          "image": "06-vault-after"
+          "text": "close the dialog: the papers you added are at the top of the vault, ready to tag, read or link.",
+          "image": "07-vault-after"
         }
       ]
     },
@@ -53,7 +58,7 @@
         {
           "title": "check relationships",
           "text": "open a paper's **edit** dialog. under **related papers** are its links to other papers in the vault. **check_relationships** looks for citations between this paper and the rest of the vault and suggests links for you to approve; **link_paper** adds one by hand.",
-          "image": "07-paper-related"
+          "image": "08-paper-related"
         }
       ]
     },
@@ -62,13 +67,13 @@
       "steps": [
         {
           "title": "an empty vault",
-          "text": "a new vault has nothing to discover from yet, so it offers **discover_by_topic** next to **add_your_first_paper**.",
-          "image": "08-empty-vault"
+          "text": "a new vault has nothing to expand from yet, so it offers **discover_by_topic** next to **add_your_first_paper**.",
+          "image": "09-empty-vault"
         },
         {
           "title": "search a topic",
-          "text": "type a topic and press **search**. results come with how often each paper is cited, so the classics stand out; add the ones you want, then discover outward from them.",
-          "image": "09-topic"
+          "text": "type a topic and press **search**: the results are your first round. add the ones you want, then expand from them.",
+          "image": "10-topic"
         }
       ]
     }
