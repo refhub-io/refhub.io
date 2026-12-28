@@ -432,27 +432,6 @@
   }
 }
 
-@layer components {
-  .qr-code > svg {
-    display: block;
-    width: 100%;
-    height: auto;
-    background: #ffffff;
-  }
-
-  .qr-code > svg > circle[fill="rgb(255,255,255)"] {
-    fill: #0d0d0f;
-  }
-
-  .dark .qr-code > svg {
-    background: #0d0d0f;
-  }
-
-  .dark .qr-code > svg > circle[fill="rgb(255,255,255)"] {
-    fill: #ffffff;
-  }
-}
-
 /* highlight.js token colors for fenced code blocks (rehype-highlight).
    Kept out of @layer components: Tailwind's content-based tree-shaking
    would drop these since hljs-* classes never appear in source files.
