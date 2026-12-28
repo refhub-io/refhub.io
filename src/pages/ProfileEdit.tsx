@@ -277,7 +277,7 @@ export default function ProfileEdit() {
         <div ref={accountFeedbackRef} data-quoterm-anchor="account-settings" className="mx-auto mb-4 w-full max-w-xl" />
 
         <Tabs value={activeTab} onValueChange={handleTabChange} className="min-w-0 space-y-4 sm:space-y-6 [overflow-wrap:anywhere]">
-          <TabsList aria-label="account settings" className="grid h-auto w-full grid-cols-5 gap-0.5 sm:gap-1 rounded-2xl border border-border bg-card p-1">
+          <TabsList aria-label="account settings" className="grid h-auto w-full grid-cols-5 gap-0.5 sm:gap-1 p-1">
             {SETTINGS_TABS.map((value) => {
               const Icon = TAB_ICONS[value];
               return (

@@ -274,3 +274,11 @@ describe('VaultDialog "relationships" tab gating (Important 3)', () => {
     });
   });
 });
+
+describe('VaultDialog opens on its name', () => {
+  it('puts the focus in the name field, not on the tab panel (whose focus ring boxed the whole form)', async () => {
+    renderDialog();
+    const name = await screen.findByLabelText('name');
+    await waitFor(() => expect(document.activeElement).toBe(name));
+  });
+});
