@@ -179,13 +179,16 @@ export function PublicationList({
 
   const { setActiveContext } = useKeyboardContext();
 
+  // The list's keyboard context (cards or table; set below once the view mode is known). Leaving the
+  // toolbar hands the keys back to it: always 'publication-list' left the table's arrows dead.
+  const kbContextRef = useRef<'publication-list' | 'publication-table'>('publication-list');
   const releaseToolbarFocus = useCallback(() => {
     requestAnimationFrame(() => {
       if (document.activeElement instanceof HTMLElement) {
         document.activeElement.blur();
       }
       listContainerRef.current?.focus();
-      setActiveContext('publication-list');
+      setActiveContext(kbContextRef.current);
     });
   }, [setActiveContext]);
 
@@ -341,6 +344,7 @@ export function PublicationList({
   // kbNav is declared first so toggleSelection/selectAll can use it as the
   // single source of truth for selection, eliminating the dual-state problem.
   const kbContext = viewMode === 'table' ? 'publication-table' as const : 'publication-list' as const;
+  kbContextRef.current = kbContext;
   const itemIds = useMemo(() => filteredPublications.map((p) => p.id), [filteredPublications]);
 
   const handleKbOpen = useCallback(

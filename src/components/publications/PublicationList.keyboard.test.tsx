@@ -1,0 +1,66 @@
+// After Ctrl+K and Escape (leaving the search box), the arrow keys move through the list again, in
+// either view. In table view Escape handed the keys to the card list's context, so the arrows stopped
+// (j/k, registered app-wide, kept working).
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { KeyboardProvider, useKeyboardContext } from '@/contexts/KeyboardContext';
+import { PublicationList } from './PublicationList';
+import type { Publication } from '@/types/database';
+
+vi.mock('@/components/notifications/NotificationDropdown', () => ({ NotificationDropdown: () => null }));
+beforeAll(() => {
+  if (!('ResizeObserver' in globalThis)) globalThis.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
+});
+
+const paper = (id: string, title: string) => ({ id, title, authors: [], year: 2020, created_at: '2026-01-01', reading_state: 'unread', important: false }) as unknown as Publication;
+const pubs = [paper('a', 'Alpha'), paper('b', 'Beta'), paper('c', 'Gamma')];
+
+let active = '';
+function Probe() { active = useKeyboardContext().activeContext; return null; }
+
+function renderList() {
+  render(
+    <MemoryRouter>
+      <KeyboardProvider>
+        <Probe />
+        <PublicationList
+          publications={pubs}
+          paged={{ total: 3, hasMore: false, loadingMore: false, loadMore: vi.fn(), loadAll: vi.fn(async () => {}), onQueryChange: vi.fn() }}
+          tags={[]} vaults={[]} publicationTagsMap={{}} relationsCountMap={{}}
+          selectedVault={{ id: 'v1', name: 'A vault' } as never}
+          onExportBibtex={() => {}}
+        />
+      </KeyboardProvider>
+    </MemoryRouter>,
+  );
+}
+const press = async (key: string, init: KeyboardEventInit = {}) => {
+  await act(async () => {
+    (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init }));
+    await new Promise((r) => requestAnimationFrame(() => r(null)));
+  });
+};
+const focusedIndex = () => [...document.querySelectorAll('[data-focused]')].findIndex((el) => el.getAttribute('data-focused') === 'true');
+
+describe('PublicationList keyboard after leaving the search box', () => {
+  beforeEach(() => localStorage.clear());
+
+  for (const view of ['cards', 'table'] as const) {
+    it(`${view}: after Ctrl+K and Escape the keys go back to the list (its arrows work again)`, async () => {
+      renderList();
+      if (view === 'table') fireEvent.click(screen.getByTitle('table view'));
+      await press('k', { ctrlKey: true });
+      expect(document.activeElement?.tagName).toBe('INPUT');
+      await press('Escape');
+      expect(document.activeElement?.tagName).not.toBe('INPUT');
+      expect(active).toBe(view === 'table' ? 'publication-table' : 'publication-list');
+      if (view === 'cards') {
+        // the cards render here (the table is virtualised and draws no rows without layout)
+        const before = focusedIndex();
+        await press('ArrowDown');
+        expect(focusedIndex()).toBe(before + 1);
+      }
+    });
+  }
+});
