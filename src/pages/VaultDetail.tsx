@@ -21,7 +21,8 @@ import { VaultAugmentDialog } from '@/components/publications/VaultAugmentDialog
 import { PublicationSyncDialog } from '@/components/publications/PublicationSyncDialog';
 import { AddImportDialog } from '@/components/publications/AddImportDialog';
 import { VaultHealthCheckDialog } from '@/components/vaults/VaultHealthCheckDialog';
-import { CollectionAnalytics } from '@/components/publications/CollectionAnalytics';
+import { ANALYTICS_DIALOG_FRAME, CollectionAnalytics } from '@/components/publications/CollectionAnalytics';
+import { LoadingDialog } from '@/components/ui/LoadingDialog';
 import { ExportDialog } from '@/components/publications/ExportDialog';
 import { VaultPageSkeleton } from '@/components/vaults/VaultPageSkeleton';
 import { useBibtexExport } from '@/hooks/useBibtexExport';
@@ -779,6 +780,13 @@ function VaultDetailPage() {
       />
 
 
+      <LoadingDialog
+        open={isGraphOpen && wholeVaultReady == null}
+        onOpenChange={setIsGraphOpen}
+        title="vault analytics"
+        message="loading_papers"
+        className={ANALYTICS_DIALOG_FRAME}
+      />
       <CollectionAnalytics
         open={isGraphOpen && wholeVaultReady != null}
         onOpenChange={setIsGraphOpen}

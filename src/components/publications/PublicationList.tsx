@@ -179,13 +179,16 @@ export function PublicationList({
 
   const { setActiveContext } = useKeyboardContext();
 
+  // The list's keyboard context (cards or table; set below once the view mode is known). Leaving the
+  // toolbar hands the keys back to it: always 'publication-list' left the table's arrows dead.
+  const kbContextRef = useRef<'publication-list' | 'publication-table'>('publication-list');
   const releaseToolbarFocus = useCallback(() => {
     requestAnimationFrame(() => {
       if (document.activeElement instanceof HTMLElement) {
         document.activeElement.blur();
       }
       listContainerRef.current?.focus();
-      setActiveContext('publication-list');
+      setActiveContext(kbContextRef.current);
     });
   }, [setActiveContext]);
 
@@ -341,6 +344,7 @@ export function PublicationList({
   // kbNav is declared first so toggleSelection/selectAll can use it as the
   // single source of truth for selection, eliminating the dual-state problem.
   const kbContext = viewMode === 'table' ? 'publication-table' as const : 'publication-list' as const;
+  kbContextRef.current = kbContext;
   const itemIds = useMemo(() => filteredPublications.map((p) => p.id), [filteredPublications]);
 
   const handleKbOpen = useCallback(
@@ -547,6 +551,28 @@ export function PublicationList({
         },
       },
       {
+        combo: getShortcut('publication-list', 'vaultAnalytics').combo,
+        description: getShortcut('publication-list', 'vaultAnalytics').description,
+        appWide: true,
+        handler: (e) => {
+          if (!onOpenGraph) return false;
+          e.preventDefault();
+          onOpenGraph();
+          return true;
+        },
+      },
+      {
+        combo: getShortcut('publication-list', 'manageTags').combo,
+        description: getShortcut('publication-list', 'manageTags').description,
+        appWide: true,
+        handler: (e) => {
+          if (!(canEditTags && onUpdateTag && onDeleteTag)) return false;
+          e.preventDefault();
+          setIsTagManagerOpen(true);
+          return true;
+        },
+      },
+      {
         combo: 'r',
         description: 'Discover related papers',
         appWide: true,
@@ -616,6 +642,7 @@ export function PublicationList({
               >
                 <BarChart3 className="w-4 h-4 mr-2" />
                 vault_analytics
+                <KbdHint shortcut={getShortcut('publication-list', 'vaultAnalytics').combo} size="xs" className="ml-2" />
               </Button>
             )}
 
@@ -642,6 +669,7 @@ export function PublicationList({
                   >
                     <Tags className="w-4 h-4 mr-2" />
                     manage_tags
+                    <KbdHint shortcut={getShortcut('publication-list', 'manageTags').combo} size="xs" className="ml-2" />
                   </Button>
                 </SheetTrigger>
                 <SheetContent className="w-full sm:w-[540px]">

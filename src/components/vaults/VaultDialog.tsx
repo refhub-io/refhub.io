@@ -208,7 +208,11 @@ export function VaultDialog({ open, onOpenChange, vault, initialRequestId, onSav
         onCancel={() => setShowPendingRelationshipsDialog(false)}
       />
       <Dialog open={open} onOpenChange={handleDialogClose}>
-        <DialogContent className="dialog-mobile max-w-[100vw] sm:rounded-2xl sm:h-auto sm:w-[95vw] sm:max-w-3xl border-2 bg-card/95 backdrop-blur-xl sm:max-h-[90vh] overflow-hidden flex flex-col p-0">
+        <DialogContent
+          // opens on the name (what you'd edit), not on the tab panel, whose focus ring boxed the whole form
+          onOpenAutoFocus={(e) => { e.preventDefault(); document.getElementById('name')?.focus(); }}
+          className="dialog-mobile max-w-[100vw] sm:rounded-2xl sm:h-auto sm:w-[95vw] sm:max-w-3xl border-2 bg-card/95 backdrop-blur-xl sm:max-h-[90vh] overflow-hidden flex flex-col p-0"
+        >
         <DialogHeader className="px-6 pt-6 pb-4">
           <div className="flex items-center justify-between gap-3 sm:pr-6">
             <DialogTitle className="text-xl sm:text-2xl font-bold font-mono">
@@ -252,11 +256,11 @@ export function VaultDialog({ open, onOpenChange, vault, initialRequestId, onSav
             }}
           >
             <div ref={sectionsHintAnchorRef}>
-              <TabsList className={`grid h-auto w-full ${!vault ? 'grid-cols-1' : relationScan.publications.length > 0 ? 'grid-cols-3' : 'grid-cols-2'} gap-1 rounded-2xl border border-border/70 bg-muted/60 p-1 font-mono dark:border-white/8 dark:bg-[#1a1722]`}>
+              <TabsList className={`grid h-auto w-full ${!vault ? 'grid-cols-1' : relationScan.publications.length > 0 ? 'grid-cols-3' : 'grid-cols-2'} gap-1 p-1 font-mono`}>
                 <TabsTrigger
                   value="settings"
                   aria-label="Vault settings"
-                  className="min-h-10 min-w-0 justify-center gap-2 rounded-xl px-2 text-center text-xs data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md sm:min-h-11 sm:px-3 sm:text-sm"
+                  className="min-h-10 min-w-0 justify-center gap-2 px-2 text-center text-xs data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md sm:min-h-11 sm:px-3 sm:text-sm"
                 >
                   <Settings className="w-4 h-4 shrink-0" />
                   <span className="truncate">settings</span>
@@ -266,7 +270,7 @@ export function VaultDialog({ open, onOpenChange, vault, initialRequestId, onSav
                     value="sections"
                     aria-label="Curated sections"
                     className={cn(
-                      "min-h-10 min-w-0 justify-center gap-2 rounded-xl px-2 text-center text-xs data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md sm:min-h-11 sm:px-3 sm:text-sm",
+                      "min-h-10 min-w-0 justify-center gap-2 px-2 text-center text-xs data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md sm:min-h-11 sm:px-3 sm:text-sm",
                       visibility !== 'public' && "opacity-50"
                     )}
                   >
@@ -278,7 +282,7 @@ export function VaultDialog({ open, onOpenChange, vault, initialRequestId, onSav
                   <TabsTrigger
                     value="relationships"
                     aria-label="Relationship suggestions"
-                    className="min-h-10 min-w-0 justify-center gap-2 rounded-xl px-2 text-center text-xs data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md sm:min-h-11 sm:px-3 sm:text-sm"
+                    className="min-h-10 min-w-0 justify-center gap-2 px-2 text-center text-xs data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md sm:min-h-11 sm:px-3 sm:text-sm"
                   >
                     <Link2 className="w-4 h-4 shrink-0" />
                     <span className="truncate">relationships</span>

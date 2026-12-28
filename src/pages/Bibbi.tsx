@@ -113,7 +113,7 @@ export default function Bibbi() {
           <Tabs defaultValue={EXAMPLES[0].tool}>
             <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
               <h2 className="font-mono text-sm font-semibold text-primary">// sample_conversations</h2>
-              <TabsList aria-label="sample conversations" className="h-auto w-full rounded-2xl border bg-card sm:w-auto">
+              <TabsList aria-label="sample conversations" className="h-auto w-full sm:w-auto">
                 {EXAMPLES.map(({ label, icon: Icon, tool }) => (
                   <TabsTrigger key={tool} value={tool} className="min-h-10 flex-1 gap-2 rounded-xl px-2 text-xs sm:px-4 sm:text-sm">
                     <Icon aria-hidden="true" className="size-4" /> {label}

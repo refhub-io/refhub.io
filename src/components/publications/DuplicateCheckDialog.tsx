@@ -35,6 +35,9 @@ import type { BibliographicField } from '@/lib/publicationSync';
 import type { Publication, Vault } from '@/types/database';
 import { showToast } from '@/lib/toast';
 
+/** The duplicates dialog's frame, shared with its loading dialog (LoadingDialog). */
+export const DUPLICATES_DIALOG_FRAME = 'dialog-mobile max-w-[100vw] p-0 border-2 bg-card/95 backdrop-blur-xl overflow-hidden flex flex-col gap-0 min-h-0 sm:rounded-2xl sm:h-auto sm:w-[95vw] sm:max-w-2xl sm:max-h-[90vh]';
+
 export interface DuplicateCheckDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -399,7 +402,7 @@ export function DuplicateCheckDialog({
 
   return (
     <Dialog open={open} onOpenChange={(next) => { if (!merging) onOpenChange(next); }}>
-      <DialogContent className="dialog-mobile max-w-[100vw] p-0 border-2 bg-card/95 backdrop-blur-xl overflow-hidden flex flex-col gap-0 min-h-0 sm:rounded-2xl sm:h-auto sm:w-[95vw] sm:max-w-2xl sm:max-h-[90vh]">
+      <DialogContent className={DUPLICATES_DIALOG_FRAME}>
         <DialogHeader className="p-4 sm:p-6 pb-0">
           <DialogTitle className="font-mono text-xl font-bold">find_duplicates</DialogTitle>
           <DialogDescription className="font-mono text-sm">

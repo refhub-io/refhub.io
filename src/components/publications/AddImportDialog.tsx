@@ -625,7 +625,7 @@ export function AddImportDialog({
             </TabsContent>
 
             {/* ─── DOI tab ───────────────────────────────────────── */}
-            <TabsContent value="doi" className="space-y-4 min-w-0 flex-1 min-h-0 overflow-y-auto">
+            <TabsContent value="doi" className="space-y-4 min-w-0 flex-1 min-h-0 overflow-y-auto [scrollbar-gutter:stable] -ml-1 pl-1 pr-3">
               <div className="space-y-2 min-w-0">
                 <Label className="font-semibold font-mono">enter_doi</Label>
                 <div ref={doiLookupRef} className="flex w-full flex-col gap-2">
@@ -647,7 +647,7 @@ export function AddImportDialog({
             </TabsContent>
 
             {/* ─── BibTeX tab ────────────────────────────────────── */}
-            <TabsContent value="bibtex" className="space-y-4 min-w-0 flex-1 min-h-0 overflow-y-auto">
+            <TabsContent value="bibtex" className="space-y-4 min-w-0 flex-1 min-h-0 overflow-y-auto [scrollbar-gutter:stable] -ml-1 pl-1 pr-3">
               <div className="space-y-2 min-w-0">
                 <div className="flex items-center justify-between gap-2">
                   <Label className="font-semibold font-mono">bibtex_content</Label>
@@ -670,7 +670,7 @@ export function AddImportDialog({
             </TabsContent>
 
             {/* ─── Manual entry tab ──────────────────────────────── */}
-            <TabsContent value="manual" className="space-y-4 min-w-0 flex-1 min-h-0 overflow-y-auto">
+            <TabsContent value="manual" className="space-y-4 min-w-0 flex-1 min-h-0 overflow-y-auto [scrollbar-gutter:stable] -ml-1 pl-1 pr-3">
               <div className="grid gap-4">
                 {/* Title */}
                 <div className="space-y-2">

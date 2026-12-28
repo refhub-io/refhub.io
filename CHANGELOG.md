@@ -6,6 +6,25 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.24.0] - 2026-12-28
+
+### Added
+- **Vault shortcuts:** `a` opens vault analytics and `t` opens manage tags. They're listed in the help center's shortcuts and shown on their buttons, and do nothing where there's nothing to open.
+
+### Changed
+- **Vault analytics and find duplicates open at once, with a loader,** instead of after the whole vault or library has loaded, which on a large vault felt like a broken button. The loading dialog has the real one's frame, so nothing moves when it's replaced (`LoadingDialog`).
+- **all_papers no longer offers vault analytics** (it's a vault's tool, and it loaded the whole library).
+- **A bigger qr code:** up to 400 px on desktop, and the full width on phones.
+- **Dialogs look the same as the rest of the app:**
+  - vault settings' tab strip (it used its own dark gray), the bibbi samples on /meet-bibbi and account settings now use the shared tabs style;
+  - outline buttons have no fill of their own. They filled with the page colour, which showed as a block on a dialog, such as vault settings' cancel;
+  - vault settings opens with the cursor in the name field, so the tab panel's focus ring no longer boxes the whole form;
+  - a test guards the tab strips and the outline style.
+
+### Fixed
+- **The arrow keys move through the table again after Ctrl+K and Escape.** Leaving the search box handed the keys to the card list, so in table view the arrows did nothing (`j`/`k` kept working).
+- **The add dialog's doi, bibtex and manual tabs keep their scrollbar off the inputs.**
+
 ## [3.23.2] - 2026-12-28
 
 ### Changed

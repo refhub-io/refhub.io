@@ -122,6 +122,15 @@ const kbdConfig: KbdConfig = {
       combo: 'p',
       description: 'Show properties popup',
     },
+    // Vault tools (in a vault)
+    vaultAnalytics: {
+      combo: 'a',
+      description: 'Open vault analytics',
+    },
+    manageTags: {
+      combo: 't',
+      description: 'Manage tags',
+    },
     // Actions
     discoverRelated: {
       combo: 'r',
