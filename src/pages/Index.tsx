@@ -3,7 +3,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useProfile } from '@/hooks/useProfile';
 import { pages } from './lazyPages';
 
-const { Dashboard, ProfileEdit } = pages;
+const { ProfileEdit } = pages;
 import { PageLoader } from '@/components/ui/loading';
 import { Navigate } from 'react-router-dom';
 import { resolvePostAuthRedirect } from '@/lib/authRedirect';
@@ -36,12 +36,9 @@ const Index = () => {
     consumeStoredRedirect: false,
   });
 
-  if (redirectAfterLogin !== '/dashboard') {
-    return <Navigate to={redirectAfterLogin} replace />;
-  }
-
-  // Otherwise, show Dashboard
-  return <Dashboard />;
+  // A stored redirect, or the dashboard: always at its own address, inside the app shell. "/" is
+  // outside the shell, so it only ever redirects; drawing the Dashboard here crashed the app (3.21.0).
+  return <Navigate to={redirectAfterLogin} replace />;
 };
 
 export default Index;
