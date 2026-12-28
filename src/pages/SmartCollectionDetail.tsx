@@ -1,10 +1,9 @@
 import { NotFoundMessage } from '@/components/layout/NotFoundMessage';
 import { useState, useMemo, useEffect } from 'react';
 import { PageLoader } from '@/components/ui/loading';
-import { PageLoadingShell } from '@/components/layout/PageLoadingShell';
 import { useNavigate, useParams } from 'react-router-dom';
-import { SidebarDndBoundary } from '@/components/layout/SidebarDndBoundary';
 import { MobileMenuButton } from '@/components/layout/MobileMenuButton';
+import { useAppShell } from '@/components/layout/appShellContext';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -21,7 +20,6 @@ import {
 } from '@/components/ui/select';
 import { ArrowLeft, Pencil, Sparkles } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
-import { useProfile } from '@/hooks/useProfile';
 import { useLibraryScope } from '@/hooks/useLibraryScope';
 import { usePagedLibrary } from '@/hooks/usePagedLibrary';
 import { useLibraryFilterCounts } from '@/hooks/useLibraryFilterCounts';
@@ -29,16 +27,13 @@ import { fetchAllVaultPapers, persistedVaultQuery } from '@/lib/vaultPaging';
 import { findSharedPublications } from '@/lib/sharedPublications';
 import { handleError } from '@/lib/toast';
 import { useSmartCollections } from '@/hooks/useSmartCollections';
-import { useVaultLifecycle } from '@/hooks/useVaultLifecycle';
 import { supabase } from '@/integrations/supabase/client';
 import { PublicationList } from '@/components/publications/PublicationList';
 import { SmartCollectionDialog } from '@/components/collections/SmartCollectionDialog';
-import { ProfileDialog } from '@/components/profile/ProfileDialog';
-import { VaultDialog } from '@/components/vaults/VaultDialog';
 import { VaultAugmentDialog, type AugmentTab } from '@/components/publications/VaultAugmentDialog';
 import { exportMultipleToBibtex, downloadBibtex } from '@/lib/bibtex';
 import type { SSPaper } from '@/lib/semanticScholar';
-import type { Publication, Vault } from '@/types/database';
+import type { Publication } from '@/types/database';
 import { showToast } from '@/lib/toast';
 
 const RULE_HINTS: Record<string, string> = {
@@ -51,9 +46,9 @@ const RULE_HINTS: Record<string, string> = {
 export default function SmartCollectionDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { user, loading: authLoading } = useAuth();
-  const { profile, refetch: refetchProfile } = useProfile();
-  const { ownedVaults, sharedVaults, vaults, tags, sharedVaultRoles } = useLibraryScope();
+  const { user } = useAuth();
+  const { openMobileMenu } = useAppShell();
+  const { ownedVaults, vaults, tags, sharedVaultRoles } = useLibraryScope();
   const { collections, loading: collectionsLoading, updateCollection } = useSmartCollections();
   const collection = collections.find((c) => c.id === id) ?? null;
   // The collection's papers a page at a time (#295): its rules run on the server, with the list's
@@ -68,10 +63,6 @@ export default function SmartCollectionDetail() {
     [paged.papers, paged.vaultsMap, user?.id, vaults, sharedVaultRoles],
   );
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
-  const [isProfileDialogOpen, setIsProfileDialogOpen] = useState(false);
-  const [isVaultDialogOpen, setIsVaultDialogOpen] = useState(false);
-  const [editingVault, setEditingVault] = useState<Vault | null>(null);
 
   // A smart collection has no membership to add newly-discovered papers into
   // (it's filter rules, not a container) — unlike a vault. "Discover" here
@@ -82,22 +73,9 @@ export default function SmartCollectionDetail() {
   const [targetVaultId, setTargetVaultId] = useState<string | null>(null);
   const [isAugmentDialogOpen, setIsAugmentDialogOpen] = useState(false);
 
-  useEffect(() => {
-    if (!authLoading && !user) {
-      navigate('/');
-    }
-  }, [user, authLoading, navigate]);
-
   const handleExportBibtex = (pubs: Publication[]) => {
     if (pubs.length === 0) return;
     downloadBibtex(exportMultipleToBibtex(pubs), `${collection?.name ?? 'smart-collection'}.bib`);
-  };
-
-  const { updateVault } = useVaultLifecycle();
-  // Throws on failure, after a toast, so VaultDialog stays open.
-  const handleSaveVault = async (data: Partial<Vault>) => {
-    if (!editingVault) return;
-    return updateVault(editingVault.id, data);
   };
 
   // The paper picker for "add this Semantic Scholar result" only needs to
@@ -135,10 +113,6 @@ export default function SmartCollectionDetail() {
     void paged.refresh();
   };
 
-  if (authLoading) {
-    return <PageLoadingShell message="loading_collection" />;
-  }
-
   if (!user) {
     return null;
   }
@@ -147,43 +121,27 @@ export default function SmartCollectionDetail() {
 
   if (!loading && !collection) {
     return (
-      <main className="flex min-h-screen items-center bg-background">
+      <div className="flex flex-1 items-center">
         <NotFoundMessage subject="smart collection">
           <Button onClick={() => navigate('/collections')} className="rounded-full font-mono">
             <ArrowLeft /> back_to_collections
           </Button>
         </NotFoundMessage>
-      </main>
+      </div>
     );
   }
 
   const emptyRuleHint = collection?.filters.map((f) => RULE_HINTS[f.field]).find(Boolean);
 
   return (
-    <div className="flex min-h-screen bg-background">
-      <SidebarDndBoundary
-        vaults={ownedVaults}
-        sharedVaults={sharedVaults}
-        selectedVaultId={null}
-        onSelectVault={(vaultId) => (vaultId ? navigate(`/vault/${vaultId}`) : navigate('/dashboard'))}
-        onCreateVault={() => navigate('/dashboard?createVault=1')}
-        isMobileOpen={isMobileSidebarOpen}
-        onMobileClose={() => setIsMobileSidebarOpen(false)}
-        profile={profile}
-        onEditProfile={() => setIsProfileDialogOpen(true)}
-        onEditVault={(vault) => {
-          setEditingVault(vault);
-          setIsVaultDialogOpen(true);
-        }}
-      />
-      <main className="flex-1 lg:pl-72 min-w-0 flex flex-col min-h-screen">
+    <div className="flex-1 min-w-0 flex flex-col">
         {/* Slim back-nav + edit-rules bar. The title/item-count itself comes
             from PublicationList's own header below (via listTitle) — matching
             vault pages, which never duplicate the title above PublicationList
             either — so this bar stays a single line with no leftover gap. */}
         <div className="flex items-center justify-between px-4 lg:px-8 py-2 border-b border-border shrink-0">
           <div className="flex items-center gap-1">
-            <MobileMenuButton onClick={() => setIsMobileSidebarOpen(true)} />
+            <MobileMenuButton onClick={openMobileMenu} />
             <Button variant="ghost" size="icon" onClick={() => navigate('/collections')} aria-label="Back to collections">
               <ArrowLeft className="w-4 h-4" />
             </Button>
@@ -237,7 +195,7 @@ export default function SmartCollectionDetail() {
               setTargetVaultId(null);
               setIsVaultPickerOpen(true);
             } : undefined}
-            onMobileMenuOpen={() => setIsMobileSidebarOpen(true)}
+            onMobileMenuOpen={openMobileMenu}
           />
         )}
 
@@ -300,25 +258,6 @@ export default function SmartCollectionDetail() {
             }}
           />
         )}
-
-        <ProfileDialog
-          open={isProfileDialogOpen}
-          onOpenChange={(open) => {
-            setIsProfileDialogOpen(open);
-            if (!open) {
-              void refetchProfile();
-            }
-          }}
-        />
-
-        <VaultDialog
-          open={isVaultDialogOpen}
-          onOpenChange={setIsVaultDialogOpen}
-          vault={editingVault}
-          onSave={handleSaveVault}
-          onUpdate={() => {}}
-        />
-      </main>
     </div>
   );
 }

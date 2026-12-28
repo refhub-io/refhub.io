@@ -1,14 +1,8 @@
-import { useState, useEffect, useRef } from 'react';
-import { PageLoadingShell } from '@/components/layout/PageLoadingShell';
+import { useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
-import { useProfile } from '@/hooks/useProfile';
-import { useVaults } from '@/hooks/useVaults';
-import { Vault } from '@/types/database';
-import { SidebarDndBoundary } from '@/components/layout/SidebarDndBoundary';
+import { useAppShell } from '@/components/layout/appShellContext';
 import { MobileMenuButton } from '@/components/layout/MobileMenuButton';
-import { ProfileDialog } from '@/components/profile/ProfileDialog';
-import { VaultDialog } from '@/components/vaults/VaultDialog';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { LoadingSpinner, PageLoader } from '@/components/ui/loading';
@@ -31,7 +25,6 @@ import { useResearchers } from '@/hooks/useResearchers';
 import { useFocusSearchShortcut } from '@/hooks/useFocusSearchShortcut';
 import { SearchKbdHint } from '@/components/ui/KbdHint';
 import { cn } from '@/lib/utils';
-import { useVaultLifecycle } from '@/hooks/useVaultLifecycle';
 
 // Three columns from lg, as the grid had.
 const RESEARCHER_COLUMNS = { base: 1, md: 2, lg: 3 };
@@ -44,24 +37,13 @@ const SORT_LABELS: Record<ResearcherSort, string> = {
 };
 
 export default function Users() {
-  const { user, loading: authLoading } = useAuth();
-  const { profile } = useProfile();
-  const { ownedVaults: vaults, sharedVaults } = useVaults();
+  const { user } = useAuth();
+  const { isMobileMenuOpen, openMobileMenu } = useAppShell();
   const navigate = useNavigate();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<ResearcherSort>('joined');
-  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
-  const [isProfileDialogOpen, setIsProfileDialogOpen] = useState(false);
-  const [isVaultDialogOpen, setIsVaultDialogOpen] = useState(false);
-  const [editingVault, setEditingVault] = useState<Vault | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    if (!authLoading && !user) {
-      navigate('/'); // Redirect to root page instead of auth page
-    }
-  }, [user, authLoading, navigate]);
 
   // Ctrl+K (⌘K on a Mac) focuses the researcher search.
   useFocusSearchShortcut(searchInputRef);
@@ -71,44 +53,12 @@ export default function Users() {
   const debouncedSearch = useDebouncedValue(searchQuery, 250);
   const { researchers, total, loading, loadingMore, loadMore } = useResearchers(debouncedSearch, sortBy, !!user);
 
-  const { updateVault } = useVaultLifecycle();
-  // Throws on failure, after a toast, so VaultDialog stays open.
-  const handleSaveVault = async (data: Partial<Vault>) => {
-    if (!editingVault) return;
-    const updated = await updateVault(editingVault.id, data);
-    setEditingVault(updated);
-    return updated;
-  };
-
-  if (authLoading) {
-    return <PageLoadingShell message="loading_researchers" />;
-  }
-
   return (
-    <div className="min-h-screen bg-background flex">
-      {user && (
-        <SidebarDndBoundary
-          vaults={vaults}
-          sharedVaults={sharedVaults}
-          selectedVaultId={null}
-          onSelectVault={(vaultId) => { if (vaultId) navigate(`/vault/${vaultId}`); else navigate('/dashboard'); }}
-          onCreateVault={() => navigate('/dashboard')}
-          isMobileOpen={isMobileSidebarOpen}
-          onMobileClose={() => setIsMobileSidebarOpen(false)}
-          profile={profile}
-          onEditProfile={() => setIsProfileDialogOpen(true)}
-          onEditVault={(vault) => {
-            setEditingVault(vault);
-            setIsVaultDialogOpen(true);
-          }}
-        />
-      )}
-
-      <div className={`flex-1 ${user ? 'lg:pl-72' : ''}`}>
+    <div className="flex-1 min-w-0">
         <div className="min-h-screen flex flex-col">
           {/* Mobile menu button, as on the codex */}
-          {user && !isMobileSidebarOpen && (
-            <MobileMenuButton onClick={() => setIsMobileSidebarOpen(true)} className="absolute top-2 left-2 z-10 sm:top-4 sm:left-4" />
+          {!isMobileMenuOpen && (
+            <MobileMenuButton onClick={openMobileMenu} className="absolute top-2 left-2 z-10 sm:top-4 sm:left-4" />
           )}
 
           {/* Hero: the codex/inbox treatment (#235), in the sidebar's rose→pink for researchers. */}
@@ -172,7 +122,7 @@ export default function Users() {
           </div>
 
           {/* Content */}
-          <main className="flex-1 px-4 lg:px-8 py-8">
+          <div className="flex-1 px-4 lg:px-8 py-8">
             {/* Users Grid */}
             {loading ? (
               <PageLoader message="loading_researchers" />
@@ -207,25 +157,8 @@ export default function Users() {
                 )}
               </div>
             )}
-          </main>
+          </div>
         </div>
-      </div>
-
-      {/* Profile Dialog */}
-      {user && (
-        <ProfileDialog
-          open={isProfileDialogOpen}
-          onOpenChange={setIsProfileDialogOpen}
-        />
-      )}
-
-      <VaultDialog
-        open={isVaultDialogOpen}
-        onOpenChange={setIsVaultDialogOpen}
-        vault={editingVault}
-        onSave={handleSaveVault}
-        onUpdate={() => {}}
-      />
     </div>
   );
 }

@@ -1,24 +1,38 @@
-// A page that changes its layout for signed-in users (the sidebar, and the room for it) must wait
-// until sign-in is known before drawing: drawn signed-out first, it jumps sideways when the user
-// arrives (the e2e layout check on /codex, 0.21). Researchers and profiles did; this pins all of them.
+// The app shell (#511) draws the frame, so no page draws a sidebar, its room or a loading frame of its
+// own, and none waits for sign-in itself: the shell does, once, before any layout that depends on
+// sign-in (drawn signed-out first, pages jumped sideways when the user arrived: #510, #512).
 import { describe, expect, it } from 'vitest';
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const dir = join(__dirname);
-const pages = readdirSync(dir).filter((f) => f.endsWith('.tsx') && !f.includes('.test.'));
-const layoutFollowsSignIn = (src: string) => /user \? ['"]lg:pl-72['"]/.test(src);
+const read = (path: string) => readFileSync(join(process.cwd(), path), 'utf8');
+const app = read('src/App.tsx');
+// The pages inside <Route element={<AppShell />}>, by their component names.
+const shellStart = app.indexOf('<Route element={<AppShell />}>') + '<Route element={<AppShell />}>'.length;
+const shellBlock = app.slice(shellStart, app.indexOf('</Route>', app.indexOf('<Route element={<AppShell />}>')));
+const inShell = [...new Set([...shellBlock.matchAll(/<([A-Z]\w+) \/>/g)].map((m) => m[1]))];
+const FILES: Record<string, string> = { PublicVault: 'PublicVaultSimple' };
 
-describe('pages whose layout follows sign-in', () => {
-  const found = pages.filter((f) => layoutFollowsSignIn(readFileSync(join(dir, f), 'utf8')));
-
+describe('pages inside the app shell', () => {
   it('are found (the check would pass vacuously otherwise)', () => {
-    expect(found.length).toBeGreaterThanOrEqual(5);
+    expect(inShell.length).toBeGreaterThanOrEqual(12);
   });
 
-  it.each(found)('%s waits for sign-in before drawing', (file) => {
-    const src = readFileSync(join(dir, file), 'utf8');
-    expect(src, `${file}: read loading from useAuth`).toMatch(/loading: authLoading\b/);
-    expect(src, `${file}: return the loading shell while sign-in is unknown`).toMatch(/if \(authLoading\)\s*\{?\s*return <PageLoadingShell/);
+  it.each(inShell)('%s draws no sidebar, room or loading frame, and doesn\'t wait for sign-in itself', (name) => {
+    const src = read(`src/pages/${FILES[name] ?? name}.tsx`);
+    expect(src).not.toMatch(/SidebarDndBoundary|<Sidebar\b|PageLoadingShell/);
+    expect(src).not.toMatch(/lg:pl-72/);
+    expect(src).not.toMatch(/loading: authLoading/);
+  });
+
+  it('the shell waits for sign-in before drawing any layout', () => {
+    expect(read('src/components/layout/AppShell.tsx')).toMatch(/if \(loading\) return <PageLoader message="loading_refhub" fullScreen \/>;/);
+  });
+});
+
+describe('public pages signed out', () => {
+  it.each(['PublicVaultSimple', 'CodexTopic'])('%s shows no menu button without a sidebar to open', (page) => {
+    const src = read(`src/pages/${page}.tsx`);
+    expect(src).not.toMatch(/onMobileMenuOpen=\{openMobileMenu\}/);
   });
 });

@@ -59,24 +59,16 @@ const PAGES = [
   ['inbox', '/inbox'],
   ['bibbi chat', '/bibbi/chat'],
 ];
-// Shifts the app shell removes (refhub-io/refhub.io#511): these pages swap their loading screen's
-// sidebar for their own, and the vault page draws its own layout as sign-in lands. Measured on
-// 2026-12-27: a researcher 0.0018 (both runs), a vault with late sign-in 0.178. The shell's PR
-// deletes this list, and the checks must pass then.
-const AWAITING_SHELL = new Set(['a researcher', 'a researcher, sign-in late', 'a vault, sign-in late']);
-
 const PUBLIC_ONLY = [
   ['about', '/about'],
   ['meet bibbi', '/meet-bibbi'],
   ['walkthrough', '/walkthrough'],
 ];
 
-const awaitingShell = (name, run) => (AWAITING_SHELL.has(name) ? (t) => t.skip('the app shell fixes this (#511)') : run);
-
 export default {
   tests: [
-    ...PAGES.map(([name, path]) => ({ name, run: awaitingShell(name, (t) => measure(t, path)) })),
+    ...PAGES.map(([name, path]) => ({ name, run: (t) => measure(t, path) })),
     ...PUBLIC_ONLY.map(([name, path]) => ({ name, run: (t) => measure(t, path) })),
-    ...PAGES.map(([name, path]) => ({ name: `${name}, sign-in late`, run: awaitingShell(`${name}, sign-in late`, (t) => measure(t, path, { lateSignIn: true })) })),
+    ...PAGES.map(([name, path]) => ({ name: `${name}, sign-in late`, run: (t) => measure(t, path, { lateSignIn: true }) })),
   ],
 };

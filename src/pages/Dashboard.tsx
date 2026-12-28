@@ -1,28 +1,18 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
-import { useProfile } from '@/hooks/useProfile';
-import { Publication, Vault, Tag, PublicationTag } from '@/types/database';
-import { DndContext, DragOverlay } from '@dnd-kit/core';
-import { snapCenterToCursor } from '@dnd-kit/modifiers';
-import { useVaultDragAndDrop } from '@/hooks/useVaultDragAndDrop';
-import { VaultDragOverlayContent } from '@/components/dnd/VaultDragOverlayContent';
-import { Sidebar } from '@/components/layout/Sidebar';
+import { Publication, Tag, PublicationTag } from '@/types/database';
+import { useAppShell, useShellDropHandler } from '@/components/layout/appShellContext';
+import { PageLoader } from '@/components/ui/loading';
 import { PublicationList } from '@/components/publications/PublicationList';
 import { PublicationDialog } from '@/components/publications/PublicationDialog';
 import { PublicationViewDialog } from '@/components/publications/PublicationViewDialog';
 import { findSharedPublications } from '@/lib/sharedPublications';
 import { AddImportDialog } from '@/components/publications/AddImportDialog';
 import { DuplicateCheckDialog } from '@/components/publications/DuplicateCheckDialog';
-import { VaultDialog } from '@/components/vaults/VaultDialog';
 import { CollectionAnalytics } from '@/components/publications/CollectionAnalytics';
-import { ProfileDialog } from '@/components/profile/ProfileDialog';
 import { ExportDialog } from '@/components/publications/ExportDialog';
-import { PageLoadingShell } from '@/components/layout/PageLoadingShell';
 import { useBibtexExport } from '@/hooks/useBibtexExport';
 import { useTagActions } from '@/hooks/useTagActions';
-import { useVaultLifecycle } from '@/hooks/useVaultLifecycle';
-import { VaultRemovalDialogs } from '@/components/vaults/VaultRemovalDialogs';
 import { useLibraryScope } from '@/hooks/useLibraryScope';
 import { useInvalidateVaults } from '@/hooks/useVaults';
 import { useQueryClient } from '@tanstack/react-query';
@@ -40,9 +30,8 @@ import { DeletePapersDialog } from '@/components/publications/DeletePapersDialog
 
 // Cache structure for Dashboard data
 export default function Dashboard() {
-  const { user, loading: authLoading } = useAuth();
-  const { profile, refetch: refetchProfile } = useProfile();
-  const navigate = useNavigate();
+  const { user } = useAuth();
+  const { openMobileMenu, openEditVault, onVaultsChanged } = useAppShell();
 
   // "All papers" a page at a time (#295): search, filters and sort run on the server.
   const [initialQuery] = useState(persistedVaultQuery);
@@ -62,7 +51,6 @@ export default function Dashboard() {
   }, [scope.error]);
   const { isOpen: isExportDialogOpen, setIsOpen: setIsExportDialogOpen, publications: exportPublications, openExport: handleExportBibtex } = useBibtexExport();
 
-  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
   const [isPublicationDialogOpen, setIsPublicationDialogOpen] = useState(false);
   const [isImportDialogOpen, setIsImportDialogOpen] = useState(false);
@@ -71,16 +59,8 @@ export default function Dashboard() {
   // A paper from a vault shared with the user opens read-only first: see sharedPublications.
   const [viewingPublication, setViewingPublication] = useState<Publication | null>(null);
 
-  const [isVaultDialogOpen, setIsVaultDialogOpen] = useState(false);
-  const [editingVault, setEditingVault] = useState<Vault | null>(null);
-  const [initialRequestId, setInitialRequestId] = useState<string | null>(null);
   const [isGraphOpen, setIsGraphOpen] = useState(false);
-  const [isProfileDialogOpen, setIsProfileDialogOpen] = useState(false);
 
-  const [searchParams] = useSearchParams();
-
-  const [deleteVaultConfirmation, setDeleteVaultConfirmation] = useState<Vault | null>(null);
-  const [archiveVaultConfirmation, setArchiveVaultConfirmation] = useState<Vault | null>(null);
   const pdfAssetsMap = paged.pdfAssetsMap;
   const pdfAssetsLoading = !paged.loaded;
 
@@ -116,43 +96,11 @@ export default function Dashboard() {
     setIsPublicationDialogOpen(true);
   };
 
-  useEffect(() => {
-    if (!authLoading && !user) {
-      navigate('/'); // Redirect to root page instead of auth page
-    }
-  }, [user, authLoading, navigate]);
 
   /** The vaults and tags again, after a change made elsewhere (a vault's settings, a merge). */
   const fetchData = useCallback(async () => {
     await Promise.all([invalidateVaults(), queryClient.invalidateQueries({ queryKey: ['library-tags'] })]);
   }, [invalidateVaults, queryClient]);
-
-  // Open vault settings if URL contains openVault param (e.g., from a notification)
-  useEffect(() => {
-    const openVaultId = searchParams.get('openVault');
-    const requestId = searchParams.get('request');
-    if (openVaultId && vaults.length > 0) {
-      const found = vaults.find((v) => v.id === openVaultId);
-      if (found) {
-        setEditingVault(found);
-        setInitialRequestId(requestId);
-        setIsVaultDialogOpen(true);
-        // Clean up URL to remove params
-        navigate('/dashboard', { replace: true });
-      }
-    }
-  }, [searchParams, vaults, navigate]);
-
-  // Open the create-vault dialog immediately if URL contains createVault param
-  // (e.g. "new vault" clicked from a page other than the dashboard, which
-  // can't open this dialog locally since it doesn't own this dialog's state).
-  useEffect(() => {
-    if (searchParams.get('createVault')) {
-      setEditingVault(null);
-      setIsVaultDialogOpen(true);
-      navigate('/dashboard', { replace: true });
-    }
-  }, [searchParams, navigate]);
 
   // Writes to the listed papers: each to its library record or the vault copy it's listed under.
   const { paperWriter, writeSyncPatch, showSyncPatch, updateReadingState: handleUpdateReadingState } = useLibraryPaperWrites({
@@ -177,13 +125,8 @@ export default function Dashboard() {
   );
   const handleAddToVaults = paperActions.addToVaults;
 
-  const vaultDnd = useVaultDragAndDrop({
-    userId: user?.id ?? null,
-    ownedVaults: vaults,
-    sharedVaults,
-    sharedVaultRoles,
-    onAddPublicationsToVault: paperActions.addPapersToVault,
-  });
+  // Papers dropped on a sidebar vault (the shell's drag-and-drop) are added to that vault.
+  useShellDropHandler(paperActions.addPapersToVault);
 
   const afterSyncApplied = useCallback(async (publicationId: string, patch: Partial<Publication>) => {
     // Keep the edit dialog form in sync with the applied changes
@@ -231,7 +174,8 @@ export default function Dashboard() {
     onReload: refreshPapers,
   });
 
-  const { createVault, updateVault } = useVaultLifecycle();
+  // A vault saved, deleted or archived in the shell's dialog: its papers and the tags may have changed.
+  useEffect(() => onVaultsChanged(() => { void fetchData(); refreshPapers(); }), [onVaultsChanged, fetchData, refreshPapers]);
 
 
   // New personal tags, into the cached tag list at once, for the dialog's tag picker. Realtime may
@@ -242,55 +186,15 @@ export default function Dashboard() {
   }, [queryClient]);
   const { createTag: handleCreateTag } = useTagActions({ userId: user?.id, vaultId: null, tags, onCreated: addCreatedTag });
 
-  // Throws on failure, after a toast, so VaultDialog stays open.
-  const handleSaveVault = async (data: Partial<Vault>) => {
-    if (editingVault) {
-      const updated = await updateVault(editingVault.id, data);
-      setEditingVault(updated);
-      return updated;
-    }
-    const created = await createVault(data);
-    setEditingVault(null);
-    navigate(`/vault/${created.id}`);
-    return created;
-  };
 
   // Only show full loading screen on auth loading, not on data loading
   // Show loader for minimum time on first load with phase progress
-  if (authLoading || showLoader) {
-    return <PageLoadingShell message="loading_library" />;
+  if (showLoader) {
+    return <PageLoader message="loading_library" />;
   }
 
   return (
-    <DndContext
-      sensors={vaultDnd.sensors}
-      onDragStart={vaultDnd.handleDragStart}
-      onDragEnd={vaultDnd.handleDragEnd}
-      onDragCancel={vaultDnd.handleDragCancel}
-    >
-    <div className="min-h-screen bg-background flex">
-      <Sidebar
-        vaults={vaultDnd.orderedOwnedVaults}
-        sharedVaults={vaultDnd.orderedSharedVaults}
-        droppableVaultIds={vaultDnd.droppableVaultIds}
-        isDraggingPublication={vaultDnd.activeDrag?.type === 'publication'}
-        selectedVaultId={null}
-        onSelectVault={() => {}}
-        onCreateVault={() => {
-          setEditingVault(null);
-          setIsVaultDialogOpen(true);
-        }}
-        onEditVault={(vault) => {
-          setEditingVault(vault);
-          setIsVaultDialogOpen(true);
-        }}
-        isMobileOpen={isMobileSidebarOpen}
-        onMobileClose={() => setIsMobileSidebarOpen(false)}
-        profile={profile}
-        onEditProfile={() => setIsProfileDialogOpen(true)}
-      />
-
-      <main className="flex-1 lg:pl-72 min-w-0 flex flex-col min-h-screen">
+    <>
         <PublicationList
         publications={publications}
         paged={paged.source}
@@ -311,12 +215,9 @@ export default function Dashboard() {
         onDeletePublications={deletion.ask}
         sharedPublications={sharedPublications}
         onExportBibtex={handleExportBibtex}
-        onMobileMenuOpen={() => setIsMobileSidebarOpen(true)}
+        onMobileMenuOpen={openMobileMenu}
         onOpenGraph={() => setIsGraphOpen(true)}
-        onEditVault={(vault) => {
-          setEditingVault(vault);
-          setIsVaultDialogOpen(true);
-        }}
+        onEditVault={(vault) => openEditVault(vault)}
         driveUrlsMap={pdfAssetsMap}
         driveLoading={pdfAssetsLoading}
         syncDiffCounts={syncDiffCounts}
@@ -325,7 +226,6 @@ export default function Dashboard() {
         onCheckPublicationSync={handleCheckPublicationSync}
         onUpdateReadingState={handleUpdateReadingState}
       />
-      </main>
 
       <PublicationViewDialog
         open={!!viewingPublication}
@@ -386,34 +286,6 @@ export default function Dashboard() {
         onMergeComplete={refreshPapers}
       />
 
-      <VaultDialog
-        open={isVaultDialogOpen}
-        onOpenChange={(open) => {
-          setIsVaultDialogOpen(open);
-          if (!open) setInitialRequestId(null);
-        }}
-        vault={editingVault}
-        initialRequestId={initialRequestId || undefined}
-        onSave={handleSaveVault}
-        onUpdate={() => { void fetchData(); refreshPapers(); }}
-        onDelete={(vault) => {
-          setDeleteVaultConfirmation(vault);
-          setIsVaultDialogOpen(false);
-        }}
-        onArchive={editingVault?.user_id === user?.id ? (vault) => {
-          setArchiveVaultConfirmation(vault);
-          setIsVaultDialogOpen(false);
-        } : undefined}
-      />
-
-      <ProfileDialog
-        open={isProfileDialogOpen}
-        onOpenChange={(open) => {
-          setIsProfileDialogOpen(open);
-          if (!open) refetchProfile();
-        }}
-      />
-
       <CollectionAnalytics
         open={isGraphOpen && library != null}
         onOpenChange={setIsGraphOpen}
@@ -444,19 +316,6 @@ export default function Dashboard() {
         onConfirm={deletion.confirm}
       />
 
-      <VaultRemovalDialogs
-        deleteTarget={deleteVaultConfirmation}
-        onDeleteTargetChange={setDeleteVaultConfirmation}
-        archiveTarget={archiveVaultConfirmation}
-        onArchiveTargetChange={setArchiveVaultConfirmation}
-        onDeleted={() => setIsVaultDialogOpen(false)}
-        onArchived={() => setIsVaultDialogOpen(false)}
-      />
-
-      <DragOverlay modifiers={[snapCenterToCursor]} style={{ width: 'fit-content' }}>
-        <VaultDragOverlayContent activeDrag={vaultDnd.activeDrag} />
-      </DragOverlay>
-    </div>
-    </DndContext>
+    </>
   );
 }

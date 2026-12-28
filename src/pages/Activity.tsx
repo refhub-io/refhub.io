@@ -1,56 +1,28 @@
-import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { Bell, CheckCheck, FileText, Mail } from 'lucide-react';
 import { MobileMenuButton } from '@/components/layout/MobileMenuButton';
-import { PageLoadingShell } from '@/components/layout/PageLoadingShell';
-import { SidebarDndBoundary } from '@/components/layout/SidebarDndBoundary';
+import { useAppShell } from '@/components/layout/appShellContext';
 import { NotificationList } from '@/components/notifications/NotificationList';
-import { ProfileDialog } from '@/components/profile/ProfileDialog';
 import { Button } from '@/components/ui/button';
 import { PageLoader } from '@/components/ui/loading';
 import { useAuth } from '@/hooks/useAuth';
 import { useNotifications } from '@/hooks/useNotifications';
-import { useProfile } from '@/hooks/useProfile';
-import { useVaults } from '@/hooks/useVaults';
 
 /** Everything that happened around the user's vaults: the bell's notifications, with room to read them. */
 export function Activity() {
-  const navigate = useNavigate();
-  const { user, loading: authLoading } = useAuth();
-  const { profile } = useProfile();
-  const { ownedVaults, sharedVaults } = useVaults();
+  const { user } = useAuth();
+  const { isMobileMenuOpen, openMobileMenu } = useAppShell();
   const { notifications, unreadCount, loading, markAllAsRead } = useNotifications();
-  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
-  const [isProfileDialogOpen, setIsProfileDialogOpen] = useState(false);
-
-  useEffect(() => {
-    if (!authLoading && !user) navigate('/');
-  }, [user, authLoading, navigate]);
 
   const unread = notifications.filter((n) => !n.read);
   const requestCount = unread.filter((n) => n.type === 'vault_access_requested').length;
   const paperChangeCount = unread.filter((n) => n.type === 'vault_publication_added' || n.type === 'vault_publication_removed').length;
 
-  if (authLoading) return <PageLoadingShell message="loading_activity" />;
   if (!user) return null;
 
   return (
-    <div className="flex min-h-screen bg-background">
-      <SidebarDndBoundary
-        vaults={ownedVaults}
-        sharedVaults={sharedVaults}
-        selectedVaultId={null}
-        onSelectVault={(vaultId) => navigate(vaultId ? `/vault/${vaultId}` : '/dashboard')}
-        onCreateVault={() => navigate('/dashboard?createVault=1')}
-        isMobileOpen={isMobileSidebarOpen}
-        onMobileClose={() => setIsMobileSidebarOpen(false)}
-        profile={profile}
-        onEditProfile={() => setIsProfileDialogOpen(true)}
-        onEditVault={(vault) => navigate(`/dashboard?openVault=${vault.id}`)}
-      />
-      <main className="flex-1 lg:pl-72 min-w-0">
-        {!isMobileSidebarOpen && (
-          <MobileMenuButton onClick={() => setIsMobileSidebarOpen(true)} className="absolute top-2 left-2 z-10 sm:top-4 sm:left-4" />
+    <div className="min-w-0">
+        {!isMobileMenuOpen && (
+          <MobileMenuButton onClick={openMobileMenu} className="absolute top-2 left-2 z-10 sm:top-4 sm:left-4" />
         )}
 
         <div className="w-full border-b border-border bg-gradient-to-b from-primary/10 to-background">
@@ -97,9 +69,6 @@ export function Activity() {
             </div>
           )}
         </div>
-      </main>
-
-      <ProfileDialog open={isProfileDialogOpen} onOpenChange={setIsProfileDialogOpen} />
     </div>
   );
 }

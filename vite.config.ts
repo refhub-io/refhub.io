@@ -56,6 +56,10 @@ export default defineConfig(({ mode }) => ({
   build: {
     rollupOptions: {
       output: {
+        // Chunks under 20 kB merge into the ones that import them: a page came as ~75 files, one per
+        // icon or small helper, and each cost phones a round trip before the page could ask for its
+        // data (#511; src/lib/buildChunks.test.ts).
+        experimentalMinChunkSize: 20_000,
         manualChunks: {
           'react-vendor': ['react', 'react-dom', 'react-router-dom'],
           'supabase': ['@supabase/supabase-js'],

@@ -1,17 +1,12 @@
 import { NotFoundMessage } from '@/components/layout/NotFoundMessage';
 import { useState, useEffect, useCallback } from 'react';
 import { PageLoader } from '@/components/ui/loading';
-import { PageLoadingShell } from '@/components/layout/PageLoadingShell';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
-import { useProfile } from '@/hooks/useProfile';
-import { useVaultLifecycle } from '@/hooks/useVaultLifecycle';
 import { Profile, Vault } from '@/types/database';
-import { SidebarDndBoundary } from '@/components/layout/SidebarDndBoundary';
+import { useAppShell } from '@/components/layout/appShellContext';
 import { MobileMenuButton } from '@/components/layout/MobileMenuButton';
-import { ProfileDialog } from '@/components/profile/ProfileDialog';
-import { VaultDialog } from '@/components/vaults/VaultDialog';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -28,8 +23,8 @@ type VaultWithCount = Vault & { vault_publications: { count: number }[]; is_fork
 
 export default function UserProfile() {
   const { username } = useParams<{ username: string }>();
-  const { user, loading: authLoading } = useAuth();
-  const { profile: currentProfile } = useProfile();
+  const { user } = useAuth();
+  const { openMobileMenu } = useAppShell();
   const navigate = useNavigate();
 
   const [researcherProfile, setResearcherProfile] = useState<Profile | null>(null);
@@ -38,41 +33,11 @@ export default function UserProfile() {
   const [totalPapers, setTotalPapers] = useState(0);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
-  const [sidebarVaults, setSidebarVaults] = useState<Vault[]>([]);
-  const [sharedVaults, setSharedVaults] = useState<Vault[]>([]);
-  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
-  const [isProfileDialogOpen, setIsProfileDialogOpen] = useState(false);
-  const [isVaultDialogOpen, setIsVaultDialogOpen] = useState(false);
-  const [editingVault, setEditingVault] = useState<Vault | null>(null);
-
-  useEffect(() => {
-    if (!authLoading && !user) navigate('/');
-  }, [user, authLoading, navigate]);
 
   // Keyed on the user's id and address, not the user object: the auth state hands out a new object
   // on every auth event (the session restoring, a token refresh), and each one reloaded the page's
   // data, three times per visit (#275).
   const userId = user?.id;
-  const userEmail = user?.email;
-  const fetchSidebarVaults = useCallback(async () => {
-    if (!userId) return;
-    try {
-      const [ownedRes, sharedRes] = await Promise.all([
-        supabase.from('vaults').select('*').eq('user_id', userId).order('name'),
-        supabase.from('vault_shares').select('vault_id')
-          .or(`shared_with_email.eq.${userEmail},shared_with_user_id.eq.${userId}`),
-      ]);
-      if (ownedRes.data) setSidebarVaults(ownedRes.data as Vault[]);
-      if (sharedRes.data?.length) {
-        const ids = sharedRes.data.map((s) => s.vault_id);
-        const { data } = await supabase.from('vaults').select('*').in('id', ids);
-        if (data) setSharedVaults(data as Vault[]);
-      }
-    } catch (err) {
-      logger.error('UserProfile', 'Error fetching sidebar vaults:', err);
-    }
-  }, [userId, userEmail]);
-
   const fetchProfileData = useCallback(async () => {
     if (!username) return;
     setLoading(true);
@@ -136,56 +101,22 @@ export default function UserProfile() {
   useEffect(() => {
     if (userId) {
       fetchProfileData();
-      fetchSidebarVaults();
     }
-  }, [userId, fetchProfileData, fetchSidebarVaults]);
-
-  const { updateVault } = useVaultLifecycle();
-  // Throws on failure, after a toast, so VaultDialog stays open.
-  const handleSaveVault = async (data: Partial<Vault>) => {
-    if (!editingVault) return;
-    const updated = await updateVault(editingVault.id, data);
-    setSidebarVaults(prev => prev.map(v => (v.id === updated.id ? { ...v, ...updated } : v)));
-    setEditingVault(updated);
-    return updated;
-  };
+  }, [userId, fetchProfileData]);
 
   const joinedYear = researcherProfile?.created_at
     ? new Date(researcherProfile.created_at).getFullYear()
     : null;
 
-  if (authLoading) {
-    return <PageLoadingShell message="loading_profile" />;
-  }
-
   return (
-    <div className="min-h-screen bg-background flex">
-      {user && (
-        <SidebarDndBoundary
-          vaults={sidebarVaults}
-          sharedVaults={sharedVaults}
-          selectedVaultId={null}
-          onSelectVault={(vaultId) => { if (vaultId) navigate(`/vault/${vaultId}`); else navigate('/dashboard'); }}
-          onCreateVault={() => navigate('/dashboard')}
-          isMobileOpen={isMobileSidebarOpen}
-          onMobileClose={() => setIsMobileSidebarOpen(false)}
-          profile={currentProfile}
-          onEditProfile={() => setIsProfileDialogOpen(true)}
-          onEditVault={(vault) => {
-            setEditingVault(vault);
-            setIsVaultDialogOpen(true);
-          }}
-        />
-      )}
-
-      <div className={`flex-1 ${user ? 'lg:pl-72' : ''}`}>
+    <div className="flex-1 min-w-0">
         <div className="min-h-screen flex flex-col">
 
           {/* ── Header ─────────────────────────────────────────── */}
           <header className="bg-card/95 backdrop-blur-xl border-b border-border px-4 lg:px-8 py-4 shrink-0 sticky top-0 z-10">
             <div className="flex items-center gap-3">
               <MobileMenuButton
-                onClick={() => setIsMobileSidebarOpen(true)}
+                onClick={openMobileMenu}
                 className="shrink-0"
               />
               <Button
@@ -209,7 +140,7 @@ export default function UserProfile() {
           </header>
 
           {/* ── Main ───────────────────────────────────────────── */}
-          <main className="flex-1 px-4 lg:px-8 py-8">
+          <div className="flex-1 px-4 lg:px-8 py-8">
             {loading ? (
               <PageLoader message="loading_profile" />
             ) : notFound ? (
@@ -361,24 +292,8 @@ export default function UserProfile() {
                 </section>
               </div>
             )}
-          </main>
+          </div>
         </div>
-      </div>
-
-      {user && (
-        <ProfileDialog
-          open={isProfileDialogOpen}
-          onOpenChange={setIsProfileDialogOpen}
-        />
-      )}
-
-      <VaultDialog
-        open={isVaultDialogOpen}
-        onOpenChange={setIsVaultDialogOpen}
-        vault={editingVault}
-        onSave={handleSaveVault}
-        onUpdate={() => {}}
-      />
     </div>
   );
 }
