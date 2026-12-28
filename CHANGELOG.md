@@ -18,6 +18,18 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
   - a pointer to the privacy policy.
 
   The landing and legal footers link to it. The legal page layout now takes paragraphs with links, and a support icon.
+## [3.20.5] - 2026-12-27
+
+### Fixed
+- **The public vault page no longer shifts as its header fills in** (part of #512). The badges, counts, buttons and who updated the vault arrived separately, each re-wrapping the header row and pushing the papers down. The page now waits until access, the header's counts and fork info, and the last update are all known, then draws once. If the updater's name can't be loaded, it says when the vault was last synced instead of waiting. **cite_collection** is always shown (disabled for an empty vault), so it doesn't appear when the paper count arrives.
+
+### Added
+- **A stricter layout check** (`test/e2e/views/layout/stability.mjs`, #512):
+  - **Two runs per page:** it measures the main pages a second time with sign-in arriving late on purpose. The stored session is expired, as for someone returning after an hour, and the token refresh is held back 2.5 s. Late sign-in is tested every run instead of by chance.
+  - **New pages:** a researcher's profile, a codex topic and a public vault.
+  - **Known shifts:** three that the app shell fixes are listed and skipped with that reason (#511): a researcher's profile, and a vault with late sign-in.
+  - The e2e browser gains `on()` for browser events.
+- **Engineering rule 12** (CONTRIBUTING, AGENTS.md): a section waits for its data or reserves its final size.
 
 ## [3.20.4] - 2026-12-27
 

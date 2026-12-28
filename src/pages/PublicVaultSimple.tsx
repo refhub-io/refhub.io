@@ -68,7 +68,7 @@ export default function PublicVault() {
   const [vault, setVault] = useState<Vault | null>(null);
   useDocumentTitle(vault?.name);
   // The header: favorite and fork counts, the owner's name, and what this vault was forked from.
-  const { favoritesCount, forkCount, owner: vaultOwner, forkInfo, adjustFavorites } = useVaultHeaderInfo(vault);
+  const { favoritesCount, forkCount, owner: vaultOwner, forkInfo, adjustFavorites, loaded: headerInfoLoaded } = useVaultHeaderInfo(vault);
   // Who made the last update, and when. The owner's name comes with the header; anyone else's is
   // looked up here.
   const [lastUpdatedActivity, setLastUpdatedActivity] = useState<{
@@ -98,7 +98,7 @@ export default function PublicVault() {
   const [viewingPublication, setViewingPublication] = useState<Publication | null>(null);
   const [isGraphOpen, setIsGraphOpen] = useState(false);
   const [exportPublications, setExportPublications] = useState<Publication[]>([]);
-  const { canEdit, isOwner, permission } = useVaultAccess(vault?.id || '', { knownVault: vault });
+  const { canEdit, isOwner, permission, accessStatus } = useVaultAccess(vault?.id || '', { knownVault: vault });
   const [hasPendingRequest, setHasPendingRequest] = useState(false);
   const [pendingRequestRole, setPendingRequestRole] = useState<'viewer' | 'editor' | null>(null);
   const [viewMode, setViewMode] = useState<'curated' | 'all_papers'>('curated');
@@ -212,7 +212,11 @@ export default function PublicVault() {
           .select('display_name, username')
           .eq('user_id', lastUpdated.actorId)
           .maybeSingle()
-          .then(({ data: updaterProfile }) => setLastUpdatedActivity({ actorId: lastUpdated.actorId, profile: updaterProfile, timestamp: lastUpdated.timestamp }));
+          .then(
+            ({ data: updaterProfile }) => setLastUpdatedActivity({ actorId: lastUpdated.actorId, profile: updaterProfile, timestamp: lastUpdated.timestamp }),
+            // Without the name, the header says when it was last synced instead of waiting for it.
+            () => setLastUpdatedActivity({ actorId: null, profile: null, timestamp: lastUpdated.timestamp }),
+          );
       } else {
         setLastUpdatedActivity({ actorId: null, profile: null, timestamp: lastUpdated.timestamp });
       }
@@ -313,7 +317,12 @@ export default function PublicVault() {
     return <PageLoadingShell message="loading_vault" />;
   }
 
-  if (loading) {
+  // The header draws once, with everything it shows (refhub-io/refhub.io#512): its badges, counts,
+  // buttons and who updated the vault each arrive separately, and drawn as they came they re-wrapped
+  // the header row and pushed the papers down. The page waits for all of them instead.
+  const headerReady = !vault || (accessStatus !== 'loading' && headerInfoLoaded && lastUpdatedActivity !== null);
+
+  if (loading || !headerReady) {
     return (
       <div className={`min-h-screen bg-background flex ${user ? '' : 'flex-col lg:flex-row'}`}>
         {/* signed out, the same top bar as the loaded page, so it doesn't appear above the content later */}
@@ -468,18 +477,18 @@ export default function PublicVault() {
                       signed in or not, unlike favorite/fork/collaborate below.
                       Opens the same ExportDialog used for per-paper/selection
                       export, just pre-loaded with every paper in the vault. */}
-                  {paged.total > 0 && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      // Every paper, not only the loaded ones: the whole vault loads first.
-                      onClick={() => { void ensureWholeVault().then((loaded) => { if (loaded) setExportPublications(loaded.publications); }); }}
-                      className="font-mono h-10 sm:h-8"
-                    >
-                      <Quote className="w-4 h-4" />
-                      <span className="sr-only md:not-sr-only md:ml-2">cite_collection</span>
-                    </Button>
-                  )}
+                  {/* Always there, so it doesn't appear when the paper count arrives; disabled for an empty vault. */}
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={paged.total === 0}
+                    // Every paper, not only the loaded ones: the whole vault loads first.
+                    onClick={() => { void ensureWholeVault().then((loaded) => { if (loaded) setExportPublications(loaded.publications); }); }}
+                    className="font-mono h-10 sm:h-8"
+                  >
+                    <Quote className="w-4 h-4" />
+                    <span className="sr-only md:not-sr-only md:ml-2">cite_collection</span>
+                  </Button>
 
                   {/* Fork count badge — always visible */}
                   {forkCount > 0 && (
