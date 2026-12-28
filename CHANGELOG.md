@@ -6,6 +6,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.26.1] - 2026-12-28
+
+### Fixed
+- **The vault header no longer clips between 1024px and 1800px wide.** With the sidebar in view, the full labelled buttons (vault_analytics, vault_settings, manage_tags, find_duplicates) squeezed the vault's name, down to nothing at 1024–1100px, and cut add_paper off at the edge.
+  - **1024–1800px:** the four buttons are icons, each with a tooltip giving its name and shortcut.
+  - **1800px and wider:** they show their full labels.
+  - **Below 1024px:** they're in the ⋮ menu, as before.
+  - **Checked** for a vault you own and one you edit, at widths from 900 to 1920px.
+
 ## [3.26.0] - 2026-12-28
 
 ### Added
