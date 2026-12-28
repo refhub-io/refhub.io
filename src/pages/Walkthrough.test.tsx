@@ -3,6 +3,8 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import Walkthrough from './Walkthrough';
 import { useAuth } from '@/hooks/useAuth';
+// the shared site header and footer open the help center
+vi.mock('@/contexts/KeyboardContext', () => ({ useKeyboardContext: () => ({ openHelpOverlay: () => {} }) }));
 
 vi.mock('@/hooks/useAuth', () => ({ useAuth: vi.fn() }));
 

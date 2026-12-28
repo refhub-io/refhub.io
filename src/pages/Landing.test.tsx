@@ -3,6 +3,8 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import Landing from './Landing';
 import { useAuth } from '@/hooks/useAuth';
+// the shared site header and footer open the help center
+vi.mock('@/contexts/KeyboardContext', () => ({ useKeyboardContext: () => ({ openHelpOverlay: () => {} }) }));
 
 vi.mock('@/hooks/useAuth', () => ({ useAuth: vi.fn() }));
 
@@ -32,7 +34,7 @@ describe('Landing', () => {
       </MemoryRouter>
     );
 
-    expect(screen.getByRole('link', { name: 'dashboard' })).toHaveAttribute('href', '/');
+    expect(screen.getByRole('link', { name: 'dashboard' })).toHaveAttribute('href', '/dashboard');
     expect(screen.getByRole('link', { name: /go_to_dashboard/i })).toHaveAttribute('href', '/');
     expect(screen.queryByText(/sign in/i)).not.toBeInTheDocument();
     expect(screen.queryByText('get_started')).not.toBeInTheDocument();

@@ -1,10 +1,11 @@
 import { useEffect } from 'react';
+import { SITE_BAND } from '@/config/siteNav';
+import { SiteHeader } from '@/components/landing/SiteHeader';
+import { SiteFooter } from '@/components/landing/SiteFooter';
 import { ArrowRight, ArrowUpRight, FilePenLine, KeyRound, Search, Terminal } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { Wordmark } from '@/components/branding/BrandMark';
 import { PromoVideoPlayer } from '@/components/landing/PromoVideoPlayer';
 import { AnimatedGradientBackdrop } from '@/components/layout/AnimatedGradientBackdrop';
-import { ThemeToggle } from '@/components/layout/ThemeToggle';
 import { Card } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/hooks/useAuth';
@@ -49,16 +50,8 @@ export default function Bibbi() {
   return (
     <div className="brand-page relative min-h-screen overflow-hidden bg-background">
       <AnimatedGradientBackdrop />
+      <div className={SITE_BAND}><SiteHeader /></div>
       <div className="relative mx-auto max-w-5xl px-5 sm:px-10">
-        <header className="flex items-center justify-between py-5 sm:py-7">
-          <Link to="/" className="rounded-xl">
-            <Wordmark className="text-xl sm:text-2xl" />
-          </Link>
-          <nav className="flex items-center gap-4 sm:gap-7">
-            <Link to="/about" className="rounded-md text-sm font-semibold text-muted-foreground hover:text-foreground">about</Link>
-            <ThemeToggle />
-          </nav>
-        </header>
 
         <main className="pb-14">
           <section className="grid items-center gap-8 pb-12 pt-5 text-center md:grid-cols-[1.25fr_1fr] md:gap-x-12 md:gap-y-7 md:pb-16 md:pt-8 md:text-left">
@@ -151,6 +144,7 @@ export default function Bibbi() {
           </Tabs>
         </main>
       </div>
+      <div className={SITE_BAND}><SiteFooter /></div>
     </div>
   );
 }

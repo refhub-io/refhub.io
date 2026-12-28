@@ -58,7 +58,7 @@ export default function Landing() {
     <div className="brand-page relative min-h-screen overflow-hidden bg-background text-foreground">
       <AnimatedGradientBackdrop lively />
       <div className="relative mx-auto max-w-[1216px] px-5 sm:px-10 lg:px-14">
-        <SiteHeader links={[{ href: '#demo', label: 'watch demo' }, { to: '/codex', label: 'the codex' }]} />
+        <SiteHeader />
 
         <main>
           <section className="grid items-center gap-10 pb-14 pt-8 md:grid-cols-[1.15fr_1fr] md:gap-8 md:py-16 lg:gap-16 lg:pb-24">

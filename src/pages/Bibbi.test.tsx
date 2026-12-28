@@ -3,6 +3,8 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import Bibbi from './Bibbi';
+// the shared site header and footer open the help center
+vi.mock('@/contexts/KeyboardContext', () => ({ useKeyboardContext: () => ({ openHelpOverlay: () => {} }) }));
 
 const auth = vi.hoisted(() => ({ value: { user: null as null | { id: string } } }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => auth.value }));
