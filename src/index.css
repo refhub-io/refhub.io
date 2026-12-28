@@ -462,9 +462,12 @@
 }
 
 .hljs-string,
-.hljs-addition,
 .hljs-symbol,
 .hljs-bullet {
+  color: hsl(var(--cyber-blue));
+}
+
+.hljs-addition {
   color: hsl(var(--accent));
 }
 
@@ -473,19 +476,20 @@
 .hljs-section,
 .hljs-name,
 .hljs-type {
-  color: hsl(var(--primary) / 0.8);
+  color: hsl(var(--primary));
   font-weight: 600;
 }
 
+/* placeholders like <id> and $VARS: the brand pink, not the error red */
 .hljs-variable,
 .hljs-template-variable,
 .hljs-attribute,
 .hljs-subst {
-  color: hsl(var(--destructive) / 0.9);
+  color: hsl(var(--hot-pink));
 }
 
 .hljs-deletion {
-  color: hsl(var(--destructive));
+  color: hsl(var(--sunset-orange));
 }
 
 /* Theme switch (src/lib/themeTransition.ts). Element transitions are off for the switch, so the

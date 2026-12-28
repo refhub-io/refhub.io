@@ -6,7 +6,7 @@ import { ErrorBoundary } from '@/components/errors/ErrorBoundary';
 import { importWithReload } from '@/lib/chunkReload';
 
 /** The analytics dialog's frame, shared with its loading dialog (LoadingDialog) so nothing moves. */
-export const ANALYTICS_DIALOG_FRAME = 'max-w-[95vw] w-[95vw] h-[90vh] sm:h-[92vh] flex flex-col bg-card/95 backdrop-blur-xl border-2 p-3 sm:p-5';
+export const ANALYTICS_DIALOG_FRAME = 'dialog-mobile-safe-header w-full max-w-none h-[100dvh] max-h-[100dvh] m-0 border-0 rounded-none sm:w-[95vw] sm:max-w-[95vw] sm:h-[92vh] sm:max-h-[92vh] sm:border-2 sm:rounded-2xl flex flex-col bg-card/95 backdrop-blur-xl p-3 sm:p-5';
 
 const RelationshipGraphPanel = lazy(importWithReload(() =>
   import('./RelationshipGraph').then((m) => ({ default: m.RelationshipGraphPanel }))

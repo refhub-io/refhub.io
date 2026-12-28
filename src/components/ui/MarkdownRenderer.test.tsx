@@ -119,3 +119,12 @@ describe('MarkdownRenderer links', () => {
   });
 });
 
+
+describe('MarkdownRenderer inline code', () => {
+  it("shows inline code in its box without the typography plugin's added backticks", () => {
+    const { container } = render(<MarkdownRenderer>{'exit code `0` means success'}</MarkdownRenderer>);
+    const prose = container.querySelector('code')!.closest('[class*="prose"]')!;
+    expect(prose.className).toContain('prose-code:before:content-none');
+    expect(prose.className).toContain('prose-code:after:content-none');
+  });
+});

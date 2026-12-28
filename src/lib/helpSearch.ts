@@ -72,3 +72,32 @@ export function searchHelp(index: HelpEntry[], query: string, limit = 20): HelpH
     .slice(0, limit)
     .map(({ e }) => ({ tab: e.tab, sectionId: e.sectionId, href: e.href, title: e.title, source: e.source, snippet: snippet(e.text, q) }));
 }
+
+/**
+ * A result's text split for showing what matched: what was typed, at the start of a word ("vau" in
+ * "vault"), or the whole word when it matched by its stem ("share" for "sharing"). Pieces join back
+ * to the text unchanged.
+ */
+export function highlightParts(text: string, query: string): { text: string; match: boolean }[] {
+  const q = words(query).filter((w) => w.length >= 2);
+  const parts: { text: string; match: boolean }[] = [];
+  const push = (t: string, match: boolean) => {
+    if (!t) return;
+    const last = parts[parts.length - 1];
+    if (last && last.match === match) last.text += t;
+    else parts.push({ text: t, match });
+  };
+  let at = 0;
+  for (const m of text.matchAll(/[\p{L}\p{N}]+/gu)) {
+    const word = m[0];
+    const lower = word.toLowerCase();
+    const typed = q.filter((w) => lower.startsWith(w)).sort((a, b) => b.length - a.length)[0];
+    const length = typed ? typed.length : q.some((w) => stem(lower).startsWith(stem(w))) ? word.length : 0;
+    if (!length) continue;
+    push(text.slice(at, m.index), false);
+    push(word.slice(0, length), true);
+    at = m.index! + length;
+  }
+  push(text.slice(at), false);
+  return parts;
+}

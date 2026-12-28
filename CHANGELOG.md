@@ -6,6 +6,26 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.26.0] - 2026-12-28
+
+### Added
+- **Help search marks what matched** in each result's title and snippet: the typed start of a word ("vau" in "vault"), or the whole word when it matched by its stem ("share" for "sharing"). It looks like a highlighter: purple in light mode, light orchid with dark text in dark mode.
+
+### Changed
+- **The help center's contents column is grouped:** each section heads a group, its subsections indented under a guide line, with space between groups.
+- **On phones, "jump to" uses the app's own menu** instead of the browser's default dropdown. It's the width of its button, with subsections indented and long titles wrapping.
+- **Vault analytics fills the screen on phones,** like the other full views.
+- **Code blocks use brand colours that read in both themes:**
+  - placeholders and variables (`<id>`, `$VARS`) were the error red, and are now pink;
+  - strings were green, and are now blue;
+  - commands are full-strength bold instead of faded;
+  - a test pins every code colour at 4.5:1 or more on the code background, in light and dark.
+
+### Fixed
+- **The contents highlight reaches the last sections.** It only moved when a heading crossed the top 30% of the window, which the last sections never reach. The current section is now the last heading above the top quarter, or the last section once you're at the end.
+- **Inline code no longer shows literal backticks** around its box (added by the typography styles).
+- **e2e: the help center check waits for the dialog to finish zooming in before clicking the search box.** A click while it was still scaled could land beside the box and move focus away.
+
 ## [3.25.0] - 2026-12-28
 
 ### Added

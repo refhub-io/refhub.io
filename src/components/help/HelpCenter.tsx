@@ -31,6 +31,7 @@ import { KeyboardTab } from './KeyboardTab';
 import { ResourcesTab } from './ResourcesTab';
 import { HelpSearch } from './HelpSearch';
 import { HelpContents } from './HelpContents';
+import { currentSection } from './currentSection';
 import { scrollToSection as flash } from './scrollToSection';
 
 const TABS: { tab: HelpTab; label: string; icon: LucideIcon }[] = [
@@ -69,12 +70,23 @@ function MarkdownTab({ markdown, sectionId, searchBox, onNavigate }: { markdown:
     });
     setLinkSlots(slots);
     const headings = [...body.querySelectorAll<HTMLElement>('h2[id], h3[id]')];
-    const observer = new IntersectionObserver((entries) => {
-      const visible = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
-      if (visible) setActiveId(visible.target.id);
-    }, { rootMargin: '0px 0px -70% 0px' });
-    headings.forEach((h) => observer.observe(h));
-    return () => { observer.disconnect(); slots.forEach((s) => s.el.remove()); };
+    const scroller = body.closest<HTMLElement>('[data-help-scroll]');
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      if (!scroller) return;
+      const origin = scroller.getBoundingClientRect().top - scroller.scrollTop;
+      const tops = headings.map((h) => ({ id: h.id, top: h.getBoundingClientRect().top - origin }));
+      const id = currentSection(tops, scroller);
+      if (id) setActiveId(id);
+    };
+    const onScroll = () => { if (!frame) frame = requestAnimationFrame(update); };
+    scroller?.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      scroller?.removeEventListener('scroll', onScroll);
+      if (frame) cancelAnimationFrame(frame);
+      slots.forEach((s) => s.el.remove());
+    };
   }, [markdown]);
 
   useEffect(() => {

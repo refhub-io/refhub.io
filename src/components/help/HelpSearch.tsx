@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useState } from 'react';
 import { Search } from 'lucide-react';
-import { searchHelp, type HelpEntry, type HelpHit } from '@/lib/helpSearch';
+import { highlightParts, searchHelp, type HelpEntry, type HelpHit } from '@/lib/helpSearch';
 import { cn } from '@/lib/utils';
 
 /**
@@ -64,8 +64,8 @@ export function HelpSearch({ index, query, onQueryChange, onChoose, onOpenFaq, a
                 )}
               >
                 <span className="block font-mono text-[10px] uppercase tracking-[0.12em] text-primary">{hit.source}</span>
-                <span className="mt-0.5 block text-sm font-medium text-foreground">{hit.title}</span>
-                {hit.snippet && <span className="mt-0.5 block truncate text-xs text-muted-foreground">{hit.snippet}</span>}
+                <span className="mt-0.5 block text-sm font-medium text-foreground"><Highlighted text={hit.title} query={query} /></span>
+                {hit.snippet && <span className="mt-0.5 block truncate text-xs text-muted-foreground"><Highlighted text={hit.snippet} query={query} /></span>}
               </li>
             ))}
           </ul>
@@ -82,5 +82,16 @@ export function HelpSearch({ index, query, onQueryChange, onChoose, onOpenFaq, a
         )
       )}
     </div>
+  );
+}
+
+/** What matched, marked like a highlighter: purple on light, light orchid with dark text on dark. */
+function Highlighted({ text, query }: { text: string; query: string }) {
+  return (
+    <>
+      {highlightParts(text, query).map((p, i) => (p.match
+        ? <mark key={i} className="rounded-[3px] bg-primary/20 px-px text-foreground dark:bg-primary dark:text-primary-foreground">{p.text}</mark>
+        : <span key={i}>{p.text}</span>))}
+    </>
   );
 }
