@@ -24,6 +24,7 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
 ### Fixed
 - **The contents highlight reaches the last sections.** It only moved when a heading crossed the top 30% of the window, which the last sections never reach. The current section is now the last heading above the top quarter, or the last section once you're at the end.
 - **Inline code no longer shows literal backticks** around its box (added by the typography styles).
+- **e2e: the help center check waits for the dialog to finish zooming in before clicking the search box.** A click while it was still scaled could land beside the box and move focus away.
 
 ## [3.25.0] - 2026-12-28
 
