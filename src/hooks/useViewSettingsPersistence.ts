@@ -17,6 +17,16 @@ interface StoredViewSettings {
   filters: PublicationFilter[];
 }
 
+/** The saved view mode, for drawing placeholders in the shape of the list to come. */
+export function storedViewMode(): ViewMode {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(VIEW_SETTINGS_STORAGE_KEY) ?? 'null');
+    return parsed?.viewMode === 'table' ? 'table' : 'cards';
+  } catch {
+    return 'cards';
+  }
+}
+
 export const useViewSettingsPersistence = () => {
   const [storedSettings, setStoredSettings] = useState<StoredViewSettings>(() => {
     try {

@@ -17,6 +17,7 @@ import { useKeyboardContext } from "@/contexts/KeyboardContext";
 import { useAuth } from "@/hooks/useAuth";
 import Index from "./pages/Index";
 import AuthWrapper from "@/components/layout/AuthWrapper";
+import { AppShell, RequireAuth } from '@/components/layout/AppShell';
 import { PageLoader } from "@/components/ui/loading";
 import { pages, prefetchPages } from "./pages/lazyPages";
 import { WhatsNewProvider } from "./contexts/WhatsNewContext";
@@ -89,17 +90,23 @@ const App = () => {
                 <Route path="/auth" element={<Auth />} />
                 <Route path="/auth/callback" element={<AuthCallback />} />
                 <Route path="/oauth/consent" element={<OAuthConsent />} />
-                <Route path="/dashboard" element={<Dashboard />} />
-                <Route path="/inbox" element={<Inbox />} />
-                <Route path="/activity" element={<Activity />} />
-                <Route path="/codex" element={<TheCodex />} />
-                <Route path="/codex/topic/:topicSlug" element={<CodexTopic />} />
-                <Route path="/users" element={<Users />} />
-                <Route path="/collections" element={<SmartCollections />} />
-                <Route path="/collections/:id" element={<SmartCollectionDetail />} />
-                <Route path="/profile/:username" element={<UserProfile />} />
-                <Route path="/public/:slug" element={<PublicVault />} />
-                <Route path="/vault/:id" element={<VaultDetail />} />
+                {/* One app shell (#511): the sidebar and its frame are kept across these pages. */}
+                <Route element={<AppShell />}>
+                  <Route path="/dashboard" element={<RequireAuth><Dashboard /></RequireAuth>} />
+                  <Route path="/inbox" element={<RequireAuth><Inbox /></RequireAuth>} />
+                  <Route path="/activity" element={<RequireAuth><Activity /></RequireAuth>} />
+                  <Route path="/users" element={<RequireAuth><Users /></RequireAuth>} />
+                  <Route path="/profile/:username" element={<RequireAuth><UserProfile /></RequireAuth>} />
+                  <Route path="/collections" element={<RequireAuth><SmartCollections /></RequireAuth>} />
+                  <Route path="/collections/:id" element={<RequireAuth><SmartCollectionDetail /></RequireAuth>} />
+                  <Route path="/bibbi/chat" element={<AuthWrapper><KeyedByUser><BibbiChat /></KeyedByUser></AuthWrapper>} />
+                  <Route path="/bibbi/chat/:conversationId" element={<AuthWrapper><KeyedByUser><BibbiChat /></KeyedByUser></AuthWrapper>} />
+                  {/* public pages: full width with their own top bar when signed out */}
+                  <Route path="/codex" element={<TheCodex />} />
+                  <Route path="/codex/topic/:topicSlug" element={<CodexTopic />} />
+                  <Route path="/public/:slug" element={<PublicVault />} />
+                  <Route path="/vault/:id" element={<VaultDetail />} />
+                </Route>
                 <Route path="/opengraphpreview/:vaultId?" element={<OpenGraphPreview />} />
                 <Route path="/profile-edit" element={<AuthWrapper><ProfileEdit /></AuthWrapper>} />
                 <Route path="/signup-next-steps" element={<SignupNextSteps />} />
@@ -110,8 +117,6 @@ const App = () => {
                 <Route path="/guides" element={<Guides />} />
                 <Route path="/guides/:slug" element={<Guide />} />
                 <Route path="/bibbi" element={<BibbiRedirect />} />
-                <Route path="/bibbi/chat" element={<AuthWrapper><KeyedByUser><BibbiChat /></KeyedByUser></AuthWrapper>} />
-                <Route path="/bibbi/chat/:conversationId" element={<AuthWrapper><KeyedByUser><BibbiChat /></KeyedByUser></AuthWrapper>} />
                 <Route path="/privacy" element={<PrivacyPolicy />} />
                 <Route path="/tos" element={<TermsOfService />} />
                 <Route path="/support" element={<Support />} />

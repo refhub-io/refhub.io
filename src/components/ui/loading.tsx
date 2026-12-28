@@ -104,7 +104,7 @@ function LoadingText({ text, dots = true, className }: LoadingTextProps) {
 /**
  * The one loader for a page that's loading: the cycling spinner and a `// loading_<what>` line.
  * It fills its container, so a page shows it in its content area with the sidebar in place
- * (PageLoadingShell); `fullScreen` is for when there's no layout yet, before sign-in is known.
+ * (the app shell's content area); `fullScreen` is for when there's no layout yet, before sign-in is known.
  */
 export function PageLoader({ message, fullScreen = false, className }: { message: string; fullScreen?: boolean; className?: string }) {
   return (

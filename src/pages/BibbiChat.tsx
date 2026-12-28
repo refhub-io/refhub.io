@@ -3,9 +3,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { KeyRound, RotateCcw } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { MobileMenuButton } from '@/components/layout/MobileMenuButton';
-import { PageLoadingShell } from '@/components/layout/PageLoadingShell';
-import { SidebarDndBoundary } from '@/components/layout/SidebarDndBoundary';
-import { ProfileDialog } from '@/components/profile/ProfileDialog';
+import { useAppShell } from '@/components/layout/appShellContext';
 import { BibbiSetupGuide } from '@/components/bibbi/BibbiSetupGuide';
 import { ChatComposer } from '@/components/bibbi/ChatComposer';
 import { ChatMessages } from '@/components/bibbi/ChatMessages';
@@ -23,7 +21,6 @@ import { useAuth } from '@/hooks/useAuth';
 import { useBibbiChat } from '@/hooks/useBibbiChat';
 import { useBibbiSetup } from '@/hooks/useBibbiSetup';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
-import { useProfile } from '@/hooks/useProfile';
 import { useVaults } from '@/hooks/useVaults';
 import { bibbiVaults, vaultAudiences } from '@/lib/bibbiVaults';
 import { createConversation, deleteConversation, downloadConversation, seedNewConversation } from '@/lib/bibbi';
@@ -45,7 +42,7 @@ export default function BibbiChat() {
   // Session refreshes change the token; read the latest without re-running anything.
   const tokenRef = useRef(token);
   tokenRef.current = token;
-  const { profile } = useProfile();
+  const { isMobileMenuOpen, openMobileMenu } = useAppShell();
   const { ownedVaults, sharedVaults } = useVaults();
   const setup = useBibbiSetup(token);
   // The chat and the list load alongside the key check, not after it: neither needs the key.
@@ -53,8 +50,6 @@ export default function BibbiChat() {
   const chatList = useBibbiChatList(token, chat.status);
   const { conversations, add: addChat, remove: removeChat, rename: renameInList } = chatList;
   const [deleting, setDeleting] = useState<string | null>(null);
-  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
-  const [isProfileDialogOpen, setIsProfileDialogOpen] = useState(false);
   const feedbackRef = useRef<HTMLDivElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
   const [panelSlot, setPanelSlot] = useState<HTMLDivElement | null>(null);
@@ -124,29 +119,17 @@ export default function BibbiChat() {
   };
 
   if (!user) return null;
-  if (setup.loading) return <PageLoadingShell message="waking_bibbi" />;
+  if (setup.loading) return <PageLoader message="waking_bibbi" />;
   const busy = chat.status === 'streaming' || chat.status === 'running_tools';
   const scope = vaults.find((v) => v.id === chat.conversation?.vault_id);
   const scopeName = scope?.name;
 
   return (
-    <div className="flex min-h-screen bg-background">
-      <SidebarDndBoundary
-        vaults={ownedVaults}
-        sharedVaults={sharedVaults}
-        selectedVaultId={null}
-        onSelectVault={(vaultId) => navigate(vaultId ? `/vault/${vaultId}` : '/dashboard')}
-        onCreateVault={() => navigate('/dashboard?createVault=1')}
-        isMobileOpen={isMobileSidebarOpen}
-        onMobileClose={() => setIsMobileSidebarOpen(false)}
-        profile={profile}
-        onEditProfile={() => setIsProfileDialogOpen(true)}
-        onEditVault={(vault) => navigate(`/dashboard?openVault=${vault.id}`)}
-      />
-      <main className="flex h-screen min-w-0 flex-1 flex-col lg:pl-72">
+    <>
+      <div className="flex h-screen min-w-0 flex-1 flex-col">
         {/* one slim bar: bibbi, the chat switcher, a new chat, the model in use */}
         <header className="flex shrink-0 items-center gap-2 border-b border-border bg-background/80 px-3 py-2 pl-14 backdrop-blur sm:px-4 lg:pl-4">
-          {!isMobileSidebarOpen && <MobileMenuButton onClick={() => setIsMobileSidebarOpen(true)} className="absolute left-2 top-2 z-10" />}
+          {!isMobileMenuOpen && <MobileMenuButton onClick={openMobileMenu} className="absolute left-2 top-2 z-10" />}
           <span className="hidden items-center gap-1.5 sm:inline-flex">
             <BrandMark alt="" className="size-6" />
             <span className="font-mono text-sm font-semibold">bibbi</span>
@@ -250,7 +233,7 @@ export default function BibbiChat() {
             </div>
           </>
         )}
-      </main>
+      </div>
 
       <AlertDialog open={deleting !== null} onOpenChange={(open) => { if (!open) setDeleting(null); }}>
         <AlertDialogContent>
@@ -264,7 +247,6 @@ export default function BibbiChat() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-      <ProfileDialog open={isProfileDialogOpen} onOpenChange={setIsProfileDialogOpen} />
-    </div>
+    </>
   );
 }

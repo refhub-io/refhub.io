@@ -9,18 +9,13 @@ import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { VirtualCardGrid } from '@/components/layout/VirtualCardGrid';
 import { CodexVaultCard } from '@/components/codex/CodexVaultCard';
 import { useAuth } from '@/hooks/useAuth';
-import { useProfile } from '@/hooks/useProfile';
-import { useVaults, useInvalidateVaults } from '@/hooks/useVaults';
+import { useInvalidateVaults } from '@/hooks/useVaults';
 import { useVaultFavorites } from '@/hooks/useVaultFavorites';
 import { useVaultFork } from '@/hooks/useVaultFork';
-import { useVaultLifecycle } from '@/hooks/useVaultLifecycle';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { LoadingSpinner, PageLoader } from '@/components/ui/loading';
-import { SidebarDndBoundary } from '@/components/layout/SidebarDndBoundary';
-import { PageLoadingShell } from '@/components/layout/PageLoadingShell';
-import { ProfileDialog } from '@/components/profile/ProfileDialog';
-import { VaultDialog } from '@/components/vaults/VaultDialog';
+import { useAppShell } from '@/components/layout/appShellContext';
 import { 
   Search, 
   FolderOpen,
@@ -42,21 +37,16 @@ import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 
 export default function TheCodex() {
   useDocumentTitle('the codex');
-  const { user, loading: authLoading } = useAuth();
-  const { profile, refetch: refetchProfile } = useProfile();
+  const { user } = useAuth();
+  const { isMobileMenuOpen, openMobileMenu } = useAppShell();
   const { isFavorite, toggleFavorite } = useVaultFavorites();
   const { forkVault } = useVaultFork();
   const navigate = useNavigate();
   
-  const { ownedVaults: userVaults, sharedVaults } = useVaults();
   const invalidateVaults = useInvalidateVaults();
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [forkingId, setForkingId] = useState<string | null>(null);
-  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
-  const [isProfileDialogOpen, setIsProfileDialogOpen] = useState(false);
-  const [isVaultDialogOpen, setIsVaultDialogOpen] = useState(false);
-  const [editingVault, setEditingVault] = useState<Vault | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   useFocusSearchShortcut(searchInputRef);
 
@@ -120,54 +110,15 @@ export default function TheCodex() {
     }
   };
 
-  const { updateVault } = useVaultLifecycle();
-  // Throws on failure, after a toast, so VaultDialog stays open.
-  const handleSaveVault = async (data: Partial<Vault>) => {
-    if (!editingVault) return;
-    const updated = await updateVault(editingVault.id, data);
-    setEditingVault(updated);
-    return updated;
-  };
-
-  // Until sign-in is known, no layout: drawn signed-out first, the page would jump sideways when the
-  // user arrives (the sidebar and its room come with them).
-  if (authLoading) {
-    return <PageLoadingShell message="loading_the_codex" />;
-  }
-
   return (
-    <div className="min-h-screen bg-background flex">
-      {/* Sidebar */}
-      {user && (
-        <SidebarDndBoundary
-          vaults={userVaults}
-          sharedVaults={sharedVaults}
-          selectedVaultId={null}
-          onSelectVault={(vaultId) => {
-            if (vaultId) navigate(`/vault/${vaultId}`);
-            else navigate('/dashboard');
-          }}
-          onCreateVault={() => navigate('/dashboard?createVault=1')}
-          isMobileOpen={isMobileSidebarOpen}
-          onMobileClose={() => setIsMobileSidebarOpen(false)}
-          profile={profile}
-          onEditProfile={() => setIsProfileDialogOpen(true)}
-          onEditVault={(vault) => {
-            setEditingVault(vault);
-            setIsVaultDialogOpen(true);
-          }}
-        />
-      )}
-
-      {/* Main content */}
-      {/* min-w-0: as a flex item it would otherwise grow to its content's width (the one-line topic
-          row), widening the page instead of letting the row scroll. */}
-      <div className={`min-w-0 flex-1 ${user ? 'lg:pl-72' : ''}`}>
+    // min-w-0: as a flex item it would otherwise grow to its content's width (the one-line topic
+    // row), widening the page instead of letting the row scroll.
+    <div className="min-w-0 flex-1">
         <div className="min-h-screen flex flex-col">
           {/* Mobile menu button */}
-          {user && !isMobileSidebarOpen && (
+          {user && !isMobileMenuOpen && (
             <MobileMenuButton 
-              onClick={() => setIsMobileSidebarOpen(true)}
+              onClick={openMobileMenu}
               className="absolute top-2 left-2 z-10 sm:top-4 sm:left-4"
             />
           )}
@@ -245,7 +196,7 @@ export default function TheCodex() {
           </div>
 
           {/* Content */}
-          <main className="w-full">
+          <div className="w-full">
             <div className="px-4 lg:px-8 py-8">
         {loading ? (
           <PageLoader message="loading_the_codex" />
@@ -292,27 +243,8 @@ export default function TheCodex() {
           </>
         )}
             </div>
-          </main>
+          </div>
         </div>
-      </div>
-
-      <ProfileDialog
-        open={isProfileDialogOpen}
-        onOpenChange={(open) => {
-          setIsProfileDialogOpen(open);
-          if (!open) {
-            void refetchProfile();
-          }
-        }}
-      />
-
-      <VaultDialog
-        open={isVaultDialogOpen}
-        onOpenChange={setIsVaultDialogOpen}
-        vault={editingVault}
-        onSave={handleSaveVault}
-        onUpdate={() => {}}
-      />
     </div>
   );
 }
