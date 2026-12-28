@@ -1,10 +1,10 @@
-import { Link } from "react-router-dom";
+import { SiteHeader } from '@/components/landing/SiteHeader';
+import { SITE_BAND } from '@/config/siteNav';
+import { SiteFooter } from '@/components/landing/SiteFooter';
 import type { ReactNode } from "react";
-import { ArrowLeft, FileText, LifeBuoy, Scale, Shield } from "lucide-react";
+import { FileText, LifeBuoy, Scale, Shield } from "lucide-react";
 
 import { AnimatedGradientBackdrop } from "@/components/layout/AnimatedGradientBackdrop";
-import { Wordmark } from "@/components/branding/BrandMark";
-import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
@@ -34,28 +34,13 @@ export function LegalDocumentLayout({
   const DocumentIcon = icon === "privacy" ? Shield : icon === "support" ? LifeBuoy : Scale;
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-background text-foreground">
+    <div className="relative flex min-h-screen flex-col overflow-hidden bg-background text-foreground">
       <AnimatedGradientBackdrop />
 
-      <div className="relative z-10 mx-auto flex min-h-screen w-full max-w-5xl flex-col px-4 py-6 sm:px-6 lg:px-8">
-        <header className="mb-8 flex items-center justify-between gap-4">
-          <Link to="/" className="rounded-xl">
-            <Wordmark className="text-xl sm:text-2xl" />
-          </Link>
+      <div className={SITE_BAND}><SiteHeader /></div>
+      <div className="relative z-10 mx-auto flex w-full max-w-5xl flex-1 flex-col px-4 sm:px-6 lg:px-8">
 
-          <div className="flex items-center gap-3">
-            <Link
-              to="/"
-              className="inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
-            >
-              <ArrowLeft className="h-4 w-4" />
-              back
-            </Link>
-            <ThemeToggle />
-          </div>
-        </header>
-
-        <main className="flex-1">
+        <main className="flex-1 pb-6">
           <Card className="border border-border/60 bg-card/80 shadow-2xl shadow-black/15 backdrop-blur-xl">
             <CardContent className="p-0">
               <div className="border-b border-border/60 px-6 py-8 sm:px-10">
@@ -106,24 +91,8 @@ export function LegalDocumentLayout({
           </Card>
         </main>
 
-        <footer className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-border/60 px-1 pt-5 text-sm text-muted-foreground">
-          <p>refhub legal documents v1.</p>
-          <div className="flex items-center gap-4">
-            <Link to="/about" className="transition-colors hover:text-foreground">
-              about
-            </Link>
-            <Link to="/privacy" className="transition-colors hover:text-foreground">
-              privacy
-            </Link>
-            <Link to="/tos" className="transition-colors hover:text-foreground">
-              terms
-            </Link>
-            <Link to="/support" className="transition-colors hover:text-foreground">
-              support
-            </Link>
-          </div>
-        </footer>
       </div>
+      <div className={SITE_BAND}><SiteFooter /></div>
     </div>
   );
 }

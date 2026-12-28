@@ -1,4 +1,7 @@
 import { useRef, useState, useMemo } from 'react';
+import { SITE_BAND } from '@/config/siteNav';
+import { SiteHeader } from '@/components/landing/SiteHeader';
+import { SiteFooter } from '@/components/landing/SiteFooter';
 import { logger } from '@/lib/logger';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
@@ -9,8 +12,6 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card';
 import { Mail, Lock, User, ArrowRight, Check, X, Eye, EyeOff, Github } from 'lucide-react';
 import { AnimatedGradientBackdrop } from '@/components/layout/AnimatedGradientBackdrop';
-import { Wordmark } from '@/components/branding/BrandMark';
-import { ThemeToggle } from '@/components/layout/ThemeToggle';
 import { cn } from '@/lib/utils';
 import { supabase } from '@/integrations/supabase/client';
 import { ensureProfileExists } from '@/lib/profile';
@@ -283,21 +284,11 @@ export default function Auth() {
   };
 
   return (
-    <div className="brand-page relative flex min-h-screen flex-col overflow-hidden bg-background px-4 sm:px-8">
+    <div className="brand-page relative flex min-h-screen flex-col overflow-hidden bg-background">
       <AnimatedGradientBackdrop />
-      <header className="relative mx-auto flex w-full max-w-[960px] items-center justify-between gap-3 py-5 sm:py-7">
-        <Link to="/" className="rounded-xl">
-          <Wordmark className="text-xl sm:text-2xl" />
-        </Link>
-        <div className="flex items-center gap-3 sm:gap-6">
-          <Link to="/about" className="text-xs font-medium text-muted-foreground hover:text-foreground sm:text-sm">
-            what is refhub?
-          </Link>
-          <ThemeToggle />
-        </div>
-      </header>
+      <div className={SITE_BAND}><SiteHeader /></div>
 
-      <main className="relative mx-auto grid w-full max-w-[960px] flex-1 items-center gap-8 pb-10 pt-2 md:grid-cols-[1fr_1.15fr] lg:gap-20">
+      <main className="relative mx-auto grid w-full max-w-[960px] flex-1 px-4 sm:px-8 items-center gap-8 pb-10 pt-2 md:grid-cols-[1fr_1.15fr] lg:gap-20">
         <div className="hidden text-center md:block">
           <ProgressiveImage src="/assets/bibbi/laptop.webp" sizes="(min-width: 1024px) 24rem, 80vw" alt="" className="mx-auto block w-5/6 rounded-[44%_44%_30%_30%]" />
           <p className="mt-8 font-mono text-sm text-primary">// your_research_organized</p>
@@ -578,6 +569,7 @@ export default function Auth() {
           </CardContent>
         </Card>
       </main>
+      <div className={SITE_BAND}><SiteFooter /></div>
     </div>
   );
 }

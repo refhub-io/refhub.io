@@ -1,4 +1,5 @@
 import { AnimatedGradientBackdrop } from '@/components/layout/AnimatedGradientBackdrop';
+import { SITE_BAND } from '@/config/siteNav';
 import { PromoVideoPlayer } from '@/components/landing/PromoVideoPlayer';
 import { SiteFooter } from '@/components/landing/SiteFooter';
 import { SiteHeader } from '@/components/landing/SiteHeader';
@@ -17,8 +18,8 @@ export default function Walkthrough() {
   return (
     <div className="brand-page relative flex min-h-svh flex-col overflow-hidden bg-background text-foreground">
       <AnimatedGradientBackdrop />
+      <div className={SITE_BAND}><SiteHeader /></div>
       <div className="relative mx-auto flex w-full max-w-[1600px] flex-1 flex-col px-5 sm:px-10">
-        <SiteHeader links={[{ to: '/about', label: 'about' }, { to: '/codex', label: 'the codex' }]} />
         <main className="flex flex-1 flex-col items-center justify-center pb-4">
           <h1 className="sr-only">refhub walkthrough</h1>
           {/* 16:9, as wide as the screen's height allows below the header and above the footer */}
@@ -34,8 +35,8 @@ export default function Walkthrough() {
             watch on youtube <ExternalLink className="size-3.5" aria-hidden="true" />
           </a>
         </main>
-        <SiteFooter />
       </div>
+      <div className={SITE_BAND}><SiteFooter /></div>
     </div>
   );
 }

@@ -4,6 +4,8 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import Guides from './Guides';
 import Guide from './Guide';
 import { useAuth } from '@/hooks/useAuth';
+// the shared site header and footer open the help center
+vi.mock('@/contexts/KeyboardContext', () => ({ useKeyboardContext: () => ({ openHelpOverlay: () => {} }) }));
 
 vi.mock('@/hooks/useAuth', () => ({ useAuth: vi.fn() }));
 

@@ -24,7 +24,10 @@ export default {
       await t.see('my_vaults');
       await t.b.key('?');
       await t.b.waitFor(`!!document.querySelector('[role=dialog] img[src*="/assets/bibbi/curious"], [role=dialog] img[srcset*="curious"]')`, { label: 'bibbi on the home tab' });
+      // the dialog's content loads on first open: wait for the box itself, then for it to take focus
+      await t.b.waitFor(`!!document.querySelector('[role=dialog] input[aria-label="search help"]')`, { label: 'the search box' });
       await t.b.click(`document.querySelector('[role=dialog] input[aria-label="search help"]')`);
+      await t.b.waitFor(`document.activeElement?.getAttribute('aria-label') === 'search help'`, { label: 'the search box focused' });
       await t.b.type('share a vault');
       await t.b.waitFor(`[...document.querySelectorAll('[role=dialog] [role=option]')].some((o) => o.textContent.includes('how do i share a vault?'))`, { label: 'the faq answer in the results' });
       await t.b.key('Enter');

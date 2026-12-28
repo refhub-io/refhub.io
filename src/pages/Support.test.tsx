@@ -8,6 +8,9 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/components/layout/ThemeToggle', () => ({ ThemeToggle: () => null }));
 import Support from './Support';
+// the shared site header and footer open the help center
+vi.mock('@/contexts/KeyboardContext', () => ({ useKeyboardContext: () => ({ openHelpOverlay: () => {} }) }));
+vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: null, loading: false }) }));
 
 describe('Support', () => {
   it('gives the support email as a link, and what to include', () => {

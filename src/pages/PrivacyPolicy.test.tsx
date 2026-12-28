@@ -6,6 +6,9 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/components/layout/ThemeToggle', () => ({ ThemeToggle: () => null }));
 import PrivacyPolicy from './PrivacyPolicy';
+// the shared site header and footer open the help center
+vi.mock('@/contexts/KeyboardContext', () => ({ useKeyboardContext: () => ({ openHelpOverlay: () => {} }) }));
+vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: null, loading: false }) }));
 
 describe('PrivacyPolicy', () => {
   it('covers api keys and their request log', () => {

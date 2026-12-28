@@ -6,6 +6,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.23.2] - 2026-12-28
+
+### Changed
+- **One header and one footer on every public page:** /about, /walkthrough, /meet-bibbi, /guides and each guide, /support, /privacy, /tos and /auth. They used four kinds of header and two kinds of footer, and /meet-bibbi and /auth had no footer.
+  - **Header:** about, guides, walkthrough, the codex (the current page marked), then the help center (`?`), theme and sign in (signed in: dashboard, which now goes straight to `/dashboard`). On phones, the links fold into a menu and the controls are icons.
+  - **Footer:** help center, support, privacy, terms and the copyright. On phones, the links are icons, with their names kept for screen readers and on hover, and they leave room for the floating buttons.
+  - **Same place on every page:** both sit at one width, so they don't move between pages, and the bug button no longer covers the walkthrough's footer.
+  - The links live in one place (`src/config/siteNav.ts`). A test checks that every public page uses the shared header and footer and draws no other.
+- The e2e help center step waits for the dialog's content to load before typing. It had failed once while the content was still loading.
 ## [3.23.1] - 2026-12-28
 
 ### Changed
