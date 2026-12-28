@@ -9,7 +9,6 @@ import { PublicationViewDialog } from '@/components/publications/PublicationView
 import { findSharedPublications } from '@/lib/sharedPublications';
 import { AddImportDialog } from '@/components/publications/AddImportDialog';
 import { DuplicateCheckDialog } from '@/components/publications/DuplicateCheckDialog';
-import { CollectionAnalytics } from '@/components/publications/CollectionAnalytics';
 import { ExportDialog } from '@/components/publications/ExportDialog';
 import { useBibtexExport } from '@/hooks/useBibtexExport';
 import { useTagActions } from '@/hooks/useTagActions';
@@ -59,7 +58,6 @@ export default function Dashboard() {
   // A paper from a vault shared with the user opens read-only first: see sharedPublications.
   const [viewingPublication, setViewingPublication] = useState<Publication | null>(null);
 
-  const [isGraphOpen, setIsGraphOpen] = useState(false);
 
   const pdfAssetsMap = paged.pdfAssetsMap;
   const pdfAssetsLoading = !paged.loaded;
@@ -144,8 +142,8 @@ export default function Dashboard() {
   // Analytics and finding duplicates need every paper. (The add dialog's duplicate check asks
   // the server for candidates instead.)
   useEffect(() => {
-    if (isGraphOpen || isDupeCheckOpen) void ensureLibrary();
-  }, [isGraphOpen, isDupeCheckOpen, ensureLibrary]);
+    if (isDupeCheckOpen) void ensureLibrary();
+  }, [isDupeCheckOpen, ensureLibrary]);
 
   // The export's tag links, from the loaded entries' tags.
   const exportTagLinks = useMemo<PublicationTag[]>(
@@ -216,7 +214,6 @@ export default function Dashboard() {
         sharedPublications={sharedPublications}
         onExportBibtex={handleExportBibtex}
         onMobileMenuOpen={openMobileMenu}
-        onOpenGraph={() => setIsGraphOpen(true)}
         onEditVault={(vault) => openEditVault(vault)}
         driveUrlsMap={pdfAssetsMap}
         driveLoading={pdfAssetsLoading}
@@ -286,18 +283,6 @@ export default function Dashboard() {
         onMergeComplete={refreshPapers}
       />
 
-      <CollectionAnalytics
-        open={isGraphOpen && library != null}
-        onOpenChange={setIsGraphOpen}
-        publications={library?.publications ?? []}
-        relations={library?.relations ?? []}
-        tags={tags}
-        publicationTags={library?.publicationTags ?? []}
-        onSelectPublication={(pub) => {
-          if (sharedPublications[pub.id]) setViewingPublication(pub);
-          else openPublicationForEditing(pub);
-        }}
-      />
 
       <ExportDialog
         open={isExportDialogOpen}
