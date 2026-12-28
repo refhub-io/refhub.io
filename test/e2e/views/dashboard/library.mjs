@@ -17,5 +17,19 @@ export default {
     { name: 'lists papers', run: async (t) => {
       await t.b.waitFor(`document.querySelectorAll('h3').length > 3`, { label: 'paper cards' });
     } },
+    // The help center (3.23.0): ? opens it on home, with bibbi and the search; a search finds the
+    // faq answer, and choosing it opens it in the faq tab.
+    { name: 'help center: ? opens home, a search opens the faq answer', run: async (t) => {
+      await t.go('/dashboard');
+      await t.see('my_vaults');
+      await t.b.key('?');
+      await t.b.waitFor(`!!document.querySelector('[role=dialog] img[src*="/assets/bibbi/curious"], [role=dialog] img[srcset*="curious"]')`, { label: 'bibbi on the home tab' });
+      await t.b.click(`document.querySelector('[role=dialog] input[aria-label="search help"]')`);
+      await t.b.type('share a vault');
+      await t.b.waitFor(`[...document.querySelectorAll('[role=dialog] [role=option]')].some((o) => o.textContent.includes('how do i share a vault?'))`, { label: 'the faq answer in the results' });
+      await t.b.key('Enter');
+      await t.b.waitFor(`document.querySelector('[role=dialog] button[aria-expanded="true"]')?.textContent.includes('how do i share a vault?')`, { label: 'the answer open in the faq tab' });
+      await t.b.key('Escape');
+    } },
   ],
 };
