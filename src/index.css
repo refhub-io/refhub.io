@@ -359,6 +359,15 @@
   body:has(.workspace-sidebar) :is(.bug-report, .scroll-to-top) {
     display: none;
   }
+
+  /* Except a new version: its reload pill shows on its own (no bug button), until the reload. */
+  body:has(.workspace-sidebar) .bug-report:has(.update-available) {
+    display: block;
+  }
+
+  body:has(.workspace-sidebar) .bug-report:has(.update-available) .bug-report-button {
+    display: none;
+  }
 }
 
 /* Keep the feedback control clear of the form and footer when there is no side margin. */

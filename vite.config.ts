@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { componentTagger } from "lovable-tagger";
 import { configDefaults } from "vitest/config";
 import { withContentSecurityPolicy } from "./build/contentSecurityPolicy";
+import { versionFilePlugin } from "./build/versionFile";
 
 const { version } = JSON.parse(
   readFileSync(new URL("./package.json", import.meta.url), "utf-8"),
@@ -31,7 +32,7 @@ export default defineConfig(({ mode }) => ({
     host: "::",
     port: 8080,
   },
-  plugins: [react(), mode === "development" && componentTagger(), contentSecurityPolicyPlugin(mode)].filter(Boolean),
+  plugins: [react(), mode === "development" && componentTagger(), contentSecurityPolicyPlugin(mode), versionFilePlugin(version)].filter(Boolean),
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
