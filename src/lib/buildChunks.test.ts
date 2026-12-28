@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 describe('the build', () => {
   it('merges small chunks, so a page loads a few dozen files rather than dozens of tiny ones', () => {
     const config = readFileSync('vite.config.ts', 'utf8');
-    const size = Number(config.match(/experimentalMinChunkSize:\s*([\d_]+)/)?.[1].replaceAll('_', ''));
+    const size = Number(config.match(/experimentalMinChunkSize:\s*([\d_]+)/)?.[1].replace(/_/g, ''));
     expect(size).toBeGreaterThanOrEqual(20_000);
   });
 });
