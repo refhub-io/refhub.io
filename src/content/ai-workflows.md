@@ -17,7 +17,7 @@ the **resources** tab in this help center links every refhub repository.
 
 ## chat apps: claude.ai and chatgpt
 
-in claude.ai, refhub is in the connector directory: [claude.ai/directory/refhub](https://claude.ai/directory/refhub). in chatgpt and other apps that connect mcp servers, there is nothing to install and no key to copy either: add refhub as a custom connector with the address `https://refhub-api.netlify.app/mcp` (in claude.ai, choose oauth and **automatic registration (dcr)**). the app sends you to refhub to approve it, and you choose:
+in claude.ai, refhub is in the connector directory: [refhub in claude](https://claude.ai/plugins/id/plugin_01Tn6rr8j1Xy2cjEKbMCwgAq). in chatgpt and other apps that connect mcp servers, there is nothing to install and no key to copy either: add refhub as a custom connector with the address `https://refhub-api.netlify.app/mcp` (in claude.ai, choose oauth and **automatic registration (dcr)**). the app sends you to refhub to approve it, and you choose:
 
 - **read only**, or **read and write** (add and edit papers, tags and links between papers, and export);
 - **manage vaults**, to also create vaults, arrange sections and change sharing;

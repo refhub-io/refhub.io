@@ -9,9 +9,9 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
 ## [3.20.7] - 2026-12-28
 
 ### Changed
-- **refhub is in Claude's connector directory:** `https://claude.ai/directory/refhub` (approved and published 2026-12-28; part of refhub-io/.netlify#102).
+- **refhub is in Claude's connector directory:** its plugin page is `https://claude.ai/plugins/id/plugin_01Tn6rr8j1Xy2cjEKbMCwgAq` (approved and published 2026-12-28; part of refhub-io/.netlify#102).
   - In connected apps, **add to claude** is now a link to the listing. **add to chatgpt** stays "pending review".
-  - The claude.ai step of the "refhub in claude and chatgpt" guide and the help center's ai workflows guide now start with the directory, with the custom connector as the other way in.
+  - The claude.ai step of the "refhub in claude and chatgpt" guide (search for refhub in the directory) and the help center's ai workflows guide (a link to the plugin page) now start with the directory, with the custom connector as the other way in.
 
 ## [3.20.6] - 2026-12-28
 

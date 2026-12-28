@@ -17,7 +17,7 @@
       "steps": [
         {
           "title": "in claude.ai",
-          "text": "find refhub in claude's directory, `claude.ai/directory/refhub`, and press **connect**. or add it yourself: paste refhub's address `https://refhub-api.netlify.app/mcp` and press **continue**. under **sign-in method** choose **oauth**, then **automatic registration (dcr)**, and press **add**.",
+          "text": "in claude's connector directory, search for **refhub** and press **connect**. or add it yourself: paste refhub's address `https://refhub-api.netlify.app/mcp` and press **continue**. under **sign-in method** choose **oauth**, then **automatic registration (dcr)**, and press **add**.",
           "menu": {
             "items": [
               "customize → connectors",
