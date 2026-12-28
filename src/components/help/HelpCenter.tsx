@@ -31,6 +31,7 @@ import { KeyboardTab } from './KeyboardTab';
 import { ResourcesTab } from './ResourcesTab';
 import { HelpSearch } from './HelpSearch';
 import { HelpContents } from './HelpContents';
+import { scrollToSection as flash } from './scrollToSection';
 
 const TABS: { tab: HelpTab; label: string; icon: LucideIcon }[] = [
   { tab: 'home', label: 'home', icon: Home },
@@ -46,15 +47,7 @@ const displayKey = (part: string) => (part.length <= 3 ? part : formatCombo(part
 const displayCombo = (combo: string) => combo.split(' / ').map((alt) => alt.split(' ').map(displayKey).join(' ')).join(' / ');
 // The header's per-tab actions: icon-only on phones, so the title keeps one line on every tab.
 const HEADER_ACTION = 'h-7 shrink-0 px-2 font-mono text-[10px] text-muted-foreground hover:text-foreground';
-const PROSE = 'px-6 py-5 prose-headings:font-mono prose-headings:scroll-mt-24 prose-h1:mt-0 prose-h2:border-t prose-h2:border-border/60 prose-h2:pt-5';
-
-/** Briefly highlights a section a link or search result opened. */
-function flash(el: Element | null) {
-  if (!el) return;
-  el.scrollIntoView({ block: 'start' });
-  el.setAttribute('data-help-flash', '');
-  window.setTimeout(() => el.removeAttribute('data-help-flash'), 1200);
-}
+const PROSE = 'min-w-0 max-w-none px-6 py-5 prose-pre:overflow-x-auto prose-headings:font-mono prose-headings:scroll-mt-24 prose-h1:mt-0 prose-h2:border-t prose-h2:border-border/60 prose-h2:pt-5';
 
 /** A long markdown tab: contents (column on desktop, "jump to" on phones), the text, guide links. */
 function MarkdownTab({ markdown, sectionId, searchBox, onNavigate }: { markdown: string; sectionId?: string; searchBox: ReactNode; onNavigate: (href: string) => void }) {
@@ -84,15 +77,20 @@ function MarkdownTab({ markdown, sectionId, searchBox, onNavigate }: { markdown:
     return () => { observer.disconnect(); slots.forEach((s) => s.el.remove()); };
   }, [markdown]);
 
-  useEffect(() => { if (sectionId) flash(document.getElementById(sectionId)); }, [sectionId]);
+  useEffect(() => {
+    if (!sectionId) return;
+    setActiveId(sectionId);
+    flash(document.getElementById(sectionId));
+  }, [sectionId]);
   const jump = (id: string) => { setActiveId(id); flash(document.getElementById(id)); };
 
   return (
-    <div className="flex min-h-0 flex-1">
-      <aside className="hidden w-56 shrink-0 overflow-y-auto border-r border-border/60 px-3 py-5 lg:block">
+    // min-w-0 all the way down, so a wide code block scrolls inside itself instead of widening the tab
+    <div className="flex min-h-0 min-w-0 flex-1">
+      <aside className="hidden w-56 shrink-0 overflow-y-auto overflow-x-hidden border-r border-border/60 px-3 py-5 lg:block">
         <HelpContents sections={sections} activeId={activeId} onJump={jump} variant="column" />
       </aside>
-      <div className="min-w-0 flex-1 overflow-y-auto">
+      <div data-help-scroll className="min-w-0 flex-1 overflow-y-auto overflow-x-hidden">
         <div className="sticky top-0 z-10 space-y-2 border-b border-border/60 bg-background/95 px-6 py-3 backdrop-blur">
           {searchBox}
           <div className="lg:hidden"><HelpContents sections={sections} activeId={activeId} onJump={jump} variant="menu" /></div>
@@ -153,7 +151,7 @@ export default function HelpCenter() {
   );
   // A tab without its own layout: the search on top (sticky), then the content or the results.
   const plain = (content: ReactNode) => (
-    <div className="min-h-0 flex-1 overflow-y-auto">
+    <div data-help-scroll className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
       <div className="sticky top-0 z-10 border-b border-border/60 bg-background/95 px-6 py-3 backdrop-blur">{searchBox()}</div>
       {!searching && content}
     </div>
@@ -213,12 +211,12 @@ export default function HelpCenter() {
             <HomeTab onOpen={(tab, id) => openHelpOverlay(tab, id)} onNavigate={goTo} onWhatsNew={() => { setHelpOverlayOpen(false); openWhatsNew(); }} search={searchBox(true)} searching={searching} />
           </TabsContent>
           <TabsContent value="keyboard" className="m-0 flex min-h-0 flex-1 flex-col data-[state=inactive]:hidden">{plain(<KeyboardTab />)}</TabsContent>
-          <TabsContent value="guide" className="m-0 flex min-h-0 flex-1 data-[state=inactive]:hidden">
+          <TabsContent value="guide" className="m-0 flex min-h-0 min-w-0 flex-1 data-[state=inactive]:hidden">
             {helpOverlayTab === 'guide' && <MarkdownTab markdown={helpGuide} sectionId={helpOverlaySection} searchBox={searchBox()} onNavigate={goTo} />}
           </TabsContent>
           <TabsContent value="faq" className="m-0 flex min-h-0 flex-1 flex-col data-[state=inactive]:hidden">{plain(<FaqTab markdown={faqMarkdown} openId={helpOverlayTab === 'faq' ? helpOverlaySection : undefined} />)}</TabsContent>
           <TabsContent value="guides" className="m-0 flex min-h-0 flex-1 flex-col data-[state=inactive]:hidden">{plain(<GuidesTab onNavigate={goTo} />)}</TabsContent>
-          <TabsContent value="ai-workflows" className="m-0 flex min-h-0 flex-1 data-[state=inactive]:hidden">
+          <TabsContent value="ai-workflows" className="m-0 flex min-h-0 min-w-0 flex-1 data-[state=inactive]:hidden">
             {helpOverlayTab === 'ai-workflows' && <MarkdownTab markdown={aiWorkflowsGuide} sectionId={helpOverlaySection} searchBox={searchBox()} onNavigate={goTo} />}
           </TabsContent>
           <TabsContent value="resources" className="m-0 flex min-h-0 flex-1 flex-col data-[state=inactive]:hidden">{plain(<ResourcesTab />)}</TabsContent>
