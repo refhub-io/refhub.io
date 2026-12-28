@@ -41,7 +41,7 @@ interface SemanticScholarErrorPayload {
   } | null;
 }
 
-export interface SemanticScholarRequestError extends Error {
+interface SemanticScholarRequestError extends Error {
   code: string;
   status: number;
   retryAfterSeconds: number | null;
@@ -163,7 +163,7 @@ function isSemanticScholarRequestError(error: unknown): error is SemanticScholar
 // implicit "if this check is false" branch) treat the fall-through as
 // `never`, since it tried to subtract SemanticScholarRequestError from
 // itself.
-export function isSemanticScholarRateLimitError(error: unknown): boolean {
+function isSemanticScholarRateLimitError(error: unknown): boolean {
   return isSemanticScholarRequestError(error)
     && (error.status === 429 || error.code === 'semantic_scholar_rate_limited' || error.code === 'rate_limit_exceeded');
 }
@@ -434,7 +434,7 @@ async function fetchPaperListFromBackend(
 }
 
 /** The most results our API returns for one request (MAX_PAPER_LIST_LIMIT and MAX_SEARCH_LIMIT there). */
-export const MAX_RESULTS_PER_REQUEST = 25;
+const MAX_RESULTS_PER_REQUEST = 25;
 
 
 

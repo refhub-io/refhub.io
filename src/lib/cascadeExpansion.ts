@@ -15,7 +15,6 @@ export interface Candidate {
     abstract: string | null; ids: { openalex?: string; s2?: string }; citation_count: number | null;
   };
   links: CandidateLink[];
-  similarity: number | null;
   in_vault: string | null;
 }
 export interface ExpandMeta {
@@ -108,7 +107,7 @@ export function candidateKey(c: Candidate): string {
     ?? (c.paper.ids.openalex ? `oa:${c.paper.ids.openalex}` : c.paper.ids.s2 ? `s2:${c.paper.ids.s2}` : `t:${normalizeBiblioString(c.paper.title ?? '')}`);
 }
 
-/** The sources' answers as one list: a paper found twice keeps every link, its in-vault flag and the best similarity. */
+/** The sources' answers as one list: a paper found twice keeps every link and its in-vault flag. */
 export function mergeCandidates(lists: Candidate[][]): Candidate[] {
   const byKey = new Map<string, Candidate>();
   for (const c of lists.flat()) {
@@ -117,7 +116,6 @@ export function mergeCandidates(lists: Candidate[][]): Candidate[] {
     if (!seen) { byKey.set(key, { ...c, links: [...c.links], paper: { ...c.paper, ids: { ...c.paper.ids } } }); continue; }
     for (const l of c.links) if (!seen.links.some((x) => x.seed_id === l.seed_id && x.how === l.how)) seen.links.push(l);
     seen.in_vault = seen.in_vault ?? c.in_vault;
-    seen.similarity = seen.similarity == null ? c.similarity : c.similarity == null ? seen.similarity : Math.max(seen.similarity, c.similarity);
     seen.paper.ids = { ...c.paper.ids, ...seen.paper.ids };
   }
   return [...byKey.values()];
@@ -139,12 +137,15 @@ export function matchScore(c: Candidate, corpus: CorpusPaper[]): number {
   return best.reduce((sum, s) => sum + s, 0) / best.length;
 }
 
-/** Ranked: new papers first, then 0.4 match + 0.4 similarity (the match when unknown) + 0.2 links (log, ten or more is full); citations break ties. */
+/**
+ * Ranked: new papers first, then 0.8 word match + 0.2 links (log, ten or more is full); citations break
+ * ties. Similarity arrives later in its own call and doesn't re-rank (the cards stay where they are).
+ */
 export function rankCandidates(cs: Candidate[], corpus: CorpusPaper[], round: 1 | 2): RoundCandidate[] {
   return cs.map((c) => {
     const match = matchScore(c, corpus);
     const links = Math.min(1, Math.log2(1 + c.links.length) / Math.log2(11));
-    return { ...c, key: candidateKey(c), round, match, rank: 0.4 * match + 0.4 * (c.similarity ?? match) + 0.2 * links };
+    return { ...c, key: candidateKey(c), round, match, rank: 0.8 * match + 0.2 * links };
   // Papers already in the vault after the new ones: they can't be added, so they don't take the top.
   }).sort((a, b) => Number(Boolean(a.in_vault)) - Number(Boolean(b.in_vault)) || b.rank - a.rank || (b.paper.citation_count ?? 0) - (a.paper.citation_count ?? 0));
 }

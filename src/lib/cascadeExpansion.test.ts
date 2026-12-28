@@ -13,7 +13,6 @@ import {
 const cand = (over: Partial<Candidate> & { title?: string; doi?: string | null; cites?: number } = {}): Candidate => ({
   paper: { title: over.title ?? 'Graph drawing aesthetics', authors: ['Ada'], year: 2020, venue: 'J', doi: over.doi === undefined ? '10.1/a' : over.doi, abstract: null, ids: {}, citation_count: over.cites ?? 0 },
   links: over.links ?? [],
-  similarity: over.similarity ?? null,
   in_vault: over.in_vault ?? null,
 });
 
@@ -26,20 +25,19 @@ describe('cascadeExpansion', () => {
     expect(candidateKey(cand({ doi: null, title: 'Graph Drawing!' }))).toBe('t:graph drawing');
   });
 
-  it('mergeCandidates unions the links of a paper found by two sources, and keeps in_vault and the best similarity', () => {
-    const a = cand({ links: [{ seed_id: 's1', how: 'cited_by' }], similarity: 0.4 });
-    const b = cand({ doi: 'https://doi.org/10.1/A', links: [{ seed_id: 's1', how: 'cited_by' }, { seed_id: 's2', how: 'similar' }], similarity: 0.7, in_vault: 'v1' });
+  it('mergeCandidates unions the links of a paper found by two sources, and keeps in_vault', () => {
+    const a = cand({ links: [{ seed_id: 's1', how: 'cited_by' }] });
+    const b = cand({ doi: 'https://doi.org/10.1/A', links: [{ seed_id: 's1', how: 'cited_by' }, { seed_id: 's2', how: 'similar' }], in_vault: 'v1' });
     const [m, ...rest] = mergeCandidates([[a], [b]]);
     expect(rest).toEqual([]);
     expect(m.links).toEqual([{ seed_id: 's1', how: 'cited_by' }, { seed_id: 's2', how: 'similar' }]);
-    expect(m.similarity).toBe(0.7);
     expect(m.in_vault).toBe('v1');
   });
 
-  it('rankCandidates puts a close match with high similarity and links first; citations break ties', () => {
+  it('rankCandidates puts a close word match with links first; citations break ties', () => {
     const corpus = [{ title: 'Graph drawing aesthetics and readability', abstract: 'edge crossings in node link diagrams' }];
-    const close = cand({ title: 'Readability of graph drawing aesthetics', doi: '10.1/c', similarity: 0.9, links: [{ seed_id: 's1', how: 'cites' }] });
-    const far = cand({ title: 'Protein folding with deep networks', doi: '10.1/f', similarity: 0.1 });
+    const close = cand({ title: 'Readability of graph drawing aesthetics', doi: '10.1/c', links: [{ seed_id: 's1', how: 'cites' }] });
+    const far = cand({ title: 'Protein folding with deep networks', doi: '10.1/f' });
     const tieA = cand({ title: 'Unrelated words here', doi: '10.1/t1', cites: 5 });
     const tieB = cand({ title: 'Unrelated words here', doi: '10.1/t2', cites: 50 });
     const ranked = rankCandidates([far, tieA, close, tieB], corpus, 1);
@@ -52,8 +50,8 @@ describe('cascadeExpansion', () => {
   // Live: papers already in the vault link to many seeds, so they filled the top; they can't be added.
   it('rankCandidates puts papers already in the vault after the new ones', () => {
     const corpus = [{ title: 'Graph drawing aesthetics', abstract: null }];
-    const owned = cand({ title: 'Graph drawing aesthetics', doi: '10.1/o', similarity: 0.99, in_vault: 'v1', links: Array.from({ length: 9 }, (_, i) => ({ seed_id: `s${i}`, how: 'cited_by' as const })) });
-    const fresh = cand({ title: 'Protein folding', doi: '10.1/n', similarity: 0.1 });
+    const owned = cand({ title: 'Graph drawing aesthetics', doi: '10.1/o', in_vault: 'v1', links: Array.from({ length: 9 }, (_, i) => ({ seed_id: `s${i}`, how: 'cited_by' as const })) });
+    const fresh = cand({ title: 'Protein folding', doi: '10.1/n' });
     expect(rankCandidates([owned, fresh], corpus, 1).map((r) => r.paper.doi)).toEqual(['10.1/n', '10.1/o']);
   });
 

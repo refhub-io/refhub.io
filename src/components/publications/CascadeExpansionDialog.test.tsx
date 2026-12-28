@@ -16,7 +16,7 @@ const vaultPapers = [
 ];
 const cand = (n: number, links: Candidate['links'], extra: Partial<Candidate> = {}): Candidate => ({
   paper: { title: `Found paper ${n}`, authors: ['Ada', 'Bo'], year: 2020, venue: 'NeurIPS', doi: `10.1/${n}`, abstract: 'transformer attention', ids: {}, citation_count: n },
-  links, similarity: 0.5, in_vault: null, ...extra,
+  links, in_vault: null, ...extra,
 });
 const meta = (source: ExpandSource) => ({ source, seeds_used: 2, seeds_unresolved: [], provider: 'openalex', truncated: false, max_seeds: 50 });
 
@@ -163,10 +163,10 @@ describe('CascadeExpansionDialog', () => {
 
   const allThree = async () => {
     await waitFor(() => expect(requestExpand).toHaveBeenCalledTimes(3));
-    await answer('similar', [cand(1, [{ seed_id: 'v1', how: 'similar' }], { similarity: null })]);
-    await answer('references', [cand(2, [{ seed_id: 'v1', how: 'cited_by' }, { seed_id: 'v2', how: 'cited_by' }], { similarity: null })]);
+    await answer('similar', [cand(1, [{ seed_id: 'v1', how: 'similar' }])]);
+    await answer('references', [cand(2, [{ seed_id: 'v1', how: 'cited_by' }, { seed_id: 'v2', how: 'cited_by' }])]);
     expect(requestSimilarity).not.toHaveBeenCalled();
-    await answer('citing', [cand(3, [{ seed_id: 'v2', how: 'cites' }], { similarity: null })]);
+    await answer('citing', [cand(3, [{ seed_id: 'v2', how: 'cites' }])]);
   };
   const cardOrder = () => screen.getAllByTestId(/^cascade-card-/).map((el) => el.dataset.testid);
 
@@ -214,7 +214,7 @@ describe('CascadeExpansionDialog', () => {
     fireEvent.change(screen.getByRole('textbox', { name: /topic/ }), { target: { value: 'graph drawing' } });
     fireEvent.click(screen.getByRole('button', { name: /search/ }));
     await waitFor(() => expect(requestExpand).toHaveBeenCalledTimes(1));
-    await answer('similar', [cand(1, [], { similarity: null })]);
+    await answer('similar', [cand(1, [])]);
     expect(requestSimilarity).not.toHaveBeenCalled();
     expect(screen.getByTestId('cascade-sim-10.1/1')).toHaveTextContent('—');
   });
