@@ -1,4 +1,5 @@
 import type { DeletionPlan, PaperPlacement } from '@/lib/paperDeletion';
+import { publicationInsert } from '@/lib/tableRows';
 import { useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import type { Database } from '@/integrations/supabase/types';
@@ -70,7 +71,7 @@ export function usePaperActions({
 
     const { data: inserted, error } = await supabase
       .from('publications')
-      .insert(papers.map((pub) => ({ ...pub, user_id: userId, authors: pub.authors || [] })) as Omit<Publication, 'id' | 'created_at' | 'updated_at'>[])
+      .insert(papers.map((pub) => publicationInsert(pub, userId)))
       .select();
     if (error) throw error;
 
