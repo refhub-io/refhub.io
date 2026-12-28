@@ -1,0 +1,16 @@
+# Dependabot: npm updates once a month. Minor and patch updates come as one grouped PR; a major
+# update gets its own PR, since it can break things. Security fixes don't wait for the schedule:
+# with Dependabot alerts and security updates on (repository settings), they open as soon as an
+# advisory is published.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+    commit-message:
+      prefix: deps
