@@ -6,6 +6,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.22.0] - 2026-12-28
+
+### Added
+- **An open tab learns that refhub was updated.** Each production build writes `version.json` (`build/versionFile.ts`). The tab asks for it when it comes back into view and every 30 minutes, skipping the cache, and compares it with its own version (`src/lib/versionCheck.ts`).
+  - When a newer build is deployed, the version pill at the bottom right becomes **update_available · reload**, and so does the "report_bug" row in the phone menu. The hover text names the new version.
+  - On phones, where the bug button stays hidden so it doesn't cover cards, a taller **update** pill (the icon and one word) shows on its own until the reload.
+  - It never reloads on its own, so nothing half-typed is lost. A failed check does nothing.
+  - Why it's needed: a tab left open kept running the old code, because the background prefetch loads every page's code and the only other sign of a new build was a code file that had disappeared (`chunkReload.ts`). Production builds only; the dev server writes no `version.json`.
 ## [3.21.3] - 2026-12-28
 
 ### Changed
