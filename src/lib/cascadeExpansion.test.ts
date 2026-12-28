@@ -55,13 +55,20 @@ describe('cascadeExpansion', () => {
     expect(rankCandidates([owned, fresh], corpus, 1).map((r) => r.paper.doi)).toEqual(['10.1/n', '10.1/o']);
   });
 
-  it('defaultSeeds: the selection first, then the best connected, then the newest, at most max', () => {
+  // Picking papers means those papers: "expand from selected" with 1 ticked used the whole vault.
+  it('defaultSeeds: a selection is the seeds, alone (at most max)', () => {
+    const papers = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
+    expect(defaultSeeds(papers, [], ['b'], 50)).toEqual(['b']);
+    expect(defaultSeeds(papers, [], ['b', 'gone', 'c'], 1)).toEqual(['b']);
+  });
+
+  it('defaultSeeds without a selection: the best connected, then the newest, at most max', () => {
     const papers = [
       { id: 'old', year: 2001, created_at: '2020-01-01' }, { id: 'hub', year: 2010, created_at: '2020-01-02' },
       { id: 'new', year: 2024, created_at: '2024-01-01' }, { id: 'picked', year: 2000, created_at: '2019-01-01' },
     ];
     const relations = [{ publication_id: 'hub', related_publication_id: 'old' }, { publication_id: 'hub', related_publication_id: 'new' }];
-    expect(defaultSeeds(papers, relations, ['picked'], 3)).toEqual(['picked', 'hub', 'new']);
+    expect(defaultSeeds(papers, relations, [], 2)).toEqual(['hub', 'new']);
     expect(defaultSeeds(papers, relations, [], 50)).toHaveLength(4);
   });
 

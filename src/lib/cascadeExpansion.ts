@@ -150,7 +150,7 @@ export function rankCandidates(cs: Candidate[], corpus: CorpusPaper[], round: 1 
   }).sort((a, b) => Number(Boolean(a.in_vault)) - Number(Boolean(b.in_vault)) || b.rank - a.rank || (b.paper.citation_count ?? 0) - (a.paper.citation_count ?? 0));
 }
 
-/** The seeds a round starts with: the selection, then the best connected, then the newest; at most `max`. */
+/** The seeds a round starts with: the selection alone, else the best connected, then the newest; at most `max`. */
 export function defaultSeeds(
   papers: { id: string; year?: number | null; created_at?: string | null }[],
   relations: { publication_id: string; related_publication_id: string }[],
@@ -160,6 +160,7 @@ export function defaultSeeds(
   const degree = new Map<string, number>();
   for (const r of relations) for (const id of [r.publication_id, r.related_publication_id]) degree.set(id, (degree.get(id) ?? 0) + 1);
   const picked = selectedIds.filter((id) => papers.some((p) => p.id === id));
+  if (picked.length) return picked.slice(0, max); // picking papers means those papers
   const rest = papers.filter((p) => !picked.includes(p.id)).sort((a, b) =>
     (degree.get(b.id) ?? 0) - (degree.get(a.id) ?? 0) || String(b.created_at ?? '').localeCompare(String(a.created_at ?? '')));
   return [...picked, ...rest.map((p) => p.id)].slice(0, max);

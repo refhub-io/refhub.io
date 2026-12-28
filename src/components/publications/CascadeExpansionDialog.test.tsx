@@ -282,4 +282,11 @@ describe('CascadeExpansionDialog', () => {
     const chips = within(screen.getByTestId('cascade-filters')).getAllByRole('button').map((b) => b.textContent);
     expect(chips).toEqual(['all', 'new only', 'cites', 'cited by']);
   });
+
+  it('papers you ticked are the seeds, and the dialog says how many of the vault it uses', async () => {
+    renderDialog({ initialSelection: ['v2'] });
+    await waitFor(() => expect(requestExpand).toHaveBeenCalledTimes(3));
+    expect(pending.every((p) => JSON.stringify(p.body.seeds) === '["v2"]')).toBe(true);
+    expect(screen.getByText('1 of 2 selected')).toBeInTheDocument();
+  });
 });

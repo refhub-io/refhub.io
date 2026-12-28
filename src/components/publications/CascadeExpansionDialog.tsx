@@ -184,7 +184,8 @@ export function CascadeExpansionDialog({ open, onOpenChange, vaultId, vaultName,
     return round.similarity.scores.get(c.key) ?? null;
   };
   const roundLoading = !!round && (round.body.topic ? round.sources.similar?.state === 'loading' : SOURCES.some((src) => !round.sources[src] || round.sources[src]!.state === 'loading'));
-  const overCap = seedPapers.length > maxSeeds;
+  // The seeds are a subset (a selection, or the cap): say so, and let them be changed.
+  const seedsAreSubset = seedPapers.length > maxSeeds || (seeds.length > 0 && seeds.length < seedPapers.length);
   const round2Seeds = addedInRound1.slice(0, maxSeeds).map((a) => a.id);
 
   return (
@@ -203,7 +204,7 @@ export function CascadeExpansionDialog({ open, onOpenChange, vaultId, vaultName,
             </form>
           )}
 
-          {overCap && (
+          {seedsAreSubset && (
             <div className="space-y-2">
               <div className="flex items-center gap-2 font-mono text-xs text-muted-foreground">
                 <span>{`${seeds.length} of ${seedPapers.length} selected`}</span>
