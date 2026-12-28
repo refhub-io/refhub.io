@@ -45,6 +45,15 @@ const sections = [
     ],
   },
   {
+    heading: "bibbi, the research assistant",
+    body: [
+      "bibbi answers questions about your vaults using a language model key of your own, from a provider you choose (openai, mistral, deepseek, gemini, or an openai-compatible endpoint you set up). refhub checks the key with the provider and stores it encrypted; you only ever see its last four characters, and you can remove it in account settings at any time. for a custom endpoint we also store its address. refhub doesn't pay for or see your usage with the provider.",
+      "what you ask, and the paper details bibbi reads to answer (such as titles, authors, abstracts, notes and tags, and sections of a paper's pdf when bibbi opens it), are sent to the provider you choose and handled under its own terms and privacy policy.",
+      "chats, with their messages and the changes bibbi proposed in them, are deleted 7 days after their last message. text bibbi extracts from a pdf (your google drive copy or the paper's pdf link) is kept for 7 days so the next question doesn't download it again, and is also deleted with the paper or your account.",
+      "bibbi can propose changes, such as tags, a relation between papers, a note, a paper for your inbox, or a paper's star or reading status. nothing changes until you approve one; it is then made as you, with your access checked again.",
+    ],
+  },
+  {
     heading: "sharing",
     body: [
       "we do not sell personal information. we may share information with service providers and infrastructure vendors that help us host, authenticate, secure, analyze, or support refhub, subject to appropriate contractual or operational safeguards.",
@@ -80,7 +89,7 @@ export default function PrivacyPolicy() {
       title="privacy policy"
       eyebrow="privacy"
       summary="refhub collects the minimum information needed to operate account access, save your research workspace, and keep the service secure and reliable."
-      lastUpdated="december 27, 2026"
+      lastUpdated="december 28, 2026"
       icon="privacy"
       sections={[...sections]}
     />
