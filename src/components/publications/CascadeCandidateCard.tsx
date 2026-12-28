@@ -20,7 +20,8 @@ function linkPills(links: CandidateLink[], seedTitle: (id: string) => string): {
 }
 
 /**
- * One paper found by cascading citation expansion: title, byline, its TF-IDF match against the vault,
+ * One paper found by cascading citation expansion: title, byline, its similarity to the seeds (one
+ * score; the TF-IDF match ranks the list but isn't shown),
  * how it was found, where it came from (`origin`), and the add button (disabled when it's already in
  * the vault). Similarity arrives after the cards (the round's last call): a shimmer until then, in a
  * slot of fixed width so nothing moves when the number lands.
@@ -39,7 +40,6 @@ export function CascadeCandidateCard({ candidate, similarity, seedTitle, origin,
   const { paper } = candidate;
   const authors = paper.authors.length > 3 ? `${paper.authors.slice(0, 3).join(', ')} et al.` : paper.authors.join(', ');
   const inVault = Boolean(candidate.in_vault);
-  const match = Math.max(0, Math.min(1, candidate.match));
   return (
     <div
       id={`cascade-card-${candidate.key}`}
@@ -66,17 +66,18 @@ export function CascadeCandidateCard({ candidate, similarity, seedTitle, origin,
         </Button>
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-1.5">
-        <span className="font-mono text-xs font-bold text-primary" title="how well it matches the vault's words (tf-idf)">{match.toFixed(2)}</span>
-        <span aria-hidden="true" className="h-1 w-14 overflow-hidden rounded bg-muted"><span className="block h-full bg-primary" style={{ width: `${Math.round(match * 100)}%` }} /></span>
         <span
           data-testid={`cascade-sim-${candidate.key}`}
           data-state={similarity === 'loading' ? 'loading' : 'done'}
-          title={similarity === 'loading' ? 'similarity loading' : similarity == null ? 'no similarity data' : 'similarity to your papers (specter2 embeddings)'}
-          className="inline-flex w-[4.25rem] items-center gap-1 font-mono text-[10.5px] text-muted-foreground"
+          title={similarity === 'loading' ? 'similarity loading' : similarity == null ? 'no similarity data' : 'how close it is to your papers in meaning (specter2 embeddings)'}
+          className="inline-flex w-[9rem] items-center gap-1.5 font-mono text-[10.5px] text-muted-foreground"
         >
-          <span>sim</span>
           {similarity === 'loading'
-            ? <Skeleton className="h-3 w-7" />
+            ? <Skeleton className="h-1 w-12" />
+            : <span aria-hidden="true" className="h-1 w-12 overflow-hidden rounded bg-muted">{similarity != null && <span data-testid="cascade-similarity-bar" className="block h-full bg-primary" style={{ width: `${Math.round(Math.max(0, Math.min(1, similarity)) * 100)}%` }} />}</span>}
+          <span>similarity</span>
+          {similarity === 'loading'
+            ? <Skeleton className="h-3 w-6" />
             : <span className="font-bold text-foreground">{similarity == null ? '—' : Math.max(0, Math.min(1, similarity)).toFixed(2)}</span>}
         </span>
         {inVault && <span className={cn(PILL, NEUTRAL)}>in vault</span>}

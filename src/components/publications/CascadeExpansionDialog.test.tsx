@@ -265,4 +265,21 @@ describe('CascadeExpansionDialog', () => {
     expect(screen.getByText('from your vault').className).toMatch(/(^| )hidden( |$)/);
     expect(screen.getByText('from your vault').className).toMatch(/sm:inline/);
   });
+
+  // One score: similarity (embeddings), a primary bar; the word match ranks, unseen. No "similar" chip.
+  it('each card shows one score, similarity, as a bar; the filters are all, new only, cites, cited by', async () => {
+    renderDialog();
+    await allThree();
+    const card = screen.getByTestId('cascade-card-10.1/1');
+    expect(within(card).queryByTestId('cascade-words-bar')).toBeNull();
+    expect(card).not.toHaveTextContent(/words|0\.\d\d.*0\.\d\d/);
+    expect(within(card).getByTestId('cascade-sim-10.1/1')).toHaveAttribute('data-state', 'loading');
+    await act(async () => { similarityCalls[0].resolve(new Map([['10.1/1', 0.9]])); });
+    const bar = within(card).getByTestId('cascade-similarity-bar');
+    expect(bar.className).toMatch(/bg-primary/);
+    expect(bar.style.width).toBe('90%');
+    expect(screen.getByTestId('cascade-sim-10.1/1')).toHaveTextContent('similarity0.90');
+    const chips = within(screen.getByTestId('cascade-filters')).getAllByRole('button').map((b) => b.textContent);
+    expect(chips).toEqual(['all', 'new only', 'cites', 'cited by']);
+  });
 });

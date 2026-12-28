@@ -18,9 +18,9 @@ export const EXPAND_DIALOG_FRAME = 'dialog-mobile max-w-[100vw] p-0 border-2 bg-
 
 const SOURCES: ExpandSource[] = ['similar', 'references', 'citing'];
 const SOURCE_LABEL: Record<ExpandSource, string> = { similar: 'similar', references: 'references', citing: 'citing' };
-type Filter = 'all' | 'new' | 'similar' | 'cites' | 'cited_by';
+type Filter = 'all' | 'new' | 'cites' | 'cited_by';
 const FILTERS: { value: Filter; label: string }[] = [
-  { value: 'all', label: 'all' }, { value: 'new', label: 'new only' }, { value: 'similar', label: 'similar' },
+  { value: 'all', label: 'all' }, { value: 'new', label: 'new only' },
   { value: 'cites', label: 'cites' }, { value: 'cited_by', label: 'cited by' },
 ];
 type Sort = 'best' | 'similar' | 'year' | 'citations';
