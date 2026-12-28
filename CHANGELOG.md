@@ -6,6 +6,21 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.27.0] - 2026-12-28
+
+### Added
+- **`d` opens find_duplicates** (#543), like `a` for vault analytics and `t` for manage tags. It works in all_papers, and in a vault for owners and editors. It's shown on the button and in the help center. `Ctrl+D` stays "deselect all".
+
+### Fixed
+- **Hovering the analytics graph highlights the paper under the pointer, on large vaults too** (#514).
+  - **Finding the hovered paper was already correct.** Measured paper by paper in Chrome and Firefox, at the initial fit and after zooming and panning, on a vault of 803 papers.
+  - **The highlight lagged behind the pointer:** every redraw also painted all the relations onto the graph library's hidden hover canvas, thousands of lines that do nothing because relations can't be hovered. On large vaults the frame that shows the highlight was slow, so the highlight trailed the pointer and landed on papers it had already passed.
+  - **Relations no longer take a hover area.** In headless Firefox on a 500-paper, 3,491-relation vault, the slowest frames went from 73–87 ms to 34–35 ms.
+- **A hovered paper's labels no longer pile up.**
+  - The hovered paper's label always shows.
+  - Its neighbours' labels (best connected first) and the relation types follow, each left out where it would overlap one already placed.
+  - The library's tooltip at the pointer, which repeated the label and covered a neighbour's, is off.
+
 ## [3.26.3] - 2026-12-28
 
 ### Changed
