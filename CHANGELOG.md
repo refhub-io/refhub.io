@@ -23,6 +23,10 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
 
 ### Removed
 - `PageLoadingShell` and `SidebarDndBoundary`: the app shell does their work.
+## [3.20.8] - 2026-12-28
+
+### Changed
+- **Claude's listing link is the readable directory address**, `https://claude.ai/directory/connectors/refhub`, in the connected apps card's "add to claude" button and the help center's ai workflows guide. The button shows the address on hover, so people see where it goes.
 
 ## [3.20.7] - 2026-12-28
 

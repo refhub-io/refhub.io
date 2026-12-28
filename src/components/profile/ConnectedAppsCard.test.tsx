@@ -44,6 +44,8 @@ describe('ConnectedAppsCard directory listings', () => {
       { app: 'chatgpt', url: null },
     ]} />);
     expect(screen.getByRole('link', { name: /add to claude/i })).toHaveAttribute('href', 'https://claude.example/refhub');
+    // the address shows on hover, so people see where the button goes
+    expect(screen.getByRole('link', { name: /add to claude/i })).toHaveAttribute('title', 'https://claude.example/refhub');
     const pending = screen.getByRole('button', { name: /add to chatgpt/i });
     expect(pending).toBeDisabled();
     expect(pending.textContent).toMatch(/pending/i);
@@ -53,7 +55,7 @@ describe('ConnectedAppsCard directory listings', () => {
     const { CHAT_APP_LISTINGS } = await import('@/config/chatAppListings');
     expect(CHAT_APP_LISTINGS.map((l) => l.app)).toEqual(['claude', 'chatgpt']);
     render(<ConnectedAppsCard apps={[]} onDisconnect={vi.fn()} />);
-    expect(screen.getByRole('link', { name: /add to claude/i })).toHaveAttribute('href', 'https://claude.ai/plugins/id/plugin_01Tn6rr8j1Xy2cjEKbMCwgAq');
+    expect(screen.getByRole('link', { name: /add to claude/i })).toHaveAttribute('href', 'https://claude.ai/directory/connectors/refhub');
     expect(screen.getByRole('button', { name: /add to chatgpt/i })).toBeDisabled();
   });
 });
