@@ -5,6 +5,9 @@ import { Publication, PublicationRelation, Tag, PublicationTag } from '@/types/d
 import { ErrorBoundary } from '@/components/errors/ErrorBoundary';
 import { importWithReload } from '@/lib/chunkReload';
 
+/** The analytics dialog's frame, shared with its loading dialog (LoadingDialog) so nothing moves. */
+export const ANALYTICS_DIALOG_FRAME = 'max-w-[95vw] w-[95vw] h-[90vh] sm:h-[92vh] flex flex-col bg-card/95 backdrop-blur-xl border-2 p-3 sm:p-5';
+
 const RelationshipGraphPanel = lazy(importWithReload(() =>
   import('./RelationshipGraph').then((m) => ({ default: m.RelationshipGraphPanel }))
 ));
@@ -47,7 +50,7 @@ export function CollectionAnalytics({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[95vw] w-[95vw] h-[90vh] sm:h-[92vh] flex flex-col bg-card/95 backdrop-blur-xl border-2 p-3 sm:p-5">
+      <DialogContent className={ANALYTICS_DIALOG_FRAME}>
         <DialogHeader className="pb-1 shrink-0">
           <DialogTitle className="text-lg sm:text-xl font-bold flex flex-col sm:flex-row items-start sm:items-center gap-2 font-mono">
             <span className="whitespace-nowrap">// vault_analytics</span>

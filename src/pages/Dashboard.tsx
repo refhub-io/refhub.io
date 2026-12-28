@@ -8,7 +8,9 @@ import { PublicationDialog } from '@/components/publications/PublicationDialog';
 import { PublicationViewDialog } from '@/components/publications/PublicationViewDialog';
 import { findSharedPublications } from '@/lib/sharedPublications';
 import { AddImportDialog } from '@/components/publications/AddImportDialog';
-import { DuplicateCheckDialog } from '@/components/publications/DuplicateCheckDialog';
+import { DUPLICATES_DIALOG_FRAME, DuplicateCheckDialog } from '@/components/publications/DuplicateCheckDialog';
+import { LoadingDialog } from '@/components/ui/LoadingDialog';
+import { cn } from '@/lib/utils';
 import { ExportDialog } from '@/components/publications/ExportDialog';
 import { useBibtexExport } from '@/hooks/useBibtexExport';
 import { useTagActions } from '@/hooks/useTagActions';
@@ -274,6 +276,13 @@ export default function Dashboard() {
         onAddToVaults={handleAddToVaults}
       />
 
+      <LoadingDialog
+        open={isDupeCheckOpen && library == null}
+        onOpenChange={setIsDupeCheckOpen}
+        title="find duplicates"
+        message="loading_papers"
+        className={cn(DUPLICATES_DIALOG_FRAME, 'sm:h-[50vh]')}
+      />
       <DuplicateCheckDialog
         open={isDupeCheckOpen && library != null}
         onOpenChange={setIsDupeCheckOpen}
