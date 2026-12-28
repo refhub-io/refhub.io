@@ -6,6 +6,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.20.9] - 2026-12-28
+
+### Security
+- **Dependency advisories fixed** (`npm audit fix`, lockfile only):
+  - parse5 7.3.0 → 8.1.1 (high: a denial of service with malformed text, [GHSA-wp8c-jm64-5g84](https://github.com/advisories/GHSA-wp8c-jm64-5g84)). It parses the HTML inside markdown notes (rehype-raw, rehype-katex), so a crafted note in a shared vault could stall the reader's tab.
+  - postcss-selector-parser 6.1.5 → 6.1.6 (moderate: slow parsing of crafted selectors, build-time only).
+  - Through those: hast-util-from-html 2.1.0, hast-util-raw 9.2.2, entities 9.0.0.
+  - `npm audit --omit=dev` now finds nothing.
+
 ## [3.20.8] - 2026-12-28
 
 ### Changed
