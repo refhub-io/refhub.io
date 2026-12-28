@@ -260,7 +260,7 @@ export default function CodexTopic() {
               onExportBibtex={(pubs) => {
                 if (pubs.length > 0) setExportPublications(pubs);
               }}
-              onMobileMenuOpen={openMobileMenu}
+              onMobileMenuOpen={user ? openMobileMenu : undefined}
             />
           </>
         )}
@@ -297,7 +297,7 @@ export default function CodexTopic() {
               onExportBibtex={(pubs) => {
                 if (pubs.length > 0) setExportPublications(pubs);
               }}
-              onMobileMenuOpen={openMobileMenu}
+              onMobileMenuOpen={user ? openMobileMenu : undefined}
             />
           </div>
         )}

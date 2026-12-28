@@ -21,6 +21,7 @@ vi.mock('@/hooks/useVaultDragAndDrop', () => ({
     return { sensors: [], handleDragStart: vi.fn(), handleDragEnd: vi.fn(), handleDragCancel: vi.fn(), orderedOwnedVaults: [], orderedSharedVaults: [], droppableVaultIds: new Set(), activeDrag: null };
   },
 }));
+// The signed-in shell is a lazy chunk; its Sidebar import resolves to this mock too.
 vi.mock('./Sidebar', async () => {
   const { useEffect } = await import('react');
   return {
@@ -69,11 +70,11 @@ beforeEach(() => {
 });
 
 describe('AppShell', () => {
-  it('keeps one sidebar across navigation', () => {
+  it('keeps one sidebar across navigation', async () => {
     renderAt('/a');
-    expect(screen.getByTestId('sidebar')).toBeInTheDocument();
+    expect(await screen.findByTestId('sidebar')).toBeInTheDocument();
     fireEvent.click(screen.getByText('go /b'));
-    expect(screen.getByText('page b')).toBeInTheDocument();
+    expect(await screen.findByText('page b')).toBeInTheDocument();
     expect(mounts.sidebar).toBe(1);
   });
 
@@ -93,38 +94,42 @@ describe('AppShell', () => {
     expect(screen.queryByTestId('sidebar')).not.toBeInTheDocument();
   });
 
-  it('opens the vault dialog from the sidebar on any page, and from ?createVault=1 / ?openVault=', () => {
+  it('opens the vault dialog from the sidebar on any page', async () => {
     renderAt('/a');
+    await screen.findByTestId('sidebar');
     act(() => (mounts.last!.onCreateVault as () => void)());
-    expect(screen.getByRole('dialog')).toHaveTextContent('vault dialog new');
+    expect(await screen.findByRole('dialog')).toHaveTextContent('vault dialog new');
     act(() => (dialog.props!.onOpenChange as (o: boolean) => void)(false));
     act(() => (mounts.last!.onEditVault as (v: { id: string }) => void)({ id: 'v1' }));
-    expect(screen.getByRole('dialog')).toHaveTextContent('vault dialog v1');
+    expect(await screen.findByRole('dialog')).toHaveTextContent('vault dialog v1');
   });
 
-  it('?createVault=1 and ?openVault=<id> open the dialog on any shell page', () => {
+  it('?createVault=1 and ?openVault=<id> open the dialog on any shell page', async () => {
     renderAt('/a?createVault=1');
-    expect(screen.getByRole('dialog')).toHaveTextContent('vault dialog new');
+    expect(await screen.findByRole('dialog')).toHaveTextContent('vault dialog new');
   });
 
-  it('the ⋮ button opens the profile modal on every page', () => {
+  it('the ⋮ button opens the profile modal on every page', async () => {
     renderAt('/a');
+    await screen.findByTestId('sidebar');
     act(() => (mounts.last!.onEditProfile as () => void)());
-    expect(screen.getByRole('dialog')).toHaveTextContent('profile dialog');
+    expect(await screen.findByRole('dialog')).toHaveTextContent('profile dialog');
   });
 
   it('papers dropped on a vault go to the page that registered a drop handler', async () => {
     renderAt('/drop');
+    await screen.findByText('dropper page');
     await act(async () => { await dnd.options!.onAddPublicationsToVault!(['p1', 'p2'], 'v1'); });
     expect(dropped).toEqual([['v1', ['p1', 'p2']]]);
   });
 
-  it('highlights the vault in the address', () => {
+  it('highlights the vault in the address', async () => {
     render(
       <MemoryRouter initialEntries={['/vault/v1']}>
         <Routes><Route element={<AppShell />}><Route path="/vault/:id" element={<p>vault</p>} /></Route></Routes>
       </MemoryRouter>,
     );
+    await screen.findByTestId('sidebar');
     expect(mounts.last!.selectedVaultId).toBe('v1');
   });
 });

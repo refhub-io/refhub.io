@@ -89,7 +89,8 @@ interface PublicationListProps {
   onExportBibtex: (pubs: Publication[]) => void;
   onDiscoverRelated?: (pubs: Publication[]) => void;
   onDiscoverByTopic?: () => void;
-  onMobileMenuOpen: () => void;
+  /** Opens the app shell's sidebar on phones; left out (signed out, no sidebar), there's no menu button. */
+  onMobileMenuOpen?: () => void;
   onOpenGraph?: () => void;
   onEditVault?: (vault: Vault) => void;
   // Tag management props (optional - only shown if canEdit is true)
@@ -564,10 +565,12 @@ export function PublicationList({
       {/* Header */}
       <header ref={headerRef} className="contents lg:block lg:bg-card/50 lg:shadow-md lg:shadow-black/5 dark:lg:shadow-black/20 lg:backdrop-blur-xl lg:border-b-2 lg:border-border lg:px-8 lg:py-4 lg:shrink-0 lg:sticky lg:top-0 lg:z-10">
         <div className="flex items-center gap-1 sm:gap-3 bg-card/95 px-3 sm:px-4 pt-2 lg:bg-transparent lg:p-0">
-          <MobileMenuButton 
-            onClick={onMobileMenuOpen}
-            className="shrink-0"
-          />
+          {onMobileMenuOpen && (
+            <MobileMenuButton
+              onClick={onMobileMenuOpen}
+              className="shrink-0"
+            />
+          )}
 
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2">

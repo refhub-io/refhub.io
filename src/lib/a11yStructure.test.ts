@@ -10,7 +10,9 @@ describe('page structure for assistive technology', () => {
   // The app shell (#511) draws the one main landmark, signed in or out; the pages inside it don't
   // draw another (a <main> inside <main> confuses screen readers).
   it('the app shell marks the page content as the main landmark, signed in and signed out', () => {
-    expect(src('src/components/layout/AppShell.tsx').match(/<main[\s>]/g)?.length).toBe(2);
+    // signed out in AppShell, signed in in its lazily loaded SignedInShell: one each
+    expect(src('src/components/layout/AppShell.tsx').match(/<main[\s>]/g)?.length).toBe(1);
+    expect(src('src/components/layout/SignedInShell.tsx').match(/<main[\s>]/g)?.length).toBe(1);
   });
 
   it.each(['Dashboard', 'VaultDetail', 'PublicVaultSimple', 'CodexTopic', 'TheCodex', 'Users', 'UserProfile', 'Inbox', 'Activity', 'BibbiChat', 'SmartCollections', 'SmartCollectionDetail'])(

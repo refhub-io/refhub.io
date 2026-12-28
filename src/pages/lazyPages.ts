@@ -42,9 +42,47 @@ export const pages = Object.fromEntries(
   Object.entries(pageImports).map(([name, factory]) => [name, lazy(importWithReload(factory))]),
 ) as unknown as Record<PageName, ComponentType>;
 
-/** Fetches every page's chunk in the background, once the browser is idle after the first load. */
+/** Starts loading one page's code now (the lazy page then finds it loading or loaded). */
+export function preloadPage(name: PageName) {
+  void pageImports[name]().catch(() => {});
+}
+
+const SETTLE_MS = 10_000;
+const INTERACTIONS = ['pointerdown', 'keydown', 'scroll', 'touchstart'] as const;
+
+/**
+ * Runs `run` once the page has settled: at the visitor's first interaction, or 10 s after the page
+ * has loaded, whichever comes first. Returns a function that cancels it.
+ */
+export function whenSettled(run: () => void, { delayMs = SETTLE_MS }: { delayMs?: number } = {}): () => void {
+  let done = false;
+  let timer: number | undefined;
+  const fire = () => {
+    if (done) return;
+    done = true;
+    cleanup();
+    run();
+  };
+  const startTimer = () => { timer = window.setTimeout(fire, delayMs); };
+  const cleanup = () => {
+    if (timer !== undefined) window.clearTimeout(timer);
+    window.removeEventListener('load', startTimer);
+    for (const type of INTERACTIONS) window.removeEventListener(type, fire);
+  };
+  for (const type of INTERACTIONS) window.addEventListener(type, fire, { passive: true, once: true });
+  if (document.readyState === 'complete') startTimer();
+  else window.addEventListener('load', startTimer, { once: true });
+  return () => { done = true; cleanup(); };
+}
+
+/**
+ * Fetches every page's chunk in the background, once the first page has settled (whenSettled) and
+ * the browser is idle: started at once, it ran while the first page was still drawing, which phones
+ * paid for (#511).
+ */
 export function prefetchPages(): () => void {
   let cancelled = false;
+  let idleHandle: number | undefined;
   const run = () => {
     if (cancelled) return;
     // One at a time: the background fetches shouldn't compete with the page the visitor is on.
@@ -54,10 +92,13 @@ export function prefetchPages(): () => void {
     );
   };
   const idle = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 2000));
-  const handle = idle(run);
+  const cancelSettle = whenSettled(() => { idleHandle = idle(run); });
   return () => {
     cancelled = true;
-    if (window.cancelIdleCallback) window.cancelIdleCallback(handle);
-    else window.clearTimeout(handle);
+    cancelSettle();
+    if (idleHandle !== undefined) {
+      if (window.cancelIdleCallback) window.cancelIdleCallback(idleHandle);
+      else window.clearTimeout(idleHandle);
+    }
   };
 }

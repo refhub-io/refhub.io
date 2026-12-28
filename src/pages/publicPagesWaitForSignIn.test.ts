@@ -29,3 +29,10 @@ describe('pages inside the app shell', () => {
     expect(read('src/components/layout/AppShell.tsx')).toMatch(/if \(loading\) return <PageLoader message="loading_refhub" fullScreen \/>;/);
   });
 });
+
+describe('public pages signed out', () => {
+  it.each(['PublicVaultSimple', 'CodexTopic'])('%s shows no menu button without a sidebar to open', (page) => {
+    const src = read(`src/pages/${page}.tsx`);
+    expect(src).not.toMatch(/onMobileMenuOpen=\{openMobileMenu\}/);
+  });
+});
