@@ -24,6 +24,19 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
   - chats, their messages and proposals are deleted 7 days after the last message, and pdf text is kept 7 days;
   - nothing changes until you approve a proposal.
 - **Dependabot** (`.github/dependabot.yml`): npm updates once a month, minor and patch grouped into one PR, majors on their own. The same config went to the API, CLI, extension and QR repos.
+## [3.21.1] - 2026-12-28
+
+### Fixed
+- **Signing in no longer crashes the app** (3.21.0, #511). Signing in lands on `/`, which sits outside the app shell and drew the Dashboard itself; the Dashboard needs the shell, so the page showed "something went wrong" for everyone signed in. `/` now only redirects: signed out to `/about`, to profile setup if it isn't done, otherwise to `/dashboard`, inside the shell.
+
+### Added
+- **Checks that keep pages needing the shell inside it:**
+  - `src/appShellRoutes.test.ts` reads the route table. It fails if a page that uses the shell (`useAppShell`, `useShellDropHandler`) is routed outside `<AppShell>`, or drawn by a page routed outside it. It fails on 3.21.0's code with "Index (outside the shell) draws Dashboard".
+  - `src/pages/Index.test.tsx`: `/` sends someone signed in to `/dashboard`.
+  - e2e (`dashboard` view): `/` signed in goes to the dashboard, with the sidebar. The earlier views opened `/dashboard` directly.
+
+### Changed
+- `package.json` is back past 3.21.0. 3.20.9 merged after 3.21.0, and its version was taken in the merge.
 
 ## [3.20.9] - 2026-12-28
 
