@@ -6,6 +6,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.20.7] - 2026-12-28
+
+### Changed
+- **refhub is in Claude's connector directory:** `https://claude.ai/directory/refhub` (approved and published 2026-12-28; part of refhub-io/.netlify#102).
+  - In connected apps, **add to claude** is now a link to the listing. **add to chatgpt** stays "pending review".
+  - The claude.ai step of the "refhub in claude and chatgpt" guide and the help center's ai workflows guide now start with the directory, with the custom connector as the other way in.
+
 ## [3.20.6] - 2026-12-28
 
 ### Added
