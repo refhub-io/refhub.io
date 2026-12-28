@@ -51,7 +51,7 @@ copy the secret when it is created — refhub only shows the key prefix later. a
 
 ### 2. install the cli
 
-requires node ≥ 18.
+requires node 22.12 or newer. on node 18 or 20, install the last 3.x instead: `npm install -g @refhub/cli@3`.
 
 ```bash
 npm install -g @refhub/cli
