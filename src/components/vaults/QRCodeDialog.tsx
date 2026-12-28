@@ -250,7 +250,7 @@ export function QRCodeDialog({ vault, onVaultUpdate }: QRCodeDialogProps) {
           </Button>
         </DialogTrigger>
         {canShare && (
-          <DialogContent className="vault-qr-dialog w-[calc(100vw-2rem)] max-w-sm max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain rounded-2xl sm:rounded-2xl border-2 bg-card p-4 sm:p-5 [&>button]:grid [&>button]:size-9 [&>button]:place-items-center">
+          <DialogContent className="vault-qr-dialog w-[calc(100vw-2rem)] max-w-sm sm:max-w-[30rem] max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain rounded-2xl sm:rounded-2xl border-2 bg-card p-4 sm:p-5 [&>button]:grid [&>button]:size-9 [&>button]:place-items-center">
             <DialogHeader className="shrink-0 pr-9">
               <DialogTitle className="font-mono leading-6">
                 // <span className="text-primary">share_vault</span>
@@ -260,7 +260,7 @@ export function QRCodeDialog({ vault, onVaultUpdate }: QRCodeDialogProps) {
 
             <div
               ref={qrRef}
-              className="vault-qr-image flex aspect-square w-full max-w-[224px] sm:max-w-[272px] shrink-0 self-center items-center justify-center overflow-hidden rounded-xl bg-background"
+              className="vault-qr-image flex aspect-square w-full sm:max-w-[400px] shrink-0 self-center items-center justify-center overflow-hidden rounded-xl bg-background"
             >
               {customQrLoading ? (
                 <span role="status" className="font-mono text-sm text-muted-foreground">generating_qr...</span>
