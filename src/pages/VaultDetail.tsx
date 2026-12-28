@@ -1,4 +1,7 @@
 import { QRCodeDialog } from '@/components/vaults/QRCodeDialog';
+import { DUPLICATES_DIALOG_FRAME, DuplicateCheckDialog } from '@/components/publications/DuplicateCheckDialog';
+import { loadLibraryForCopies, tagCounter } from '@/lib/dupeMerge';
+import { cn } from '@/lib/utils';
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { Link, Navigate, useParams, useNavigate, useLocation } from 'react-router-dom';
 import { BrandMark } from '@/components/branding/BrandMark';
@@ -133,6 +136,7 @@ function VaultDetailPage() {
   // Whether the vault dialog shows a vault the user owns. It can be any vault from the sidebar,
   // so this page's isOwner doesn't decide it.
   const [isGraphOpen, setIsGraphOpen] = useState(false);
+  const [isDupeCheckOpen, setIsDupeCheckOpen] = useState(false);
   const [isHealthCheckOpen, setIsHealthCheckOpen] = useState(false);
 
   const [deleteConfirmation, setDeleteConfirmation] = useState<Publication | null>(null);
@@ -220,7 +224,7 @@ function VaultDetailPage() {
   // What needs every paper (analytics, the health check, discovery, linking papers in the edit
   // dialog) gets the whole vault, loaded when one of them opens (#295). A change drops that copy and
   // a fresh one loads; meanwhile the last one stands in, so an open dialog doesn't close mid-task.
-  const needsWholeVault = isGraphOpen || isHealthCheckOpen || isAugmentDialogOpen || isPublicationDialogOpen;
+  const needsWholeVault = isGraphOpen || isDupeCheckOpen || isHealthCheckOpen || isAugmentDialogOpen || isPublicationDialogOpen;
   // While something here needs the whole vault, the context keeps it loaded, and loads it again
   // after a change while still showing the last copy (#265). Leaving the page stops that.
   useEffect(() => {
@@ -679,6 +683,7 @@ function VaultDetailPage() {
           } : undefined}
           onMobileMenuOpen={openMobileMenu}
           onOpenGraph={() => setIsGraphOpen(true)}
+          onFindDuplicates={canEdit ? () => setIsDupeCheckOpen(true) : undefined}
           onEditVault={isOwner && currentVault ? () => openEditVault(vault, {
             // The panel works on its own copy of the papers and changes only their sections, so
             // only those fields come back: other changes made meanwhile stay.
@@ -780,6 +785,25 @@ function VaultDetailPage() {
       />
 
 
+      <LoadingDialog
+        open={isDupeCheckOpen && wholeVaultReady == null}
+        onOpenChange={setIsDupeCheckOpen}
+        title="find duplicates"
+        message="loading_papers"
+        className={cn(DUPLICATES_DIALOG_FRAME, 'sm:h-[50vh]')}
+      />
+      {currentVault && (
+        <DuplicateCheckDialog
+          open={isDupeCheckOpen && wholeVaultReady != null}
+          onOpenChange={setIsDupeCheckOpen}
+          publications={wholeVaultReady?.publications ?? []}
+          vaults={[currentVault]}
+          vaultCopies={[]}
+          tagCount={tagCounter(wholeVaultReady?.publicationTags)}
+          onMergeComplete={() => { void refreshVaultContent(); }}
+          scope={{ vaultId: currentVault.id, userId: user?.id, loadLibrary: loadLibraryForCopies }}
+        />
+      )}
       <LoadingDialog
         open={isGraphOpen && wholeVaultReady == null}
         onOpenChange={setIsGraphOpen}

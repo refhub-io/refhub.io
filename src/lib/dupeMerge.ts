@@ -79,6 +79,29 @@ export interface MergePlan {
   droppedCopyReplacements: Array<{ droppedCopyId: string; keptCopyId: string }>;
 }
 
+/**
+ * The bibliographic fields the kept record ends with: empty sides take the other's value, equal ones
+ * stay, and conflicting ones take the chosen side (the kept side by default).
+ */
+function chosenFields(left: Publication, right: Publication, survivor: Side, fieldChoices: Partial<Record<BibliographicField, Side>>): Partial<Publication> {
+  const patch: Partial<Publication> = {};
+  for (const field of BIBLIOGRAPHIC_FIELDS) {
+    const l = left[field];
+    const r = right[field];
+    let value: unknown;
+    if (isEmpty(l)) value = r;
+    else if (isEmpty(r)) value = l;
+    else if (comparable(l) === comparable(r)) value = l;
+    else value = (fieldChoices[field] ?? survivor) === 'left' ? l : r;
+    // Written unconditionally: the caller may pass a display-merged survivor
+    // object (Dashboard borrows missing bibliographic fields from vault copies
+    // for display) that already shows this value while the DB row doesn't —
+    // diffing against it would silently drop the user's resolved choice.
+    (patch as Record<string, unknown>)[field] = value;
+  }
+  return patch;
+}
+
 export function buildMergePlan(
   left: Publication,
   right: Publication,
@@ -88,21 +111,7 @@ export function buildMergePlan(
   const survivor = decisions.survivor === 'left' ? left : right;
   const loser = decisions.survivor === 'left' ? right : left;
 
-  const survivorPatch: Partial<Publication> = {};
-  for (const field of BIBLIOGRAPHIC_FIELDS) {
-    const l = left[field];
-    const r = right[field];
-    let value: unknown;
-    if (isEmpty(l)) value = r;
-    else if (isEmpty(r)) value = l;
-    else if (comparable(l) === comparable(r)) value = l;
-    else value = (decisions.fieldChoices[field] ?? decisions.survivor) === 'left' ? l : r;
-    // Written unconditionally: the caller may pass a display-merged survivor
-    // object (Dashboard borrows missing bibliographic fields from vault copies
-    // for display) that already shows this value while the DB row doesn't —
-    // diffing against it would silently drop the user's resolved choice.
-    (survivorPatch as Record<string, unknown>)[field] = value;
-  }
+  const survivorPatch = chosenFields(left, right, decisions.survivor, decisions.fieldChoices);
 
   const conflicts = listVaultConflicts(left.id, right.id, links);
   const conflictedVaultIds = new Set(conflicts.map((c) => c.vault_id));
@@ -172,13 +181,108 @@ export function refreshCandidatesAfterMerge(
  * can't change every row it plans to raises, and nothing is changed.
  */
 export async function executeMergePlan(plan: MergePlan): Promise<void> {
-  const { error } = await supabase.rpc('merge_duplicate_papers', { p_plan: toJson({
-    survivor_id: plan.survivorId,
-    loser_id: plan.loserId,
-    survivor_patch: plan.survivorPatch,
-    repoint_copy_ids: plan.repointCopyIds,
-    delete_copy_ids: plan.deleteCopyIds,
-    dropped_copy_replacements: plan.droppedCopyReplacements.map((r) => ({ dropped_copy_id: r.droppedCopyId, kept_copy_id: r.keptCopyId })),
+  const { error } = await supabase.rpc('merge_duplicate_papers', { p_plan: toJson(snakePlan(plan)) });
+  if (error) throw new Error(error.message);
+}
+
+// ─── Inside a vault ───────────────────────────────────────────────────────────
+
+/** Two copies in one vault, merged into one (merge_vault_copies). */
+export interface VaultMergePlan {
+  vaultId: string;
+  keepCopyId: string;
+  dropCopyId: string;
+  /** the kept copy's bibliographic fields after the merge */
+  copyPatch: Partial<Publication>;
+}
+
+/** Merging two copies of a vault (vault_publications rows, as Publication-shaped rows). */
+export function buildVaultMergePlan(
+  vaultId: string,
+  left: Publication,
+  right: Publication,
+  decisions: Pick<MergeDecisions, 'survivor' | 'fieldChoices'>,
+): VaultMergePlan {
+  const keep = decisions.survivor === 'left' ? left : right;
+  const drop = decisions.survivor === 'left' ? right : left;
+  return { vaultId, keepCopyId: keep.id, dropCopyId: drop.id, copyPatch: chosenFields(left, right, decisions.survivor, decisions.fieldChoices) };
+}
+
+/**
+ * "Also merge in all_papers": the library merge of the two papers behind two copies, the kept copy's
+ * paper surviving with the same chosen details. Null when it doesn't apply: a copy with no library
+ * paper, both copies of the same paper, or papers that aren't the user's own (`originals` holds what
+ * the user can read of the two). `links` are the library papers' vault copies; the dropped copy is
+ * left out, since the vault merge removes it first.
+ */
+export function libraryMergeForCopies(
+  left: Publication,
+  right: Publication,
+  survivor: Side,
+  fieldChoices: Partial<Record<BibliographicField, Side>>,
+  originals: Publication[],
+  links: VaultCopyRef[],
+  userId: string | undefined,
+): MergePlan | null {
+  const keep = survivor === 'left' ? left : right;
+  const drop = survivor === 'left' ? right : left;
+  const keepId = keep.original_publication_id;
+  const dropId = drop.original_publication_id;
+  if (!keepId || !dropId || keepId === dropId || !userId) return null;
+  const kept = originals.find((p) => p.id === keepId);
+  const gone = originals.find((p) => p.id === dropId);
+  if (!kept || !gone || kept.user_id !== userId || gone.user_id !== userId) return null;
+  // the library plan's left is the kept paper: choices made for the kept copy's side carry over
+  const flip = (side: Side): Side => (side === survivor ? 'left' : 'right');
+  const choices = Object.fromEntries(Object.entries(fieldChoices).map(([f, side]) => [f, flip(side as Side)])) as Partial<Record<BibliographicField, Side>>;
+  return buildMergePlan(kept, gone, links.filter((l) => l.id !== drop.id), { survivor: 'left', fieldChoices: choices, vaultChoices: {} });
+}
+
+const snakePlan = (plan: MergePlan) => ({
+  survivor_id: plan.survivorId,
+  loser_id: plan.loserId,
+  survivor_patch: plan.survivorPatch,
+  repoint_copy_ids: plan.repointCopyIds,
+  delete_copy_ids: plan.deleteCopyIds,
+  dropped_copy_replacements: plan.droppedCopyReplacements.map((r) => ({ dropped_copy_id: r.droppedCopyId, kept_copy_id: r.keptCopyId })),
+});
+
+/**
+ * Merges two copies in a vault, and with `library` the papers behind them too, in one database call
+ * (merge_vault_copies): it all happens or none of it does.
+ */
+export async function executeVaultMergePlan(plan: VaultMergePlan, library?: MergePlan | null): Promise<void> {
+  const { error } = await supabase.rpc('merge_vault_copies', { p_plan: toJson({
+    vault_id: plan.vaultId,
+    keep_copy_id: plan.keepCopyId,
+    drop_copy_id: plan.dropCopyId,
+    copy_patch: plan.copyPatch,
+    ...(library ? { library: snakePlan(library) } : {}),
   }) });
   if (error) throw new Error(error.message);
+}
+
+/**
+ * For "also merge in all_papers": the library papers behind two copies (as far as the user can read
+ * them) and every vault copy of them. Two reads; an error is thrown, never taken for "none".
+ */
+export async function loadLibraryForCopies(originalIds: string[]): Promise<{ originals: Publication[]; links: VaultCopyRef[] }> {
+  if (originalIds.length === 0) return { originals: [], links: [] };
+  const [papers, copies] = await Promise.all([
+    supabase.from('publications').select('*').in('id', originalIds),
+    supabase.from('vault_publications').select('id, vault_id, original_publication_id').in('original_publication_id', originalIds),
+  ]);
+  if (papers.error) throw new Error(papers.error.message);
+  if (copies.error) throw new Error(copies.error.message);
+  return { originals: (papers.data ?? []) as Publication[], links: copies.data ?? [] };
+}
+
+/** How many tags each paper has, from a list of tag links (library papers and vault copies alike). */
+export function tagCounter(links: { publication_id: string | null; vault_publication_id: string | null }[] | undefined) {
+  const counts = new Map<string, number>();
+  for (const l of links ?? []) {
+    const id = l.vault_publication_id ?? l.publication_id;
+    if (id) counts.set(id, (counts.get(id) ?? 0) + 1);
+  }
+  return (id: string) => counts.get(id) ?? 0;
 }

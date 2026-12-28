@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
+import { tagCounter } from '@/lib/dupeMerge';
 import { useAuth } from '@/hooks/useAuth';
 import { Publication, Tag, PublicationTag } from '@/types/database';
 import { useAppShell, useShellDropHandler } from '@/components/layout/appShellContext';
@@ -289,6 +290,7 @@ export default function Dashboard() {
         publications={library?.publications ?? []}
         vaults={vaults.concat(sharedVaults)}
         vaultCopies={library?.links ?? []}
+        tagCount={tagCounter(library?.publicationTags)}
         onMergeComplete={refreshPapers}
       />
 
