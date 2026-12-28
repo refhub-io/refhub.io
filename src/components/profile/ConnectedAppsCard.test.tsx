@@ -49,10 +49,11 @@ describe('ConnectedAppsCard directory listings', () => {
     expect(pending.textContent).toMatch(/pending/i);
   });
 
-  it('starts with both pending (the directories are still reviewing refhub)', async () => {
+  it('claude\'s listing is live (approved 2026-12-28); chatgpt\'s is still pending review', async () => {
     const { CHAT_APP_LISTINGS } = await import('@/config/chatAppListings');
     expect(CHAT_APP_LISTINGS.map((l) => l.app)).toEqual(['claude', 'chatgpt']);
     render(<ConnectedAppsCard apps={[]} onDisconnect={vi.fn()} />);
-    expect(screen.getAllByRole('button', { name: /add to (claude|chatgpt)/i }).every((b) => (b as HTMLButtonElement).disabled)).toBe(true);
+    expect(screen.getByRole('link', { name: /add to claude/i })).toHaveAttribute('href', 'https://claude.ai/plugins/id/plugin_01Tn6rr8j1Xy2cjEKbMCwgAq');
+    expect(screen.getByRole('button', { name: /add to chatgpt/i })).toBeDisabled();
   });
 });
