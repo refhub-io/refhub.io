@@ -574,6 +574,17 @@ export function PublicationList({
         },
       },
       {
+        combo: getShortcut('publication-list', 'findDuplicates').combo,
+        description: getShortcut('publication-list', 'findDuplicates').description,
+        appWide: true,
+        handler: (e) => {
+          if (!onFindDuplicates) return false;
+          e.preventDefault();
+          onFindDuplicates();
+          return true;
+        },
+      },
+      {
         combo: 'r',
         description: 'Discover related papers',
         appWide: true,
@@ -708,7 +719,7 @@ export function PublicationList({
             )}
 
             {onFindDuplicates && (
-              <ToolbarAction onClick={onFindDuplicates} icon={CopyCheck} label="find_duplicates" />
+              <ToolbarAction onClick={onFindDuplicates} icon={CopyCheck} label="find_duplicates" shortcut={getShortcut('publication-list', 'findDuplicates').combo} />
             )}
 
             {onAddPublication && (

@@ -97,3 +97,36 @@ describe('PublicationList: a for vault analytics, t for manage tags (in a vault)
     expect(all).toContain('t');
   });
 });
+
+describe('PublicationList: d for find_duplicates (#543)', () => {
+  beforeEach(() => localStorage.clear());
+
+  it('d opens find_duplicates where it is offered', async () => {
+    const onFindDuplicates = vi.fn();
+    renderList({ onFindDuplicates });
+    await press('d');
+    expect(onFindDuplicates).toHaveBeenCalledTimes(1);
+  });
+
+  it('does nothing where find_duplicates is not offered (a vault you can only view)', async () => {
+    renderList();
+    await press('d');
+    expect(screen.queryByText(/find_duplicates/)).toBeNull();
+  });
+
+  it('Ctrl+D stays deselect all, and does not open find_duplicates', async () => {
+    const onFindDuplicates = vi.fn();
+    renderList({ onFindDuplicates });
+    await press('d', { ctrlKey: true });
+    await press('d', { metaKey: true });
+    expect(onFindDuplicates).not.toHaveBeenCalled();
+  });
+
+  it('the help center lists it, and the button shows the key', async () => {
+    const { SHORTCUT_HELP } = await import('@/lib/keyboard');
+    const all = SHORTCUT_HELP.flatMap((g) => g.shortcuts.map((s) => s.combo));
+    expect(all).toContain('d');
+    renderList({ onFindDuplicates: vi.fn() });
+    expect(screen.getByRole('button', { name: 'find_duplicates' }).textContent).toContain('d');
+  });
+});

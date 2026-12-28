@@ -131,6 +131,10 @@ const kbdConfig: KbdConfig = {
       combo: 't',
       description: 'Manage tags',
     },
+    findDuplicates: {
+      combo: 'd',
+      description: 'Find duplicates',
+    },
     // Actions
     discoverRelated: {
       combo: 'r',
