@@ -54,7 +54,7 @@ export function ConnectedAppsCard({ apps, onDisconnect, mcpUrl = getMcpUrl(), li
         <div className="flex flex-wrap gap-2">
           {listings.map(({ app, url }) => (url ? (
             <Button key={app} asChild variant="outline" size="sm" className="font-mono">
-              <a href={url} target="_blank" rel="noopener noreferrer"><ExternalLink className="h-4 w-4" />add to {app}</a>
+              <a href={url} title={url} target="_blank" rel="noopener noreferrer"><ExternalLink className="h-4 w-4" />add to {app}</a>
             </Button>
           ) : (
             <Button key={app} type="button" variant="outline" size="sm" className="font-mono" disabled title="refhub's listing is waiting for review; add it as a custom connector meanwhile">

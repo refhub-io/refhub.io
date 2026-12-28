@@ -8,6 +8,6 @@ export interface ChatAppListing {
 }
 
 export const CHAT_APP_LISTINGS: ChatAppListing[] = [
-  { app: 'claude', url: 'https://claude.ai/plugins/id/plugin_01Tn6rr8j1Xy2cjEKbMCwgAq' },
+  { app: 'claude', url: 'https://claude.ai/directory/connectors/refhub' },
   { app: 'chatgpt', url: null },
 ];
