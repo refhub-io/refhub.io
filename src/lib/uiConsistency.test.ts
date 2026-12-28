@@ -31,4 +31,8 @@ describe('ui consistency', () => {
     expect(scrolling).toHaveLength(3);
     for (const [, tab, cls] of scrolling) expect(cls, tab).toMatch(/\[scrollbar-gutter:stable\]/);
   });
+  it('the list starts close under the keyboard hints: less padding above it than at its sides', () => {
+    const list = readFileSync('src/components/publications/PublicationList.tsx', 'utf8');
+    expect(list).toMatch(/ref=\{listContainerRef\}\s+className="[^"]*lg:p-8 lg:pt-3/);
+  });
 });

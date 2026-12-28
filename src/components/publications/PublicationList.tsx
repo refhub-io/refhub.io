@@ -936,7 +936,7 @@ export function PublicationList({
       {/* Publication list */}
       <div
         ref={listContainerRef}
-        className="flex-1 overflow-y-auto scrollbar-thin overflow-x-hidden p-3 sm:p-4 lg:p-8 pb-[calc(1rem+env(safe-area-inset-bottom))] outline-none"
+        className="flex-1 overflow-y-auto scrollbar-thin overflow-x-hidden p-3 sm:p-4 lg:p-8 lg:pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))] outline-none"
         data-onboarding-target="publication-content"
         role="region"
         aria-label="papers"
