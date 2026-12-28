@@ -9,6 +9,7 @@ export function SiteFooter() {
         <Link to="/guides" className="transition-colors hover:text-foreground">guides</Link>
         <Link to="/privacy" className="transition-colors hover:text-foreground">privacy</Link>
         <Link to="/tos" className="transition-colors hover:text-foreground">terms</Link>
+        <Link to="/support" className="transition-colors hover:text-foreground">support</Link>
         <Link to="/codex" className="transition-colors hover:text-foreground">the codex</Link>
       </div>
     </footer>

@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
-import { ArrowLeft, FileText, Scale, Shield } from "lucide-react";
+import type { ReactNode } from "react";
+import { ArrowLeft, FileText, LifeBuoy, Scale, Shield } from "lucide-react";
 
 import { AnimatedGradientBackdrop } from "@/components/layout/AnimatedGradientBackdrop";
 import { Wordmark } from "@/components/branding/BrandMark";
@@ -9,7 +10,8 @@ import { cn } from "@/lib/utils";
 
 interface LegalSection {
   heading: string;
-  body: readonly string[];
+  /** Paragraphs: text, or text with links (the support page). */
+  body: readonly ReactNode[];
 }
 
 interface LegalDocumentLayoutProps {
@@ -17,7 +19,7 @@ interface LegalDocumentLayoutProps {
   eyebrow: string;
   summary: string;
   lastUpdated: string;
-  icon: "privacy" | "terms";
+  icon: "privacy" | "terms" | "support";
   sections: LegalSection[];
 }
 
@@ -29,7 +31,7 @@ export function LegalDocumentLayout({
   icon,
   sections,
 }: LegalDocumentLayoutProps) {
-  const DocumentIcon = icon === "privacy" ? Shield : Scale;
+  const DocumentIcon = icon === "privacy" ? Shield : icon === "support" ? LifeBuoy : Scale;
 
   return (
     <div className="relative min-h-screen overflow-hidden bg-background text-foreground">
@@ -92,8 +94,8 @@ export function LegalDocumentLayout({
                         {section.heading}
                       </h2>
                       <div className="space-y-3 text-sm leading-7 text-muted-foreground sm:text-base">
-                        {section.body.map((paragraph) => (
-                          <p key={paragraph}>{paragraph}</p>
+                        {section.body.map((paragraph, index) => (
+                          <p key={index}>{paragraph}</p>
                         ))}
                       </div>
                     </section>
@@ -115,6 +117,9 @@ export function LegalDocumentLayout({
             </Link>
             <Link to="/tos" className="transition-colors hover:text-foreground">
               terms
+            </Link>
+            <Link to="/support" className="transition-colors hover:text-foreground">
+              support
             </Link>
           </div>
         </footer>

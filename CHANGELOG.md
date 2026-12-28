@@ -6,6 +6,25 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.20.7] - 2026-12-28
+
+### Changed
+- **refhub is in Claude's connector directory:** its plugin page is `https://claude.ai/plugins/id/plugin_01Tn6rr8j1Xy2cjEKbMCwgAq` (approved and published 2026-12-28; part of refhub-io/.netlify#102).
+  - In connected apps, **add to claude** is now a link to the listing. **add to chatgpt** stays "pending review".
+  - The claude.ai step of the "refhub in claude and chatgpt" guide (search for refhub in the directory) and the help center's ai workflows guide (a link to the plugin page) now start with the directory, with the custom connector as the other way in.
+
+## [3.20.6] - 2026-12-28
+
+### Added
+- **A support page at `/support`** (part of refhub-io/.netlify#102). ChatGPT's plugin listing needs a support page on HTTPS, not an email address alone. It covers:
+  - the support address as a link, and what to include (never a password or an API key);
+  - the guides and the help center;
+  - connecting or disconnecting claude.ai and ChatGPT;
+  - bugs and ideas on GitHub;
+  - security reports by email, not in public issues;
+  - a pointer to the privacy policy.
+
+  The landing and legal footers link to it. The legal page layout now takes paragraphs with links, and a support icon.
 ## [3.20.5] - 2026-12-27
 
 ### Fixed
