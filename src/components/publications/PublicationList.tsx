@@ -1,5 +1,5 @@
-import { PageLoader } from '@/components/ui/loading';
 import { ProgressiveImage } from '@/components/ui/ProgressiveImage';
+import { PublicationListSkeleton } from './PublicationListSkeleton';
 import { MobileMenuButton } from '@/components/layout/MobileMenuButton';
 import { useId, useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback, memo, forwardRef } from 'react';
 import { useWindowVirtualizer } from '@tanstack/react-virtual';
@@ -916,7 +916,7 @@ export function PublicationList({
       >
         {filteredPublications.length === 0 ? (
           isLoadingPublications ? (
-            <PageLoader message={loadingMessage} />
+            <PublicationListSkeleton mode={viewMode === 'table' ? 'table' : 'cards'} message={loadingMessage} />
           ) : (
             <div className="flex flex-col items-center justify-center py-20 text-center">
               <ProgressiveImage

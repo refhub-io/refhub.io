@@ -1,7 +1,7 @@
 import { QRCodeDialog } from '@/components/vaults/QRCodeDialog';
 import { NotFoundMessage } from '@/components/layout/NotFoundMessage';
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { PageLoader } from '@/components/ui/loading';
+import { VaultPageSkeleton } from '@/components/vaults/VaultPageSkeleton';
 import { PublicVaultTopBar } from '@/components/vaults/PublicVaultTopBar';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { logger } from '@/lib/logger';
@@ -311,8 +311,9 @@ export default function PublicVault() {
       <div className={`flex-1 min-w-0 flex ${user ? 'flex-col' : 'flex-col lg:flex-row'}`}>
         {/* signed out, the same top bar as the loaded page, so it doesn't appear above the content later */}
         {!user && <PublicVaultTopBar />}
-        <div className="flex-1 min-w-0 flex flex-col min-h-screen">
-          <PageLoader message="loading_vault" />
+        {/* the page's own layout, in placeholders, until the vault and its header have loaded */}
+        <div className={`flex-1 min-w-0 flex flex-col min-h-screen ${user ? '' : 'lg:pt-20'}`}>
+          <VaultPageSkeleton variant="public" message="loading_vault" />
         </div>
       </div>
     );

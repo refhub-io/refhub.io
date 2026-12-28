@@ -23,7 +23,7 @@ import { AddImportDialog } from '@/components/publications/AddImportDialog';
 import { VaultHealthCheckDialog } from '@/components/vaults/VaultHealthCheckDialog';
 import { CollectionAnalytics } from '@/components/publications/CollectionAnalytics';
 import { ExportDialog } from '@/components/publications/ExportDialog';
-import { PageLoader } from '@/components/ui/loading';
+import { VaultPageSkeleton } from '@/components/vaults/VaultPageSkeleton';
 import { useBibtexExport } from '@/hooks/useBibtexExport';
 import { usePaperActions } from '@/hooks/usePaperActions';
 import { storeRedirectAfterLogin } from '@/lib/authRedirect';
@@ -401,7 +401,7 @@ function VaultDetailPage() {
   // Show loading state while access is being checked and content is loading.
   // Do not regress cached route transitions back to the cold-load phase screen.
   if (shouldShowLoading || (accessStatus === 'loading' && !hasCachedContentForRoute)) {
-    return <PageLoader message="loading_vault" />;
+    return <VaultPageSkeleton variant="vault" message="loading_vault" />;
   }
 
   // Only show access-related screens after access check is fully complete
