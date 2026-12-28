@@ -1001,6 +1001,9 @@ isOneToOne: false
 "merge_duplicate_papers":
 { Args: { "p_plan": Json }; Returns: undefined
                            },
+"merge_vault_copies":
+{ Args: { "p_plan": Json }; Returns: undefined
+                           },
 "normalize_topic":
 { Args: { "value": string }; Returns: string
                            },
