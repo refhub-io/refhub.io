@@ -6,6 +6,24 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.21.2] - 2026-12-28
+
+### Security
+- **A content security policy** (from the security audit). The production build's `index.html` carries it as a meta tag, since GitHub Pages can't send headers (`build/contentSecurityPolicy.ts`, added by a build-only Vite plugin). It limits what the page may load and where it may send data:
+  - **Scripts:** only refhub's own code, index.html's two inline scripts (allowed by their exact hash) and GoatCounter. No `eval`, no other inline scripts.
+  - **Requests:** only Supabase and its realtime socket, the API (both from the build's environment, so local builds allow the local ones), the QR generator, Google Drive uploads (they go from the browser straight to Google) and GoatCounter.
+  - **Also:** no frames or plugins, `<base>` can't be changed, and forms only post to refhub. Images may come from any https address (avatars, link previews).
+  - The dev server gets no policy, because its hot reload runs inline scripts.
+  - Zod builds the profile form's schema without probing for `eval` (`jitless`), and the analytics script loads over https explicitly.
+- **The QR code shows as an image.** The SVG from refhub-qr.netlify.app was inserted as markup, so anything in it ran in refhub's page; as an image nothing in it can. It's the same request with no conversion, and the PNG download is unchanged. The CSS for the old generator's markup matched nothing and is removed.
+
+### Added
+- **bibbi in the privacy policy:**
+  - your own model key, checked with the provider, stored encrypted, only its last four characters shown;
+  - what is sent to the provider you choose;
+  - chats, their messages and proposals are deleted 7 days after the last message, and pdf text is kept 7 days;
+  - nothing changes until you approve a proposal.
+- **Dependabot** (`.github/dependabot.yml`): npm updates once a month, minor and patch grouped into one PR, majors on their own. The same config went to the API, CLI, extension and QR repos.
 ## [3.21.1] - 2026-12-28
 
 ### Fixed

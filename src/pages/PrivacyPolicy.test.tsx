@@ -22,4 +22,13 @@ describe('PrivacyPolicy', () => {
     expect(screen.getByText(/disconnecting it revokes/i)).toBeInTheDocument();
     expect(screen.getByText(/doesn’t receive your conversations/i)).toBeInTheDocument();
   });
+
+  it("covers bibbi: your own model key, what goes to the provider, and how long chats and pdf text are kept", () => {
+    render(<MemoryRouter><PrivacyPolicy /></MemoryRouter>);
+    expect(screen.getByRole('heading', { name: /^bibbi/i })).toBeInTheDocument();
+    expect(screen.getByText(/stores it encrypted/i)).toBeInTheDocument();
+    expect(screen.getByText(/sent to the provider you choose/i)).toBeInTheDocument();
+    expect(screen.getByText(/deleted 7 days after/i)).toBeInTheDocument();
+    expect(screen.getByText(/nothing changes until you approve/i)).toBeInTheDocument();
+  });
 });

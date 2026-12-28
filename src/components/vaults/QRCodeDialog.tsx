@@ -265,11 +265,11 @@ export function QRCodeDialog({ vault, onVaultUpdate }: QRCodeDialogProps) {
               {customQrLoading ? (
                 <span role="status" className="font-mono text-sm text-muted-foreground">generating_qr...</span>
               ) : customQrSvg ? (
-                <div
-                  role="img"
-                  aria-label={`QR code for ${vault.name}`}
-                  className="qr-code w-full"
-                  dangerouslySetInnerHTML={{ __html: customQrSvg }}
+                // An image, not inline markup: nothing inside the generator's SVG can run in refhub's page.
+                <img
+                  src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(customQrSvg)}`}
+                  alt={`QR code for ${vault.name}`}
+                  className="block h-auto w-full"
                 />
               ) : (
                 <QRCodeCanvas
