@@ -21,6 +21,7 @@ import { NotificationDropdown } from '@/components/notifications/NotificationDro
 import { PersistentFilterBuilder } from './PersistentFilterBuilder';
 import { useKeyboardNavigation, useHotkeys } from '@/hooks/useKeyboardNavigation';
 import { KbdFooterHint, KbdHint, SearchKbdHint } from '@/components/ui/KbdHint';
+import { ToolbarAction } from './ToolbarAction';
 import { getShortcut } from '@/config/kbd.config';
 import { useKeyboardContext } from '@/contexts/KeyboardContext';
 import {
@@ -635,42 +636,18 @@ export function PublicationList({
 
             {/* Visible buttons on larger screens */}
             {onOpenGraph && (
-              <Button 
-                onClick={onOpenGraph} 
-                variant="outline" 
-                className="h-9 font-mono hidden lg:flex"
-              >
-                <BarChart3 className="w-4 h-4 mr-2" />
-                vault_analytics
-                <KbdHint shortcut={getShortcut('publication-list', 'vaultAnalytics').combo} size="xs" className="ml-2" />
-              </Button>
+              <ToolbarAction onClick={onOpenGraph} icon={BarChart3} label="vault_analytics" shortcut={getShortcut('publication-list', 'vaultAnalytics').combo} />
             )}
 
             {selectedVault && onEditVault && (
-              <Button 
-                onClick={() => onEditVault(selectedVault)} 
-                variant="outline" 
-                data-onboarding-target="vault-settings"
-                className="h-9 font-mono hidden lg:flex"
-              >
-                <Settings className="w-4 h-4 mr-2" />
-                vault_settings
-                <KbdHint shortcut={getShortcut('global', 'vaultSettings').combo} size="xs" className="ml-2" />
-              </Button>
+              <ToolbarAction onClick={() => onEditVault(selectedVault)} data-onboarding-target="vault-settings" icon={Settings} label="vault_settings" shortcut={getShortcut('global', 'vaultSettings').combo} />
             )}
 
             {/* Tag Manager - only shown when canEditTags and handlers are provided */}
             {canEditTags && onUpdateTag && onDeleteTag && (
               <Sheet open={isTagManagerOpen} onOpenChange={setIsTagManagerOpen}>
                 <SheetTrigger asChild>
-                  <Button 
-                    variant="outline" 
-                    className="h-9 font-mono hidden lg:flex"
-                  >
-                    <Tags className="w-4 h-4 mr-2" />
-                    manage_tags
-                    <KbdHint shortcut={getShortcut('publication-list', 'manageTags').combo} size="xs" className="ml-2" />
-                  </Button>
+                  <ToolbarAction icon={Tags} label="manage_tags" shortcut={getShortcut('publication-list', 'manageTags').combo} />
                 </SheetTrigger>
                 <SheetContent className="w-full sm:w-[540px]">
                   <SheetHeader>
@@ -731,10 +708,7 @@ export function PublicationList({
             )}
 
             {onFindDuplicates && (
-              <Button onClick={onFindDuplicates} variant="outline" className="hidden h-9 font-mono lg:inline-flex lg:w-auto lg:px-3">
-                <CopyCheck className="w-4 h-4 mr-2" />
-                <span>find_duplicates</span>
-              </Button>
+              <ToolbarAction onClick={onFindDuplicates} icon={CopyCheck} label="find_duplicates" />
             )}
 
             {onAddPublication && (
