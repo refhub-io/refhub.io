@@ -14,6 +14,7 @@ import { Label } from '@/components/ui/label';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Slider } from '@/components/ui/slider';
 import { Switch } from '@/components/ui/switch';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
   DUPE_PRESETS,
   type DupeCandidate,
@@ -24,7 +25,10 @@ import {
 } from '@/lib/dupeDetection';
 import {
   buildMergePlan,
+  buildVaultMergePlan,
   executeMergePlan,
+  executeVaultMergePlan,
+  libraryMergeForCopies,
   refreshCandidatesAfterMerge,
   listFieldConflicts,
   listVaultConflicts,
@@ -45,6 +49,12 @@ export interface DuplicateCheckDialogProps {
   vaults: Vault[];
   vaultCopies: VaultCopyRef[];
   onMergeComplete: () => void;
+  /**
+   * Run in a vault: its copies merge into one there (merge_vault_copies), and an "also merge in
+   * all_papers" checkbox merges the library papers behind them too. `loadLibrary` reads those papers
+   * and their vault copies when a pair opens.
+   */
+  scope?: { vaultId: string; userId?: string; loadLibrary: (ids: string[]) => Promise<{ originals: Publication[]; links: VaultCopyRef[] }> };
 }
 
 type WizardStep = 'configure' | 'review' | 'resolve';
@@ -71,7 +81,11 @@ export function DuplicateCheckDialog({
   vaults,
   vaultCopies,
   onMergeComplete,
+  scope,
 }: DuplicateCheckDialogProps) {
+  const inVault = !!scope;
+  const [alsoLibrary, setAlsoLibrary] = useState(false);
+  const [libraryContext, setLibraryContext] = useState<{ originals: Publication[]; links: VaultCopyRef[] } | null>(null);
   const [step, setStep] = useState<WizardStep>('configure');
   const [config, setConfig] = useState<DupeHeuristicConfig>(DUPE_PRESETS.balanced);
   const [candidates, setCandidates] = useState<DupeCandidate<Publication>[]>([]);
@@ -87,9 +101,11 @@ export function DuplicateCheckDialog({
     // vault_publications rows with no original_publication_id) alongside real
     // publications rows. Their `id` is a vault_publications id, not a publications
     // id — merging one would run publications-table ops against the wrong table.
+    // In a vault, its copies are what's compared.
+    if (inVault) return publications;
     const vaultCopyIds = new Set(vaultCopies.map((c) => c.id));
     return publications.filter((p) => !p.original_publication_id && !vaultCopyIds.has(p.id));
-  }, [publications, vaultCopies]);
+  }, [publications, vaultCopies, inVault]);
 
   const vaultNames = useMemo(() => new Map(vaults.map((v) => [v.id, v.name])), [vaults]);
 
@@ -107,8 +123,19 @@ export function DuplicateCheckDialog({
     setSurvivor(candidate.left.created_at <= candidate.right.created_at ? 'left' : 'right');
     setFieldChoices({});
     setVaultChoices({});
+    setAlsoLibrary(false);
+    setLibraryContext(null);
     setStep('resolve');
+    if (scope) {
+      const ids = [candidate.left.original_publication_id, candidate.right.original_publication_id].filter((id): id is string => !!id);
+      void scope.loadLibrary(ids).then(setLibraryContext, () => setLibraryContext({ originals: [], links: [] }));
+    }
   };
+
+  /** The library merge "also merge in all_papers" would run, or null where it can't. */
+  const libraryPlan = (active && scope && libraryContext)
+    ? libraryMergeForCopies(active.left, active.right, survivor, fieldChoices, libraryContext.originals, libraryContext.links, scope.userId)
+    : null;
 
   const updateSignal = (signal: DupeSignal, patch: Partial<{ enabled: boolean; weight: number }>) => {
     setConfig((prev) => ({
@@ -123,20 +150,32 @@ export function DuplicateCheckDialog({
     if (!active) return;
     setMerging(true);
     try {
-      const plan = buildMergePlan(active.left, active.right, vaultCopies, {
-        survivor,
-        fieldChoices: overrideChoices ?? fieldChoices,
-        vaultChoices,
-      });
-      await executeMergePlan(plan);
-      showToast({
-        title: 'Papers merged',
-        description: `Kept "${(survivor === 'left' ? active.left : active.right).title}"; re-pointed ${plan.repointCopyIds.length} vault ${plan.repointCopyIds.length === 1 ? 'copy' : 'copies'}.`,
-        // Centred: the merge button it would anchor to goes with the view it was on.
-        source: null,
-      });
+      const choices = overrideChoices ?? fieldChoices;
+      const keptTitle = (survivor === 'left' ? active.left : active.right).title;
+      let merged: { survivorId: string; loserId: string; survivorPatch: Partial<Publication> };
+      if (scope) {
+        const plan = buildVaultMergePlan(scope.vaultId, active.left, active.right, { survivor, fieldChoices: choices });
+        const library = alsoLibrary && active ? libraryMergeForCopies(active.left, active.right, survivor, choices, libraryContext?.originals ?? [], libraryContext?.links ?? [], scope.userId) : null;
+        await executeVaultMergePlan(plan, library);
+        showToast({
+          title: library ? 'Copies merged, here and in all papers' : 'Copies merged in this vault',
+          description: `Kept "${keptTitle}".`,
+          source: null,
+        });
+        merged = { survivorId: plan.keepCopyId, loserId: plan.dropCopyId, survivorPatch: plan.copyPatch };
+      } else {
+        const plan = buildMergePlan(active.left, active.right, vaultCopies, { survivor, fieldChoices: choices, vaultChoices });
+        await executeMergePlan(plan);
+        showToast({
+          title: 'Papers merged',
+          description: `Kept "${keptTitle}"; re-pointed ${plan.repointCopyIds.length} vault ${plan.repointCopyIds.length === 1 ? 'copy' : 'copies'}.`,
+          // Centred: the merge button it would anchor to goes with the view it was on.
+          source: null,
+        });
+        merged = plan;
+      }
       // Pairs with the deleted paper go; the kept paper's pairs show its merged fields, scored again.
-      setCandidates((prev) => refreshCandidatesAfterMerge(prev, plan, config));
+      setCandidates((prev) => refreshCandidatesAfterMerge(prev, merged, config));
       setActive(null);
       setStep('review');
       onMergeComplete();
@@ -213,8 +252,15 @@ export function DuplicateCheckDialog({
 
       <Button onClick={runScan} variant="glow" className="w-full font-mono">
         <Search className="mr-2 h-4 w-4" />
-        scan_library ({originals.length} papers)
+        {inVault ? `scan_vault (${originals.length} papers)` : `scan_library (${originals.length.toLocaleString()} of your papers)`}
       </Button>
+      {/* all_papers also lists copies in vaults (shared with you, or with no paper of their own in your
+          library): a library merge can't take them, so they're merged in their vault instead */}
+      {!inVault && publications.length > originals.length && (
+        <p className="text-xs text-muted-foreground">
+          // {(publications.length - originals.length).toLocaleString()} copies in vaults aren't scanned here: they aren't papers of your own library. run find_duplicates in their vault to merge them there.
+        </p>
+      )}
     </div>
   );
 
@@ -280,7 +326,7 @@ export function DuplicateCheckDialog({
   const renderResolve = () => {
     if (!active) return null;
     const conflicts = listFieldConflicts(active.left, active.right);
-    const vaultConflicts = listVaultConflicts(active.left.id, active.right.id, vaultCopies);
+    const vaultConflicts = inVault ? [] : listVaultConflicts(active.left.id, active.right.id, vaultCopies);
 
     const sideLabel = (side: Side) =>
       side === 'left' ? active.left.title : active.right.title;
@@ -308,7 +354,7 @@ export function DuplicateCheckDialog({
           </div>
         </div>
 
-        <ScrollArea className="h-[300px] pr-3">
+        <div className="max-h-[300px] overflow-y-auto pr-3 [scrollbar-gutter:stable]">
           <div className="space-y-3">
             {conflicts.length === 0 ? (
               <p className="text-xs text-muted-foreground">// no_field_conflicts — metadata merges cleanly</p>
@@ -369,7 +415,35 @@ export function DuplicateCheckDialog({
               </div>
             )}
           </div>
-        </ScrollArea>
+        </div>
+
+        {/* what the merge changes, in the same place in both modes */}
+        {!inVault && (
+          <p className="rounded-lg border-2 p-2 text-xs text-muted-foreground">
+            merges in your library: every vault holding either paper then shows the kept one.
+          </p>
+        )}
+        {inVault && (
+          <div className="flex items-start gap-3 rounded-lg border-2 p-2 text-xs">
+            <Checkbox
+              id="dupe-also-library"
+              checked={alsoLibrary && !!libraryPlan}
+              disabled={!libraryPlan || merging}
+              onCheckedChange={(v) => setAlsoLibrary(v === true)}
+              className="mt-0.5 size-5"
+            />
+            <div className="min-w-0 space-y-1">
+              <Label htmlFor="dupe-also-library" className="font-mono text-xs font-semibold">also merge in all_papers</Label>
+              <p className="text-muted-foreground">
+                {libraryContext == null
+                  ? 'checking your library…'
+                  : libraryPlan
+                    ? 'merges the two papers in your library too: every other vault holding either then shows the kept one. off: only this vault changes.'
+                    : 'available only when both copies come from two different papers in your library. only this vault changes.'}
+              </p>
+            </div>
+          </div>
+        )}
 
         <div className="flex flex-wrap gap-2 border-t pt-3">
           <Button size="sm" variant="outline" className="font-mono" disabled={merging} onClick={() => takeAll('left')}>
@@ -408,7 +482,7 @@ export function DuplicateCheckDialog({
           <DialogDescription className="font-mono text-sm">
             {step === 'configure' && '// tune_the_matching_heuristic_then_scan'}
             {step === 'review' && '// review_scored_candidate_pairs'}
-            {step === 'resolve' && '// resolve_git_style — pick fields and annotations to keep'}
+            {step === 'resolve' && (inVault ? '// resolve_git_style — pick fields; both copies\' tags and notes stay' : '// resolve_git_style — pick fields and annotations to keep')}
           </DialogDescription>
         </DialogHeader>
         <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-4 sm:p-6 pt-4">

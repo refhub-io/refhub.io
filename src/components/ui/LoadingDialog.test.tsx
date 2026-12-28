@@ -16,7 +16,16 @@ describe('dialogs that wait for a whole vault or library', () => {
   it('show a loading dialog while they wait, instead of nothing', () => {
     const vault = readFileSync('src/pages/VaultDetail.tsx', 'utf8');
     expect(vault).toMatch(/<LoadingDialog[\s\S]*?open=\{isGraphOpen && wholeVaultReady == null\}/);
+    expect(vault).toMatch(/<LoadingDialog[\s\S]*?open=\{isDupeCheckOpen && wholeVaultReady == null\}/);
     const dashboard = readFileSync('src/pages/Dashboard.tsx', 'utf8');
     expect(dashboard).toMatch(/<LoadingDialog[\s\S]*?open=\{isDupeCheckOpen && library == null\}/);
+  });
+});
+
+describe('find_duplicates in a vault', () => {
+  it('is offered to those who can edit it, and merges in the vault (scope)', () => {
+    const vault = readFileSync('src/pages/VaultDetail.tsx', 'utf8');
+    expect(vault).toMatch(/onFindDuplicates=\{canEdit \? \(\) => setIsDupeCheckOpen\(true\) : undefined\}/);
+    expect(vault).toMatch(/<DuplicateCheckDialog[\s\S]*?scope=\{\{ vaultId:/);
   });
 });

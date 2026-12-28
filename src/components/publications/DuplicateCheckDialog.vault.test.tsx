@@ -1,0 +1,90 @@
+// find_duplicates in a vault: copies there merge into one; "also merge in all_papers" is a checkbox,
+// off by default, available only when both copies come from two papers in your own library.
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import type { Publication, Vault } from '@/types/database';
+
+const merge = vi.hoisted(() => ({ executeVaultMergePlan: vi.fn(), executeMergePlan: vi.fn() }));
+vi.mock('@/lib/dupeMerge', async (orig) => ({ ...(await orig<typeof import('@/lib/dupeMerge')>()), ...merge }));
+vi.mock('@/integrations/supabase/client', () => ({ supabase: {} }));
+const { DuplicateCheckDialog } = await import('./DuplicateCheckDialog');
+
+beforeAll(() => {
+  if (!('ResizeObserver' in globalThis)) globalThis.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
+});
+
+const copy = (id: string, original: string | null, over: Record<string, unknown> = {}) =>
+  ({ id, title: 'Attention is all you need', authors: ['Ashish Vaswani'], year: 2017, doi: '10.5555/3295222', created_at: `2026-01-0${id === 'k' ? 1 : 2}`, user_id: 'me', original_publication_id: original, ...over }) as unknown as Publication;
+const library = {
+  originals: [copy('Ok', null), copy('Od', null)],
+  links: [{ id: 'k', vault_id: 'v1', original_publication_id: 'Ok' }, { id: 'd', vault_id: 'v1', original_publication_id: 'Od' }, { id: 'b', vault_id: 'v2', original_publication_id: 'Od' }],
+};
+
+const openResolve = async (pubs: Publication[], loadLibrary = vi.fn(async () => library)) => {
+  const onMergeComplete = vi.fn();
+  render(
+    <DuplicateCheckDialog
+      open onOpenChange={vi.fn()} publications={pubs} vaults={[{ id: 'v1', name: 'A vault' } as Vault]} vaultCopies={[]}
+      onMergeComplete={onMergeComplete}
+      scope={{ vaultId: 'v1', userId: 'me', loadLibrary }}
+    />,
+  );
+  fireEvent.click(screen.getByRole("button", { name: /scan_vault \(2 papers\)/ }));
+  fireEvent.click(await screen.findByRole('button', { name: /resolve/ }));
+  return { onMergeComplete, loadLibrary };
+};
+
+beforeEach(() => { merge.executeVaultMergePlan.mockReset().mockResolvedValue(undefined); merge.executeMergePlan.mockReset(); });
+
+describe('DuplicateCheckDialog in a vault', () => {
+  it('merges the two copies in this vault only, by default', async () => {
+    const { onMergeComplete } = await openResolve([copy('k', 'Ok'), copy('d', 'Od')]);
+    const box = await screen.findByRole('checkbox', { name: /also merge in all_papers/ });
+    await waitFor(() => expect(box).toBeEnabled());
+    expect(box).not.toBeChecked();
+    fireEvent.click(screen.getByRole('button', { name: /^merge/ }));
+    await waitFor(() => expect(merge.executeVaultMergePlan).toHaveBeenCalled());
+    const [plan, lib] = merge.executeVaultMergePlan.mock.calls[0];
+    expect(plan).toMatchObject({ vaultId: 'v1', keepCopyId: 'k', dropCopyId: 'd' });
+    expect(lib).toBeNull();
+    expect(merge.executeMergePlan).not.toHaveBeenCalled();
+    expect(onMergeComplete).toHaveBeenCalled();
+  });
+
+  it('with "also merge in all_papers" ticked, the library papers merge too, in the same call', async () => {
+    await openResolve([copy('k', 'Ok'), copy('d', 'Od')]);
+    const box = await screen.findByRole('checkbox', { name: /also merge in all_papers/ });
+    await waitFor(() => expect(box).toBeEnabled());
+    fireEvent.click(box);
+    fireEvent.click(screen.getByRole('button', { name: /^merge/ }));
+    await waitFor(() => expect(merge.executeVaultMergePlan).toHaveBeenCalled());
+    expect(merge.executeVaultMergePlan.mock.calls[0][1]).toMatchObject({ survivorId: 'Ok', loserId: 'Od', repointCopyIds: ['b'] });
+  });
+
+  it("the checkbox is off, and says why, when both copies don't come from two papers of yours", async () => {
+    await openResolve([copy('k', 'Ok'), copy('d', 'Ok')]);
+    const box = await screen.findByRole('checkbox', { name: /also merge in all_papers/ });
+    await waitFor(() => expect(screen.getByText(/only when both copies come from two different papers in your library/)).toBeInTheDocument());
+    expect(box).toBeDisabled();
+  });
+
+  it("doesn't offer the library's per-vault picker", async () => {
+    await openResolve([copy('k', 'Ok'), copy('d', 'Od')]);
+    expect(screen.queryByText(/both_papers_live_in_these_vaults/)).toBeNull();
+  });
+});
+
+describe('DuplicateCheckDialog in all_papers', () => {
+  it("counts your library papers, and says the vault copies it leaves out are merged in their vault", () => {
+    const lib = (id: string) => ({ id, title: `Paper ${id}`, authors: [], year: 2020, created_at: '2026-01-01', user_id: 'me', original_publication_id: null }) as unknown as Publication;
+    render(
+      <DuplicateCheckDialog
+        open onOpenChange={vi.fn()} vaults={[]} onMergeComplete={vi.fn()}
+        publications={[lib('a'), lib('b'), lib('c'), lib('x'), lib('y')]}
+        vaultCopies={[{ id: 'x', vault_id: 'v1', original_publication_id: null }, { id: 'y', vault_id: 'v2', original_publication_id: null }]}
+      />,
+    );
+    expect(screen.getByRole('button', { name: /scan_library \(3 of your papers\)/ })).toBeInTheDocument();
+    expect(screen.getByText(/2 copies in vaults aren't scanned here/)).toBeInTheDocument();
+  });
+});
