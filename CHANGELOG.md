@@ -6,6 +6,24 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.25.0] - 2026-12-28
+
+### Added
+- **find_duplicates in a vault** (owner and editors). Two copies of a paper in the vault merge into one there:
+  - **details:** you pick which copy to keep, and the details where they differ;
+  - **combined:** notes, tags and links of both stay. Notes are joined, the kept copy's first; a link between the two goes;
+  - **star and reading state:** starred if either was, and the furthest reading state wins;
+  - **section, featuring and stored pdf:** the kept copy's, or the other's if it has none.
+- **"also merge in all_papers"**, a checkbox off by default, also merges the two library papers behind the copies in the same step, so every other vault holding either shows the kept one. It's available only when both copies come from two different papers in your own library, and says why when it isn't.
+- **`merge_vault_copies()`** does it all in one transaction (engineering rule 2). It runs as the caller, so row-level security decides who may. SQL tests cover access (viewer, stranger), each rule, and the library option, including a failure rolling the vault merge back.
+
+### Changed
+- **all_papers' duplicate scan says how many papers it compares** ("1,140 of your papers"). It also explains that copies in vaults (shared with you, or with no paper in your library) aren't scanned there, and are merged by running find_duplicates in their vault. That's why its count differs from the dashboard's distinct papers.
+- **The merge step looks the same in both modes:** what the merge changes is shown in the same place, and the field list takes only the height it needs, without an empty gap.
+
+### Fixed
+- **The help center lists reading states as unread, skimmed and read** (it said "reading").
+
 ## [3.24.0] - 2026-12-28
 
 ### Added
