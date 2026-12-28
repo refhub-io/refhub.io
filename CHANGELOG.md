@@ -6,6 +6,19 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.20.6] - 2026-12-28
+
+### Added
+- **A support page at `/support`** (part of refhub-io/.netlify#102). ChatGPT's plugin listing needs a support page on HTTPS, not an email address alone. It covers:
+  - the support address as a link, and what to include (never a password or an API key);
+  - the guides and the help center;
+  - connecting or disconnecting claude.ai and ChatGPT;
+  - bugs and ideas on GitHub;
+  - security reports by email, not in public issues;
+  - a pointer to the privacy policy.
+
+  The landing and legal footers link to it. The legal page layout now takes paragraphs with links, and a support icon.
+
 ## [3.20.4] - 2026-12-27
 
 ### Fixed
