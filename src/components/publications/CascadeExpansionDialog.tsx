@@ -169,7 +169,7 @@ export function CascadeExpansionDialog({ open, onOpenChange, vaultId, vaultName,
       <button
         type="button"
         title={parents.map(([, a]) => a.title).join('\n')}
-        className="rounded-full border border-primary/40 px-2 py-0.5 font-mono text-[10.5px] text-primary hover:bg-primary/10"
+        className="inline-block max-w-[16rem] truncate rounded-full border border-primary/40 px-2 py-0.5 align-middle font-mono text-[10.5px] text-primary hover:bg-primary/10"
         onClick={() => { setTab(1); setHighlight(parents[0]?.[0] ?? null); }}
       >
         {label}
@@ -204,7 +204,7 @@ export function CascadeExpansionDialog({ open, onOpenChange, vaultId, vaultName,
             </form>
           )}
 
-          {seedsAreSubset && (
+          {seedsAreSubset && tab === 1 && (
             <div className="space-y-2">
               <div className="flex items-center gap-2 font-mono text-xs text-muted-foreground">
                 <span>{`${seeds.length} of ${seedPapers.length} selected`}</span>

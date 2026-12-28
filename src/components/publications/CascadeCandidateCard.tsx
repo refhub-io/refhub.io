@@ -81,7 +81,7 @@ export function CascadeCandidateCard({ candidate, similarity, seedTitle, origin,
             : <span className="font-bold text-foreground">{similarity == null ? '—' : Math.max(0, Math.min(1, similarity)).toFixed(2)}</span>}
         </span>
         {inVault && <span className={cn(PILL, NEUTRAL)}>in vault</span>}
-        {linkPills(candidate.links, seedTitle).map((p) => <span key={p.key} className={cn(PILL, p.className)}>{p.text}</span>)}
+        {linkPills(candidate.links, seedTitle).map((p) => <span key={p.key} title={p.text} className={cn(PILL, p.className, 'inline-block max-w-[16rem] truncate align-middle')}>{p.text}</span>)}
         <span className="ml-auto">{origin}</span>
       </div>
     </div>

@@ -289,4 +289,27 @@ describe('CascadeExpansionDialog', () => {
     expect(pending.every((p) => JSON.stringify(p.body.seeds) === '["v2"]')).toBe(true);
     expect(screen.getByText('1 of 2 selected')).toBeInTheDocument();
   });
+
+  // Long titles stay on one line in pills (the whole title in the tooltip); round 2 doesn't show
+  // round 1's seed line.
+  it('pills truncate long titles with the title as tooltip; round 2 hides round 1\'s seed line', async () => {
+    const long = 'A Very Long Paper Title That Goes On And On About Speculative Decoding For Large Language Models';
+    const { onAddPaper } = renderDialog({ initialSelection: ['v1'] });
+    await waitFor(() => expect(requestExpand).toHaveBeenCalledTimes(3));
+    expect(screen.getByText('1 of 2 selected')).toBeInTheDocument();
+    await answer('similar', [cand(6, [{ seed_id: 'v1', how: 'similar' }], { paper: { ...cand(6, []).paper, title: long } })]);
+    onAddPaper.mockResolvedValueOnce({ id: 'added-6' });
+    fireEvent.click(within(screen.getByTestId('cascade-card-10.1/6')).getByRole('button', { name: /add/ }));
+    await waitFor(() => expect(screen.getByRole('button', { name: /expand from the 1 you added/ })).toBeEnabled());
+    fireEvent.click(screen.getByRole('button', { name: /expand from the 1 you added/ }));
+    await waitFor(() => expect(requestExpand).toHaveBeenCalledTimes(6));
+    await answer('references', [cand(7, [{ seed_id: 'added-6', how: 'cited_by' }])]);
+    expect(screen.queryByText('1 of 2 selected')).toBeNull();
+    const card = screen.getByTestId('cascade-card-10.1/7');
+    const pill = within(card).getByText(new RegExp(`cited by ${long}`));
+    expect(pill.className).toMatch(/truncate/);
+    expect(pill).toHaveAttribute('title', `cited by ${long}`);
+    const origin = within(card).getByRole('button', { name: /from round 1/ });
+    expect(origin.className).toMatch(/truncate/);
+  });
 });
