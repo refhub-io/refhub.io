@@ -863,6 +863,9 @@ isOneToOne: false
               "publication_id": string,"vault_publication_id": string
             }[]
                            },
+"add_vault_paper_with_citations":
+{ Args: { "p_cited_by"?: (string)[],"p_cites"?: (string)[],"p_data": Json,"p_vault_id": string }; Returns: Json
+                           },
 "apply_fork_sync":
 { Args: { "p_decisions": Json,"p_final"?: boolean,"p_fork_vault_id": string }; Returns: Json
                            },

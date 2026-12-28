@@ -40,6 +40,24 @@ export async function createVaultPublication(
   return fromJson<{ publication: RawVaultPublicationRow; publication_tags: PublicationTag[] }>(created);
 }
 
+/**
+ * Adds a paper found by cascading citation expansion with its citation links, in one database call:
+ * `cites` are vault papers it cites, `citedBy` vault papers citing it (all in the same vault).
+ */
+export async function addVaultPaperWithCitations(
+  supabase: SupabaseClient,
+  vaultId: string,
+  data: Patch,
+  { cites, citedBy }: { cites: string[]; citedBy: string[] },
+): Promise<{ publication: RawVaultPublicationRow; relationsAdded: number }> {
+  const { data: created, error } = await supabase.rpc('add_vault_paper_with_citations', {
+    p_vault_id: vaultId, p_data: data, p_cites: cites, p_cited_by: citedBy,
+  });
+  if (error) throw error;
+  const result = fromJson<{ publication: RawVaultPublicationRow; relations_added: number }>(created);
+  return { publication: result.publication, relationsAdded: result.relations_added ?? 0 };
+}
+
 /** Whose paper a copy in your own vault follows, if anyone's (#298): edits reach it both ways. */
 export interface PaperSyncSource {
   synced: boolean;
