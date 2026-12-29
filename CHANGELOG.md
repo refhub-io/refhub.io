@@ -6,6 +6,27 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.28.0] - 2026-12-29
+
+### Added
+- **Cascading citation expansion replaces vault augmentation** (#549). One view expands a vault you own from its papers, round by round, instead of the multi-step augment dialog.
+  - **Where:** `expand_vault` in the vault header, `expand_from_selected` with papers ticked (the `r` shortcut), a topic search in an empty vault. Smart collections expand into a vault you own. Owners only (forks you own included).
+  - **Round 1** runs on open from the selection, else the vault: up to 50 papers, the providers' limit (`// max 50 per round (provider limits). expand again from your picks for more.`). The dialog says "N of M selected · change" when it uses fewer than the vault holds. **Round 2** runs on request from the papers added in round 1, in its own tab.
+  - **One list per round** from three sources fetched in parallel from OpenAlex (the API's `POST /vaults/:vaultId/expand`, refhub-io/.netlify#161): references, citing (the most cited and the newest) and similar (related works). Cards arrive as each answers, with skeletons until then. Each card says how it was found (`cites`, `cited by`, `similar`), and a round-2 card names the round-1 paper that led to it (press it to jump back).
+  - **Similarity** (SPECTER2 embeddings, the round's only Semantic Scholar call) comes in one extra call per round and fills in where the cards already are, with a shimmer until then. One key serves everyone, so a refused call waits and tries again (5, 10, 20 s); its chip says `similarity · waiting…`, and offers retry if it gave up. The order doesn't change under you; `sort: most similar` turns on once the scores are in. The word (TF-IDF) match ranks the list but isn't shown.
+  - **Papers already in the vault** are marked `in vault`, can't be added and come last. Adding a paper saves its citation links to the papers that led to it, in one database call (`add_vault_paper_with_citations`).
+  - **Phones:** full screen; filter chips scroll and the sort is an icon.
+- **The "discover papers" guide** walks through expanding a vault, with new screenshots; the help guide and FAQ describe it.
+
+### Changed
+- **The list starts closer under the keyboard hints** (12 px instead of 32 px above it on large screens).
+
+### Fixed
+- **Adding a found paper from a smart collection creates its library record too:** the old add wrote only the vault copy. It now uses the same database function as a vault page.
+
+### Removed
+- `VaultAugmentDialog` and the client code only it used: `getRecommendations` and its batch constants, `lookupPaperByTitle`, `lib/chunk.ts`, `findMatchingPublication` and `isAlreadyInVault`.
+
 ## [3.27.1] - 2026-12-28
 
 ### Fixed
