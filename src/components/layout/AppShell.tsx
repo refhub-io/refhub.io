@@ -1,7 +1,7 @@
 // One app shell (#511): the layout route around the app's pages. It owns the frame every page used to
 // draw for itself, so navigating keeps it instead of rebuilding it:
 // - waiting for sign-in (no layout that depends on it before it's known);
-// - the sidebar (signed in only), its room (lg:pl-72) and the mobile menu's state;
+// - the sidebar (signed in only), its room (lg:pl-72, or lg:pl-20 folded to icons) and the mobile menu's state;
 // - the vault dialog (create, edit) with its delete / archive confirmations, and the profile modal,
 //   including ?createVault=1 and ?openVault=<id>[&request=<id>] on any page;
 // - one drag-and-drop context, so a paper card dragged onto a sidebar vault works on every page that

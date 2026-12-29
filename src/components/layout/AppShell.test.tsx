@@ -37,6 +37,7 @@ vi.mock('@/components/vaults/VaultRemovalDialogs', () => ({ VaultRemovalDialogs:
 vi.mock('@/components/profile/ProfileDialog', () => ({ ProfileDialog: (props: { open: boolean }) => (props.open ? <div role="dialog">profile dialog</div> : null) }));
 
 import { AppShell, RequireAuth } from './AppShell';
+import { KeyboardProvider } from '@/contexts/KeyboardContext';
 import { useShellDropHandler } from './appShellContext';
 
 function Go({ to }: { to: string }) {
@@ -51,6 +52,7 @@ const dropped: [string, string[]][] = [];
 
 function renderAt(path: string) {
   return render(
+    <KeyboardProvider>
     <MemoryRouter initialEntries={[path]}>
       <Routes>
         <Route element={<AppShell />}>
@@ -60,7 +62,8 @@ function renderAt(path: string) {
         </Route>
         <Route path="/" element={<p>landing</p>} />
       </Routes>
-    </MemoryRouter>,
+    </MemoryRouter>
+    </KeyboardProvider>,
   );
 }
 
@@ -123,11 +126,32 @@ describe('AppShell', () => {
     expect(dropped).toEqual([['v1', ['p1', 'p2']]]);
   });
 
+  it('[ collapses the sidebar to icons and back; the page takes the room, and the choice is kept', async () => {
+    localStorage.clear();
+    const { container, unmount } = renderAt('/a');
+    await screen.findByTestId('sidebar');
+    const main = () => container.querySelector('main')!;
+    expect(mounts.last!.collapsed).toBe(false);
+    expect(main().className).toContain('lg:pl-72');
+    fireEvent.keyDown(document, { key: '[' });
+    expect(mounts.last!.collapsed).toBe(true);
+    expect(main().className).toContain('lg:pl-20');
+    expect(main().className).not.toContain('lg:pl-72');
+    unmount();
+    renderAt('/a');
+    await screen.findByTestId('sidebar');
+    expect(mounts.last!.collapsed).toBe(true);
+    act(() => (mounts.last!.onToggleCollapsed as () => void)());
+    expect(mounts.last!.collapsed).toBe(false);
+  });
+
   it('highlights the vault in the address', async () => {
     render(
+      <KeyboardProvider>
       <MemoryRouter initialEntries={['/vault/v1']}>
         <Routes><Route element={<AppShell />}><Route path="/vault/:id" element={<p>vault</p>} /></Route></Routes>
-      </MemoryRouter>,
+      </MemoryRouter>
+      </KeyboardProvider>,
     );
     await screen.findByTestId('sidebar');
     expect(mounts.last!.selectedVaultId).toBe('v1');

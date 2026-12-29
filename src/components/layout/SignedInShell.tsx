@@ -10,6 +10,10 @@ import { useProfile } from '@/hooks/useProfile';
 import { useVaults } from '@/hooks/useVaults';
 import { useVaultDragAndDrop } from '@/hooks/useVaultDragAndDrop';
 import { useVaultLifecycle } from '@/hooks/useVaultLifecycle';
+import { useSidebarCollapsed } from '@/hooks/useSidebarCollapsed';
+import { useHotkeys } from '@/hooks/useKeyboardNavigation';
+import { getShortcut } from '@/config/kbd.config';
+import { cn } from '@/lib/utils';
 import { VaultDragOverlayContent } from '@/components/dnd/VaultDragOverlayContent';
 import { PageLoader } from '@/components/ui/loading';
 import type { Vault } from '@/types/database';
@@ -31,6 +35,13 @@ export default function SignedInShell() {
   const [searchParams] = useSearchParams();
 
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  // Desktop only: the sidebar folded to icons, remembered per person, and `[` to fold or open it.
+  const sidebar = useSidebarCollapsed(user?.id);
+  const toggleSidebarDefs = useMemo(() => [{
+    ...getShortcut('global', 'toggleSidebar'),
+    handler: () => { sidebar.toggle(); return true; },
+  }], [sidebar]);
+  useHotkeys('global', toggleSidebarDefs);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [vaultDialog, setVaultDialog] = useState<{ open: boolean; vault: Vault | null; options: EditVaultOptions }>({ open: false, vault: null, options: {} });
   const [deleteTarget, setDeleteTarget] = useState<Vault | null>(null);
@@ -143,8 +154,10 @@ export default function SignedInShell() {
             onMobileClose={() => setIsMobileMenuOpen(false)}
             profile={profile}
             onEditProfile={() => setIsProfileOpen(true)}
+            collapsed={sidebar.collapsed}
+            onToggleCollapsed={sidebar.toggle}
           />
-          <main className="flex-1 lg:pl-72 min-w-0 flex flex-col min-h-screen">
+          <main className={cn('flex-1 min-w-0 flex flex-col min-h-screen motion-safe:transition-[padding] motion-safe:duration-200', sidebar.collapsed ? 'lg:pl-20' : 'lg:pl-72')}>
             <Suspense fallback={<PageLoader message="loading_refhub" />}><Outlet /></Suspense>
           </main>
         </div>

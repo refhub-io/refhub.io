@@ -54,7 +54,12 @@ const kbdConfig: KbdConfig = {
     },    vaultSettings: {
       combo: 'o',
       description: 'Open vault settings',
-    },  },
+    },
+    toggleSidebar: {
+      combo: '[',
+      description: 'Fold the sidebar to icons, or open it again',
+    },
+  },
 
   // ─── Publication List ────────────────────────────────────────────────────
   'publication-list': {
