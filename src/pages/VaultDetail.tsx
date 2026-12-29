@@ -127,8 +127,8 @@ function VaultDetailPage() {
 
   const [isPublicationDialogOpen, setIsPublicationDialogOpen] = useState(false);
   const [isImportDialogOpen, setIsImportDialogOpen] = useState(false);
-  const [isAugmentDialogOpen, setIsAugmentDialogOpen] = useState(false);
-  const [augmentPublications, setAugmentPublications] = useState<Publication[]>([]);
+  const [isExpandDialogOpen, setIsExpandDialogOpen] = useState(false);
+  const [expandPublications, setExpandPublications] = useState<Publication[]>([]);
   const [editingPublication, setEditingPublication] = useState<Publication | null>(null);
   const [viewingPublication, setViewingPublication] = useState<Publication | null>(null);
   const currentlyEditingPublicationId = useRef<string | null>(null);
@@ -224,7 +224,7 @@ function VaultDetailPage() {
   // What needs every paper (analytics, the health check, discovery, linking papers in the edit
   // dialog) gets the whole vault, loaded when one of them opens (#295). A change drops that copy and
   // a fresh one loads; meanwhile the last one stands in, so an open dialog doesn't close mid-task.
-  const needsWholeVault = isGraphOpen || isDupeCheckOpen || isHealthCheckOpen || isAugmentDialogOpen || isPublicationDialogOpen;
+  const needsWholeVault = isGraphOpen || isDupeCheckOpen || isHealthCheckOpen || isExpandDialogOpen || isPublicationDialogOpen;
   // While something here needs the whole vault, the context keeps it loaded, and loads it again
   // after a change while still showing the last copy (#265). Leaving the page stops that.
   useEffect(() => {
@@ -673,19 +673,19 @@ function VaultDetailPage() {
           onDeletePublications={canEdit ? (pubs) => pubs.length === 1 ? setDeleteConfirmation(pubs[0]) : setBulkDeleteConfirmation(pubs) : undefined}
           onExportBibtex={handleExportBibtex}
           onDiscoverRelated={isOwner ? (pubs) => {
-            setAugmentPublications(pubs);
-            setIsAugmentDialogOpen(true);
+            setExpandPublications(pubs);
+            setIsExpandDialogOpen(true);
           } : undefined}
           onDiscoverByTopic={isOwner ? () => {
-            setAugmentPublications([]);
-            setIsAugmentDialogOpen(true);
+            setExpandPublications([]);
+            setIsExpandDialogOpen(true);
           } : undefined}
           onMobileMenuOpen={openMobileMenu}
           onOpenGraph={() => setIsGraphOpen(true)}
           onFindDuplicates={canEdit ? () => setIsDupeCheckOpen(true) : undefined}
           onExpandVault={isOwner ? () => {
-            setAugmentPublications([]);
-            setIsAugmentDialogOpen(true);
+            setExpandPublications([]);
+            setIsExpandDialogOpen(true);
           } : undefined}
           onEditVault={isOwner && currentVault ? () => openEditVault(vault, {
             // The panel works on its own copy of the papers and changes only their sections, so
@@ -767,21 +767,21 @@ function VaultDetailPage() {
       <PublicationSyncDialog {...syncDialogProps} disabled={!canEdit} />
 
       <LoadingDialog
-        open={isAugmentDialogOpen && wholeVaultReady == null}
-        onOpenChange={setIsAugmentDialogOpen}
+        open={isExpandDialogOpen && wholeVaultReady == null}
+        onOpenChange={setIsExpandDialogOpen}
         title="expand vault"
         message="loading_papers"
         className={EXPAND_DIALOG_FRAME}
       />
-      {isAugmentDialogOpen && wholeVaultReady != null && currentVault && (
+      {isExpandDialogOpen && wholeVaultReady != null && currentVault && (
         <CascadeExpansionDialog
           open
-          onOpenChange={setIsAugmentDialogOpen}
+          onOpenChange={setIsExpandDialogOpen}
           vaultId={currentVault.id}
           vaultName={currentVault.name}
           vaultPapers={wholeVaultReady.publications}
           relations={wholeVaultReady.publicationRelations ?? []}
-          initialSelection={augmentPublications.map((p) => p.id)}
+          initialSelection={expandPublications.map((p) => p.id)}
           onAddPaper={handleAddExpandedPaper}
         />
       )}

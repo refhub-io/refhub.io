@@ -69,9 +69,9 @@ export default function SmartCollectionDetail() {
   // asks which of the user's own vaults a found paper should actually land
   // in, then runs the same Semantic Scholar dialog vault pages already use.
   const [isVaultPickerOpen, setIsVaultPickerOpen] = useState(false);
-  const [augmentSeedPublications, setAugmentSeedPublications] = useState<Publication[]>([]);
+  const [expandSeedPublications, setExpandSeedPublications] = useState<Publication[]>([]);
   const [targetVaultId, setTargetVaultId] = useState<string | null>(null);
-  const [isAugmentDialogOpen, setIsAugmentDialogOpen] = useState(false);
+  const [isExpandDialogOpen, setIsExpandDialogOpen] = useState(false);
 
   const handleExportBibtex = (pubs: Publication[]) => {
     if (pubs.length === 0) return;
@@ -176,12 +176,12 @@ export default function SmartCollectionDetail() {
             dragDisabled
             onExportBibtex={handleExportBibtex}
             onDiscoverRelated={ownedVaults.length > 0 ? (pubs) => {
-              setAugmentSeedPublications(pubs);
+              setExpandSeedPublications(pubs);
               setTargetVaultId(null);
               setIsVaultPickerOpen(true);
             } : undefined}
             onDiscoverByTopic={ownedVaults.length > 0 ? () => {
-              setAugmentSeedPublications([]);
+              setExpandSeedPublications([]);
               setTargetVaultId(null);
               setIsVaultPickerOpen(true);
             } : undefined}
@@ -217,7 +217,7 @@ export default function SmartCollectionDetail() {
                 disabled={!targetVaultId}
                 onClick={() => {
                   setIsVaultPickerOpen(false);
-                  setIsAugmentDialogOpen(true);
+                  setIsExpandDialogOpen(true);
                 }}
                 className="font-mono"
               >
@@ -227,16 +227,16 @@ export default function SmartCollectionDetail() {
           </DialogContent>
         </Dialog>
 
-        {isAugmentDialogOpen && targetVaultId && (
+        {isExpandDialogOpen && targetVaultId && (
           <CascadeExpansionDialog
             open
-            onOpenChange={setIsAugmentDialogOpen}
+            onOpenChange={setIsExpandDialogOpen}
             vaultId={targetVaultId}
             vaultName={ownedVaults.find((v) => v.id === targetVaultId)?.name ?? ''}
             vaultPapers={targetVaultPublications}
-            seedPapers={augmentSeedPublications}
+            seedPapers={expandSeedPublications}
             relations={[]}
-            initialSelection={augmentSeedPublications.map((p) => p.id)}
+            initialSelection={expandSeedPublications.map((p) => p.id)}
             onAddPaper={handleAddExpandedPaper}
           />
         )}

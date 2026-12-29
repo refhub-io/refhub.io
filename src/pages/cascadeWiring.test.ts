@@ -14,7 +14,7 @@ describe('cascade expansion wiring', () => {
 
   it('the vault page uses the cascade view, adding with citations, with a loader while the whole vault loads', () => {
     expect(vault).toMatch(/<CascadeExpansionDialog[\s\S]*?onAddPaper=\{handleAddExpandedPaper\}/);
-    expect(vault).toMatch(/<LoadingDialog[\s\S]*?open=\{isAugmentDialogOpen && wholeVaultReady == null\}/);
+    expect(vault).toMatch(/<LoadingDialog[\s\S]*?open=\{isExpandDialogOpen && wholeVaultReady == null\}/);
     expect(vault).not.toMatch(/VaultAugmentDialog/);
   });
 
@@ -26,5 +26,17 @@ describe('cascade expansion wiring', () => {
 
   it('the old dialog is gone', () => {
     expect(existsSync('src/components/publications/VaultAugmentDialog.tsx')).toBe(false);
+  });
+});
+
+describe('provider keys say what each provider is used for, vault expansion included', () => {
+  it('openalex finds papers when expanding a vault; semantic scholar scores their similarity', () => {
+    const panel = readFileSync('src/components/profile/ProviderKeysPanel.tsx', 'utf8');
+    expect(panel).toMatch(/openalex: \{[^}]*uses: '[^']*expanding a vault/);
+    expect(panel).toMatch(/semantic_scholar: \{[^}]*uses: '[^']*similarity/);
+  });
+
+  it('the pages name the expand state for what it is now', () => {
+    expect(vault + collection).not.toMatch(/[aA]ugment/);
   });
 });
