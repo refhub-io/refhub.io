@@ -9,7 +9,8 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
 ## [3.31.0] - 2026-12-29
 
 ### Added
-- **Fold the sidebar to icons** (desktop): the button beside the logo, or `[`, folds it to a narrow rail and gives the page the room. Each place keeps its icon and its count (inbox, activity), vaults show as their colour (they open with a click and still take dropped papers), and the bottom keeps you, the theme, shortcuts, `whats_new()` and `sign_out()`. Every icon says its name on hover and to screen readers. The choice is remembered per person and read before the page draws, so nothing jumps on load. Phones keep the full menu. `[` is in the help overlay.
+- **Fold the sidebar to icons** (desktop): the button beside the logo, or `[`, folds it to a narrow rail and gives the page the room; the button atop the rail, or `]`, unfolds it. It glides both ways: folding, the full sidebar fades as it narrows and the icons come in once it settles; unfolding, the full sidebar is revealed as it widens, without rewrapping. Reduced motion switches at once. Each place keeps its icon and its count (inbox, activity), vaults show as their colour (they open with a click and still take dropped papers), and the bottom keeps you, the theme, shortcuts, `whats_new()` and `sign_out()`. Every icon says its name on hover and to screen readers. The choice is remembered per person and read before the page draws, so nothing jumps on load. Phones keep the full menu. `[` and `]` are in the help overlay, and the What's New entry introduces it.
+- **What's New for cascading expansion** named the old buttons (`expand_vault`, `expand_from_selected`); it says `expand` and `expand_selected` now.
 
 ### Changed
 - The sidebar's navigation links come from one list that both the full and the folded sidebar draw from.
