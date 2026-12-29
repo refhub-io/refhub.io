@@ -463,7 +463,7 @@ export function VaultDialog({ open, onOpenChange, vault, initialRequestId, onSav
                   className="text-muted-foreground hover:text-foreground font-mono w-full sm:w-auto text-xs sm:text-sm h-9 sm:h-10"
                 >
                   <Archive className="w-3 h-3 mr-1.5" />
-                  archive_vault
+                  archive
                 </Button>
               )}
             </div>
@@ -481,9 +481,9 @@ export function VaultDialog({ open, onOpenChange, vault, initialRequestId, onSav
                 {saving ? (
                   'saving...'
                 ) : vault ? (
-                  <><Save className="w-3 h-3 mr-1.5" />save_changes</>
+                  <><Save className="w-3 h-3 mr-1.5" />save</>
                 ) : (
-                  <><Plus className="w-3 h-3 mr-1.5" />create_vault</>
+                  <><Plus className="w-3 h-3 mr-1.5" />create</>
                 )}
                 {vault && (
                   <KbdHint shortcut="Ctrl+S" className="ml-1.5 hidden sm:inline-flex [&_kbd]:bg-white/20 [&_kbd]:border-white/30 [&_kbd]:text-primary-foreground [&_kbd]:shadow-none" size="sm" />

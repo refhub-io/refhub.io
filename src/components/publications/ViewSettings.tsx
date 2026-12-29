@@ -192,7 +192,7 @@ export function ViewSettings({
           >
             <Settings2 className="w-3.5 h-3.5" />
             <span className="sm:hidden">fields</span>
-            <span className="hidden sm:inline">properties</span>
+            <span className="hidden sm:inline">fields</span>
             <span className={cn(
               "hidden sm:inline bg-muted text-muted-foreground rounded px-1.5 py-0.5 text-[10px]",
               isVisibleColumnsChanged && "bg-primary text-primary-foreground font-bold"
@@ -245,7 +245,7 @@ export function ViewSettings({
                   disabled={Object.keys(columnWidths).length === 0}
                   onClick={resetColumnWidths}
                 >
-                  reset_widths
+                  reset
                 </Button>
               </div>
             )}

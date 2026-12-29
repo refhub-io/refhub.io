@@ -26,11 +26,11 @@ a newer version of refhub has been released since you opened the page. press **u
 
 ### how do i add a paper?
 
-press **add_paper** in a vault or in **all_papers**, then paste a **doi**, search by title, paste or upload **bibtex**, or enter it by hand. you can also add a paper you already have to another vault without making a copy, or capture it into the **inbox** to file later. the browser extension, the cli and ai agents can add papers too.
+press **+ paper** in a vault or in **all_papers**, then paste a **doi**, search by title, paste or upload **bibtex**, or enter it by hand. you can also add a paper you already have to another vault without making a copy, or capture it into the **inbox** to file later. the browser extension, the cli and ai agents can add papers too.
 
 ### what happens when i add a paper i already have?
 
-refhub checks every new paper against your library. an import flags likely duplicates (an orange **dupe** label) and you choose what comes in; in the inbox, a duplicate can be **merged** into the paper it matches. to find duplicates already in a vault, use **find_duplicates**.
+refhub checks every new paper against your library. an import flags likely duplicates (an orange **dupe** label) and you choose what comes in; in the inbox, a duplicate can be **merged** into the paper it matches. to find duplicates already in a vault, use **duplicates**.
 
 ### how do tags work?
 
@@ -42,7 +42,7 @@ tags are managed where the papers live.
 - wherever you pick or manage tags, search finds any part of a name and shows the tags above it. the arrow beside a parent opens or closes it; with more than 20 tags, parents start closed.
 - in a paper's tags, type a new name and press enter to create it; pick a parent beside the create button to nest it.
 - inside a vault, refhub suggests up to five of the vault's tags for a paper and says why: the tag is named in its title, abstract or keywords, or it's on similar or linked papers. nothing is added until you click it.
-- **manage_tags** renames or deletes tags. deleting a tag removes the label from papers; it doesn't delete the papers.
+- **tags** renames or deletes tags. deleting a tag removes the label from papers; it doesn't delete the papers.
 
 tags and keywords are also how a paper shows up on **the codex**'s topic pages.
 
@@ -70,7 +70,7 @@ raw html is sanitised before it's shown, so prefer markdown for notes that trave
 
 ### how do i share a vault?
 
-open the vault and press the gear by its name (or `o`) for **vault_settings**, then choose a visibility:
+open the vault and press the gear by its name (or `o`) for **settings**, then choose a visibility:
 
 - **private** keeps it to you.
 - **protected** shares it with the people you add, by name, username or email; others can ask for access.
@@ -80,7 +80,7 @@ add members and answer access requests in the same place, as viewers or editors.
 
 ### what's the difference between a viewer and an editor?
 
-a **viewer** can read the vault: its papers, tags, links and notes. an **editor** can also add, edit and organise papers. the owner manages the vault's settings, members and sections. change a member's role or remove them at any time in **vault_settings**.
+a **viewer** can read the vault: its papers, tags, links and notes. an **editor** can also add, edit and organise papers. the owner manages the vault's settings, members and sections. change a member's role or remove them at any time in **settings**.
 
 ### what do visitors see in a public vault?
 

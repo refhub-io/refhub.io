@@ -65,7 +65,7 @@ export function VaultRelationshipsPanel({ suggestions, scanning, progress, appro
               onClick={() => onScan(true)}
               title="ignore the 24h skip-cache and re-check every paper with a doi"
             >
-              force_rescan
+              rescan
             </Button>
           )}
           <Button type="button" variant="outline" size="sm" disabled={scanning} onClick={() => onScan(false)}>

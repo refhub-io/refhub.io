@@ -90,7 +90,7 @@ export function PublicVaultSectionsView({ vault, sections, publications, tags, p
             {onOpenGraph && (
               <Button onClick={onOpenGraph} variant="outline" className="h-9 font-mono hidden lg:flex">
                 <BarChart3 className="w-4 h-4 mr-2" />
-                vault_analytics
+                analytics
               </Button>
             )}
 
@@ -104,7 +104,7 @@ export function PublicVaultSectionsView({ vault, sections, publications, tags, p
                 <DropdownMenuContent align="end" className="font-mono">
                   <DropdownMenuItem onClick={onOpenGraph}>
                     <BarChart3 className="w-4 h-4 mr-2" />
-                    vault_analytics
+                    analytics
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>

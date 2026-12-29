@@ -247,7 +247,7 @@ export function DuplicateCheckDialog({
       ))}
 
       <div className="flex items-center gap-4 border-t pt-4">
-        <Label className="w-40 text-sm">score_threshold</Label>
+        <Label className="w-40 text-sm">threshold</Label>
         <Slider
           className="flex-1"
           min={30}
@@ -255,7 +255,7 @@ export function DuplicateCheckDialog({
           step={5}
           value={[Math.round(config.threshold * 100)]}
           onValueChange={([v]) => setConfig((prev) => ({ ...prev, threshold: v / 100 }))}
-          aria-label="score_threshold"
+          aria-label="threshold"
         />
         <span className="w-10 text-right text-xs text-muted-foreground">{Math.round(config.threshold * 100)}%</span>
       </div>
@@ -280,7 +280,7 @@ export function DuplicateCheckDialog({
     <div className="space-y-3 font-mono">
       <div className="flex items-center justify-between">
         <Button variant="ghost" size="sm" className="font-mono" disabled={merging} onClick={() => setStep('configure')}>
-          <ArrowLeft className="mr-1 h-4 w-4" /> adjust_heuristic
+          <ArrowLeft className="mr-1 h-4 w-4" /> tune
         </Button>
         <span className="text-xs text-muted-foreground">
           {visibleCandidates.length} candidate_pair{visibleCandidates.length === 1 ? '' : 's'}
@@ -346,7 +346,7 @@ export function DuplicateCheckDialog({
     return (
       <div className="space-y-4 font-mono">
         <Button variant="ghost" size="sm" className="font-mono" disabled={merging} onClick={() => { setActive(null); setStep('review'); }}>
-          <ArrowLeft className="mr-1 h-4 w-4" /> back_to_candidates
+          <ArrowLeft className="mr-1 h-4 w-4" /> back
         </Button>
 
         <div className="space-y-1">
@@ -455,10 +455,10 @@ export function DuplicateCheckDialog({
 
         <div className="flex flex-wrap gap-2 border-t pt-3">
           <Button size="sm" variant="outline" className="font-mono" disabled={merging} onClick={() => takeAll('left')}>
-            take_all_left
+            all_left
           </Button>
           <Button size="sm" variant="outline" className="font-mono" disabled={merging} onClick={() => takeAll('right')}>
-            take_all_right
+            all_right
           </Button>
           <Button
             size="sm"

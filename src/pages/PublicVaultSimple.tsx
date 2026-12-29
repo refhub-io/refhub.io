@@ -324,7 +324,7 @@ export default function PublicVault() {
         <div className="flex-1 min-w-0 flex items-center justify-center">
           <NotFoundMessage subject="vault">
             <Button asChild className="rounded-full font-mono">
-              <Link to="/"><ArrowLeft /> back_to_home</Link>
+              <Link to="/"><ArrowLeft /> home</Link>
             </Button>
           </NotFoundMessage>
         </div>

@@ -81,7 +81,7 @@ export function FullscreenNotesEditor({
               </div>
               <Button type="button" variant="outline" size="sm" onClick={onExit} className="h-9 px-3 font-mono shrink-0">
                 <Minimize className="w-4 h-4 sm:mr-2" />
-                <span className="hidden sm:inline">exit_fullscreen</span>
+                <span className="hidden sm:inline">exit</span>
                 <KbdHint shortcut="Escape" className="ml-1.5 hidden sm:inline-flex" size="sm" />
               </Button>
             </div>

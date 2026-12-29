@@ -50,7 +50,7 @@ describe('FullscreenNotesEditor', () => {
     const onExit = vi.fn();
     const { rerender } = render(<Editor onSave={onSave} onExit={onExit} />);
     fireEvent.click(screen.getByRole('button', { name: /save/ }));
-    fireEvent.click(screen.getByRole('button', { name: /exit_fullscreen/ }));
+    fireEvent.click(screen.getByRole('button', { name: /exit/ }));
     expect(onSave).toHaveBeenCalledTimes(1);
     expect(onExit).toHaveBeenCalledTimes(1);
     rerender(<Editor onSave={onSave} onExit={onExit} saving />);

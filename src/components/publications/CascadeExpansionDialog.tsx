@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
+import { Slider } from '@/components/ui/slider';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -8,7 +9,7 @@ import { ArrowUpDown } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { fetchProviderKeys } from '@/lib/providerKeys';
-import { KEY_TIP_AFTER_EXPANSIONS, countExpansion, dismissKeyTip, keyTipDismissed } from '@/lib/keyTip';
+import { dismissKeyTip, keyTipDismissed } from '@/lib/keyTip';
 import {
   DEFAULT_MAX_SEEDS, defaultSeeds, matchCorpus, mergeCandidates, rankCandidates, requestExpand,
   type Candidate, type ExpandSource, type RoundCandidate,
@@ -60,16 +61,17 @@ export function CascadeExpansionDialog({ open, onOpenChange, vaultId, vaultName,
   const [tab, setTab] = useState<1 | 2>(1);
   const [filter, setFilter] = useState<Filter>('all');
   const [sort, setSort] = useState<Sort>('best');
+  // A relatedness floor: cards below it (and unscored ones, above 0) are hidden.
+  const [minRelatedness, setMinRelatedness] = useState(0);
   const [topic, setTopic] = useState('');
   const [added, setAdded] = useState<Map<string, { id: string; title: string | null; round: 1 | 2 }>>(new Map());
   const [adding, setAdding] = useState<Set<string>>(new Set());
   const [addError, setAddError] = useState<string | null>(null);
   const [highlight, setHighlight] = useState<string | null>(null);
   const controller = useRef<AbortController | null>(null);
-  // The tip to bring your own provider key: for regular users without one, before the shared keys run out.
+  // The tip to bring your own OpenAlex key: for everyone without one, from the start (dismissible).
   const { user, session } = useAuth();
   const [ownKey, setOwnKey] = useState<boolean | null>(null);
-  const [expansions, setExpansions] = useState(0);
   const [tipDismissed, setTipDismissed] = useState(() => (user ? keyTipDismissed(user.id) : true));
 
   const titleOf = useCallback((id: string) => {
@@ -97,9 +99,8 @@ export function CascadeExpansionDialog({ open, onOpenChange, vaultId, vaultName,
     controller.current = new AbortController();
     setRounds((prev) => ({ ...(round === 1 ? {} : prev), [round]: { body, sources: {}, lists: {} } }));
     setTab(round);
-    if (round === 1 && user) setExpansions(countExpansion(user.id));
     for (const source of body.topic ? (['similar'] as ExpandSource[]) : SOURCES) ask(round, source, body);
-  }, [ask, user]);
+  }, [ask]);
 
   // Round 1 on open (a vault with papers); closing stops whatever is still on its way.
   useEffect(() => {
@@ -125,11 +126,12 @@ export function CascadeExpansionDialog({ open, onOpenChange, vaultId, vaultName,
     return r ? rankCandidates(mergeCandidates(Object.values(r.lists) as Candidate[][]), corpus, tab) : [];
   }, [rounds, tab, corpus]);
   const shown = useMemo(() => {
-    const kept = ranked.filter((c) => filter === 'all' || (filter === 'new' ? !c.in_vault : c.links.some((l) => l.how === filter)));
+    const kept = ranked.filter((c) => (filter === 'all' || (filter === 'new' ? !c.in_vault : c.links.some((l) => l.how === filter)))
+      && (minRelatedness === 0 || (c.relatedness ?? -1) >= minRelatedness));
     if (sort === 'year') return [...kept].sort((a, b) => (b.paper.year ?? 0) - (a.paper.year ?? 0));
     if (sort === 'citations') return [...kept].sort((a, b) => (b.paper.citation_count ?? 0) - (a.paper.citation_count ?? 0));
     return kept;
-  }, [ranked, filter, sort]);
+  }, [ranked, filter, sort, minRelatedness]);
 
   useEffect(() => {
     if (!highlight) return;
@@ -250,9 +252,14 @@ export function CascadeExpansionDialog({ open, onOpenChange, vaultId, vaultName,
                   </SelectContent>
                 </Select>
               </div>
-              {ownKey === false && !tipDismissed && (limitsBit || expansions >= KEY_TIP_AFTER_EXPANSIONS) && (
+              <div data-testid="cascade-relatedness-floor" className="flex items-center gap-2 font-mono text-[11px] text-muted-foreground">
+                <span className="shrink-0">{`relatedness ≥ ${minRelatedness.toFixed(2)}`}</span>
+                <Slider aria-label="minimum relatedness" min={0} max={1} step={0.05} value={[minRelatedness]} onValueChange={([v]) => setMinRelatedness(Math.round(v * 100) / 100)} className="w-32 sm:w-40" />
+                <span className="ml-auto shrink-0">{`${shown.length} of ${ranked.length} shown`}</span>
+              </div>
+              {ownKey === false && !tipDismissed && (
                 <p data-testid="cascade-key-tip" className="font-mono text-[11px] text-muted-foreground">
-                  {limitsBit ? '// the shared provider limits are busy. ' : '// expanding often? '}
+                  {limitsBit ? '// the shared provider limits are busy. ' : '// tip: '}
                   {'add '}
                   <Link to="/profile-edit?tab=api-keys" className="text-primary underline-offset-2 hover:underline">your own openalex key</Link>
                   {': faster for you, and it leaves the shared one for others. '}

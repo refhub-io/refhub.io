@@ -54,7 +54,7 @@ export function Activity() {
             {unreadCount > 0 && (
               <Button onClick={() => { void markAllAsRead(); }} variant="glow" className="font-mono mt-6">
                 <CheckCheck className="w-4 h-4 mr-2" />
-                mark_all_read
+                all_read
               </Button>
             )}
           </div>

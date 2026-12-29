@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import kbdConfigForTest, { getShortcut } from '@/config/kbd.config';
+import { SHORTCUT_HELP } from '@/lib/keyboard';
 // After Ctrl+K and Escape (leaving the search box), the arrow keys move through the list again, in
 // either view. In table view Escape handed the keys to the card list's context, so the arrows stopped
 // (j/k, registered app-wide, kept working).
@@ -98,23 +101,23 @@ describe('PublicationList: a for vault analytics, t for manage tags (in a vault)
   });
 });
 
-describe('PublicationList: d for find_duplicates (#543)', () => {
+describe('PublicationList: d for duplicates (#543)', () => {
   beforeEach(() => localStorage.clear());
 
-  it('d opens find_duplicates where it is offered', async () => {
+  it('d opens duplicates where it is offered', async () => {
     const onFindDuplicates = vi.fn();
     renderList({ onFindDuplicates });
     await press('d');
     expect(onFindDuplicates).toHaveBeenCalledTimes(1);
   });
 
-  it('does nothing where find_duplicates is not offered (a vault you can only view)', async () => {
+  it('does nothing where duplicates is not offered (a vault you can only view)', async () => {
     renderList();
     await press('d');
-    expect(screen.queryByText(/find_duplicates/)).toBeNull();
+    expect(screen.queryByText(/duplicates/)).toBeNull();
   });
 
-  it('Ctrl+D stays deselect all, and does not open find_duplicates', async () => {
+  it('Ctrl+D stays deselect all, and does not open duplicates', async () => {
     const onFindDuplicates = vi.fn();
     renderList({ onFindDuplicates });
     await press('d', { ctrlKey: true });
@@ -127,7 +130,7 @@ describe('PublicationList: d for find_duplicates (#543)', () => {
     const all = SHORTCUT_HELP.flatMap((g) => g.shortcuts.map((s) => s.combo));
     expect(all).toContain('d');
     renderList({ onFindDuplicates: vi.fn() });
-    expect(screen.getByRole('button', { name: 'find_duplicates' }).textContent).toContain('d');
+    expect(screen.getByRole('button', { name: 'duplicates' }).textContent).toContain('d');
   });
 });
 
@@ -137,12 +140,84 @@ describe('PublicationList: expand vault (cascading citation expansion)', () => {
   it('offers expand_vault in the header when the vault can be expanded, and opens it', () => {
     const onExpandVault = vi.fn();
     renderList({ onExpandVault });
-    fireEvent.click(screen.getByRole('button', { name: 'expand_vault' }));
+    fireEvent.click(screen.getByRole('button', { name: 'expand' }));
     expect(onExpandVault).toHaveBeenCalled();
   });
 
   it('nothing when it can\'t (not the owner)', () => {
     renderList();
-    expect(screen.queryByRole('button', { name: 'expand_vault' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'expand' })).toBeNull();
   });
+
+describe('PublicationList: e expands the vault (from the selected papers, if any)', () => {
+  beforeEach(() => localStorage.clear());
+
+  it('e with nothing selected expands the whole vault', () => {
+    const onExpandVault = vi.fn();
+    const onDiscoverRelated = vi.fn();
+    renderList({ onExpandVault, onDiscoverRelated });
+    fireEvent.keyDown(document, { key: 'e' });
+    expect(onExpandVault).toHaveBeenCalled();
+    expect(onDiscoverRelated).not.toHaveBeenCalled();
+  });
+
+  it('e with papers selected expands from them', () => {
+    const onExpandVault = vi.fn();
+    const onDiscoverRelated = vi.fn();
+    renderList({ onExpandVault, onDiscoverRelated });
+    fireEvent.click(screen.getAllByRole('checkbox', { name: /^select Alpha/ })[0]);
+    fireEvent.keyDown(document, { key: 'e' });
+    expect(onDiscoverRelated).toHaveBeenCalledWith([expect.objectContaining({ title: 'Alpha' })]);
+    expect(onExpandVault).not.toHaveBeenCalled();
+  });
+
+  it('nothing for someone who can\'t expand (not the owner)', () => {
+    renderList();
+    expect(() => fireEvent.keyDown(document, { key: 'e' })).not.toThrow();
+  });
+
+  it('the header button shows the e shortcut', () => {
+    const source = readFileSync('src/components/publications/PublicationList.tsx', 'utf8');
+    expect(source).toMatch(/label=\{expandLabel\} shortcut=\{getShortcut\('publication-list', 'expandVault'\)\.combo\}/);
+    expect(getShortcut('publication-list', 'expandVault').combo).toBe('e');
+  });
+});
+
+// One feature, one button: the header's expand starts from the selection when there is one.
+describe('PublicationList: one expand button', () => {
+  beforeEach(() => localStorage.clear());
+
+  it('with papers selected, the header button says so and expands from them; no second button', () => {
+    const onExpandVault = vi.fn();
+    const onDiscoverRelated = vi.fn();
+    renderList({ onExpandVault, onDiscoverRelated });
+    fireEvent.click(screen.getAllByRole('checkbox', { name: /^select Alpha/ })[0]);
+    const button = screen.getByRole('button', { name: 'expand_selected (1)' });
+    fireEvent.click(button);
+    expect(onDiscoverRelated).toHaveBeenCalledWith([expect.objectContaining({ title: 'Alpha' })]);
+    expect(onExpandVault).not.toHaveBeenCalled();
+    expect(screen.queryByRole('button', { name: 'expand' })).toBeNull();
+    expect(screen.getAllByRole('button', { name: /^expand_selected/ })).toHaveLength(1);
+  });
+
+  it('r no longer expands (e does, for both)', () => {
+    const onDiscoverRelated = vi.fn();
+    renderList({ onExpandVault: vi.fn(), onDiscoverRelated });
+    fireEvent.click(screen.getAllByRole('checkbox', { name: /^select Alpha/ })[0]);
+    fireEvent.keyDown(document, { key: 'r' });
+    expect(onDiscoverRelated).not.toHaveBeenCalled();
+    expect(Object.keys(kbdConfigForTest['publication-list'])).not.toContain('discoverRelated');
+  });
+});
+
+// The help overlay reads the same config: e is listed, r isn't.
+describe('shortcut help', () => {
+  it('lists e for expanding and no r', () => {
+    const combos = SHORTCUT_HELP.flatMap((g) => g.shortcuts.map((x) => x.combo));
+    const descriptions = SHORTCUT_HELP.flatMap((g) => g.shortcuts.map((x) => x.description));
+    expect(combos).toContain('e');
+    expect(combos).not.toContain('r');
+    expect(descriptions).toContain('Expand the vault (from the selected papers, if any)');
+  });
+});
 });

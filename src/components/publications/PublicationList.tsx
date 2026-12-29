@@ -454,6 +454,10 @@ export function PublicationList({
   selectAllRef.current = selectAll;
 
   const selectedPublications = filteredPublications.filter((p) => selectedIds.has(p.id));
+  // One expand action: from the selected papers if any, else the whole vault (the same view).
+  const expandFromSelection = selectedPublications.length > 0 && Boolean(onDiscoverRelated);
+  const expandLabel = expandFromSelection ? `expand_selected (${selectedPublications.length})` : 'expand';
+  const expand = () => (expandFromSelection ? onDiscoverRelated?.(selectedPublications) : onExpandVault?.());
 
 
   // Meta+K / Ctrl+K → focus search (registered through keyboard system).
@@ -589,13 +593,13 @@ export function PublicationList({
         },
       },
       {
-        combo: 'r',
-        description: 'Expand from the selected papers',
+        ...getShortcut('publication-list', 'expandVault'),
         appWide: true,
+        // From the selected papers if any, else the whole vault: the same view either way.
         handler: (e) => {
-          if (!onDiscoverRelated || selectedPublications.length === 0) return false;
+          if (!onExpandVault && !expandFromSelection) return false;
           e.preventDefault();
-          onDiscoverRelated(selectedPublications);
+          expand();
           return true;
         },
       },
@@ -651,18 +655,18 @@ export function PublicationList({
 
             {/* Visible buttons on larger screens */}
             {onOpenGraph && (
-              <ToolbarAction onClick={onOpenGraph} icon={BarChart3} label="vault_analytics" shortcut={getShortcut('publication-list', 'vaultAnalytics').combo} />
+              <ToolbarAction onClick={onOpenGraph} icon={BarChart3} label="analytics" shortcut={getShortcut('publication-list', 'vaultAnalytics').combo} />
             )}
 
             {selectedVault && onEditVault && (
-              <ToolbarAction onClick={() => onEditVault(selectedVault)} data-onboarding-target="vault-settings" icon={Settings} label="vault_settings" shortcut={getShortcut('global', 'vaultSettings').combo} />
+              <ToolbarAction onClick={() => onEditVault(selectedVault)} data-onboarding-target="vault-settings" icon={Settings} label="settings" shortcut={getShortcut('global', 'vaultSettings').combo} />
             )}
 
             {/* Tag Manager - only shown when canEditTags and handlers are provided */}
             {canEditTags && onUpdateTag && onDeleteTag && (
               <Sheet open={isTagManagerOpen} onOpenChange={setIsTagManagerOpen}>
                 <SheetTrigger asChild>
-                  <ToolbarAction icon={Tags} label="manage_tags" shortcut={getShortcut('publication-list', 'manageTags').combo} />
+                  <ToolbarAction icon={Tags} label="tags" shortcut={getShortcut('publication-list', 'manageTags').combo} />
                 </SheetTrigger>
                 <SheetContent className="w-full sm:w-[540px]">
                   <SheetHeader>
@@ -697,31 +701,31 @@ export function PublicationList({
                   {onOpenGraph && (
                     <DropdownMenuItem onClick={onOpenGraph}>
                       <BarChart3 className="w-4 h-4 mr-2" />
-                      vault_analytics
+                      analytics
                     </DropdownMenuItem>
                   )}
                   {selectedVault && onEditVault && (
                     <DropdownMenuItem onClick={() => onEditVault(selectedVault)}>
                       <Settings className="w-4 h-4 mr-2" />
-                      vault_settings
+                      settings
                     </DropdownMenuItem>
                   )}
                   {canEditTags && onUpdateTag && onDeleteTag && (
                     <DropdownMenuItem onClick={() => setIsTagManagerOpen(true)}>
                       <Tags className="w-4 h-4 mr-2" />
-                      manage_tags
+                      tags
                     </DropdownMenuItem>
                   )}
                   {onFindDuplicates && (
                     <DropdownMenuItem onClick={onFindDuplicates}>
                       <CopyCheck className="w-4 h-4 mr-2" />
-                      find_duplicates
+                      duplicates
                     </DropdownMenuItem>
                   )}
                   {onExpandVault && (
-                    <DropdownMenuItem onClick={onExpandVault}>
+                    <DropdownMenuItem onClick={expand}>
                       <Network className="w-4 h-4 mr-2" />
-                      expand_vault
+                      {expandLabel}
                     </DropdownMenuItem>
                   )}
                 </DropdownMenuContent>
@@ -729,17 +733,17 @@ export function PublicationList({
             )}
 
             {onFindDuplicates && (
-              <ToolbarAction onClick={onFindDuplicates} icon={CopyCheck} label="find_duplicates" shortcut={getShortcut('publication-list', 'findDuplicates').combo} />
+              <ToolbarAction onClick={onFindDuplicates} icon={CopyCheck} label="duplicates" shortcut={getShortcut('publication-list', 'findDuplicates').combo} />
             )}
 
             {onExpandVault && (
-              <ToolbarAction onClick={onExpandVault} icon={Network} label="expand_vault" />
+              <ToolbarAction onClick={expand} icon={Network} label={expandLabel} shortcut={getShortcut('publication-list', 'expandVault').combo} />
             )}
 
             {onAddPublication && (
               <Button onClick={onAddPublication} variant="glow" data-onboarding-target="add-paper" aria-label="add_paper" className="size-10 p-0 sm:h-9 sm:w-auto sm:px-3 font-mono">
                 <Plus className="w-4 h-4 sm:mr-2" />
-                <span className="hidden sm:inline">add_paper</span>
+                <span className="hidden sm:inline">paper</span>
               </Button>
             )}
           </div>
@@ -894,21 +898,6 @@ export function PublicationList({
                 </Button>
               </div>
 
-            {selectedIds.size > 0 && onDiscoverRelated && (
-              <div className="flex items-center">
-                <KbdHint shortcut="r" size="xs" className="hidden md:inline-flex mr-1" />
-                <Button
-                  variant="outline"
-                  size="icon"
-                  aria-label="expand_from_selected"
-                  onClick={() => onDiscoverRelated(selectedPublications)}
-                  className="size-10 sm:h-9 sm:w-auto sm:px-3 font-mono"
-                >
-                  <Telescope className="w-4 h-4 sm:mr-2" />
-                  <span className="hidden sm:inline">expand_from_selected</span>
-                </Button>
-              </div>
-            )}
 
             {selectedIds.size > 0 && (
               <div className="flex items-center">
@@ -967,13 +956,13 @@ export function PublicationList({
                   {onAddPublication && (
                     <Button onClick={onAddPublication} variant="glow" data-onboarding-target="add-paper" className="font-mono">
                       <Plus className="w-4 h-4 mr-2" />
-                      add_your_first_paper
+                      first paper
                     </Button>
                   )}
                   {onDiscoverByTopic && (
                     <Button onClick={onDiscoverByTopic} variant="outline" className="font-mono">
                       <Telescope className="w-4 h-4 mr-2" />
-                      discover_by_topic
+                      topic_search
                     </Button>
                   )}
                 </div>

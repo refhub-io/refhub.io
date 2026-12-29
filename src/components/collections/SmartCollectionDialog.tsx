@@ -174,9 +174,9 @@ export function SmartCollectionDialog({
             {saving ? (
               'saving...'
             ) : editingCollection ? (
-              <><Save className="w-3 h-3 mr-1.5" />save_changes</>
+              <><Save className="w-3 h-3 mr-1.5" />save</>
             ) : (
-              <><Plus className="w-3 h-3 mr-1.5" />create_collection</>
+              <><Plus className="w-3 h-3 mr-1.5" />create</>
             )}
           </Button>
         </div>

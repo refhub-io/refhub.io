@@ -17,7 +17,7 @@
       "steps": [
         {
           "title": "pick papers",
-          "text": "in a vault you own, tick one or more papers. an **expand_from_selected** button appears next to **export**; press it. to start from the whole vault instead, use **expand_vault** in the vault's header.",
+          "text": "in a vault you own, tick one or more papers: the **expand** button in the header becomes **expand_selected**; press it, or **e**. with nothing ticked, the same button (and **e**) starts from the whole vault.",
           "image": "01-select"
         },
         {
@@ -57,7 +57,7 @@
       "steps": [
         {
           "title": "check relationships",
-          "text": "open a paper's **edit** dialog. under **related papers** are its links to other papers in the vault. **check_relationships** looks for citations between this paper and the rest of the vault and suggests links for you to approve; **link_paper** adds one by hand.",
+          "text": "open a paper's **edit** dialog. under **related papers** are its links to other papers in the vault. **check_relationships** looks for citations between this paper and the rest of the vault and suggests links for you to approve; **link** adds one by hand.",
           "image": "08-paper-related"
         }
       ]
@@ -67,7 +67,7 @@
       "steps": [
         {
           "title": "an empty vault",
-          "text": "a new vault has nothing to expand from yet, so it offers **discover_by_topic** next to **add_your_first_paper**.",
+          "text": "a new vault has nothing to expand from yet, so it offers **topic_search** next to **first paper**.",
           "image": "09-empty-vault"
         },
         {

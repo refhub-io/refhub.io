@@ -30,7 +30,7 @@ export function BugReportButton({ inline = false }: { inline?: boolean }) {
       return (
         <Button variant="ghost" onClick={() => window.location.reload()} title={updateTitle} className="w-full justify-start px-3 font-mono text-xs text-primary">
           <RotateCcw className="mr-2 size-4" />
-          update_available
+          update
           <span className="ml-auto">reload</span>
         </Button>
       );
@@ -58,7 +58,7 @@ export function BugReportButton({ inline = false }: { inline?: boolean }) {
           >
             <RotateCcw className="size-4 lg:size-3" />
             <span className="lg:hidden">update</span>
-            <span className="hidden lg:inline">update_available · reload</span>
+            <span className="hidden lg:inline">update · reload</span>
           </Button>
         ) : (
           <Badge

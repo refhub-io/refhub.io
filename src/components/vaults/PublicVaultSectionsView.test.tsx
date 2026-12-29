@@ -135,7 +135,7 @@ describe('PublicVaultSectionsView', () => {
     const columns = { visibleColumns: PUBLIC_DEFAULT_COLUMNS.vault, setVisibleColumns: () => {}, defaults: PUBLIC_DEFAULT_COLUMNS.vault };
     const { rerender } = render(view(columns));
     expect(screen.queryByLabelText('mark_important')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /properties/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /fields/i })).toBeInTheDocument();
     rerender(view({ ...columns, visibleColumns: { ...PUBLIC_DEFAULT_COLUMNS.vault, important: true } }));
     expect(screen.getByLabelText('mark_important')).toBeInTheDocument();
   });

@@ -105,7 +105,7 @@ export default function Users() {
 
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="outline" size="icon" className="h-9 w-9 shrink-0" aria-label="sort_researchers">
+                    <Button variant="outline" size="icon" className="h-9 w-9 shrink-0" aria-label="sort">
                       <SortAsc className="w-4 h-4" />
                     </Button>
                   </DropdownMenuTrigger>

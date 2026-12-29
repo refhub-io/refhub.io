@@ -43,10 +43,10 @@ describe('Activity page', () => {
 
   it('marks everything read, and offers that only when something is unread', () => {
     const { rerender } = render(<MemoryRouter><main><Activity /></main></MemoryRouter>);
-    fireEvent.click(screen.getByRole('button', { name: 'mark_all_read' }));
+    fireEvent.click(screen.getByRole('button', { name: 'all_read' }));
     expect(state.markAllAsRead).toHaveBeenCalled();
     state.unreadCount = 0;
     rerender(<MemoryRouter><main><Activity /></main></MemoryRouter>);
-    expect(screen.queryByRole('button', { name: 'mark_all_read' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'all_read' })).not.toBeInTheDocument();
   });
 });

@@ -146,7 +146,7 @@ export default function UserProfile() {
             ) : notFound ? (
               <NotFoundMessage subject="researcher">
                 <Button onClick={() => navigate('/users')} className="rounded-full font-mono">
-                  <ArrowLeft /> back_to_researchers
+                  <ArrowLeft /> back
                 </Button>
               </NotFoundMessage>
             ) : researcherProfile && (
@@ -278,7 +278,7 @@ export default function UserProfile() {
                                   className="font-mono text-xs"
                                 >
                                   <Link to={`/public/${vault.public_slug}`}>
-                                    open_vault
+                                    open
                                     <ExternalLink className="w-3 h-3 ml-1" />
                                   </Link>
                                 </Button>

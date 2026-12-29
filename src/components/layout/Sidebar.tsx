@@ -542,7 +542,7 @@ export function Sidebar({
               >
                 <span className="flex items-center gap-2">
                   <Share2 className="w-3.5 h-3.5" />
-                  shared_with_me
+                  shared
                 </span>
                 {isSharedExpanded ? (
                   <ChevronDown className="w-3.5 h-3.5" />

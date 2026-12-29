@@ -32,7 +32,7 @@
       "steps": [
         {
           "title": "fork it",
-          "text": "press **fork** and refhub makes your own copy and opens it. it shows where it came from (**lin_zhou:language model alignment**) and you're its **owner**: edit, tag, add and remove papers as you like. the fork starts public, like the original; change that in **vault_settings**. forking copies the papers; their tags and links come with your first sync.",
+          "text": "press **fork** and refhub makes your own copy and opens it. it shows where it came from (**lin_zhou:language model alignment**) and you're its **owner**: edit, tag, add and remove papers as you like. the fork starts public, like the original; change that in **settings**. forking copies the papers; their tags and links come with your first sync.",
           "image": "04-fork"
         }
       ]

@@ -33,7 +33,7 @@ interface PublicationViewDialogProps {
   driveLoading?: boolean;
   showWorkflowBadges?: boolean;
   /**
-   * Vaults the user can add papers to, for copy_to_vault (#339): what a viewer of this paper's vault
+   * Vaults the user can add papers to, for copy_to (#339): what a viewer of this paper's vault
    * gets in place of editing. Shown with onAddToVaults, when there's at least one.
    */
   copyTargetVaults?: Vault[];
@@ -322,8 +322,8 @@ export function PublicationViewDialog({
                   void onAddToVaults?.(publication.id, [vaultId])?.catch(() => undefined);
                 }}
               >
-                <SelectTrigger className="w-full sm:w-56 font-mono" aria-label="copy_to_vault">
-                  <SelectValue placeholder="copy_to_vault" />
+                <SelectTrigger className="w-full sm:w-56 font-mono" aria-label="copy_to">
+                  <SelectValue placeholder="copy_to" />
                 </SelectTrigger>
                 <SelectContent>
                   {copyTargetVaults.map((vault) => (

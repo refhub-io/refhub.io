@@ -23,17 +23,17 @@ describe('VaultRelationshipsPanel', () => {
     expect(onScan).toHaveBeenCalledWith(false);
   });
 
-  it('hides force_rescan until a scan has actually skipped something', () => {
+  it('hides rescan until a scan has actually skipped something', () => {
     render(
       <VaultRelationshipsPanel
         suggestions={[]} scanning={false} progress={null} approvingKey={null} canForceRescan={false} lastScanFailedCount={0}
         onScan={() => {}} onApprove={() => {}} onDismiss={() => {}}
       />,
     );
-    expect(screen.queryByRole('button', { name: /force_rescan/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /rescan/i })).not.toBeInTheDocument();
   });
 
-  it('shows force_rescan and calls onScan(true) when a scan has skipped cached papers', () => {
+  it('shows rescan and calls onScan(true) when a scan has skipped cached papers', () => {
     const onScan = vi.fn();
     render(
       <VaultRelationshipsPanel
@@ -41,7 +41,7 @@ describe('VaultRelationshipsPanel', () => {
         onScan={onScan} onApprove={() => {}} onDismiss={() => {}}
       />,
     );
-    fireEvent.click(screen.getByRole('button', { name: /force_rescan/i }));
+    fireEvent.click(screen.getByRole('button', { name: /rescan/i }));
     expect(onScan).toHaveBeenCalledWith(true);
   });
 
