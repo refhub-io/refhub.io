@@ -6,6 +6,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.31.0] - 2026-12-29
+
+### Added
+- **Fold the sidebar to icons** (desktop): the button beside the logo, or `[`, folds it to a narrow rail and gives the page the room. Each place keeps its icon and its count (inbox, activity), vaults show as their colour (they open with a click and still take dropped papers), and the bottom keeps you, the theme, shortcuts, `whats_new()` and `sign_out()`. Every icon says its name on hover and to screen readers. The choice is remembered per person and read before the page draws, so nothing jumps on load. Phones keep the full menu. `[` is in the help overlay.
+
+### Changed
+- The sidebar's navigation links come from one list that both the full and the folded sidebar draw from.
+
 ## [3.30.0] - 2026-12-29
 
 ### Added

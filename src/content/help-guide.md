@@ -6,7 +6,7 @@ answers to common questions are in the **faq** tab; step-by-step walkthroughs wi
 
 ## getting around
 
-the sidebar holds everything: **inbox**, **bibbi**, **activity**, **all_papers** (your whole library), **smart_collections**, **the_codex**, **researchers**, and your vaults under **my_vaults**. on a phone, the menu button opens it.
+the sidebar holds everything: **inbox**, **bibbi**, **activity**, **all_papers** (your whole library), **smart_collections**, **the_codex**, **researchers**, and your vaults under **my_vaults**. on a phone, the menu button opens it. on a wider screen, the button beside the logo (or `[`) folds it to icons, with each name on hover; press it again to open it. it stays the way you left it.
 
 - **search**: `ctrl+k` (`⌘k` on a mac) jumps to the search box of the list you're in.
 - **keyboard**: most of refhub works from the keyboard. press `?` for this help center; the **shortcuts** tab lists every key, and you can switch them off at the bottom.

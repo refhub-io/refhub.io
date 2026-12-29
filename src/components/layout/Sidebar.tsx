@@ -21,7 +21,8 @@ import {
   Sparkles,
   Archive,
   Bell,
-  Inbox as InboxIcon
+  Inbox as InboxIcon,
+  PanelLeftClose,
 } from 'lucide-react';
 import { SortableContext, verticalListSortingStrategy, sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import { DndContext, DragOverlay, PointerSensor, KeyboardSensor, useSensor, useSensors, DragStartEvent, DragEndEvent } from '@dnd-kit/core';
@@ -53,6 +54,8 @@ import { useWhatsNew } from '@/contexts/WhatsNewContext';
 import { SortableVaultRow } from '@/components/dnd/SortableVaultRow';
 import { VaultDragOverlayContent } from '@/components/dnd/VaultDragOverlayContent';
 import type { ActiveVaultDrag } from '@/hooks/useVaultDragAndDrop';
+import { SidebarRail } from './SidebarRail';
+import { badgeText, type SidebarNavItem } from './sidebarNav';
 
 /** Vaults shown per sidebar section before a "show more" toggle appears — keeps
  * the sidebar scannable and matches the 1-9 keybind range for owned vaults. */
@@ -75,6 +78,9 @@ export interface SidebarProps {
   onMobileClose: () => void;
   profile?: Profile | null;
   onEditProfile?: () => void;
+  /** Desktop only: folded to icons. Phones always get the full menu. */
+  collapsed?: boolean;
+  onToggleCollapsed?: () => void;
 }
 
 export function Sidebar({
@@ -89,7 +95,9 @@ export function Sidebar({
   isMobileOpen,
   onMobileClose,
   profile,
-  onEditProfile
+  onEditProfile,
+  collapsed = false,
+  onToggleCollapsed,
 }: SidebarProps) {
   const {
     vaultsExpanded: isVaultsExpanded,
@@ -147,6 +155,21 @@ export function Sidebar({
   const isCollectionsActive = location.pathname.startsWith('/collections');
   // Dashboard is active when on /dashboard or on / without a vault selected
   const isDashboardActive = location.pathname === '/dashboard' || (location.pathname === '/' && !activeVaultId);
+
+  // One list for the full sidebar and the folded one, so they can't disagree.
+  const navItems: SidebarNavItem[] = [
+    { to: '/inbox', label: 'inbox', icon: <InboxIcon className="size-[18px] shrink-0" />, active: isInboxActive, badge: pendingInboxItems.length },
+    {
+      to: '/bibbi/chat', label: 'bibbi', active: isBibbiActive,
+      icon: <BrandMark alt="" className="size-5 rounded-full bg-[hsl(var(--blush))] p-px" />,
+      extra: <span className="rounded-full border border-current px-1.5 py-px font-mono text-[10px] leading-4">preview</span>,
+    },
+    { to: '/activity', label: 'activity', icon: <Bell className="size-[18px] shrink-0" />, active: isActivityActive, badge: unreadCount },
+    { to: '/dashboard', label: 'all_papers', icon: <Library className="size-[18px] shrink-0" />, active: isDashboardActive, onClick: () => onSelectVault(null) },
+    { to: '/collections', label: 'smart_collections', icon: <Sparkles className="size-[18px] shrink-0" />, active: isCollectionsActive },
+    { to: '/codex', label: 'the_codex', icon: <Scroll className="size-[18px] shrink-0" />, active: isCodexActive, onboardingTarget: 'codex-link' },
+    { to: '/users', label: 'researchers', icon: <Users className="size-[18px] shrink-0" />, active: isUsersActive, onboardingTarget: 'researchers-link' },
+  ];
 
   // ─── Vault list keyboard navigation ─────────────────────────────────────────
   // Every list here is memoized end-to-end (slice → ids) so a drag in progress
@@ -293,95 +316,44 @@ export function Sidebar({
     <>
         <div className="flex items-center p-4 lg:p-5 border-b border-sidebar-border">
           <Wordmark />
+          {onToggleCollapsed && !isMobileOpen && (
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="fold the sidebar"
+              title={`fold the sidebar (${getShortcut('global', 'toggleSidebar').combo})`}
+              onClick={onToggleCollapsed}
+              className="ml-auto hidden size-9 text-muted-foreground hover:text-sidebar-foreground lg:inline-flex"
+            >
+              <PanelLeftClose className="size-[18px]" />
+            </Button>
+          )}
         </div>
 
         {/* Navigation */}
         <nav aria-label="workspace" className="lg:flex-1 lg:overflow-y-auto lg:[scrollbar-gutter:stable] scrollbar-thin p-3 lg:p-4 space-y-1 lg:space-y-2 lg:min-h-0">
-          <Link
-            to="/inbox"
-            onClick={onMobileClose}
-            aria-current={isInboxActive ? 'page' : undefined}
-            className={navigationLink}
-          >
-            <InboxIcon className="size-[18px] shrink-0" />
-            <span className="font-mono flex-1">inbox</span>
-            {pendingInboxItems.length > 0 && (
-              <span className="min-w-5 h-5 px-1 rounded-full bg-foreground text-[10px] font-bold flex items-center justify-center text-background">
-                {pendingInboxItems.length > 9 ? '9+' : pendingInboxItems.length}
-              </span>
-            )}
-          </Link>
-
-          <Link
-            to="/bibbi/chat"
-            onClick={onMobileClose}
-            aria-current={isBibbiActive ? 'page' : undefined}
-            className={navigationLink}
-          >
-            <BrandMark alt="" className="size-5 rounded-full bg-[hsl(var(--blush))] p-px" />
-            <span className="font-mono flex-1">bibbi</span>
-            <span className="rounded-full border border-current px-1.5 py-px font-mono text-[10px] leading-4">preview</span>
-          </Link>
-
-          <Link
-            to="/activity"
-            onClick={onMobileClose}
-            aria-current={isActivityActive ? 'page' : undefined}
-            className={navigationLink}
-          >
-            <Bell className="size-[18px] shrink-0" />
-            <span className="font-mono flex-1">activity</span>
-            {unreadCount > 0 && (
-              <span className="min-w-5 h-5 px-1 rounded-full bg-foreground text-[10px] font-bold flex items-center justify-center text-background">
-                {unreadCount > 9 ? '9+' : unreadCount}
-              </span>
-            )}
-          </Link>
-
-          <Link
-            to="/dashboard"
-            onClick={() => {
-              onSelectVault(null);
-              onMobileClose();
-            }}
-            aria-current={isDashboardActive ? 'page' : undefined}
-            className={navigationLink}
-          >
-            <Library className="size-[18px] shrink-0" />
-            <span className="font-mono">all_papers</span>
-          </Link>
-
-          <Link
-            to="/collections"
-            onClick={onMobileClose}
-            aria-current={isCollectionsActive ? 'page' : undefined}
-            className={navigationLink}
-          >
-            <Sparkles className="size-[18px] shrink-0" />
-            <span className="font-mono">smart_collections</span>
-          </Link>
-
-          <Link
-            to="/codex"
-            onClick={onMobileClose}
-            data-onboarding-target="codex-link"
-            aria-current={isCodexActive ? 'page' : undefined}
-            className={navigationLink}
-          >
-            <Scroll className="size-[18px] shrink-0" />
-            <span className="font-mono">the_codex</span>
-          </Link>
-
-          <Link
-            to="/users"
-            onClick={onMobileClose}
-            data-onboarding-target="researchers-link"
-            aria-current={isUsersActive ? 'page' : undefined}
-            className={navigationLink}
-          >
-            <Users className="size-[18px] shrink-0" />
-            <span className="font-mono">researchers</span>
-          </Link>
+          {navItems.map((item) => (
+            <Link
+              key={item.to}
+              to={item.to}
+              onClick={() => {
+                item.onClick?.();
+                onMobileClose();
+              }}
+              data-onboarding-target={item.onboardingTarget}
+              aria-current={item.active ? 'page' : undefined}
+              className={navigationLink}
+            >
+              {item.icon}
+              <span className="font-mono flex-1">{item.label}</span>
+              {item.extra}
+              {item.badge ? (
+                <span className="min-w-5 h-5 px-1 rounded-full bg-foreground text-[10px] font-bold flex items-center justify-center text-background">
+                  {badgeText(item.badge)}
+                </span>
+              ) : null}
+            </Link>
+          ))}
 
           <div className="pt-4">
             <button
@@ -913,8 +885,27 @@ export function Sidebar({
           </SheetContent>
         </Sheet>
       ) : (
-        <aside className="workspace-sidebar fixed inset-y-0 left-0 hidden w-72 flex-col border-r border-sidebar-border bg-sidebar lg:flex">
-          {content}
+        <aside className={cn('workspace-sidebar fixed inset-y-0 left-0 hidden flex-col border-r border-sidebar-border bg-sidebar lg:flex', collapsed ? 'w-20' : 'w-72')}>
+          {collapsed ? (
+            <SidebarRail
+              navItems={navItems}
+              ownedVaults={visibleOwnedVaults}
+              sharedVaults={visibleSharedVaults}
+              favoriteVaults={visibleFavoriteVaults}
+              activeVaultId={activeVaultId}
+              droppableVaultIds={droppableVaultIds}
+              isDraggingPublication={isDraggingPublication}
+              favoriteHref={(vault) => (vault.public_slug ? `/public/${vault.public_slug}` : `/vault/${vault.id}`)}
+              onCreateVault={onCreateVault}
+              onToggle={() => onToggleCollapsed?.()}
+              toggleShortcut={getShortcut('global', 'toggleSidebar').combo}
+              profile={{ name: profileName, handle: profileHandle, seed: avatarSeed({ display_name: profile?.display_name, username: profile?.username, email: user?.email }), avatarUrl: profile?.avatar_url }}
+              onEditProfile={onEditProfile}
+              onWhatsNew={openWhatsNew}
+              hasUnseenNews={hasUnseen}
+              onSignOut={handleSignOut}
+            />
+          ) : content}
         </aside>
       )}
     </>
