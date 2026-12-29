@@ -27,7 +27,7 @@ describe('InboxQueue', () => {
         <InboxQueue
           items={[makeItem('item-1', 'First'), makeItem('item-2', 'Second')]}
           duplicateTitles={{}} vaults={[vault]} tags={[]}
-          onAccept={() => {}} onReject={() => {}} onMerge={() => {}} onPostpone={() => {}}
+          onAccept={() => {}} onReject={() => {}} onMerge={() => {}} onPostpone={() => {}} onFetchAbstract={async () => null}
         />
       </KeyboardProvider>,
     );
@@ -47,7 +47,7 @@ describe('InboxQueue', () => {
         <InboxQueue
           items={[makeItem('item-1', 'First'), second]}
           duplicateTitles={{}} vaults={[vault]} tags={[]}
-          onAccept={() => {}} onReject={onReject} onMerge={() => {}} onPostpone={() => {}}
+          onAccept={() => {}} onReject={onReject} onMerge={() => {}} onPostpone={() => {}} onFetchAbstract={async () => null}
         />
       </KeyboardProvider>,
     );
@@ -74,7 +74,7 @@ describe('InboxQueue', () => {
         <InboxQueue
           items={[makeItem('item-1', 'First'), makeItem('item-2', 'Second')]}
           duplicateTitles={{}} vaults={[vault]} tags={[]}
-          onAccept={() => {}} onReject={onReject} onMerge={() => {}} onPostpone={() => {}}
+          onAccept={() => {}} onReject={onReject} onMerge={() => {}} onPostpone={() => {}} onFetchAbstract={async () => null}
         />
       </KeyboardProvider>,
     );
@@ -95,7 +95,7 @@ describe('InboxQueue', () => {
         <InboxQueue
           items={[]}
           duplicateTitles={{}} vaults={[vault]} tags={[]}
-          onAccept={() => {}} onReject={onReject} onMerge={() => {}} onPostpone={() => {}}
+          onAccept={() => {}} onReject={onReject} onMerge={() => {}} onPostpone={() => {}} onFetchAbstract={async () => null}
         />
       </KeyboardProvider>,
     );
@@ -106,7 +106,7 @@ describe('InboxQueue', () => {
         <InboxQueue
           items={[makeItem('item-1', 'First')]}
           duplicateTitles={{}} vaults={[vault]} tags={[]}
-          onAccept={() => {}} onReject={onReject} onMerge={() => {}} onPostpone={() => {}}
+          onAccept={() => {}} onReject={onReject} onMerge={() => {}} onPostpone={() => {}} onFetchAbstract={async () => null}
         />
       </KeyboardProvider>,
     );
@@ -122,7 +122,7 @@ describe('InboxQueue', () => {
         <InboxQueue
           items={[makeItem('item-1', 'First'), makeItem('item-2', 'Second')]}
           duplicateTitles={{}} vaults={[vault]} tags={[]}
-          onAccept={() => {}} onReject={onReject} onMerge={() => {}} onPostpone={() => {}}
+          onAccept={() => {}} onReject={onReject} onMerge={() => {}} onPostpone={() => {}} onFetchAbstract={async () => null}
         />
       </KeyboardProvider>,
     );
@@ -143,7 +143,7 @@ describe('InboxQueue', () => {
         <InboxQueue
           items={[makeItem('item-1', 'First'), makeItem('item-2', 'Second')]}
           duplicateTitles={{}} vaults={[vault]} tags={[]}
-          onAccept={() => {}} onReject={onReject} onMerge={() => {}} onPostpone={() => {}}
+          onAccept={() => {}} onReject={onReject} onMerge={() => {}} onPostpone={() => {}} onFetchAbstract={async () => null}
         />
       </KeyboardProvider>,
     );
@@ -159,7 +159,7 @@ describe('InboxQueue', () => {
         <InboxQueue
           items={[makeItem('item-1', 'First'), makeItem('item-2', 'Second')]}
           duplicateTitles={{}} vaults={[vault]} tags={[]}
-          onAccept={() => {}} onReject={onReject} onMerge={() => {}} onPostpone={() => {}}
+          onAccept={() => {}} onReject={onReject} onMerge={() => {}} onPostpone={() => {}} onFetchAbstract={async () => null}
         />
       </KeyboardProvider>,
     );
@@ -183,7 +183,7 @@ describe('InboxQueue', () => {
         <InboxQueue
           items={[item]}
           duplicateTitles={{}} vaults={[vault]} tags={[tag]}
-          onAccept={onAccept} onReject={() => {}} onMerge={() => {}} onPostpone={() => {}}
+          onAccept={onAccept} onReject={() => {}} onMerge={() => {}} onPostpone={() => {}} onFetchAbstract={async () => null}
         />
       </KeyboardProvider>,
     );
@@ -203,7 +203,7 @@ describe('InboxQueue', () => {
         <InboxQueue
           items={[item]}
           duplicateTitles={{}} vaults={[vault, otherVault]} tags={[]}
-          onAccept={onAccept} onReject={() => {}} onMerge={() => {}} onPostpone={() => {}}
+          onAccept={onAccept} onReject={() => {}} onMerge={() => {}} onPostpone={() => {}} onFetchAbstract={async () => null}
         />
       </KeyboardProvider>,
     );
@@ -218,7 +218,7 @@ describe('InboxQueue', () => {
         <InboxQueue
           items={[{ ...item, suggested_vault_id: 'vault-2', suggested_tag_ids: [] }]}
           duplicateTitles={{}} vaults={[vault, otherVault]} tags={[]}
-          onAccept={onAccept} onReject={() => {}} onMerge={() => {}} onPostpone={() => {}}
+          onAccept={onAccept} onReject={() => {}} onMerge={() => {}} onPostpone={() => {}} onFetchAbstract={async () => null}
         />
       </KeyboardProvider>,
     );
@@ -232,7 +232,7 @@ describe('InboxQueue', () => {
         <InboxQueue
           items={[makeItem('item-1', 'First')]}
           duplicateTitles={{}} vaults={[vault]} tags={[]}
-          onAccept={() => {}} onReject={() => {}} onMerge={() => {}} onPostpone={() => {}}
+          onAccept={() => {}} onReject={() => {}} onMerge={() => {}} onPostpone={() => {}} onFetchAbstract={async () => null}
         />
       </KeyboardProvider>,
     );
@@ -265,7 +265,7 @@ describe('InboxQueue', () => {
         <InboxQueue
           items={itemsArray}
           duplicateTitles={{}} vaults={[vault]} tags={[]}
-          onAccept={() => {}} onReject={() => {}} onMerge={onMerge} onPostpone={() => {}}
+          onAccept={() => {}} onReject={() => {}} onMerge={onMerge} onPostpone={() => {}} onFetchAbstract={async () => null}
         />
       </KeyboardProvider>,
     );
@@ -277,12 +277,52 @@ describe('InboxQueue', () => {
         <InboxQueue
           items={itemsArray}
           duplicateTitles={{ 'item-1': 'Existing Paper' }} vaults={[vault]} tags={[]}
-          onAccept={() => {}} onReject={() => {}} onMerge={onMerge} onPostpone={() => {}}
+          onAccept={() => {}} onReject={() => {}} onMerge={onMerge} onPostpone={() => {}} onFetchAbstract={async () => null}
         />
       </KeyboardProvider>,
     );
 
     fireEvent.keyDown(document, { key: 'm' });
     expect(onMerge).toHaveBeenCalledWith('item-1');
+  });
+
+  // e opens the focused item's abstract (#551); with a DOI and none yet, opening fetches it.
+  it('e opens and closes the focused item\'s abstract, in cards and in the list', () => {
+    const first = makeItem('item-1', 'First');
+    first.parsed_fields.abstract = 'A long abstract. '.repeat(30);
+    const view = render(
+      <KeyboardProvider>
+        <InboxQueue
+          items={[first, makeItem('item-2', 'Second')]}
+          duplicateTitles={{}} vaults={[vault]} tags={[]}
+          onAccept={() => {}} onReject={() => {}} onMerge={() => {}} onPostpone={() => {}} onFetchAbstract={vi.fn()}
+        />
+      </KeyboardProvider>,
+    );
+    expect(screen.getByTestId('inbox-abstract-item-1').className).toMatch(/line-clamp-2/);
+    fireEvent.keyDown(document, { key: 'e' });
+    expect(screen.getByTestId('inbox-abstract-item-1').className).not.toMatch(/line-clamp/);
+    fireEvent.keyDown(document, { key: 'e' });
+    expect(screen.getByTestId('inbox-abstract-item-1').className).toMatch(/line-clamp-2/);
+    fireEvent.keyDown(document, { key: 'v' });
+    fireEvent.keyDown(document, { key: 'e' });
+    expect(screen.getByTestId('inbox-abstract-item-1').className).not.toMatch(/line-clamp/);
+    view.unmount();
+  });
+
+  it('opening an item with a DOI and no abstract fetches it', () => {
+    const onFetchAbstract = vi.fn().mockResolvedValue('Found.');
+    const first = makeItem('item-1', 'First');
+    first.parsed_fields.doi = '10.1056/NEJMoa2034577';
+    render(
+      <KeyboardProvider>
+        <InboxQueue
+          items={[first]} duplicateTitles={{}} vaults={[vault]} tags={[]}
+          onAccept={() => {}} onReject={() => {}} onMerge={() => {}} onPostpone={() => {}} onFetchAbstract={onFetchAbstract}
+        />
+      </KeyboardProvider>,
+    );
+    fireEvent.keyDown(document, { key: 'e' });
+    expect(onFetchAbstract).toHaveBeenCalledWith('item-1');
   });
 });

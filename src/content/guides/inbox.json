@@ -27,7 +27,7 @@
         },
         {
           "title": "it arrives with suggestions",
-          "text": "refhub fills in the details and suggests a **vault** and **tags** from similar papers you already have. change either, or leave them as they are.",
+          "text": "refhub fills in the details and suggests a **vault** and **tags** from similar papers you already have. change either, or leave them as they are. the card links the paper's **doi** and shows its abstract, so you can check it before filing; **e** opens the whole abstract.",
           "image": "03-captured"
         }
       ]
@@ -57,7 +57,7 @@
         },
         {
           "title": "triage with the keyboard",
-          "text": "**j** and **k** move between cards. on the focused card: **a** accept, **x** reject, **m** merge a duplicate, **s** postpone it to the end of the queue.",
+          "text": "**j** and **k** move between cards. on the focused card: **a** accept, **x** reject, **m** merge a duplicate, **s** postpone it to the end of the queue, and **e** opens the whole abstract.",
           "image": "08-keyboard"
         },
         {

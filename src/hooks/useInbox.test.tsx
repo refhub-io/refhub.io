@@ -41,6 +41,8 @@ const realtimeHandlers: Record<string, (payload: unknown) => void> = {};
 const mockRemoveChannel = vi.fn();
 const mockChannel = vi.fn();
 
+const mockFetchDOIMetadata = vi.fn();
+vi.mock('@/lib/bibtex', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/bibtex')>()), fetchDOIMetadata: (...args: unknown[]) => mockFetchDOIMetadata(...args) }));
 vi.mock('@/hooks/useAuth', () => ({
   useAuth: () => ({ user: { id: 'user-1', email: 'user@example.com' }, session: null }),
 }));
@@ -308,5 +310,42 @@ describe('useInbox', () => {
 
     second!.unmount();
     expect(mockRemoveChannel).toHaveBeenCalledTimes(1);
+  });
+
+  // Check a paper before filing it (#551): an item's abstract, looked up by its DOI and kept.
+  describe('fetchAbstract', () => {
+    beforeEach(() => { mockFetchDOIMetadata.mockReset(); mockUpdate.mockClear(); });
+
+    it('looks the DOI up, saves the abstract into the item, and answers it', async () => {
+      mockFetchDOIMetadata.mockResolvedValue({ title: 'B', abstract: 'Found.' });
+      const { result } = renderUseInbox();
+      await waitFor(() => expect(result.current.loading).toBe(false));
+      let found: string | null = null;
+      await act(async () => { found = await result.current.fetchAbstract('item-2'); });
+      expect(found).toBe('Found.');
+      expect(mockFetchDOIMetadata).toHaveBeenCalledWith('10.1/b');
+      expect(mockUpdate).toHaveBeenCalledWith({ parsed_fields: { title: 'B', abstract: 'Found.' } });
+      // react-query tells the hook about the cache change a tick later.
+      await waitFor(() => expect(result.current.items.find((i) => i.id === 'item-2')?.parsed_fields.abstract).toBe('Found.'));
+    });
+
+    it('answers null and saves nothing when no provider has an abstract', async () => {
+      mockFetchDOIMetadata.mockResolvedValue({ title: 'B' });
+      const { result } = renderUseInbox();
+      await waitFor(() => expect(result.current.loading).toBe(false));
+      let found: string | null = 'x';
+      await act(async () => { found = await result.current.fetchAbstract('item-2'); });
+      expect(found).toBeNull();
+      expect(mockUpdate).not.toHaveBeenCalled();
+    });
+
+    it('answers null without a lookup for an item with no DOI', async () => {
+      const { result } = renderUseInbox();
+      await waitFor(() => expect(result.current.loading).toBe(false));
+      let found: string | null = 'x';
+      await act(async () => { found = await result.current.fetchAbstract('item-1'); });
+      expect(found).toBeNull();
+      expect(mockFetchDOIMetadata).not.toHaveBeenCalled();
+    });
   });
 });
