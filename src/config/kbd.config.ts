@@ -55,9 +55,13 @@ const kbdConfig: KbdConfig = {
       combo: 'o',
       description: 'Open vault settings',
     },
-    toggleSidebar: {
+    foldSidebar: {
       combo: '[',
-      description: 'Fold the sidebar to icons, or open it again',
+      description: 'Fold the sidebar to icons',
+    },
+    unfoldSidebar: {
+      combo: ']',
+      description: 'Unfold the sidebar',
     },
   },
 

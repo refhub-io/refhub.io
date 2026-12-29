@@ -5,6 +5,16 @@ import { sidebarCollapsedKey, useSidebarCollapsed } from './useSidebarCollapsed'
 beforeEach(() => localStorage.clear());
 
 describe('useSidebarCollapsed', () => {
+  it('folds and unfolds by name, and folding twice stays folded', () => {
+    const { result } = renderHook(() => useSidebarCollapsed('u1'));
+    act(() => result.current.set(true));
+    act(() => result.current.set(true));
+    expect(result.current.collapsed).toBe(true);
+    expect(localStorage.getItem(sidebarCollapsedKey('u1'))).toBe('1');
+    act(() => result.current.set(false));
+    expect(result.current.collapsed).toBe(false);
+  });
+
   it('starts open', () => {
     expect(renderHook(() => useSidebarCollapsed('u1')).result.current.collapsed).toBe(false);
   });

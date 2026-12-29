@@ -25,6 +25,19 @@ export interface ChangelogEntry {
 
 const changelog: ChangelogEntry[] = [
   {
+    id: 42,
+    date: '2026-12-29',
+    title: 'a slimmer sidebar',
+    features: [
+      {
+        tag: 'improvement',
+        title: 'fold the sidebar to icons',
+        description:
+          'press [ (or the button beside the logo) and the sidebar glides down to a slim rail of icons, so your papers get the room. your vaults stay one click away as their colours, counts stay on inbox and activity, and every icon says its name on hover. press ] to glide it back open. it stays the way you left it.',
+      },
+    ],
+  },
+  {
     id: 41,
     date: '2026-12-29',
     title: 'expand a vault',
@@ -33,7 +46,7 @@ const changelog: ChangelogEntry[] = [
         tag: 'feature',
         title: 'cascading citation expansion',
         description:
-          'in a vault you own, press expand_vault (or tick papers and expand_from_selected): one list of the papers yours cite, the papers citing them and related papers, each saying how it was found and how related it is to yours. add the ones you want, with their citation links, then expand again from them for a second round.',
+          'in a vault you own, press expand (or tick papers and press expand_selected, or e): one list of the papers yours cite, the papers citing them and related papers, each saying how it was found and how related it is to yours. add the ones you want, with their citation links, then expand again from them for a second round.',
         href: '/guides/discover-papers',
         linkLabel: 'see the guide',
       },
