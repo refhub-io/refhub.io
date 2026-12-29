@@ -17,12 +17,12 @@
       "steps": [
         {
           "title": "find your collaborator",
-          "text": "open the vault, press **vault_settings** and choose **protected**: only the people you share it with can see it. under **share_with_users**, type a name, username or email; matching refhub accounts appear as you type.",
+          "text": "open the vault, press **settings** and choose **protected**: only the people you share it with can see it. under **share_with_users**, type a name, username or email; matching refhub accounts appear as you type.",
           "image": "01-share-search"
         },
         {
           "title": "choose what they can do",
-          "text": "pick them, set their role and press **add**. a **viewer** can read the vault; an **editor** can also add, edit and organise papers. you can change a role or remove someone at any time. press **save_changes**.",
+          "text": "pick them, set their role and press **add**. a **viewer** can read the vault; an **editor** can also add, edit and organise papers. you can change a role or remove someone at any time. press **save**.",
           "image": "02-shared-with-lin"
         }
       ]
@@ -67,7 +67,7 @@
         },
         {
           "title": "you decide",
-          "text": "in **vault_settings**, **access_requests** lists each request with who asked and when. pick the role to give them, then approve (✓) or reject.",
+          "text": "in **settings**, **access_requests** lists each request with who asked and when. pick the role to give them, then approve (✓) or reject.",
           "image": "09-request"
         },
         {

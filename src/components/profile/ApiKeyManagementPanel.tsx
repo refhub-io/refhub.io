@@ -358,7 +358,7 @@ export function ApiKeyManagementPanel({ userId, userEmail, accessToken }: ApiKey
             <div ref={secretFeedbackRef} data-quoterm-anchor="account-api-secret" className="flex flex-col gap-2 sm:flex-row">
               <Button type="button" variant="outline" className="font-mono" onClick={() => void handleCopySecret()}>
                 <Copy className="h-4 w-4" />
-                copy_secret
+                copy
               </Button>
               <Button type="button" variant="ghost" className="font-mono" onClick={() => setCreatedSecret(null)}>
                 dismiss

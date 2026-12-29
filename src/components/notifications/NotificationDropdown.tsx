@@ -58,7 +58,7 @@ export function NotificationDropdown() {
             onClick={markAllAsRead}
           >
             <CheckCheck className="w-3.5 h-3.5" />
-            mark_all_read
+            all_read
           </Button>
         )}
       </div>
@@ -69,7 +69,7 @@ export function NotificationDropdown() {
 
       <div className="p-1 border-t border-border">
         <Button asChild variant="ghost" size="sm" className="w-full text-xs font-mono">
-          <Link to="/activity" onClick={() => setOpen(false)}>view_all_activity</Link>
+          <Link to="/activity" onClick={() => setOpen(false)}>all_activity</Link>
         </Button>
       </div>
     </>

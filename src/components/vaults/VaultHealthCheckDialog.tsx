@@ -477,11 +477,11 @@ export function VaultHealthCheckDialog({
           {phase === 'review' && resultsWithDiffs.length > 0 && (
             <div className="flex items-center gap-3 font-mono text-xs">
               <button type="button" className="text-primary hover:underline" onClick={() => setCheckedKeys(new Set(allDiffKeys))}>
-                select_all
+                all
               </button>
               <span className="text-muted-foreground">•</span>
               <button type="button" className="text-primary hover:underline" onClick={() => setCheckedKeys(new Set())}>
-                select_none
+                none
               </button>
               <span className="text-muted-foreground">{`${checkedCount}_of_${allDiffKeys.length}_selected`}</span>
             </div>
@@ -559,7 +559,7 @@ export function VaultHealthCheckDialog({
                 title="ignore the 24-hour cache and recheck every paper"
               >
                 <RotateCcw className="w-4 h-4 mr-1.5" />
-                recheck_all
+                recheck
               </Button>
               <Button
                 variant="glow"
@@ -568,7 +568,7 @@ export function VaultHealthCheckDialog({
                 className="font-mono"
               >
                 <Play className="w-4 h-4 mr-1.5" />
-                run_enrichment
+                enrich
               </Button>
             </>
           )}

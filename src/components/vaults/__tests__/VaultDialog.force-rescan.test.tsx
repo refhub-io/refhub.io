@@ -125,18 +125,18 @@ const openRelationshipsTab = async () => {
   return screen.findByRole('tabpanel');
 };
 
-describe('VaultDialog — force_rescan visibility', () => {
+describe('VaultDialog — rescan visibility', () => {
   beforeEach(() => {
     vi.mocked(runVaultRelationshipScan).mockReset();
   });
 
-  it('hides force_rescan before any scan has run', async () => {
+  it('hides rescan before any scan has run', async () => {
     renderDialog();
     const panel = await openRelationshipsTab();
-    expect(within(panel).queryByRole('button', { name: /force_rescan/i })).not.toBeInTheDocument();
+    expect(within(panel).queryByRole('button', { name: /rescan/i })).not.toBeInTheDocument();
   });
 
-  it('shows force_rescan after a plain scan skips cached papers, and hides it again once a force-rescan checks everything fresh', async () => {
+  it('shows rescan after a plain scan skips cached papers, and hides it again once a force-rescan checks everything fresh', async () => {
     renderDialog();
     const panel = await openRelationshipsTab();
 
@@ -144,13 +144,13 @@ describe('VaultDialog — force_rescan visibility', () => {
     fireEvent.click(within(panel).getByRole('button', { name: /^scan for relationships$/i }));
 
     await waitFor(() => {
-      expect(within(panel).getByRole('button', { name: /force_rescan/i })).toBeInTheDocument();
+      expect(within(panel).getByRole('button', { name: /rescan/i })).toBeInTheDocument();
     });
 
     // A force-rescan (skipRecentMs: 0) can never itself skip anything, so
     // the button should disappear again once it resolves.
     vi.mocked(runVaultRelationshipScan).mockResolvedValue({ suggestions: [], skippedCount: 0 });
-    fireEvent.click(within(panel).getByRole('button', { name: /force_rescan/i }));
+    fireEvent.click(within(panel).getByRole('button', { name: /rescan/i }));
 
     expect(vi.mocked(runVaultRelationshipScan)).toHaveBeenLastCalledWith(
       mockPublications,
@@ -160,11 +160,11 @@ describe('VaultDialog — force_rescan visibility', () => {
     );
 
     await waitFor(() => {
-      expect(within(panel).queryByRole('button', { name: /force_rescan/i })).not.toBeInTheDocument();
+      expect(within(panel).queryByRole('button', { name: /rescan/i })).not.toBeInTheDocument();
     });
   });
 
-  it('does not show force_rescan when a plain scan genuinely finds nothing (no skips)', async () => {
+  it('does not show rescan when a plain scan genuinely finds nothing (no skips)', async () => {
     renderDialog();
     const panel = await openRelationshipsTab();
 
@@ -174,6 +174,6 @@ describe('VaultDialog — force_rescan visibility', () => {
     await waitFor(() => {
       expect(vi.mocked(runVaultRelationshipScan)).toHaveBeenCalled();
     });
-    expect(within(panel).queryByRole('button', { name: /force_rescan/i })).not.toBeInTheDocument();
+    expect(within(panel).queryByRole('button', { name: /rescan/i })).not.toBeInTheDocument();
   });
 });

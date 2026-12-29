@@ -70,11 +70,11 @@ describe('SmartCollectionDialog', () => {
         onSave={vi.fn()}
       />,
     );
-    // A new (not-yet-editing) collection's submit button reads "create_collection",
-    // matching VaultDialog's create_vault/save_changes distinction.
-    expect(screen.getByRole('button', { name: /create_collection/i })).toBeDisabled();
+    // A new (not-yet-editing) collection's submit button reads "create",
+    // matching VaultDialog's create/save distinction.
+    expect(screen.getByRole('button', { name: /^create$/i })).toBeDisabled();
     fireEvent.change(screen.getByLabelText(/name/i), { target: { value: 'Reading list' } });
-    expect(screen.getByRole('button', { name: /create_collection/i })).not.toBeDisabled();
+    expect(screen.getByRole('button', { name: /^create$/i })).not.toBeDisabled();
   });
 
   it('prefills and saves the description alongside the name', async () => {
@@ -97,7 +97,7 @@ describe('SmartCollectionDialog', () => {
     expect(descriptionField).toHaveValue('papers to read before the survey');
 
     fireEvent.change(descriptionField, { target: { value: 'updated intent' } });
-    fireEvent.click(screen.getByRole('button', { name: /save_changes/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^save$/i }));
 
     expect(onSave).toHaveBeenCalledWith(
       expect.objectContaining({ name: 'Unread guidance', description: 'updated intent' }),

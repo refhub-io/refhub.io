@@ -22,7 +22,7 @@
         },
         {
           "title": "assign papers from your library",
-          "text": "press **add_paper** and stay on the **library** tab. search by title or author: it looks through your library and the vaults shared with you. a paper can live in as many vaults as you like.",
+          "text": "press **+ paper** and stay on the **library** tab. search by title or author: it looks through your library and the vaults shared with you. a paper can live in as many vaults as you like.",
           "image": "02-library-search"
         },
         {
@@ -37,7 +37,7 @@
         },
         {
           "title": "your vault",
-          "text": "four papers in. the toolbar has everything else in this guide: **vault_analytics**, **vault_settings**, **manage_tags**, the **health check** and **ask bibbi**.",
+          "text": "four papers in. the toolbar has everything else in this guide: **analytics**, **settings**, **tags**, the **health check** and **ask bibbi**.",
           "image": "05-vault-papers"
         }
       ]
@@ -52,7 +52,7 @@
         },
         {
           "title": "link related papers",
-          "text": "further down, under **related papers**, press **link_paper**, pick the other paper, and choose how they relate (**cites**, extends, builds on, contradicts, reviews, or just related). **check_relationships** finds citation links for you.",
+          "text": "further down, under **related papers**, press **link**, pick the other paper, and choose how they relate (**cites**, extends, builds on, contradicts, reviews, or just related). **check_relationships** finds citation links for you.",
           "image": "07-link"
         },
         {
@@ -67,7 +67,7 @@
         },
         {
           "title": "see the connections",
-          "text": "**vault_analytics** draws the vault: papers as nodes, their relationships as lines, the tags beside them, and a timeline of when the papers came out.",
+          "text": "**analytics** draws the vault: papers as nodes, their relationships as lines, the tags beside them, and a timeline of when the papers came out.",
           "image": "10-graph"
         }
       ]
@@ -87,7 +87,7 @@
         },
         {
           "title": "fill in the gaps",
-          "text": "**run_enrichment** looks up every incomplete paper at once and shows the same field-by-field review. tick what's right and press **apply_selected**.",
+          "text": "**enrich** looks up every incomplete paper at once and shows the same field-by-field review. tick what's right and press **apply_selected**.",
           "image": "13-enrichment"
         }
       ]
@@ -107,7 +107,7 @@
         },
         {
           "title": "protected: people you choose",
-          "text": "in **vault_settings**, choose **protected**. share it with people by name, username or email, as viewers or editors. others can ask for access, and their requests show up here.",
+          "text": "in **settings**, choose **protected**. share it with people by name, username or email, as viewers or editors. others can ask for access, and their requests show up here.",
           "image": "16-visibility"
         },
         {

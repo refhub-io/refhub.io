@@ -17,7 +17,7 @@
       "steps": [
         {
           "title": "your collections",
-          "text": "**smart_collections** in the sidebar lists your saved filters, each with its rules and how many papers match right now. press **new_collection**.",
+          "text": "**smart_collections** in the sidebar lists your saved filters, each with its rules and how many papers match right now. press **new**.",
           "image": "01-collections"
         },
         {
@@ -27,7 +27,7 @@
         },
         {
           "title": "narrow it down",
-          "text": "add more rules; a paper has to match all of them. fields include title, authors, year, journal, tags, vault, doi, notes, type, reading state and important. here: unread, and published after 2019. press **create_collection**.",
+          "text": "add more rules; a paper has to match all of them. fields include title, authors, year, journal, tags, vault, doi, notes, type, reading state and important. here: unread, and published after 2019. press **create**.",
           "image": "03-rules"
         }
       ]
@@ -42,7 +42,7 @@
         },
         {
           "title": "change the rules",
-          "text": "**edit_rules** opens the same rules. remove one with its ✕, add another, and watch the count.",
+          "text": "**rules** opens the same rules. remove one with its ✕, add another, and watch the count.",
           "image": "05-edit-rules"
         },
         {

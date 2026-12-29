@@ -23,7 +23,7 @@ a **vault** is a collection of papers for one project, topic, class or reading g
 
 ## adding and importing papers
 
-use **add_paper** in a vault or in **all_papers**:
+use **+ paper** in a vault or in **all_papers**:
 
 - **doi**: paste a doi and refhub fills in the details.
 - **search by title**: the manual tab finds a paper by its title, or fills a manual entry from its doi.
@@ -49,11 +49,11 @@ each paper has its bibliographic details (title, authors, year, venue, doi, abst
 
 - **reading state**: unread, skimmed or read, set from the buttons on a paper's card.
 - **star**: mark the papers that matter most (the star on a card; filter on **important**).
-- **tags**: organise papers inside a vault, nested as deeply as you like (`#methods/surveys`). tag suggestions offer up to five of the vault's own tags for a paper, each with its reason; search and collapse tags in the tag manager (**manage_tags**).
+- **tags**: organise papers inside a vault, nested as deeply as you like (`#methods/surveys`). tag suggestions offer up to five of the vault's own tags for a paper, each with its reason; search and collapse tags in the tag manager (**tags**).
 - **notes**: write why a paper matters here, in markdown, math included.
 - **links**: connect papers as references, citations or related work, by hand or from suggestions (see **discovery and enrichment**).
-- **filter and sort**: `f` opens filters (title, authors, year, journal, tags, doi, notes, type, reading state, important), `s` sorting, `p` the properties shown.
-- **duplicates**: **find_duplicates** looks for the same paper entered twice and merges them.
+- **filter and sort**: `f` opens filters (title, authors, year, journal, tags, doi, notes, type, reading state, important), `s` sorting, `p` the fields shown.
+- **duplicates**: the **duplicates** button looks for the same paper entered twice and merges them.
 
 ## smart collections
 
@@ -82,11 +82,11 @@ refhub asks **semantic scholar** and **openalex** for what it doesn't know.
 
 ## vault analytics
 
-**vault_analytics** shows a vault at a glance: a **graph** of how its papers link, a **timeline** of when they were published, and a **treemap** of its tags.
+**analytics** shows a vault at a glance: a **graph** of how its papers link, a **timeline** of when they were published, and a **treemap** of its tags.
 
 ## managing a vault
 
-open **vault_settings** from the gear by the vault's name, or press `o`:
+open **settings** from the gear by the vault's name, or press `o`:
 
 - name, description, colour, category and abstract;
 - visibility: **private**, **protected** or **public**, and the public address (its slug);

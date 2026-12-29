@@ -137,7 +137,7 @@ export default function SmartCollections() {
             </div>
             <Button onClick={openCreateDialog} variant="glow" className="font-mono">
               <Plus className="w-4 h-4 mr-2" />
-              new_collection
+              new
             </Button>
           </div>
         </div>
@@ -176,7 +176,7 @@ export default function SmartCollections() {
               </p>
               <Button onClick={openCreateDialog} variant="glow" className="font-mono">
                 <Plus className="w-4 h-4 mr-2" />
-                new_collection
+                new
               </Button>
             </div>
           )}

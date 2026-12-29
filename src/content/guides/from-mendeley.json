@@ -40,7 +40,7 @@
         },
         {
           "title": "open it and add papers",
-          "text": "the new vault opens empty. press **add_paper** in its toolbar (or **add_your_first_paper** in the middle).",
+          "text": "the new vault opens empty. press **+ paper** in its toolbar (or **first paper** in the middle).",
           "image": "02-empty-vault"
         },
         {

@@ -114,7 +114,7 @@ export default function SmartCollectionDetail() {
       <div className="flex flex-1 items-center">
         <NotFoundMessage subject="smart collection">
           <Button onClick={() => navigate('/collections')} className="rounded-full font-mono">
-            <ArrowLeft /> back_to_collections
+            <ArrowLeft /> back
           </Button>
         </NotFoundMessage>
       </div>
@@ -141,7 +141,7 @@ export default function SmartCollectionDetail() {
           </div>
           <Button variant="outline" size="sm" onClick={() => setDialogOpen(true)} className="font-mono">
             <Pencil className="w-4 h-4 mr-2" />
-            edit_rules
+            rules
           </Button>
         </div>
 

@@ -22,7 +22,7 @@
         },
         {
           "title": "describe the vault",
-          "text": "in **vault_settings**, choose a **category** (the codex can be filtered by it) and write a **tagline** and an **abstract**: the tagline shows on the vault's card, both on its public page.",
+          "text": "in **settings**, choose a **category** (the codex can be filtered by it) and write a **tagline** and an **abstract**: the tagline shows on the vault's card, both on its public page.",
           "image": "02-describe"
         },
         {
@@ -47,7 +47,7 @@
         },
         {
           "title": "preview it",
-          "text": "**preview** shows the vault as visitors will see it. when it reads well, press **save_changes**.",
+          "text": "**preview** shows the vault as visitors will see it. when it reads well, press **save**.",
           "image": "06-preview"
         }
       ]

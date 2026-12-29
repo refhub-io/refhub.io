@@ -101,23 +101,23 @@ describe('PublicationList: a for vault analytics, t for manage tags (in a vault)
   });
 });
 
-describe('PublicationList: d for find_duplicates (#543)', () => {
+describe('PublicationList: d for duplicates (#543)', () => {
   beforeEach(() => localStorage.clear());
 
-  it('d opens find_duplicates where it is offered', async () => {
+  it('d opens duplicates where it is offered', async () => {
     const onFindDuplicates = vi.fn();
     renderList({ onFindDuplicates });
     await press('d');
     expect(onFindDuplicates).toHaveBeenCalledTimes(1);
   });
 
-  it('does nothing where find_duplicates is not offered (a vault you can only view)', async () => {
+  it('does nothing where duplicates is not offered (a vault you can only view)', async () => {
     renderList();
     await press('d');
-    expect(screen.queryByText(/find_duplicates/)).toBeNull();
+    expect(screen.queryByText(/duplicates/)).toBeNull();
   });
 
-  it('Ctrl+D stays deselect all, and does not open find_duplicates', async () => {
+  it('Ctrl+D stays deselect all, and does not open duplicates', async () => {
     const onFindDuplicates = vi.fn();
     renderList({ onFindDuplicates });
     await press('d', { ctrlKey: true });
@@ -130,7 +130,7 @@ describe('PublicationList: d for find_duplicates (#543)', () => {
     const all = SHORTCUT_HELP.flatMap((g) => g.shortcuts.map((s) => s.combo));
     expect(all).toContain('d');
     renderList({ onFindDuplicates: vi.fn() });
-    expect(screen.getByRole('button', { name: 'find_duplicates' }).textContent).toContain('d');
+    expect(screen.getByRole('button', { name: 'duplicates' }).textContent).toContain('d');
   });
 });
 
@@ -140,13 +140,13 @@ describe('PublicationList: expand vault (cascading citation expansion)', () => {
   it('offers expand_vault in the header when the vault can be expanded, and opens it', () => {
     const onExpandVault = vi.fn();
     renderList({ onExpandVault });
-    fireEvent.click(screen.getByRole('button', { name: 'expand_vault' }));
+    fireEvent.click(screen.getByRole('button', { name: 'expand' }));
     expect(onExpandVault).toHaveBeenCalled();
   });
 
   it('nothing when it can\'t (not the owner)', () => {
     renderList();
-    expect(screen.queryByRole('button', { name: 'expand_vault' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'expand' })).toBeNull();
   });
 
 describe('PublicationList: e expands the vault (from the selected papers, if any)', () => {
@@ -192,12 +192,12 @@ describe('PublicationList: one expand button', () => {
     const onDiscoverRelated = vi.fn();
     renderList({ onExpandVault, onDiscoverRelated });
     fireEvent.click(screen.getAllByRole('checkbox', { name: /^select Alpha/ })[0]);
-    const button = screen.getByRole('button', { name: 'expand_from_selected (1)' });
+    const button = screen.getByRole('button', { name: 'expand_selected (1)' });
     fireEvent.click(button);
     expect(onDiscoverRelated).toHaveBeenCalledWith([expect.objectContaining({ title: 'Alpha' })]);
     expect(onExpandVault).not.toHaveBeenCalled();
-    expect(screen.queryByRole('button', { name: 'expand_vault' })).toBeNull();
-    expect(screen.getAllByRole('button', { name: /^expand_from_selected/ })).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: 'expand' })).toBeNull();
+    expect(screen.getAllByRole('button', { name: /^expand_selected/ })).toHaveLength(1);
   });
 
   it('r no longer expands (e does, for both)', () => {

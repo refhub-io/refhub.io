@@ -13,7 +13,8 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
 - **`e` expands the vault**, listed in the help overlay and on the header button.
 
 ### Changed
-- **One expand button instead of two:** the header's `expand_vault` becomes `expand_from_selected (N)` when papers are ticked and starts from them; with nothing ticked, from the whole vault. The selection bar's `expand_from_selected` button and the `r` shortcut are gone: `e` follows the same rule.
+- **One expand button instead of two:** the header's `expand` becomes `expand_selected (N)` when papers are ticked and starts from them; with nothing ticked, from the whole vault. The selection bar's `expand_from_selected` button and the `r` shortcut are gone: `e` follows the same rule.
+- **Shorter button labels across the app:** in a vault, `analytics`, `settings`, `duplicates`, `tags`, `expand` / `expand_selected (N)`, `+ paper` and `fields` (was `properties`; phones already said fields); elsewhere `back`, `create`, `new`, `save`, `archive`, `all_read`, `all_activity`, `tune`, `all_left` / `all_right`, `threshold`, `enrich`, `recheck`, `all` / `none`, `rescan`, `sort`, `update`, `exit`, `copy`, `copy_to`, `reset`, `tour`, `rules`, `link`, `open`, `shared` and `first paper`, `topic_search`. Labels where the full words prevent a mistake stay (`delete_vault`, `delete_account`, `not_a_dupe`). Help, FAQ and guide text follow.
 - **The tip to add your own OpenAlex key** shows from the first expansion for people without one (it waited for the third), still with `don't show again`.
 
 ### Fixed

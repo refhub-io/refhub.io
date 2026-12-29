@@ -131,7 +131,7 @@ describe('VaultHealthCheckDialog', () => {
       />,
     );
 
-    expect(screen.getByRole('button', { name: /run_enrichment/i })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /^enrich$/i })).toBeDisabled();
   });
 
   it('calls onApplyDiffs with the correct patch shape once a diff is enriched, checked, and applied', async () => {
@@ -154,7 +154,7 @@ describe('VaultHealthCheckDialog', () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /run_enrichment/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^enrich$/i }));
 
     await waitFor(() => {
       expect(screen.getByText('title')).toBeInTheDocument();
@@ -190,7 +190,7 @@ describe('VaultHealthCheckDialog', () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /run_enrichment/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^enrich$/i }));
     await waitFor(() => {
       // "Second Paper" appears both as the pub-two heading and as the diff's
       // unchanged "current" value, so just assert the heading shows up.
@@ -231,7 +231,7 @@ describe('VaultHealthCheckDialog', () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /run_enrichment/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^enrich$/i }));
     await waitFor(() => {
       expect(screen.getByText('title')).toBeInTheDocument();
     });
@@ -262,7 +262,7 @@ describe('VaultHealthCheckDialog', () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /run_enrichment/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^enrich$/i }));
 
     await waitFor(() => {
       expect(screen.getByText('// 1_lookups_failed')).toBeInTheDocument();
@@ -297,7 +297,7 @@ describe('VaultHealthCheckDialog', () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /run_enrichment/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^enrich$/i }));
 
     await waitFor(() => {
       expect(screen.getByText('// 2_lookups_failed')).toBeInTheDocument();
@@ -321,7 +321,7 @@ describe('VaultHealthCheckDialog', () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /run_enrichment/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^enrich$/i }));
 
     await waitFor(() => {
       expect(screen.getByText('// no_metadata_changes_found')).toBeInTheDocument();
@@ -348,7 +348,7 @@ describe('VaultHealthCheckDialog', () => {
     // Report phase: no apply button is present yet, but run_enrichment is still allowed to run.
     expect(screen.queryByRole('button', { name: /apply_selected/i })).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /run_enrichment/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^enrich$/i }));
 
     await waitFor(() => {
       expect(screen.getByText('title')).toBeInTheDocument();
@@ -377,7 +377,7 @@ describe('VaultHealthCheckDialog', () => {
         return new Promise<void>((resolve) => { finish = resolve; });
       });
       render(<VaultHealthCheckDialog open onOpenChange={() => {}} publications={pubs} onApplyDiffs={onApplyDiffs} />);
-      fireEvent.click(screen.getByRole('button', { name: /run_enrichment/i }));
+      fireEvent.click(screen.getByRole('button', { name: /^enrich$/i }));
       await waitFor(() => expect(screen.getByRole('button', { name: /apply_selected \(2\)/i })).toBeInTheDocument());
       fireEvent.click(screen.getByRole('button', { name: /apply_selected/i }));
       await waitFor(() => expect(screen.getByText('applying_1_of_2_papers...')).toBeInTheDocument());
@@ -392,7 +392,7 @@ describe('VaultHealthCheckDialog', () => {
       let finish: () => void = () => {};
       const onApplyDiffs = vi.fn(() => new Promise<void>((resolve) => { finish = resolve; }));
       const { rerender } = render(<VaultHealthCheckDialog open onOpenChange={() => {}} publications={pubs} onApplyDiffs={onApplyDiffs} />);
-      fireEvent.click(screen.getByRole('button', { name: /run_enrichment/i }));
+      fireEvent.click(screen.getByRole('button', { name: /^enrich$/i }));
       await waitFor(() => expect(screen.getByRole('button', { name: /apply_selected \(2\)/i })).toBeInTheDocument());
       fireEvent.click(screen.getByRole('button', { name: /apply_selected/i }));
       mockedScanVaultHealth.mockClear();
@@ -408,12 +408,12 @@ describe('VaultHealthCheckDialog', () => {
       const pubs = [healthyPub, makePublication({ id: 'healthy-2', title: 'Second', doi: '10.1000/two' })];
       mockedRunVaultHealthEnrichment.mockResolvedValue({ results: pubs.map((p) => ({ publication: p, diffs: [diffFor(p)] })), skippedCount: 0 });
       render(<VaultHealthCheckDialog open onOpenChange={() => {}} publications={pubs} onApplyDiffs={vi.fn()} />);
-      fireEvent.click(screen.getByRole('button', { name: /run_enrichment/i }));
+      fireEvent.click(screen.getByRole('button', { name: /^enrich$/i }));
       await waitFor(() => expect(screen.getByText('2_of_2_selected')).toBeInTheDocument());
-      fireEvent.click(screen.getByRole('button', { name: 'select_none' }));
+      fireEvent.click(screen.getByRole('button', { name: 'none' }));
       expect(screen.getByText('0_of_2_selected')).toBeInTheDocument();
       expect(screen.getByRole('button', { name: /apply_selected/i })).toBeDisabled();
-      fireEvent.click(screen.getByRole('button', { name: 'select_all' }));
+      fireEvent.click(screen.getByRole('button', { name: 'all' }));
       expect(screen.getByText('2_of_2_selected')).toBeInTheDocument();
     });
 
@@ -422,7 +422,7 @@ describe('VaultHealthCheckDialog', () => {
       mockedRunVaultHealthEnrichment.mockResolvedValue({ results: pubs.map((p) => ({ publication: p, diffs: [diffFor(p)] })), skippedCount: 0 });
       const layout = withLayout();
       render(<VaultHealthCheckDialog open onOpenChange={() => {}} publications={pubs} onApplyDiffs={vi.fn()} />);
-      fireEvent.click(screen.getByRole('button', { name: /run_enrichment/i }));
+      fireEvent.click(screen.getByRole('button', { name: /^enrich$/i }));
       await waitFor(() => expect(screen.getByText('300_of_300_selected')).toBeInTheDocument());
       const rendered = screen.queryAllByRole('checkbox').length;
       layout.mockRestore();

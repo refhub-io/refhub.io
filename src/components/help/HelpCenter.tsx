@@ -194,13 +194,13 @@ export default function HelpCenter() {
             )}
             {helpOverlayTab === 'guide' && (
               <Button variant="ghost" size="sm" onClick={() => { setHelpOverlayOpen(false); restartOnboarding(); }} aria-label="restart_tour" title="restart the tour" className={HEADER_ACTION}>
-                <RotateCcw className="h-3 w-3 sm:mr-1" /><span className="hidden sm:inline">restart_tour</span>
+                <RotateCcw className="h-3 w-3 sm:mr-1" /><span className="hidden sm:inline">tour</span>
               </Button>
             )}
             {helpOverlayTab === 'ai-workflows' && (
               <Button variant="ghost" size="sm" onClick={() => void copy('workflows')} aria-label="copy_guide" title="copy the workflows guide" className={HEADER_ACTION}>
                 {copied === 'workflows' ? <Check className="h-3 w-3 text-accent sm:mr-1" /> : <Copy className="h-3 w-3 sm:mr-1" />}
-                <span className="hidden sm:inline">{copied === 'workflows' ? 'copied!' : 'copy_guide'}</span>
+                <span className="hidden sm:inline">{copied === 'workflows' ? 'copied!' : 'copy'}</span>
               </Button>
             )}
             </div>

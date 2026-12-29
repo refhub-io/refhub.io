@@ -456,7 +456,7 @@ export function PublicationList({
   const selectedPublications = filteredPublications.filter((p) => selectedIds.has(p.id));
   // One expand action: from the selected papers if any, else the whole vault (the same view).
   const expandFromSelection = selectedPublications.length > 0 && Boolean(onDiscoverRelated);
-  const expandLabel = expandFromSelection ? `expand_from_selected (${selectedPublications.length})` : 'expand_vault';
+  const expandLabel = expandFromSelection ? `expand_selected (${selectedPublications.length})` : 'expand';
   const expand = () => (expandFromSelection ? onDiscoverRelated?.(selectedPublications) : onExpandVault?.());
 
 
@@ -655,18 +655,18 @@ export function PublicationList({
 
             {/* Visible buttons on larger screens */}
             {onOpenGraph && (
-              <ToolbarAction onClick={onOpenGraph} icon={BarChart3} label="vault_analytics" shortcut={getShortcut('publication-list', 'vaultAnalytics').combo} />
+              <ToolbarAction onClick={onOpenGraph} icon={BarChart3} label="analytics" shortcut={getShortcut('publication-list', 'vaultAnalytics').combo} />
             )}
 
             {selectedVault && onEditVault && (
-              <ToolbarAction onClick={() => onEditVault(selectedVault)} data-onboarding-target="vault-settings" icon={Settings} label="vault_settings" shortcut={getShortcut('global', 'vaultSettings').combo} />
+              <ToolbarAction onClick={() => onEditVault(selectedVault)} data-onboarding-target="vault-settings" icon={Settings} label="settings" shortcut={getShortcut('global', 'vaultSettings').combo} />
             )}
 
             {/* Tag Manager - only shown when canEditTags and handlers are provided */}
             {canEditTags && onUpdateTag && onDeleteTag && (
               <Sheet open={isTagManagerOpen} onOpenChange={setIsTagManagerOpen}>
                 <SheetTrigger asChild>
-                  <ToolbarAction icon={Tags} label="manage_tags" shortcut={getShortcut('publication-list', 'manageTags').combo} />
+                  <ToolbarAction icon={Tags} label="tags" shortcut={getShortcut('publication-list', 'manageTags').combo} />
                 </SheetTrigger>
                 <SheetContent className="w-full sm:w-[540px]">
                   <SheetHeader>
@@ -701,25 +701,25 @@ export function PublicationList({
                   {onOpenGraph && (
                     <DropdownMenuItem onClick={onOpenGraph}>
                       <BarChart3 className="w-4 h-4 mr-2" />
-                      vault_analytics
+                      analytics
                     </DropdownMenuItem>
                   )}
                   {selectedVault && onEditVault && (
                     <DropdownMenuItem onClick={() => onEditVault(selectedVault)}>
                       <Settings className="w-4 h-4 mr-2" />
-                      vault_settings
+                      settings
                     </DropdownMenuItem>
                   )}
                   {canEditTags && onUpdateTag && onDeleteTag && (
                     <DropdownMenuItem onClick={() => setIsTagManagerOpen(true)}>
                       <Tags className="w-4 h-4 mr-2" />
-                      manage_tags
+                      tags
                     </DropdownMenuItem>
                   )}
                   {onFindDuplicates && (
                     <DropdownMenuItem onClick={onFindDuplicates}>
                       <CopyCheck className="w-4 h-4 mr-2" />
-                      find_duplicates
+                      duplicates
                     </DropdownMenuItem>
                   )}
                   {onExpandVault && (
@@ -733,7 +733,7 @@ export function PublicationList({
             )}
 
             {onFindDuplicates && (
-              <ToolbarAction onClick={onFindDuplicates} icon={CopyCheck} label="find_duplicates" shortcut={getShortcut('publication-list', 'findDuplicates').combo} />
+              <ToolbarAction onClick={onFindDuplicates} icon={CopyCheck} label="duplicates" shortcut={getShortcut('publication-list', 'findDuplicates').combo} />
             )}
 
             {onExpandVault && (
@@ -743,7 +743,7 @@ export function PublicationList({
             {onAddPublication && (
               <Button onClick={onAddPublication} variant="glow" data-onboarding-target="add-paper" aria-label="add_paper" className="size-10 p-0 sm:h-9 sm:w-auto sm:px-3 font-mono">
                 <Plus className="w-4 h-4 sm:mr-2" />
-                <span className="hidden sm:inline">add_paper</span>
+                <span className="hidden sm:inline">paper</span>
               </Button>
             )}
           </div>
@@ -956,13 +956,13 @@ export function PublicationList({
                   {onAddPublication && (
                     <Button onClick={onAddPublication} variant="glow" data-onboarding-target="add-paper" className="font-mono">
                       <Plus className="w-4 h-4 mr-2" />
-                      add_your_first_paper
+                      first paper
                     </Button>
                   )}
                   {onDiscoverByTopic && (
                     <Button onClick={onDiscoverByTopic} variant="outline" className="font-mono">
                       <Telescope className="w-4 h-4 mr-2" />
-                      discover_by_topic
+                      topic_search
                     </Button>
                   )}
                 </div>

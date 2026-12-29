@@ -11,7 +11,7 @@ describe('BugReportButton, the version pill', () => {
   it("shows this page's version while it's current", () => {
     render(<BugReportButton />);
     expect(screen.getByText(`v${__APP_VERSION__}`)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /update_available/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^update/ })).toBeNull();
   });
 
   it('turns into an update button when a newer build is deployed; it reloads only when pressed', () => {
@@ -19,7 +19,7 @@ describe('BugReportButton, the version pill', () => {
     const reload = vi.fn();
     vi.stubGlobal('location', { ...window.location, reload });
     render(<BugReportButton />);
-    const button = screen.getByRole('button', { name: /update_available/ });
+    const button = screen.getByRole('button', { name: /^update/ });
     expect(button).toHaveAttribute('title', expect.stringContaining('v9.9.9'));
     expect(reload).not.toHaveBeenCalled();
     fireEvent.click(button);
@@ -29,13 +29,13 @@ describe('BugReportButton, the version pill', () => {
   it('in the phone menu too', () => {
     newVersion.value = '9.9.9';
     render(<BugReportButton inline />);
-    expect(screen.getByRole('button', { name: /update_available/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^update/ })).toBeInTheDocument();
   });
 
   it('marks the update pill and the bug button, so phones can show only the pill (index.css)', () => {
     newVersion.value = '9.9.9';
     render(<BugReportButton />);
-    expect(screen.getByRole('button', { name: /update_available/ })).toHaveClass('update-available');
+    expect(screen.getByRole('button', { name: /^update/ })).toHaveClass('update-available');
     expect(screen.getByRole('button', { name: /report a bug/i })).toHaveClass('bug-report-button');
   });
 });
