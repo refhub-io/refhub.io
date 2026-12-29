@@ -202,7 +202,8 @@ export default function CodexTopic() {
                     className="h-7 w-auto gap-1.5 rounded-full text-xs font-mono shrink-0 px-2 lg:px-3"
                   >
                     <ArrowUpDown className="w-3.5 h-3.5 shrink-0" />
-                    <span className="hidden lg:inline"><SelectValue /></span>
+                    {/* one span down: SelectTrigger line-clamps its direct spans, which would undo `hidden` */}
+                    <span><span className="hidden lg:inline"><SelectValue /></span></span>
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="relevance" className="text-xs font-mono">sort: relevance</SelectItem>

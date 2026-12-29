@@ -50,6 +50,7 @@ import {
   Tags,
   Telescope,
   CopyCheck,
+  Network,
   ArrowUp,
   ArrowDown,
   ArrowUpDown,
@@ -79,6 +80,8 @@ interface PublicationListProps {
   isVaultContext?: boolean; // If true, shows "remove from vault" instead of "delete"
   onAddPublication?: () => void;
   onFindDuplicates?: () => void;
+  /** Opens cascading citation expansion for the whole vault (its owner only). */
+  onExpandVault?: () => void;
   onEditPublication?: (pub: Publication) => void;
   onOpenPublication?: (pub: Publication) => void;
   publicationActionLabel?: string;
@@ -138,6 +141,7 @@ export function PublicationList({
   isVaultContext = false,
   onAddPublication,
   onFindDuplicates,
+  onExpandVault,
   onEditPublication,
   onOpenPublication,
   publicationActionLabel = 'edit',
@@ -586,7 +590,7 @@ export function PublicationList({
       },
       {
         combo: 'r',
-        description: 'Discover related papers',
+        description: 'Expand from the selected papers',
         appWide: true,
         handler: (e) => {
           if (!onDiscoverRelated || selectedPublications.length === 0) return false;
@@ -682,7 +686,7 @@ export function PublicationList({
             )}
 
             {/* Mobile dropdown — secondary action, not the primary CTA, so it stays outline like manage_tags */}
-            {(onOpenGraph || (selectedVault && onEditVault) || (canEditTags && onUpdateTag && onDeleteTag) || onFindDuplicates) && (
+            {(onOpenGraph || (selectedVault && onEditVault) || (canEditTags && onUpdateTag && onDeleteTag) || onFindDuplicates || onExpandVault) && (
               <DropdownMenu modal={false}>
                 <DropdownMenuTrigger asChild>
                   <Button variant="outline" size="icon" className="size-10 sm:size-9 lg:hidden" title="more actions">
@@ -714,12 +718,22 @@ export function PublicationList({
                       find_duplicates
                     </DropdownMenuItem>
                   )}
+                  {onExpandVault && (
+                    <DropdownMenuItem onClick={onExpandVault}>
+                      <Network className="w-4 h-4 mr-2" />
+                      expand_vault
+                    </DropdownMenuItem>
+                  )}
                 </DropdownMenuContent>
               </DropdownMenu>
             )}
 
             {onFindDuplicates && (
               <ToolbarAction onClick={onFindDuplicates} icon={CopyCheck} label="find_duplicates" shortcut={getShortcut('publication-list', 'findDuplicates').combo} />
+            )}
+
+            {onExpandVault && (
+              <ToolbarAction onClick={onExpandVault} icon={Network} label="expand_vault" />
             )}
 
             {onAddPublication && (
@@ -886,12 +900,12 @@ export function PublicationList({
                 <Button
                   variant="outline"
                   size="icon"
-                  aria-label="discover_related"
+                  aria-label="expand_from_selected"
                   onClick={() => onDiscoverRelated(selectedPublications)}
                   className="size-10 sm:h-9 sm:w-auto sm:px-3 font-mono"
                 >
                   <Telescope className="w-4 h-4 sm:mr-2" />
-                  <span className="hidden sm:inline">discover_related</span>
+                  <span className="hidden sm:inline">expand_from_selected</span>
                 </Button>
               </div>
             )}
@@ -922,7 +936,7 @@ export function PublicationList({
       {/* Publication list */}
       <div
         ref={listContainerRef}
-        className="flex-1 overflow-y-auto scrollbar-thin overflow-x-hidden p-3 sm:p-4 lg:p-8 pb-[calc(1rem+env(safe-area-inset-bottom))] outline-none"
+        className="flex-1 overflow-y-auto scrollbar-thin overflow-x-hidden p-3 sm:p-4 lg:p-8 lg:pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))] outline-none"
         data-onboarding-target="publication-content"
         role="region"
         aria-label="papers"

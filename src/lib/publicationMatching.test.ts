@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { findCitedPublication, findMatchingPublication, hasCopyAmong, isAlreadyInVault } from './publicationMatching';
+import { findCitedPublication, hasCopyAmong } from './publicationMatching';
+import { findDuplicate } from './dupeDetection';
 import type { Publication } from '@/types/database';
 import type { SSPaper } from '@/lib/semanticScholar';
 
@@ -23,46 +24,6 @@ function makeSSPaper(overrides: Partial<SSPaper> = {}): SSPaper {
     ...overrides,
   };
 }
-
-describe('findMatchingPublication', () => {
-  it('matches by DOI, case-insensitively', () => {
-    const vault = [makePub({ id: 'v1', doi: '10.1/ABC' })];
-    const paper = makeSSPaper({ externalIds: { DOI: '10.1/abc' } });
-    expect(findMatchingPublication(paper, vault)?.id).toBe('v1');
-  });
-
-  it('falls back to title match, case-insensitively and trimmed, when there is no DOI match', () => {
-    const vault = [makePub({ id: 'v1', doi: null, title: '  Some Title  ' })];
-    const paper = makeSSPaper({ externalIds: null, title: 'some title' });
-    expect(findMatchingPublication(paper, vault)?.id).toBe('v1');
-  });
-
-  it('prefers a DOI match over a title match when both are present in the vault', () => {
-    const vault = [
-      makePub({ id: 'by-title', doi: null, title: 'A Paper' }),
-      makePub({ id: 'by-doi', doi: '10.1/xyz', title: 'Different Title' }),
-    ];
-    const paper = makeSSPaper({ externalIds: { DOI: '10.1/xyz' }, title: 'A Paper' });
-    expect(findMatchingPublication(paper, vault)?.id).toBe('by-doi');
-  });
-
-  it('returns null when nothing matches', () => {
-    const vault = [makePub({ id: 'v1', doi: '10.1/other', title: 'Other Title' })];
-    const paper = makeSSPaper({ externalIds: { DOI: '10.1/abc' }, title: 'A Paper' });
-    expect(findMatchingPublication(paper, vault)).toBeNull();
-  });
-});
-
-describe('isAlreadyInVault', () => {
-  it('is true when findMatchingPublication would find a match', () => {
-    const vault = [makePub({ id: 'v1', doi: '10.1/abc' })];
-    expect(isAlreadyInVault(makeSSPaper({ externalIds: { DOI: '10.1/abc' } }), vault)).toBe(true);
-  });
-
-  it('is false when nothing matches', () => {
-    expect(isAlreadyInVault(makeSSPaper({ externalIds: { DOI: '10.1/nope' } }), [])).toBe(false);
-  });
-});
 
 describe('findCitedPublication (#430)', () => {
   // Semantic Scholar lists all 31 authors; the vault's copy has two of them, and no DOI.
@@ -88,8 +49,8 @@ describe('findCitedPublication (#430)', () => {
   });
 
   it('leaves duplicate detection as strict as it was', () => {
-    expect(findMatchingPublication(gpt3, [partial])).toBeNull();
-    expect(isAlreadyInVault(gpt3, [partial])).toBe(false);
+    const checkable = { title: gpt3.title, authors: gpt3.authors.map((a) => a.name), year: gpt3.year, doi: gpt3.externalIds?.DOI ?? null };
+    expect(findDuplicate(checkable, [partial])).toBeNull();
   });
 
   it('prefers a strict match over a partial one, whatever their order', () => {

@@ -73,8 +73,8 @@ a **smart collection** is a saved filter across all your vaults, such as "unread
 
 refhub asks **semantic scholar** and **openalex** for what it doesn't know.
 
-- **related papers, references and citations** of a paper, added to a vault in one click.
-- **start from a topic** when a vault is empty.
+- **expand a vault** (your own vaults): one list of papers found from up to 50 of the vault's papers at once: their references, the papers citing them, and similar papers. each shows how related it is to your papers (one score: shared topics and references) and how it was found (`cites`, `cited by`, `similar`); papers already in the vault are marked, and papers that look like one of yours say so. add the ones you want, then **expand again from the papers you added** for a second round.
+- **start from a topic** when a vault is empty: its results are the first round.
 - **link suggestions** compare papers' citations with the rest of the vault and propose links between papers you already have; a whole vault can be scanned, and the scan picks up where it left off. nothing is linked until you approve it.
 - **enrich / sync** checks a paper's details against the source and shows what would change before you apply it.
 - **health check** scores a vault's completeness (missing dois, abstracts, years and more) and can fill the gaps.

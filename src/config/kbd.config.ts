@@ -138,7 +138,7 @@ const kbdConfig: KbdConfig = {
     // Actions
     discoverRelated: {
       combo: 'r',
-      description: 'Discover related papers',
+      description: 'Expand from the selected papers',
     },
     export: {
       combo: 'Ctrl+E',

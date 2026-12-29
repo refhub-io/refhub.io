@@ -20,7 +20,7 @@ import { PublicationList } from '@/components/publications/PublicationList';
 import { SyncedPaperNotice } from '@/components/publications/SyncedPaperNotice';
 import { PublicationDialog } from '@/components/publications/PublicationDialog';
 import { PublicationViewDialog } from '@/components/publications/PublicationViewDialog';
-import { VaultAugmentDialog } from '@/components/publications/VaultAugmentDialog';
+import { CascadeExpansionDialog, EXPAND_DIALOG_FRAME } from '@/components/publications/CascadeExpansionDialog';
 import { PublicationSyncDialog } from '@/components/publications/PublicationSyncDialog';
 import { AddImportDialog } from '@/components/publications/AddImportDialog';
 import { VaultHealthCheckDialog } from '@/components/vaults/VaultHealthCheckDialog';
@@ -127,8 +127,8 @@ function VaultDetailPage() {
 
   const [isPublicationDialogOpen, setIsPublicationDialogOpen] = useState(false);
   const [isImportDialogOpen, setIsImportDialogOpen] = useState(false);
-  const [isAugmentDialogOpen, setIsAugmentDialogOpen] = useState(false);
-  const [augmentPublications, setAugmentPublications] = useState<Publication[]>([]);
+  const [isExpandDialogOpen, setIsExpandDialogOpen] = useState(false);
+  const [expandPublications, setExpandPublications] = useState<Publication[]>([]);
   const [editingPublication, setEditingPublication] = useState<Publication | null>(null);
   const [viewingPublication, setViewingPublication] = useState<Publication | null>(null);
   const currentlyEditingPublicationId = useRef<string | null>(null);
@@ -224,7 +224,7 @@ function VaultDetailPage() {
   // What needs every paper (analytics, the health check, discovery, linking papers in the edit
   // dialog) gets the whole vault, loaded when one of them opens (#295). A change drops that copy and
   // a fresh one loads; meanwhile the last one stands in, so an open dialog doesn't close mid-task.
-  const needsWholeVault = isGraphOpen || isDupeCheckOpen || isHealthCheckOpen || isAugmentDialogOpen || isPublicationDialogOpen;
+  const needsWholeVault = isGraphOpen || isDupeCheckOpen || isHealthCheckOpen || isExpandDialogOpen || isPublicationDialogOpen;
   // While something here needs the whole vault, the context keeps it loaded, and loads it again
   // after a change while still showing the last copy (#265). Leaving the page stops that.
   useEffect(() => {
@@ -258,8 +258,7 @@ function VaultDetailPage() {
     handleUpdateReadingState,
     handleSavePublication,
     handleManualCreate,
-    handleAddSSPaper,
-    handleApproveAugmentSuggestion,
+    handleAddExpandedPaper,
     handleBulkImport,
     sync: {
       syncDiffCounts,
@@ -673,17 +672,21 @@ function VaultDetailPage() {
           onDeletePublication={canEdit ? (pub) => setDeleteConfirmation(pub) : undefined}
           onDeletePublications={canEdit ? (pubs) => pubs.length === 1 ? setDeleteConfirmation(pubs[0]) : setBulkDeleteConfirmation(pubs) : undefined}
           onExportBibtex={handleExportBibtex}
-          onDiscoverRelated={canEdit ? (pubs) => {
-            setAugmentPublications(pubs);
-            setIsAugmentDialogOpen(true);
+          onDiscoverRelated={isOwner ? (pubs) => {
+            setExpandPublications(pubs);
+            setIsExpandDialogOpen(true);
           } : undefined}
-          onDiscoverByTopic={canEdit ? () => {
-            setAugmentPublications([]);
-            setIsAugmentDialogOpen(true);
+          onDiscoverByTopic={isOwner ? () => {
+            setExpandPublications([]);
+            setIsExpandDialogOpen(true);
           } : undefined}
           onMobileMenuOpen={openMobileMenu}
           onOpenGraph={() => setIsGraphOpen(true)}
           onFindDuplicates={canEdit ? () => setIsDupeCheckOpen(true) : undefined}
+          onExpandVault={isOwner ? () => {
+            setExpandPublications([]);
+            setIsExpandDialogOpen(true);
+          } : undefined}
           onEditVault={isOwner && currentVault ? () => openEditVault(vault, {
             // The panel works on its own copy of the papers and changes only their sections, so
             // only those fields come back: other changes made meanwhile stay.
@@ -763,15 +766,25 @@ function VaultDetailPage() {
 
       <PublicationSyncDialog {...syncDialogProps} disabled={!canEdit} />
 
-      <VaultAugmentDialog
-        open={isAugmentDialogOpen && wholeVaultReady != null}
-        onOpenChange={setIsAugmentDialogOpen}
-        publications={augmentPublications}
-        vaultPublications={wholeVaultReady?.publications ?? publications}
-        onAddPaper={handleAddSSPaper}
-        relations={wholeVaultReady?.publicationRelations ?? []}
-        onApproveSuggestion={canEdit ? handleApproveAugmentSuggestion : undefined}
+      <LoadingDialog
+        open={isExpandDialogOpen && wholeVaultReady == null}
+        onOpenChange={setIsExpandDialogOpen}
+        title="expand vault"
+        message="loading_papers"
+        className={EXPAND_DIALOG_FRAME}
       />
+      {isExpandDialogOpen && wholeVaultReady != null && currentVault && (
+        <CascadeExpansionDialog
+          open
+          onOpenChange={setIsExpandDialogOpen}
+          vaultId={currentVault.id}
+          vaultName={currentVault.name}
+          vaultPapers={wholeVaultReady.publications}
+          relations={wholeVaultReady.publicationRelations ?? []}
+          initialSelection={expandPublications.map((p) => p.id)}
+          onAddPaper={handleAddExpandedPaper}
+        />
+      )}
 
       <AddImportDialog
         open={isImportDialogOpen}
