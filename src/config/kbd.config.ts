@@ -180,6 +180,10 @@ const kbdConfig: KbdConfig = {
       combo: 's',
       description: 'Postpone focused item',
     },
+    toggleAbstract: {
+      combo: 'e',
+      description: "Show or hide the focused item's abstract",
+    },
   },
 
   // ─── Dialogs / Modals ───────────────────────────────────────────────────

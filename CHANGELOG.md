@@ -6,6 +6,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.29.0] - 2026-12-29
+
+### Added
+- **Check a paper in the inbox before filing it** (#551).
+  - **Its DOI:** each item links its DOI on doi.org (from the item's DOI, or what a DOI capture kept), in a new tab, through the same check as every outside link.
+  - **Its abstract:** two lines, with **show abstract** / **hide** for the rest, and `e` on the focused item. In the list, an opened item shows its abstract in a row of its own beneath it.
+  - **Fetched when missing:** an item with a DOI but no abstract offers **fetch abstract** (opening it fetches too). refhub looks the DOI up and keeps the abstract in the item. It says `// no abstract found` when no provider has one, and offers **try again** when the lookup fails. Together with the API filling abstracts CrossRef lacks (refhub-io/.netlify#162), about 17 of 20 papers get one.
+  - Help guide and the inbox guide's captions mention it.
 ## [3.28.0] - 2026-12-29
 
 ### Added

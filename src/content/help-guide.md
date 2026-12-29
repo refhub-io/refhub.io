@@ -39,7 +39,8 @@ the **inbox** holds papers you capture now and file later.
 
 - capture by doi, bibtex or manual entry, without choosing a vault first; the extension, the cli and agents send papers here too.
 - each paper gets a suggested vault and tags, and likely duplicates are flagged with the paper they match.
-- triage each one: **accept** it into a vault, **reject** it, **merge** it into the duplicate, or **postpone** it to the end of the queue. on the keyboard: `j`/`k` to move, `a`, `x`, `m`, `s`.
+- check a paper before filing it: its **doi** links to doi.org, and its abstract shows in two lines (**show abstract** for the rest). a paper with a doi but no abstract can **fetch abstract**; refhub looks it up and keeps it.
+- triage each one: **accept** it into a vault, **reject** it, **merge** it into the duplicate, or **postpone** it to the end of the queue. on the keyboard: `j`/`k` to move, `a`, `x`, `m`, `s`, and `e` for the abstract.
 - it updates live: a paper captured elsewhere appears without a refresh.
 
 ## reading and organising papers

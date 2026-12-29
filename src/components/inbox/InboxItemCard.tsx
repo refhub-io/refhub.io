@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label';
 import { KbdHint } from '@/components/ui/KbdHint';
 import { AlertCircle, X } from 'lucide-react';
 import { InboxTagSelect } from './InboxTagSelect';
+import { InboxItemContext } from './InboxItemContext';
 import { cn } from '@/lib/utils';
 import {
   Select,
@@ -30,6 +31,11 @@ export interface InboxItemCardProps {
   onMerge: () => void;
   onPostpone: () => void;
   focused: boolean;
+  /** The abstract shown whole (the e shortcut, or its button). */
+  abstractOpen: boolean;
+  onToggleAbstract: () => void;
+  /** Looks the DOI up and saves the abstract into the item; resolves to it, or null without one. */
+  onFetchAbstract: () => Promise<string | null>;
 }
 
 // Matches the muted/neon-green/destructive/cyber-blue palette already used
@@ -57,6 +63,9 @@ export function InboxItemCard(props: InboxItemCardProps): JSX.Element {
     onMerge,
     onPostpone,
     focused,
+    abstractOpen,
+    onToggleAbstract,
+    onFetchAbstract,
   } = props;
   // Known from the item itself, so the banner and merge are there from the first frame (the title
   // arrives a moment later): the card never grows after it has drawn.
@@ -104,6 +113,7 @@ export function InboxItemCard(props: InboxItemCardProps): JSX.Element {
       </CardHeader>
 
       <CardContent className="space-y-4">
+        <InboxItemContext item={item} open={abstractOpen} onToggle={onToggleAbstract} onFetch={onFetchAbstract} className="-mt-2" />
         {/* Duplicate banner — same orange treatment AddImportDialog's own
             "possible duplicate" warning already uses. */}
         {isDuplicate && (

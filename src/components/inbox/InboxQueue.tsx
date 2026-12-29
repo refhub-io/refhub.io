@@ -23,6 +23,8 @@ export interface InboxQueueProps {
   onReject: (id: string) => void;
   onMerge: (id: string) => void;
   onPostpone: (id: string) => void;
+  /** Looks an item's DOI up and saves its abstract; resolves to it, or null without one. */
+  onFetchAbstract: (id: string) => Promise<string | null>;
 }
 
 type ViewMode = 'cards' | 'list';
@@ -37,7 +39,7 @@ function readPersistedViewMode(): ViewMode {
   }
 }
 
-export function InboxQueue({ items: pendingItems, duplicateTitles, vaults, tags, onAccept, onReject, onMerge, onPostpone }: InboxQueueProps) {
+export function InboxQueue({ items: pendingItems, duplicateTitles, vaults, tags, onAccept, onReject, onMerge, onPostpone, onFetchAbstract }: InboxQueueProps) {
   const searchInputRef = useRef<HTMLInputElement>(null);
   useFocusSearchShortcut(searchInputRef);
   const [search, setSearch] = useState('');
@@ -51,6 +53,9 @@ export function InboxQueue({ items: pendingItems, duplicateTitles, vaults, tags,
   const [focusedIndex, setFocusedIndex] = useState(0);
   const [selections, setSelections] = useState<Record<string, { vaultId: string | null; tagIds: string[] }>>({});
   const [viewMode, setViewMode] = useState<ViewMode>(readPersistedViewMode);
+  // Items whose abstract is shown whole (#551): the e shortcut or the item's own button.
+  const [openAbstracts, setOpenAbstracts] = useState<Set<string>>(new Set());
+  const toggleAbstract = (id: string) => setOpenAbstracts((prev) => { const next = new Set(prev); if (next.has(id)) next.delete(id); else next.add(id); return next; });
 
   // Stable callbacks, so the inbox's keyboard context is pushed once and popped on unmount.
   const { pushContext, popContext } = useKeyboardContext();
@@ -117,6 +122,7 @@ export function InboxQueue({ items: pendingItems, duplicateTitles, vaults, tags,
       if (focusedItem && duplicateTitles[focusedItem.id]) onMerge(focusedItem.id);
     } },
     { ...getShortcut('inbox', 'postpone'), handler: () => { if (focusedItem) onPostpone(focusedItem.id); } },
+    { ...getShortcut('inbox', 'toggleAbstract'), handler: () => { if (focusedItem) toggleAbstract(focusedItem.id); } },
   ]);
 
   const itemProps = (item: InboxItem, index: number) => {
@@ -135,6 +141,9 @@ export function InboxQueue({ items: pendingItems, duplicateTitles, vaults, tags,
       onMerge: () => onMerge(item.id),
       onPostpone: () => onPostpone(item.id),
       focused: index === clampedIndex,
+      abstractOpen: openAbstracts.has(item.id),
+      onToggleAbstract: () => toggleAbstract(item.id),
+      onFetchAbstract: () => onFetchAbstract(item.id),
     };
   };
 

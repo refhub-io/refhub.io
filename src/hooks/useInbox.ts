@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useMemo } from 'react';
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { mergeColumns } from '@/lib/inboxDedup';
+import { fetchDOIMetadata } from '@/lib/bibtex';
+import { inboxItemDoi } from '@/lib/inboxContext';
+import { toJson } from '@/lib/json';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
 import type { InboxItem, InboxSourceType, Publication } from '@/types/database';
@@ -208,6 +211,28 @@ export function useInbox() {
     setItems((prev) => prev.filter((i) => i.id !== id));
   }, [items, setItems]);
 
+  // An item's abstract, looked up by its DOI (the API fills one CrossRef lacks from OpenAlex, then
+  // Semantic Scholar) and saved into the item, so it's there next time (#551). Null without a DOI or
+  // when no provider has one; a failed lookup throws, so the item can offer to try again.
+  const fetchAbstract = useCallback(async (id: string): Promise<string | null> => {
+    const item = items.find((i) => i.id === id);
+    const doi = item ? inboxItemDoi(item) : null;
+    if (!item || !doi) return null;
+    let abstract: string | null;
+    try {
+      abstract = (await fetchDOIMetadata(doi)).abstract?.trim() || null;
+    } catch (error) {
+      if (/not found/i.test((error as Error).message)) return null;
+      throw error;
+    }
+    if (!abstract) return null;
+    const parsed_fields = { ...item.parsed_fields, abstract };
+    const { error } = await supabase.from('inbox_items').update({ parsed_fields: toJson(parsed_fields) ?? {} }).eq('id', id);
+    if (error) throw error;
+    setItems((prev) => prev.map((i) => (i.id === id ? { ...i, parsed_fields } : i)));
+    return abstract;
+  }, [items, setItems]);
+
   const postponeItem = useCallback(async (id: string) => {
     const maxSortOrder = items.reduce((max, i) => Math.max(max, i.sort_order), 0);
     const nextSortOrder = maxSortOrder + 1;
@@ -226,6 +251,7 @@ export function useInbox() {
     loading: query.isLoading,
     createItem,
     updateItemHints,
+    fetchAbstract,
     acceptItem,
     rejectItem,
     mergeItem,

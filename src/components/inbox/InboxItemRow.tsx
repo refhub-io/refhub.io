@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Label } from '@/components/ui/label';
 import { AlertCircle, Check, X, GitMerge, Clock } from 'lucide-react';
 import { InboxTagSelect } from './InboxTagSelect';
+import { InboxItemContext } from './InboxItemContext';
 import { cn } from '@/lib/utils';
 import {
   Select,
@@ -47,6 +48,9 @@ export function InboxItemRow(props: InboxItemCardProps): JSX.Element {
     onMerge,
     onPostpone,
     focused,
+    abstractOpen,
+    onToggleAbstract,
+    onFetchAbstract,
   } = props;
   // As in InboxItemCard: known from the item, so the row never changes shape when the title arrives.
   const isDuplicate = Boolean(duplicatePublicationTitle || duplicateIdOf(item));
@@ -61,7 +65,10 @@ export function InboxItemRow(props: InboxItemCardProps): JSX.Element {
       : `${authors[0]} et al.`
     : 'Unknown authors';
 
+  const abstract = item.parsed_fields.abstract?.trim() || null;
+
   return (
+    <>
     <TableRow className={cn(focused && 'bg-muted/50 ring-1 ring-inset ring-ring')}>
       <TableCell className="font-medium max-w-xs">
         <div className="flex items-center gap-1.5 min-w-0">
@@ -81,6 +88,7 @@ export function InboxItemRow(props: InboxItemCardProps): JSX.Element {
           {authorsString}
           {year && <span className="text-neon-green">{' • '}{year}</span>}
         </p>
+        <InboxItemContext item={item} open={abstractOpen} onToggle={onToggleAbstract} onFetch={onFetchAbstract} variant="row" className="mt-1" />
       </TableCell>
 
       <TableCell>
@@ -155,5 +163,13 @@ export function InboxItemRow(props: InboxItemCardProps): JSX.Element {
         </div>
       </TableCell>
     </TableRow>
+    {abstractOpen && abstract && (
+      <TableRow className={cn('hover:bg-transparent', focused && 'bg-muted/50')}>
+        <TableCell colSpan={6} className="px-6 pb-4 pt-3">
+          <p data-testid={`inbox-abstract-${item.id}`} className="max-w-3xl text-xs leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">{abstract}</p>
+        </TableCell>
+      </TableRow>
+    )}
+    </>
   );
 }
