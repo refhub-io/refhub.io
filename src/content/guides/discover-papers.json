@@ -17,7 +17,7 @@
       "steps": [
         {
           "title": "pick papers",
-          "text": "in a vault you own, tick one or more papers. an **expand_from_selected** button appears next to **export**; press it. to start from the whole vault instead, use **expand_vault** in the vault's header.",
+          "text": "in a vault you own, tick one or more papers: the **expand_vault** button in the header becomes **expand_from_selected**; press it, or **e**. with nothing ticked, the same button (and **e**) starts from the whole vault.",
           "image": "01-select"
         },
         {

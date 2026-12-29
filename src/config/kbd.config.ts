@@ -136,9 +136,9 @@ const kbdConfig: KbdConfig = {
       description: 'Find duplicates',
     },
     // Actions
-    discoverRelated: {
-      combo: 'r',
-      description: 'Expand from the selected papers',
+    expandVault: {
+      combo: 'e',
+      description: 'Expand the vault (from the selected papers, if any)',
     },
     export: {
       combo: 'Ctrl+E',

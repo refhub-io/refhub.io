@@ -290,38 +290,20 @@ describe('CascadeExpansionDialog', () => {
   // The one Semantic Scholar call has its own chip: waiting while it retries, retry if it gave up.
 
   // Heavy use meets the shared provider limits: then, and only then, a tip to add your own key.
-  it('a tip to add your own provider key shows when the shared limits bite, not before', async () => {
+  // Without a key of your own: a quiet tip from the start; louder wording when the limits bite.
+  it('without a key of your own, the tip is there from the first expansion, and says so when the limits bite', async () => {
     renderDialog();
     await waitFor(() => expect(requestExpand).toHaveBeenCalledTimes(3));
-    await answer('references', [cand(2, [{ seed_id: 'v1', how: 'cited_by' }])]);
-    expect(screen.queryByTestId('cascade-key-tip')).toBeNull();
-    await act(async () => { pending.find((p) => p.body.source === 'similar')!.reject(Object.assign(new Error('OpenAlex rate limit reached'), { code: 'openalex_rate_limited', status: 429 })); });
     const tip = await screen.findByTestId('cascade-key-tip');
     expect(tip).toHaveTextContent(/your own openalex key/);
+    expect(tip).not.toHaveTextContent(/busy/);
     expect(within(tip).getByRole('link')).toHaveAttribute('href', '/profile-edit?tab=api-keys');
+    await act(async () => { pending.find((p) => p.body.source === 'similar')!.reject(Object.assign(new Error('OpenAlex rate limit reached'), { code: 'openalex_rate_limited', status: 429 })); });
+    expect(screen.getByTestId('cascade-key-tip')).toHaveTextContent(/the shared provider limits are busy/);
   });
-  it('a source refused for the shared OpenAlex budget shows the tip too', async () => {
-    renderDialog();
-    await waitFor(() => expect(requestExpand).toHaveBeenCalledTimes(3));
-    await act(async () => { pending.find((p) => p.body.source === 'citing')!.reject(Object.assign(new Error("Today's shared OpenAlex budget is used up"), { code: 'openalex_budget_exhausted', status: 429 })); });
-    expect(screen.getByTestId('cascade-key-tip')).toBeInTheDocument();
-  });
-
   // The point is regular users bringing their own key before the shared one runs out (not after).
-  it('without a key of your own, the tip shows from your third expansion, quietly', async () => {
-    localStorage.setItem('refhub_expand_count:user-1', '1');
-    const first = renderDialog();
-    await waitFor(() => expect(requestExpand).toHaveBeenCalledTimes(3));
-    await waitFor(() => expect(fetchProviderKeys).toHaveBeenCalledWith('tok'));
-    expect(screen.queryByTestId('cascade-key-tip')).toBeNull();
-    first.unmount();
-    renderDialog();
-    expect(await screen.findByTestId('cascade-key-tip')).toHaveTextContent(/expanding often\?/);
-    expect(localStorage.getItem('refhub_expand_count:user-1')).toBe('3');
-  });
 
   it('with a key of your own: never, not even when the limits bite', async () => {
-    localStorage.setItem('refhub_expand_count:user-1', '9');
     fetchProviderKeys.mockResolvedValue({ ...noKeys, keys: { ...noKeys.keys, openalex: { hint: 'abcd', status: 'ok', lastError: null, lastUsedAt: null, updatedAt: null } } });
     renderDialog();
     await waitFor(() => expect(fetchProviderKeys).toHaveBeenCalled());
@@ -330,7 +312,6 @@ describe('CascadeExpansionDialog', () => {
     expect(screen.queryByTestId('cascade-key-tip')).toBeNull();
   });
   it("don't show again sticks", async () => {
-    localStorage.setItem('refhub_expand_count:user-1', '5');
     const first = renderDialog();
     fireEvent.click(within(await screen.findByTestId('cascade-key-tip')).getByRole('button', { name: /don't show again/ }));
     expect(screen.queryByTestId('cascade-key-tip')).toBeNull();
@@ -338,5 +319,25 @@ describe('CascadeExpansionDialog', () => {
     renderDialog();
     await waitFor(() => expect(fetchProviderKeys).toHaveBeenCalledTimes(2));
     expect(screen.queryByTestId('cascade-key-tip')).toBeNull();
+  });
+
+  // A relatedness floor: hide what scores below it (unscored too, once above 0), and say how many show.
+  it('the relatedness slider hides cards below it and says how many show', async () => {
+    renderDialog();
+    await waitFor(() => expect(requestExpand).toHaveBeenCalledTimes(3));
+    await answer('citing', [
+      cand(1, [{ seed_id: 'v1', how: 'cites' }], { relatedness: 0.9 }),
+      cand(2, [{ seed_id: 'v1', how: 'cites' }], { relatedness: 0.5 }),
+      cand(3, [{ seed_id: 'v1', how: 'cites' }], { relatedness: 0.2 }),
+      cand(4, [{ seed_id: 'v1', how: 'cites' }], { relatedness: null }),
+    ]);
+    const slider = screen.getByRole('slider', { name: /relatedness/ });
+    expect(slider).toHaveAttribute('aria-valuenow', '0');
+    expect(screen.getAllByTestId(/^cascade-card-/)).toHaveLength(4);
+    for (let i = 0; i < 8; i++) fireEvent.keyDown(slider, { key: 'ArrowRight' });
+    expect(slider).toHaveAttribute('aria-valuenow', '0.4');
+    expect(screen.getByTestId('cascade-relatedness-floor')).toHaveTextContent('relatedness ≥ 0.40');
+    expect(screen.getAllByTestId(/^cascade-card-/).map((el) => el.dataset.testid)).toEqual(['cascade-card-10.1/1', 'cascade-card-10.1/2']);
+    expect(screen.getByTestId('cascade-relatedness-floor')).toHaveTextContent('2 of 4 shown');
   });
 });

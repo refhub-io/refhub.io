@@ -68,3 +68,7 @@ if (typeof Element !== 'undefined') {
     Element.prototype.scrollIntoView = () => {};
   }
 }
+// Nor ResizeObserver, which Radix's Slider uses to size its thumb.
+if (!('ResizeObserver' in globalThis)) {
+  globalThis.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} } as unknown as typeof ResizeObserver;
+}

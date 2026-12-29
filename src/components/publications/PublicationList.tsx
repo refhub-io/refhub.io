@@ -454,6 +454,10 @@ export function PublicationList({
   selectAllRef.current = selectAll;
 
   const selectedPublications = filteredPublications.filter((p) => selectedIds.has(p.id));
+  // One expand action: from the selected papers if any, else the whole vault (the same view).
+  const expandFromSelection = selectedPublications.length > 0 && Boolean(onDiscoverRelated);
+  const expandLabel = expandFromSelection ? `expand_from_selected (${selectedPublications.length})` : 'expand_vault';
+  const expand = () => (expandFromSelection ? onDiscoverRelated?.(selectedPublications) : onExpandVault?.());
 
 
   // Meta+K / Ctrl+K → focus search (registered through keyboard system).
@@ -589,13 +593,13 @@ export function PublicationList({
         },
       },
       {
-        combo: 'r',
-        description: 'Expand from the selected papers',
+        ...getShortcut('publication-list', 'expandVault'),
         appWide: true,
+        // From the selected papers if any, else the whole vault: the same view either way.
         handler: (e) => {
-          if (!onDiscoverRelated || selectedPublications.length === 0) return false;
+          if (!onExpandVault && !expandFromSelection) return false;
           e.preventDefault();
-          onDiscoverRelated(selectedPublications);
+          expand();
           return true;
         },
       },
@@ -719,9 +723,9 @@ export function PublicationList({
                     </DropdownMenuItem>
                   )}
                   {onExpandVault && (
-                    <DropdownMenuItem onClick={onExpandVault}>
+                    <DropdownMenuItem onClick={expand}>
                       <Network className="w-4 h-4 mr-2" />
-                      expand_vault
+                      {expandLabel}
                     </DropdownMenuItem>
                   )}
                 </DropdownMenuContent>
@@ -733,7 +737,7 @@ export function PublicationList({
             )}
 
             {onExpandVault && (
-              <ToolbarAction onClick={onExpandVault} icon={Network} label="expand_vault" />
+              <ToolbarAction onClick={expand} icon={Network} label={expandLabel} shortcut={getShortcut('publication-list', 'expandVault').combo} />
             )}
 
             {onAddPublication && (
@@ -894,21 +898,6 @@ export function PublicationList({
                 </Button>
               </div>
 
-            {selectedIds.size > 0 && onDiscoverRelated && (
-              <div className="flex items-center">
-                <KbdHint shortcut="r" size="xs" className="hidden md:inline-flex mr-1" />
-                <Button
-                  variant="outline"
-                  size="icon"
-                  aria-label="expand_from_selected"
-                  onClick={() => onDiscoverRelated(selectedPublications)}
-                  className="size-10 sm:h-9 sm:w-auto sm:px-3 font-mono"
-                >
-                  <Telescope className="w-4 h-4 sm:mr-2" />
-                  <span className="hidden sm:inline">expand_from_selected</span>
-                </Button>
-              </div>
-            )}
 
             {selectedIds.size > 0 && (
               <div className="flex items-center">

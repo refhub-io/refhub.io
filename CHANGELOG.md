@@ -6,6 +6,19 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.30.0] - 2026-12-29
+
+### Added
+- **A relatedness slider in the expand view:** "relatedness ≥ 0.40" hides cards scoring below the threshold (unscored ones too, once it's above 0) and says how many show ("212 of 366 shown"). It starts at 0.
+- **`e` expands the vault**, listed in the help overlay and on the header button.
+
+### Changed
+- **One expand button instead of two:** the header's `expand_vault` becomes `expand_from_selected (N)` when papers are ticked and starts from them; with nothing ticked, from the whole vault. The selection bar's `expand_from_selected` button and the `r` shortcut are gone: `e` follows the same rule.
+- **The tip to add your own OpenAlex key** shows from the first expansion for people without one (it waited for the third), still with `don't show again`.
+
+### Fixed
+- **Sliders are announced with their label:** the shared slider put `aria-label` on its root, but screen readers read the thumb; the duplicate finder's weight sliders had no name.
+
 ## [3.29.0] - 2026-12-29
 
 ### Added

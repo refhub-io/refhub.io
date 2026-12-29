@@ -1,6 +1,6 @@
 // find_duplicates in a vault: copies there merge into one; "also merge in all_papers" is a checkbox,
 // off by default, available only when both copies come from two papers in your own library.
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { Publication, Vault } from '@/types/database';
 
@@ -8,10 +8,6 @@ const merge = vi.hoisted(() => ({ executeVaultMergePlan: vi.fn(), executeMergePl
 vi.mock('@/lib/dupeMerge', async (orig) => ({ ...(await orig<typeof import('@/lib/dupeMerge')>()), ...merge }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: {} }));
 const { DuplicateCheckDialog } = await import('./DuplicateCheckDialog');
-
-beforeAll(() => {
-  if (!('ResizeObserver' in globalThis)) globalThis.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
-});
 
 const copy = (id: string, original: string | null, over: Record<string, unknown> = {}) =>
   ({ id, title: 'Attention is all you need', authors: ['Ashish Vaswani'], year: 2017, doi: '10.5555/3295222', created_at: `2026-01-0${id === 'k' ? 1 : 2}`, user_id: 'me', original_publication_id: original, ...over }) as unknown as Publication;

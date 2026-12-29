@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import kbdConfigForTest, { getShortcut } from '@/config/kbd.config';
+import { SHORTCUT_HELP } from '@/lib/keyboard';
 // After Ctrl+K and Escape (leaving the search box), the arrow keys move through the list again, in
 // either view. In table view Escape handed the keys to the card list's context, so the arrows stopped
 // (j/k, registered app-wide, kept working).
@@ -145,4 +148,76 @@ describe('PublicationList: expand vault (cascading citation expansion)', () => {
     renderList();
     expect(screen.queryByRole('button', { name: 'expand_vault' })).toBeNull();
   });
+
+describe('PublicationList: e expands the vault (from the selected papers, if any)', () => {
+  beforeEach(() => localStorage.clear());
+
+  it('e with nothing selected expands the whole vault', () => {
+    const onExpandVault = vi.fn();
+    const onDiscoverRelated = vi.fn();
+    renderList({ onExpandVault, onDiscoverRelated });
+    fireEvent.keyDown(document, { key: 'e' });
+    expect(onExpandVault).toHaveBeenCalled();
+    expect(onDiscoverRelated).not.toHaveBeenCalled();
+  });
+
+  it('e with papers selected expands from them', () => {
+    const onExpandVault = vi.fn();
+    const onDiscoverRelated = vi.fn();
+    renderList({ onExpandVault, onDiscoverRelated });
+    fireEvent.click(screen.getAllByRole('checkbox', { name: /^select Alpha/ })[0]);
+    fireEvent.keyDown(document, { key: 'e' });
+    expect(onDiscoverRelated).toHaveBeenCalledWith([expect.objectContaining({ title: 'Alpha' })]);
+    expect(onExpandVault).not.toHaveBeenCalled();
+  });
+
+  it('nothing for someone who can\'t expand (not the owner)', () => {
+    renderList();
+    expect(() => fireEvent.keyDown(document, { key: 'e' })).not.toThrow();
+  });
+
+  it('the header button shows the e shortcut', () => {
+    const source = readFileSync('src/components/publications/PublicationList.tsx', 'utf8');
+    expect(source).toMatch(/label=\{expandLabel\} shortcut=\{getShortcut\('publication-list', 'expandVault'\)\.combo\}/);
+    expect(getShortcut('publication-list', 'expandVault').combo).toBe('e');
+  });
+});
+
+// One feature, one button: the header's expand starts from the selection when there is one.
+describe('PublicationList: one expand button', () => {
+  beforeEach(() => localStorage.clear());
+
+  it('with papers selected, the header button says so and expands from them; no second button', () => {
+    const onExpandVault = vi.fn();
+    const onDiscoverRelated = vi.fn();
+    renderList({ onExpandVault, onDiscoverRelated });
+    fireEvent.click(screen.getAllByRole('checkbox', { name: /^select Alpha/ })[0]);
+    const button = screen.getByRole('button', { name: 'expand_from_selected (1)' });
+    fireEvent.click(button);
+    expect(onDiscoverRelated).toHaveBeenCalledWith([expect.objectContaining({ title: 'Alpha' })]);
+    expect(onExpandVault).not.toHaveBeenCalled();
+    expect(screen.queryByRole('button', { name: 'expand_vault' })).toBeNull();
+    expect(screen.getAllByRole('button', { name: /^expand_from_selected/ })).toHaveLength(1);
+  });
+
+  it('r no longer expands (e does, for both)', () => {
+    const onDiscoverRelated = vi.fn();
+    renderList({ onExpandVault: vi.fn(), onDiscoverRelated });
+    fireEvent.click(screen.getAllByRole('checkbox', { name: /^select Alpha/ })[0]);
+    fireEvent.keyDown(document, { key: 'r' });
+    expect(onDiscoverRelated).not.toHaveBeenCalled();
+    expect(Object.keys(kbdConfigForTest['publication-list'])).not.toContain('discoverRelated');
+  });
+});
+
+// The help overlay reads the same config: e is listed, r isn't.
+describe('shortcut help', () => {
+  it('lists e for expanding and no r', () => {
+    const combos = SHORTCUT_HELP.flatMap((g) => g.shortcuts.map((x) => x.combo));
+    const descriptions = SHORTCUT_HELP.flatMap((g) => g.shortcuts.map((x) => x.description));
+    expect(combos).toContain('e');
+    expect(combos).not.toContain('r');
+    expect(descriptions).toContain('Expand the vault (from the selected papers, if any)');
+  });
+});
 });
