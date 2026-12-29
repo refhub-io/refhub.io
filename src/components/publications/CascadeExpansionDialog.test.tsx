@@ -6,9 +6,14 @@ const requestExpand = vi.hoisted(() => vi.fn());
 const requestSimilarity = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/cascadeExpansion', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/cascadeExpansion')>()), requestExpand, requestSimilarity }));
 
+const fetchProviderKeys = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/providerKeys', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/providerKeys')>()), fetchProviderKeys }));
+vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'user-1' }, session: { access_token: 'tok' } }) }));
+const noKeys = { available: true, keys: { semantic_scholar: null, openalex: null, openai: null, mistral: null, deepseek: null, gemini: null, custom: null } };
 import { CascadeExpansionDialog, EXPAND_DIALOG_FRAME } from './CascadeExpansionDialog';
 import { readFileSync } from 'node:fs';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
 
 const vaultPapers = [
   { id: 'v1', title: 'Attention Is All You Need', abstract: 'transformer attention', year: 2017, created_at: '2026-01-01' },
@@ -24,6 +29,9 @@ type Resolver = { resolve: (v: unknown) => void; reject: (e: unknown) => void; b
 let pending: Resolver[] = [];
 let similarityCalls: { args: unknown[]; resolve: (v: Map<string, number | null>) => void; reject: (e: unknown) => void }[] = [];
 beforeEach(() => {
+  localStorage.clear();
+  fetchProviderKeys.mockReset();
+  fetchProviderKeys.mockResolvedValue(noKeys);
   pending = [];
   similarityCalls = [];
   requestSimilarity.mockReset();
@@ -43,6 +51,7 @@ function renderDialog(over: Partial<Parameters<typeof CascadeExpansionDialog>[0]
   const onOpenChange = vi.fn();
   const utils = render(
     <CascadeExpansionDialog open onOpenChange={onOpenChange} vaultId="vault" vaultName="transformers" vaultPapers={vaultPapers} relations={[]} initialSelection={[]} onAddPaper={onAddPaper} {...over} />,
+    { wrapper: MemoryRouter },
   );
   return { ...utils, onAddPaper, onOpenChange };
 }
@@ -332,5 +341,60 @@ describe('CascadeExpansionDialog', () => {
     await act(async () => { similarityCalls[1].resolve(new Map([['10.1/1', 0.8]])); });
     expect(chip()).toHaveTextContent('similarity ✓');
     expect(screen.getByTestId('cascade-sim-10.1/1')).toHaveTextContent('0.80');
+  });
+
+  // Heavy use meets the shared provider limits: then, and only then, a tip to add your own key.
+  it('a tip to add your own provider key shows when the shared limits bite, not before', async () => {
+    renderDialog();
+    await allThree();
+    await waitFor(() => expect(requestSimilarity).toHaveBeenCalledTimes(1));
+    expect(screen.queryByTestId('cascade-key-tip')).toBeNull();
+    const { onWait } = similarityCalls[0].args[3] as { onWait: (ms: number) => void };
+    await act(async () => { onWait(5000); });
+    const tip = screen.getByTestId('cascade-key-tip');
+    expect(tip).toHaveTextContent(/your own semantic scholar or openalex key/);
+    expect(within(tip).getByRole('link')).toHaveAttribute('href', '/profile-edit?tab=api-keys');
+  });
+
+  it('a source refused for the shared OpenAlex budget shows the tip too', async () => {
+    renderDialog();
+    await waitFor(() => expect(requestExpand).toHaveBeenCalledTimes(3));
+    await act(async () => { pending.find((p) => p.body.source === 'citing')!.reject(Object.assign(new Error("Today's shared OpenAlex budget is used up"), { code: 'openalex_budget_exhausted', status: 429 })); });
+    expect(screen.getByTestId('cascade-key-tip')).toBeInTheDocument();
+  });
+
+  // The point is regular users bringing their own key before the shared one runs out (not after).
+  it('without a key of your own, the tip shows from your third expansion, quietly', async () => {
+    localStorage.setItem('refhub_expand_count:user-1', '1');
+    const first = renderDialog();
+    await waitFor(() => expect(requestExpand).toHaveBeenCalledTimes(3));
+    await waitFor(() => expect(fetchProviderKeys).toHaveBeenCalledWith('tok'));
+    expect(screen.queryByTestId('cascade-key-tip')).toBeNull();
+    first.unmount();
+    renderDialog();
+    expect(await screen.findByTestId('cascade-key-tip')).toHaveTextContent(/expanding often\?/);
+    expect(localStorage.getItem('refhub_expand_count:user-1')).toBe('3');
+  });
+
+  it('with a key of your own: never, not even when the limits bite', async () => {
+    localStorage.setItem('refhub_expand_count:user-1', '9');
+    fetchProviderKeys.mockResolvedValue({ ...noKeys, keys: { ...noKeys.keys, openalex: { hint: 'abcd', status: 'ok', lastError: null, lastUsedAt: null, updatedAt: null } } });
+    renderDialog();
+    await allThree();
+    await waitFor(() => expect(requestSimilarity).toHaveBeenCalledTimes(1));
+    const { onWait } = similarityCalls[0].args[3] as { onWait: (ms: number) => void };
+    await act(async () => { onWait(5000); });
+    expect(screen.queryByTestId('cascade-key-tip')).toBeNull();
+  });
+
+  it("don't show again sticks", async () => {
+    localStorage.setItem('refhub_expand_count:user-1', '5');
+    const first = renderDialog();
+    fireEvent.click(within(await screen.findByTestId('cascade-key-tip')).getByRole('button', { name: /don't show again/ }));
+    expect(screen.queryByTestId('cascade-key-tip')).toBeNull();
+    first.unmount();
+    renderDialog();
+    await waitFor(() => expect(fetchProviderKeys).toHaveBeenCalledTimes(2));
+    expect(screen.queryByTestId('cascade-key-tip')).toBeNull();
   });
 });

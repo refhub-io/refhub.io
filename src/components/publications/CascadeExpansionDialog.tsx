@@ -5,6 +5,10 @@ import { Input } from '@/components/ui/input';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ArrowUpDown } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { useAuth } from '@/hooks/useAuth';
+import { fetchProviderKeys } from '@/lib/providerKeys';
+import { KEY_TIP_AFTER_EXPANSIONS, countExpansion, dismissKeyTip, keyTipDismissed } from '@/lib/keyTip';
 import {
   DEFAULT_MAX_SEEDS, defaultSeeds, matchCorpus, mergeCandidates, rankCandidates, requestExpand, requestSimilarity, similarityPapers,
   type Candidate, type ExpandSource, type RoundCandidate,
@@ -24,7 +28,7 @@ const FILTERS: { value: Filter; label: string }[] = [
   { value: 'cites', label: 'cites' }, { value: 'cited_by', label: 'cited by' },
 ];
 type Sort = 'best' | 'similar' | 'year' | 'citations';
-type SourceState = { state: 'loading' | 'done' | 'error'; error?: string };
+type SourceState = { state: 'loading' | 'done' | 'error'; error?: string; code?: string };
 /** A round's similarity: its last call, once every source is in (none for a topic round, which has no seeds). */
 type Similarity = { state: 'loading' | 'waiting' | 'done' | 'error'; scores: Map<string, number | null>; error?: string };
 interface Round { body: { seeds?: string[]; topic?: string }; sources: Partial<Record<ExpandSource, SourceState>>; lists: Partial<Record<ExpandSource, Candidate[]>>; similarity?: Similarity }
@@ -66,6 +70,11 @@ export function CascadeExpansionDialog({ open, onOpenChange, vaultId, vaultName,
   const [addError, setAddError] = useState<string | null>(null);
   const [highlight, setHighlight] = useState<string | null>(null);
   const controller = useRef<AbortController | null>(null);
+  // The tip to bring your own provider key: for regular users without one, before the shared keys run out.
+  const { user, session } = useAuth();
+  const [ownKey, setOwnKey] = useState<boolean | null>(null);
+  const [expansions, setExpansions] = useState(0);
+  const [tipDismissed, setTipDismissed] = useState(() => (user ? keyTipDismissed(user.id) : true));
 
   const titleOf = useCallback((id: string) => {
     const v = vaultPapers.find((p) => p.id === id) ?? seedPapers.find((p) => p.id === id);
@@ -81,9 +90,9 @@ export function CascadeExpansionDialog({ open, onOpenChange, vaultId, vaultName,
       if (signal?.aborted) return;
       setMaxSeeds(res.meta?.max_seeds ?? DEFAULT_MAX_SEEDS);
       setRounds((prev) => ({ ...prev, [round]: { ...prev[round]!, lists: { ...prev[round]!.lists, [source]: res.candidates }, sources: { ...prev[round]!.sources, [source]: { state: 'done' } } } }));
-    }, (error: Error) => {
+    }, (error: Error & { code?: string }) => {
       if (signal?.aborted) return;
-      setRounds((prev) => ({ ...prev, [round]: { ...prev[round]!, sources: { ...prev[round]!.sources, [source]: { state: 'error', error: error.message } } } }));
+      setRounds((prev) => ({ ...prev, [round]: { ...prev[round]!, sources: { ...prev[round]!.sources, [source]: { state: 'error', error: error.message, code: error.code } } } }));
     });
   }, [vaultId]);
 
@@ -92,8 +101,9 @@ export function CascadeExpansionDialog({ open, onOpenChange, vaultId, vaultName,
     controller.current = new AbortController();
     setRounds((prev) => ({ ...(round === 1 ? {} : prev), [round]: { body, sources: {}, lists: {} } }));
     setTab(round);
+    if (round === 1 && user) setExpansions(countExpansion(user.id));
     for (const source of body.topic ? (['similar'] as ExpandSource[]) : SOURCES) ask(round, source, body);
-  }, [ask]);
+  }, [ask, user]);
 
   // Round 1 on open (a vault with papers); closing stops whatever is still on its way.
   useEffect(() => {
@@ -102,6 +112,15 @@ export function CascadeExpansionDialog({ open, onOpenChange, vaultId, vaultName,
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per opening
   }, [open]);
   useEffect(() => () => controller.current?.abort(), []);
+  useEffect(() => {
+    if (!open || !session?.access_token) return;
+    let cancelled = false;
+    fetchProviderKeys(session.access_token).then(
+      ({ available, keys }) => { if (!cancelled) setOwnKey(!available || Boolean(keys.semantic_scholar || keys.openalex)); },
+      () => { if (!cancelled) setOwnKey(true); }, // unknown: say nothing
+    );
+    return () => { cancelled = true; };
+  }, [open, session?.access_token]);
 
   const corpus = useMemo(() => matchCorpus(vaultPapers, seeds), [vaultPapers, seeds]);
 
@@ -188,6 +207,9 @@ export function CascadeExpansionDialog({ open, onOpenChange, vaultId, vaultName,
     if (!round.similarity || round.similarity.state === 'loading' || round.similarity.state === 'waiting') return 'loading';
     return round.similarity.scores.get(c.key) ?? null;
   };
+  // The shared provider limits bit this round: the place to suggest a key of one's own.
+  const limitsBit = !!round && (round.similarity?.state === 'waiting' || round.similarity?.state === 'error'
+    || Object.values(round.sources).some((src) => src?.state === 'error' && /rate_limited|budget_exhausted/.test(src.code ?? '')));
   const roundLoading = !!round && (round.body.topic ? round.sources.similar?.state === 'loading' : SOURCES.some((src) => !round.sources[src] || round.sources[src]!.state === 'loading'));
   // The seeds are a subset (a selection, or the cap): say so, and let them be changed.
   const seedsAreSubset = seedPapers.length > maxSeeds || (seeds.length > 0 && seeds.length < seedPapers.length);
@@ -276,6 +298,17 @@ export function CascadeExpansionDialog({ open, onOpenChange, vaultId, vaultName,
                   </SelectContent>
                 </Select>
               </div>
+              {ownKey === false && !tipDismissed && (limitsBit || expansions >= KEY_TIP_AFTER_EXPANSIONS) && (
+                <p data-testid="cascade-key-tip" className="font-mono text-[11px] text-muted-foreground">
+                  {limitsBit ? '// the shared provider limits are busy. ' : '// expanding often? '}
+                  {'add '}
+                  <Link to="/profile-edit?tab=api-keys" className="text-primary underline-offset-2 hover:underline">your own semantic scholar or openalex key</Link>
+                  {': faster for you, and it leaves the shared one for others. '}
+                  <button type="button" className="underline-offset-2 hover:text-foreground hover:underline" onClick={() => { if (user) dismissKeyTip(user.id); setTipDismissed(true); }}>
+                    don&apos;t show again
+                  </button>
+                </p>
+              )}
               {addError && <p role="alert" className="text-xs text-destructive">{addError}</p>}
               <div className="space-y-2">
                 {shown.map((c) => (
