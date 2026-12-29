@@ -6,6 +6,37 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.28.0] - 2026-12-29
+
+### Added
+- **Cascading citation expansion replaces vault augmentation** (#549). One view expands a vault you own from its papers, round by round, instead of the multi-step augment dialog.
+  - **Where:** `expand_vault` in the vault header, `expand_from_selected` with papers ticked (the `r` shortcut), a topic search in an empty vault. Smart collections expand into a vault you own. Owners only (forks you own included).
+  - **Round 1** runs on open from the selection, else the vault: up to 50 papers, the providers' limit (`// max 50 per round (provider limits). expand again from your picks for more.`). The dialog says "N of M selected · change" when it uses fewer than the vault holds. **Round 2** runs on request from the papers added in round 1, in its own tab.
+  - **One list per round** from three sources fetched in parallel from OpenAlex (the API's `POST /vaults/:vaultId/expand`, refhub-io/.netlify#161): references, citing (the most cited and the newest) and similar (related works). Cards arrive as each answers, with skeletons until then. Each card says how it was found (`cites`, `cited by`, `similar`), and a round-2 card names the round-1 paper that led to it (press it to jump back).
+  - **One score, relatedness,** on every card as it arrives: from OpenAlex, the average of shared topics and shared references with your papers (the API computes it). Measured against Semantic Scholar's embeddings on two vaults: every card scored (embeddings reached 68–75%) and nothing off-topic at the top. Cards come most related first; the word (TF-IDF) match only breaks ties. Expansion makes no Semantic Scholar calls.
+  - **Papers already in the vault** are marked `in vault`, can't be added and come last. A paper that **looks like yours** (its title holds nearly all of one of your papers' title words: a garbled record or another version) says so and comes after the new ones, still addable. Adding a paper saves its citation links to the papers that led to it, in one database call (`add_vault_paper_with_citations`).
+  - **Phones:** full screen; filter chips scroll and the sort is an icon.
+  - **Your own key, suggested in time:** people without their own OpenAlex key see a quiet tip from their third expansion (or as soon as the shared limits bite), linking **account settings → api_keys**, with `don't show again`. Never for people with a key.
+- **The "discover papers" guide** walks through expanding a vault, with new screenshots; the help guide and FAQ describe it.
+
+### Changed
+- **The list starts closer under the keyboard hints** (12 px instead of 32 px above it on large screens).
+
+### Fixed
+- **The codex topic page's sort label hides on small screens again:** `SelectTrigger` line-clamps its direct child spans, which overrode `hidden`. The label sits one span deeper.
+- **The shared provider limits' first call no longer races:** `take_openalex_budget()` and `take_semantic_scholar_rate_limit()` make their row before locking it. Two first calls at once used to collide on the primary key (23505), which read as "budget exhausted". It only happened on a database with no budget row yet.
+- **Adding a found paper from a smart collection creates its library record too:** the old add wrote only the vault copy. It now uses the same database function as a vault page.
+
+### Security
+- **The provider limit functions and their tables are the service role's alone.** `take_openalex_budget()` and `take_semantic_scholar_rate_limit()` were callable by `anon` and `authenticated` through `/rpc`, so anyone could drain the shared OpenAlex budget or the Semantic Scholar limiter without signing in. The API calls them with the service role only.
+
+### Changed
+- **Calls on the shared Semantic Scholar key are paced, not counted:** new `take_semantic_scholar_slot()` books the next free slot (one about every second, shared by every API instance) instead of a 60-a-minute window that let bursts through. The API (refhub-io/.netlify#161) uses it once this migration is in, and the old limiter until then.
+
+### Removed
+- `VaultAugmentDialog` and the client code only it used: `getRecommendations` and its batch constants, `lookupPaperByTitle`, `lib/chunk.ts`, `findMatchingPublication` and `isAlreadyInVault`.
+- `src/components/ui/avatar.tsx` (imported nowhere) and `@radix-ui/react-avatar`.
+
 ## [3.27.1] - 2026-12-28
 
 ### Fixed

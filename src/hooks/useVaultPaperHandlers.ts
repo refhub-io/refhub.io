@@ -1,11 +1,8 @@
 import { useCallback, useMemo } from 'react';
 import type { User } from '@supabase/supabase-js';
-import { supabase } from '@/integrations/supabase/client';
 import type { Publication, Tag } from '@/types/database';
 import { generateBibtexKey } from '@/lib/bibtex';
-import type { SSPaper } from '@/lib/semanticScholar';
-import type { AugmentTab } from '@/components/publications/VaultAugmentDialog';
-import type { RelationshipSuggestion } from '@/lib/relationshipSuggestions';
+import type { AddPaperData } from '@/components/publications/CascadeExpansionDialog';
 import { showToast } from '@/lib/toast';
 import { useVaultContent, useVaultContentActions } from '@/contexts/VaultContentContext';
 import { useSharedVaultOperations } from '@/hooks/useSharedVaultOperations';
@@ -106,67 +103,12 @@ export function useVaultPaperHandlers({
     return result.publication.id;
   };
 
-  const handleAddSSPaper = async (
-    paper: SSPaper,
-    tab: AugmentTab,
-    sourcePublicationIds: string[]
-  ) => {
-    if (!canEdit || !user) return;
-    const pubData: Partial<Publication> = {
-      title: paper.title,
-      authors: paper.authors.map((a) => a.name),
-      year: paper.year,
-      doi: paper.externalIds?.DOI ?? null,
-      url: paper.externalIds?.DOI ? `https://doi.org/${paper.externalIds.DOI}` : null,
-      publication_type: 'article',
-      journal: null,
-      volume: null,
-      issue: null,
-      pages: null,
-      abstract: paper.abstract,
-      pdf_url: paper.openAccessPdfUrl,
-      bibtex_key: null,
-      notes: null,
-      booktitle: null,
-      chapter: null,
-      edition: null,
-    };
-    const result = await sharedVaultOps.createVaultPublication(pubData);
-    if (!result.success || !result.publication) {
-      throw result.error || new Error('failed to add paper');
-    }
-
-    // Auto-create citation links for references and citations tabs
-    // Only references and citations say which way a citation goes; related and topic results don't.
-    if ((tab === 'references' || tab === 'citations') && sourcePublicationIds.length > 0) {
-      const newPubId = result.publication.id;
-      const relations = sourcePublicationIds.map((sourceId) => ({
-        // references tab: source paper cites the new paper (source → new)
-        // citations tab:  new paper cites the source paper (new → source)
-        publication_id: tab === 'references' ? sourceId : newPubId,
-        related_publication_id: tab === 'references' ? newPubId : sourceId,
-        relation_type: 'cites',
-        created_by: user.id,
-      }));
-      await supabase.from('publication_relations').insert(relations);
-    }
-    return { id: result.publication.id, title: result.publication.title };
-  };
-
-  // A relationship suggested in the augment dialog (#309): the `cites` relation it describes.
-  const handleApproveAugmentSuggestion = async (suggestion: RelationshipSuggestion): Promise<boolean> => {
-    if (!canEdit || !user) return false;
-    const { error } = await supabase.from('publication_relations').insert({
-      publication_id: suggestion.sourcePublicationId,
-      related_publication_id: suggestion.targetPublicationId,
-      relation_type: 'cites',
-      created_by: user.id,
-    });
-    if (error) {
-      showToast({ title: 'Could not add the relationship', description: error.message, severity: 'error', source: null });
-      return false;
-    }
-    return true;
+  // A paper added from cascading citation expansion, with its citation links (one database call).
+  const handleAddExpandedPaper = async (data: AddPaperData, citations: { cites: string[]; citedBy: string[] }): Promise<{ id: string }> => {
+    if (!canEdit || !user) throw new Error('You can’t add papers here.');
+    const result = await sharedVaultOps.createVaultPublication(data as Partial<Publication>, [], { citations, silent: true });
+    if (!result.success || !result.publication) throw result.error || new Error('refhub could not add this paper.');
+    return { id: result.publication.id };
   };
 
   const handleBulkImport = async (publicationsToImport: Partial<Publication>[], targetVaultId?: string | null): Promise<string[]> => {
@@ -283,8 +225,7 @@ export function useVaultPaperHandlers({
     handleUpdateReadingState,
     handleSavePublication,
     handleManualCreate,
-    handleAddSSPaper,
-    handleApproveAugmentSuggestion,
+    handleAddExpandedPaper,
     handleBulkImport,
     sync,
     handleApplyHealthCheckDiffs,

@@ -369,7 +369,7 @@ export interface DuplicateMatch<T> {
 }
 
 /**
- * The one "is this paper already here?" rule, for manual add, import, the inbox and vault augment.
+ * The one "is this paper already here?" rule, for manual add, import and the inbox.
  * The same normalized DOI is a definite duplicate (manual add blocks it). Otherwise the best match
  * at or above the strict preset's threshold (title-heavy, 0.9) is a 'similar' warning the user can
  * override. The strict preset avoids flagging distinct papers in a series from the same group,

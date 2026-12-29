@@ -20,8 +20,8 @@ import {
 } from '@/lib/providerKeys';
 
 const PROVIDER_LABELS: Record<DiscoveryProvider, { name: string; uses: string }> = {
-  semantic_scholar: { name: 'semantic_scholar', uses: 'search, lookup, recommendations, references and citations' },
-  openalex: { name: 'openalex', uses: 'doi metadata, search and related papers, tried before semantic scholar' },
+  semantic_scholar: { name: 'semantic_scholar', uses: 'search, lookup, recommendations, references and citations, and similarity when expanding a vault' },
+  openalex: { name: 'openalex', uses: 'doi metadata, search and related papers (tried before semantic scholar), and finding papers when expanding a vault' },
 };
 
 /** How a key row reads: discovery keys fall back to refhub's shared key; bibbi's LLM keys have none. */

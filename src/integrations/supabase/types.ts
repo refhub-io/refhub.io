@@ -515,6 +515,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"semantic_scholar_pacing_state": {
+                  Row: {
+                    "bucket_key": string,"next_slot_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "bucket_key": string,"next_slot_at": string
+                  }
+                  Update: {
+                    "bucket_key"?: string,"next_slot_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"semantic_scholar_rate_limit_state": {
                   Row: {
                     "bucket_key": string,"request_count": number,"window_reset_at": string
@@ -863,6 +877,9 @@ isOneToOne: false
               "publication_id": string,"vault_publication_id": string
             }[]
                            },
+"add_vault_paper_with_citations":
+{ Args: { "p_cited_by"?: (string)[],"p_cites"?: (string)[],"p_data": Json,"p_vault_id": string }; Returns: Json
+                           },
 "apply_fork_sync":
 { Args: { "p_decisions": Json,"p_final"?: boolean,"p_fork_vault_id": string }; Returns: Json
                            },
@@ -1101,6 +1118,11 @@ isOneToOne: false
 "take_semantic_scholar_rate_limit":
 { Args: { "p_bucket_key": string,"p_max_requests": number,"p_window_ms": number }; Returns: {
               "allowed": boolean,"retry_after_seconds": number
+            }[]
+                           },
+"take_semantic_scholar_slot":
+{ Args: { "p_bucket_key": string,"p_interval_ms": number,"p_max_wait_ms": number }; Returns: {
+              "allowed": boolean,"wait_ms": number
             }[]
                            },
 "update_publication":

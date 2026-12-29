@@ -43,6 +43,10 @@ function paperWords(paper: PaperText): PaperWords {
   return result;
 }
 
+/** A paper's topical words (title twice, keywords, abstract), cached per object: for TF-IDF elsewhere too. */
+export const paperTopicalWords = (paper: Partial<PaperText>): string[] =>
+  paperWords({ title: paper.title ?? '', abstract: paper.abstract ?? null, keywords: paper.keywords ?? null } as PaperText).topical;
+
 /**
  * How alike a paper's topic is to each of the others', 0 to 1, in their order. The one place that
  * decides how papers are compared: suggestTags takes the scores as they come, so embeddings (#237)
