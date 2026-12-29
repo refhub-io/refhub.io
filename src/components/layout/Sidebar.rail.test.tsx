@@ -1,6 +1,6 @@
 // The sidebar folded to icons (desktop): every place in it still reachable by name, counts kept,
 // vaults one click away, and the full sidebar back with one button. Phones keep the full menu.
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { DndContext } from '@dnd-kit/core';
 import { describe, expect, it, vi } from 'vitest';
@@ -31,19 +31,20 @@ function Where() {
 
 function renderSidebar(props: Partial<ComponentProps<typeof Sidebar>> = {}) {
   const handlers = { onToggleCollapsed: vi.fn(), onCreateVault: vi.fn(), onEditProfile: vi.fn(), onMobileClose: vi.fn() };
-  render(
+  const tree = (more: Partial<ComponentProps<typeof Sidebar>>) => (
     <KeyboardProvider>
       <TooltipProvider>
         <MemoryRouter initialEntries={['/dashboard']}>
           <DndContext>
-            <Sidebar vaults={vaults} selectedVaultId={null} onSelectVault={vi.fn()} isMobileOpen={false} {...handlers} {...props} />
+            <Sidebar vaults={vaults} selectedVaultId={null} onSelectVault={vi.fn()} isMobileOpen={false} {...handlers} {...more} />
           </DndContext>
           <Routes><Route path="*" element={<Where />} /></Routes>
         </MemoryRouter>
       </TooltipProvider>
-    </KeyboardProvider>,
+    </KeyboardProvider>
   );
-  return handlers;
+  const view = render(tree(props));
+  return Object.assign(handlers, { rerender: (more: Partial<ComponentProps<typeof Sidebar>>) => view.rerender(tree({ ...props, ...more })) });
 }
 
 describe('Sidebar folded to icons', () => {
@@ -83,6 +84,28 @@ describe('Sidebar folded to icons', () => {
     for (const name of ['theme', 'keyboard shortcuts', 'whats_new', 'sign_out']) {
       expect(screen.getByRole('button', { name })).toBeInTheDocument();
     }
+  });
+
+  it('folding glides: the full sidebar narrows out of view first, then the icons come in', () => {
+    vi.useFakeTimers();
+    try {
+      const { rerender } = renderSidebar({ collapsed: false });
+      rerender({ collapsed: true });
+      const aside = document.querySelector('aside')!;
+      expect(aside.className).toContain('w-20');
+      expect(screen.queryByRole('button', { name: 'open the sidebar' })).toBeNull();
+      act(() => { vi.advanceTimersByTime(400); });
+      expect(screen.getByRole('button', { name: 'open the sidebar' })).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('unfolding shows the full sidebar at once, revealed as it widens', () => {
+    const { rerender } = renderSidebar({ collapsed: true });
+    rerender({ collapsed: false });
+    expect(screen.getByRole('button', { name: 'fold the sidebar' })).toBeInTheDocument();
+    expect(document.querySelector('aside')!.className).toContain('w-72');
   });
 
   it('phones keep the full menu, folded or not', () => {

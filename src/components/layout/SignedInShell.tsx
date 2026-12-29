@@ -35,13 +35,14 @@ export default function SignedInShell() {
   const [searchParams] = useSearchParams();
 
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  // Desktop only: the sidebar folded to icons, remembered per person, and `[` to fold or open it.
+  // Desktop only: the sidebar folded to icons, remembered per person; `[` folds it, `]` unfolds it.
   const sidebar = useSidebarCollapsed(user?.id);
-  const toggleSidebarDefs = useMemo(() => [{
-    ...getShortcut('global', 'toggleSidebar'),
-    handler: () => { sidebar.toggle(); return true; },
-  }], [sidebar]);
-  useHotkeys('global', toggleSidebarDefs);
+  const { set: setSidebarCollapsed } = sidebar;
+  const sidebarDefs = useMemo(() => [
+    { ...getShortcut('global', 'foldSidebar'), handler: () => { setSidebarCollapsed(true); return true; } },
+    { ...getShortcut('global', 'unfoldSidebar'), handler: () => { setSidebarCollapsed(false); return true; } },
+  ], [setSidebarCollapsed]);
+  useHotkeys('global', sidebarDefs);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [vaultDialog, setVaultDialog] = useState<{ open: boolean; vault: Vault | null; options: EditVaultOptions }>({ open: false, vault: null, options: {} });
   const [deleteTarget, setDeleteTarget] = useState<Vault | null>(null);
@@ -157,7 +158,7 @@ export default function SignedInShell() {
             collapsed={sidebar.collapsed}
             onToggleCollapsed={sidebar.toggle}
           />
-          <main className={cn('flex-1 min-w-0 flex flex-col min-h-screen motion-safe:transition-[padding] motion-safe:duration-200', sidebar.collapsed ? 'lg:pl-20' : 'lg:pl-72')}>
+          <main className={cn('flex-1 min-w-0 flex flex-col min-h-screen motion-safe:transition-[padding] motion-safe:duration-300 motion-safe:ease-[cubic-bezier(0.22,1,0.36,1)]', sidebar.collapsed ? 'lg:pl-20' : 'lg:pl-72')}>
             <Suspense fallback={<PageLoader message="loading_refhub" />}><Outlet /></Suspense>
           </main>
         </div>

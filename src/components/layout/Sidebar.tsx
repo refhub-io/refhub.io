@@ -60,6 +60,8 @@ import { badgeText, type SidebarNavItem } from './sidebarNav';
 /** Vaults shown per sidebar section before a "show more" toggle appears — keeps
  * the sidebar scannable and matches the 1-9 keybind range for owned vaults. */
 const VISIBLE_VAULT_LIMIT = 9;
+/** How long the sidebar takes to fold or unfold; the page's padding uses the same timing. */
+const FOLD_MS = 300;
 
 export interface SidebarProps {
   /** Owned vaults, already in the user's custom sidebar order. */
@@ -106,6 +108,18 @@ export function Sidebar({
     archivedExpanded: isArchivedExpanded,
     toggle: toggleSidebarSection,
   } = useSidebarSectionState();
+  // Folding glides: the full sidebar keeps its width inside the narrowing frame and fades, and
+  // the icons come in once the frame has settled. Unfolding shows the full sidebar at once,
+  // revealed as the frame widens. Reduced motion skips the wait.
+  const [railReady, setRailReady] = useState(collapsed);
+  if (!collapsed && railReady) setRailReady(false);
+  useEffect(() => {
+    if (!collapsed || railReady) return;
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+    const timer = window.setTimeout(() => setRailReady(true), reduce ? 0 : FOLD_MS);
+    return () => window.clearTimeout(timer);
+  }, [collapsed, railReady]);
+  const showRail = collapsed && railReady;
   const [showAllOwnedVaults, setShowAllOwnedVaults] = useState(false);
   const [showAllSharedVaults, setShowAllSharedVaults] = useState(false);
   const [showAllFavoriteVaults, setShowAllFavoriteVaults] = useState(false);
@@ -321,7 +335,7 @@ export function Sidebar({
               variant="ghost"
               size="icon"
               aria-label="fold the sidebar"
-              title={`fold the sidebar (${getShortcut('global', 'toggleSidebar').combo})`}
+              title={`fold the sidebar (${getShortcut('global', 'foldSidebar').combo})`}
               onClick={onToggleCollapsed}
               className="ml-auto hidden size-9 text-muted-foreground hover:text-sidebar-foreground lg:inline-flex"
             >
@@ -885,8 +899,9 @@ export function Sidebar({
           </SheetContent>
         </Sheet>
       ) : (
-        <aside className={cn('workspace-sidebar fixed inset-y-0 left-0 hidden flex-col border-r border-sidebar-border bg-sidebar lg:flex', collapsed ? 'w-20' : 'w-72')}>
-          {collapsed ? (
+        <aside className={cn('workspace-sidebar fixed inset-y-0 left-0 hidden flex-col overflow-hidden border-r border-sidebar-border bg-sidebar lg:flex motion-safe:transition-[width] motion-safe:duration-300 motion-safe:ease-[cubic-bezier(0.22,1,0.36,1)]', collapsed ? 'w-20' : 'w-72')}>
+          {showRail ? (
+            <div className="flex h-full w-20 shrink-0 flex-col motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-200">
             <SidebarRail
               navItems={navItems}
               ownedVaults={visibleOwnedVaults}
@@ -898,14 +913,19 @@ export function Sidebar({
               favoriteHref={(vault) => (vault.public_slug ? `/public/${vault.public_slug}` : `/vault/${vault.id}`)}
               onCreateVault={onCreateVault}
               onToggle={() => onToggleCollapsed?.()}
-              toggleShortcut={getShortcut('global', 'toggleSidebar').combo}
+              toggleShortcut={getShortcut('global', 'unfoldSidebar').combo}
               profile={{ name: profileName, handle: profileHandle, seed: avatarSeed({ display_name: profile?.display_name, username: profile?.username, email: user?.email }), avatarUrl: profile?.avatar_url }}
               onEditProfile={onEditProfile}
               onWhatsNew={openWhatsNew}
               hasUnseenNews={hasUnseen}
               onSignOut={handleSignOut}
             />
-          ) : content}
+            </div>
+          ) : (
+            <div className={cn('flex h-full w-72 shrink-0 flex-col motion-safe:transition-opacity motion-safe:duration-150', collapsed ? 'opacity-0' : 'motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-300')}>
+              {content}
+            </div>
+          )}
         </aside>
       )}
     </>

@@ -126,7 +126,7 @@ describe('AppShell', () => {
     expect(dropped).toEqual([['v1', ['p1', 'p2']]]);
   });
 
-  it('[ collapses the sidebar to icons and back; the page takes the room, and the choice is kept', async () => {
+  it('[ folds the sidebar to icons and ] unfolds it, each only one way; the page takes the room, and the choice is kept', async () => {
     localStorage.clear();
     const { container, unmount } = renderAt('/a');
     await screen.findByTestId('sidebar');
@@ -137,6 +137,14 @@ describe('AppShell', () => {
     expect(mounts.last!.collapsed).toBe(true);
     expect(main().className).toContain('lg:pl-20');
     expect(main().className).not.toContain('lg:pl-72');
+    fireEvent.keyDown(document, { key: '[' });
+    expect(mounts.last!.collapsed).toBe(true);
+    fireEvent.keyDown(document, { key: ']' });
+    expect(mounts.last!.collapsed).toBe(false);
+    fireEvent.keyDown(document, { key: ']' });
+    expect(mounts.last!.collapsed).toBe(false);
+    fireEvent.keyDown(document, { key: '[' });
+    expect(mounts.last!.collapsed).toBe(true);
     unmount();
     renderAt('/a');
     await screen.findByTestId('sidebar');

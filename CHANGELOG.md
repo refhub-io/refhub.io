@@ -6,6 +6,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.32.0] - 2026-12-29
+
+### Changed
+- **`[` folds the sidebar and `]` unfolds it,** each only one way, so a key never does the opposite of what you meant. The rail's button says `]`, the fold button `[`.
+- **The sidebar glides** both ways, with the page following on the same timing: folding, the full sidebar fades as it narrows and the icons come in once it settles; unfolding, the full sidebar is revealed as it widens, without its text rewrapping. Reduced motion switches at once.
+- **What's New** introduces the folding sidebar.
+
+### Fixed
+- **What's New for cascading expansion** named the old buttons (`expand_vault`, `expand_from_selected`); it says `expand`, `expand_selected` and `e` now.
+
 ## [3.31.0] - 2026-12-29
 
 ### Added
