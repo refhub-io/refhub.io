@@ -165,7 +165,7 @@ export function InboxItemRow(props: InboxItemCardProps): JSX.Element {
     </TableRow>
     {abstractOpen && abstract && (
       <TableRow className={cn('hover:bg-transparent', focused && 'bg-muted/50')}>
-        <TableCell colSpan={6} className="px-6 pb-4 pt-1">
+        <TableCell colSpan={6} className="px-6 pb-4 pt-3">
           <p data-testid={`inbox-abstract-${item.id}`} className="max-w-3xl text-xs leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">{abstract}</p>
         </TableCell>
       </TableRow>
