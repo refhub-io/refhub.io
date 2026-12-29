@@ -10,7 +10,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { fetchProviderKeys } from '@/lib/providerKeys';
 import { KEY_TIP_AFTER_EXPANSIONS, countExpansion, dismissKeyTip, keyTipDismissed } from '@/lib/keyTip';
 import {
-  DEFAULT_MAX_SEEDS, defaultSeeds, matchCorpus, mergeCandidates, rankCandidates, requestExpand, requestSimilarity, similarityPapers,
+  DEFAULT_MAX_SEEDS, defaultSeeds, matchCorpus, mergeCandidates, rankCandidates, requestExpand,
   type Candidate, type ExpandSource, type RoundCandidate,
 } from '@/lib/cascadeExpansion';
 import { cn } from '@/lib/utils';
@@ -27,11 +27,9 @@ const FILTERS: { value: Filter; label: string }[] = [
   { value: 'all', label: 'all' }, { value: 'new', label: 'new only' },
   { value: 'cites', label: 'cites' }, { value: 'cited_by', label: 'cited by' },
 ];
-type Sort = 'best' | 'similar' | 'year' | 'citations';
+type Sort = 'best' | 'year' | 'citations';
 type SourceState = { state: 'loading' | 'done' | 'error'; error?: string; code?: string };
-/** A round's similarity: its last call, once every source is in (none for a topic round, which has no seeds). */
-type Similarity = { state: 'loading' | 'waiting' | 'done' | 'error'; scores: Map<string, number | null>; error?: string };
-interface Round { body: { seeds?: string[]; topic?: string }; sources: Partial<Record<ExpandSource, SourceState>>; lists: Partial<Record<ExpandSource, Candidate[]>>; similarity?: Similarity }
+interface Round { body: { seeds?: string[]; topic?: string }; sources: Partial<Record<ExpandSource, SourceState>>; lists: Partial<Record<ExpandSource, Candidate[]>> }
 
 export interface CascadeVaultPaper { id: string; title: string | null; abstract?: string | null; year?: number | null; created_at?: string | null }
 export interface AddPaperData { title: string | null; authors: string[]; year: number | null; doi: string | null; url: string | null; abstract: string | null; journal: string | null; publication_type: string }
@@ -40,9 +38,7 @@ export interface AddPaperData { title: string | null; authors: string[]; year: n
  * Cascading citation expansion (replaces the augment dialog). Round 1 runs on open from the vault's
  * papers (up to the cap; an empty vault starts with a topic search); round 2 runs on request from
  * the papers added in round 1. Each round asks the API for its three sources in parallel, so cards
- * arrive as each answers; once all are in, one more call scores the cards' similarity. The scores
- * fill in where the cards already are: the order doesn't change under the reader ("most similar"
- * re-sorts on request).
+ * arrive as each answers, each with its relatedness to the seeds (the API's one score), most related first.
  */
 export function CascadeExpansionDialog({ open, onOpenChange, vaultId, vaultName, vaultPapers, seedPapers: seedPapersProp, relations, initialSelection, onAddPaper }: {
   open: boolean;
@@ -124,41 +120,16 @@ export function CascadeExpansionDialog({ open, onOpenChange, vaultId, vaultName,
 
   const corpus = useMemo(() => matchCorpus(vaultPapers, seeds), [vaultPapers, seeds]);
 
-  // A round's similarity: its last call, through a small queue (waits and retries on a refusal).
-  const runSimilarity = useCallback((n: 1 | 2, r: Round) => {
-    const cards = similarityPapers(rankCandidates(mergeCandidates(Object.values(r.lists) as Candidate[][]), corpus, n));
-    const setSimilarity = (similarity: Similarity) => setRounds((prev) => (prev[n] === undefined ? prev : { ...prev, [n]: { ...prev[n]!, similarity } }));
-    if (cards.keys.length === 0) { setSimilarity({ state: 'done', scores: new Map() }); return; }
-    const signal = controller.current?.signal;
-    setSimilarity({ state: 'loading', scores: new Map() });
-    requestSimilarity(vaultId, r.body.seeds, cards, { signal, onWait: () => { if (!signal?.aborted) setSimilarity({ state: 'waiting', scores: new Map() }); } }).then(
-      (scores) => { if (!signal?.aborted) setSimilarity({ state: 'done', scores }); },
-      (error: Error) => { if (!signal?.aborted) setSimilarity({ state: 'error', scores: new Map(), error: error.message }); },
-    );
-  }, [corpus, vaultId]);
-
-  // Once a round's sources have all answered (or failed) and one found something.
-  useEffect(() => {
-    for (const n of [1, 2] as const) {
-      const r = rounds[n];
-      if (!r || r.similarity || r.body.topic) continue;
-      const settled = SOURCES.every((src) => r.sources[src] && r.sources[src]!.state !== 'loading');
-      if (!settled || !SOURCES.some((src) => r.sources[src]?.state === 'done')) continue;
-      runSimilarity(n, r);
-    }
-  }, [rounds, runSimilarity]);
   const ranked = useMemo(() => {
     const r = rounds[tab];
     return r ? rankCandidates(mergeCandidates(Object.values(r.lists) as Candidate[][]), corpus, tab) : [];
   }, [rounds, tab, corpus]);
   const shown = useMemo(() => {
     const kept = ranked.filter((c) => filter === 'all' || (filter === 'new' ? !c.in_vault : c.links.some((l) => l.how === filter)));
-    const scores = rounds[tab]?.similarity?.state === 'done' ? rounds[tab]!.similarity!.scores : null;
-    if (sort === 'similar' && scores) return [...kept].sort((a, b) => (scores.get(b.key) ?? -1) - (scores.get(a.key) ?? -1));
     if (sort === 'year') return [...kept].sort((a, b) => (b.paper.year ?? 0) - (a.paper.year ?? 0));
     if (sort === 'citations') return [...kept].sort((a, b) => (b.paper.citation_count ?? 0) - (a.paper.citation_count ?? 0));
     return kept;
-  }, [ranked, filter, sort, rounds, tab]);
+  }, [ranked, filter, sort]);
 
   useEffect(() => {
     if (!highlight) return;
@@ -202,14 +173,8 @@ export function CascadeExpansionDialog({ open, onOpenChange, vaultId, vaultName,
   };
 
   const round = rounds[tab];
-  const similarityOf = (c: RoundCandidate): number | null | 'loading' => {
-    if (!round || round.body.topic) return null;
-    if (!round.similarity || round.similarity.state === 'loading' || round.similarity.state === 'waiting') return 'loading';
-    return round.similarity.scores.get(c.key) ?? null;
-  };
   // The shared provider limits bit this round: the place to suggest a key of one's own.
-  const limitsBit = !!round && (round.similarity?.state === 'waiting' || round.similarity?.state === 'error'
-    || Object.values(round.sources).some((src) => src?.state === 'error' && /rate_limited|budget_exhausted/.test(src.code ?? '')));
+  const limitsBit = !!round && Object.values(round.sources).some((src) => src?.state === 'error' && /rate_limited|budget_exhausted/.test(src.code ?? ''));
   const roundLoading = !!round && (round.body.topic ? round.sources.similar?.state === 'loading' : SOURCES.some((src) => !round.sources[src] || round.sources[src]!.state === 'loading'));
   // The seeds are a subset (a selection, or the cap): say so, and let them be changed.
   const seedsAreSubset = seedPapers.length > maxSeeds || (seeds.length > 0 && seeds.length < seedPapers.length);
@@ -264,18 +229,6 @@ export function CascadeExpansionDialog({ open, onOpenChange, vaultId, vaultName,
                     </span>
                   );
                 })}
-                {round && !round.body.topic && (() => {
-                  const sim = round.similarity;
-                  return (
-                    <span data-testid="source-similarity" className={cn('flex items-center gap-1 rounded-md border px-2 py-0.5 font-mono text-[10.5px]',
-                      sim?.state === 'error' ? 'border-destructive/50 text-destructive' : 'border-border text-muted-foreground')}>
-                      {sim?.state === 'done' ? 'similarity ✓' : sim?.state === 'waiting' ? 'similarity · waiting…' : sim?.state === 'error' ? 'similarity' : 'similarity…'}
-                      {sim?.state === 'error' && (
-                        <button type="button" className="underline" title={sim.error} onClick={() => runSimilarity(tab, round)}>retry</button>
-                      )}
-                    </span>
-                  );
-                })()}
                 </div>
               </div>
               <div className="flex items-center gap-1.5">
@@ -292,7 +245,6 @@ export function CascadeExpansionDialog({ open, onOpenChange, vaultId, vaultName,
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="best" className="font-mono text-xs">sort: best match</SelectItem>
-                    <SelectItem value="similar" className="font-mono text-xs" disabled={round?.similarity?.state !== 'done'}>sort: most similar</SelectItem>
                     <SelectItem value="year" className="font-mono text-xs">sort: newest</SelectItem>
                     <SelectItem value="citations" className="font-mono text-xs">sort: most cited</SelectItem>
                   </SelectContent>
@@ -302,7 +254,7 @@ export function CascadeExpansionDialog({ open, onOpenChange, vaultId, vaultName,
                 <p data-testid="cascade-key-tip" className="font-mono text-[11px] text-muted-foreground">
                   {limitsBit ? '// the shared provider limits are busy. ' : '// expanding often? '}
                   {'add '}
-                  <Link to="/profile-edit?tab=api-keys" className="text-primary underline-offset-2 hover:underline">your own semantic scholar or openalex key</Link>
+                  <Link to="/profile-edit?tab=api-keys" className="text-primary underline-offset-2 hover:underline">your own openalex key</Link>
                   {': faster for you, and it leaves the shared one for others. '}
                   <button type="button" className="underline-offset-2 hover:text-foreground hover:underline" onClick={() => { if (user) dismissKeyTip(user.id); setTipDismissed(true); }}>
                     don&apos;t show again
@@ -315,7 +267,6 @@ export function CascadeExpansionDialog({ open, onOpenChange, vaultId, vaultName,
                   <CascadeCandidateCard
                     key={c.key}
                     candidate={c}
-                    similarity={similarityOf(c)}
                     seedTitle={titleOf}
                     origin={origin(c)}
                     added={added.has(c.key)}

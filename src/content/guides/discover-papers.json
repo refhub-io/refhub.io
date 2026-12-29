@@ -3,14 +3,14 @@
   "category": "organise-and-find",
   "order": 5,
   "title": "discover papers",
-  "summary": "A step-by-step guide, in screenshots, to discovering papers in refhub by expanding a vault: one list of the papers yours cite, the papers citing them and similar papers, each showing how it's connected and how similar it is, adding finds with their citation links, a second round from your picks, checking links between your papers, and starting an empty vault from a topic. Each step pairs a caption with a screenshot that follows the reader's light or dark theme, like a product help article.",
+  "summary": "A step-by-step guide, in screenshots, to discovering papers in refhub by expanding a vault: one list of the papers yours cite, the papers citing them and similar papers, each showing how it's connected and how related it is, adding finds with their citation links, a second round from your picks, checking links between your papers, and starting an empty vault from a topic. Each step pairs a caption with a screenshot that follows the reader's light or dark theme, like a product help article.",
   "intro": "found good papers and want the ones around them? **expand** a vault you own: refhub looks at the papers they cite, the papers citing them and similar papers, all in one list, and adds any of them, with their citation links, in one click. starting from nothing, search a topic instead.",
   "facts": [
     "about 3 minutes",
     "references, citing and similar in one list",
     "two rounds, 50 papers each"
   ],
-  "note": "screenshots from refhub running locally with a demo account (alex). results come live from openalex and semantic scholar, so yours will differ and grow over time.",
+  "note": "screenshots from refhub running locally with a demo account (alex). results come live from openalex, so yours will differ and grow over time.",
   "sections": [
     {
       "title": "from papers you have",
@@ -22,17 +22,17 @@
         },
         {
           "title": "one list, as it arrives",
-          "text": "refhub looks in three places at once: the papers yours cite (**references**), the papers citing yours (**citing**: the most cited and the newest) and papers related to yours (**similar**). cards appear as each answers; the chips above the list show what's still on its way, and **similarity** fills in last.",
+          "text": "refhub looks in three places at once: the papers yours cite (**references**), the papers citing yours (**citing**: the most cited and the newest) and papers related to yours (**similar**). cards appear as each answers; the chips above the list show what's still on its way.",
           "image": "02-loading"
         },
         {
           "title": "how each paper was found",
-          "text": "each card says how it's connected to your papers: it **cites** one of yours, it's **cited by** one of yours, or it's **similar**. the **similarity** bar fills in a moment later: how close the paper is in meaning to the ones you picked (**—** when there's no data for it). papers already in the vault say **in vault** and come last.",
+          "text": "each card says how it's connected to your papers: it **cites** one of yours, it's **cited by** one of yours, or it's **similar**. the **relatedness** bar says how related it is to the ones you picked: shared topics and shared references (**—** when there's nothing to compare). the most related come first; papers already in the vault say **in vault** and come last, and one that **looks like yours** says so.",
           "image": "03-round-1"
         },
         {
           "title": "narrow it down",
-          "text": "**new only** hides what you already have; **cites** and **cited by** keep one kind of link. the **sort** switches between best match, most similar, newest and most cited.",
+          "text": "**new only** hides what you already have; **cites** and **cited by** keep one kind of link. the **sort** switches between best match, newest and most cited.",
           "image": "04-cites"
         },
         {

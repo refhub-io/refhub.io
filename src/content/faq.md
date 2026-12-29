@@ -110,7 +110,7 @@ a suggestion scan, for one paper or a whole vault, never links anything by itsel
 
 ### how do i find related papers?
 
-in a vault you own, use **expand vault**: refhub looks at up to 50 of its papers at once and lists their references, the papers citing them and similar papers, found through openalex and semantic scholar. each card shows how similar it is to your papers and how it was found; papers already in the vault are marked. add the ones you want, then expand again from them for a second round. an empty vault starts from a topic. step by step: the **discover papers** guide.
+in a vault you own, use **expand vault**: refhub looks at up to 50 of its papers at once and lists their references, the papers citing them and similar papers, found through openalex. each card shows how related it is to your papers (shared topics and references) and how it was found; papers already in the vault are marked. add the ones you want, then expand again from them for a second round. an empty vault starts from a topic. step by step: the **discover papers** guide.
 
 ### what is a smart collection?
 

@@ -33,7 +33,7 @@ const changelog: ChangelogEntry[] = [
         tag: 'feature',
         title: 'cascading citation expansion',
         description:
-          'in a vault you own, press expand_vault (or tick papers and expand_from_selected): one list of the papers yours cite, the papers citing them and related papers, each saying how it was found and how similar it is to yours. add the ones you want, with their citation links, then expand again from them for a second round.',
+          'in a vault you own, press expand_vault (or tick papers and expand_from_selected): one list of the papers yours cite, the papers citing them and related papers, each saying how it was found and how related it is to yours. add the ones you want, with their citation links, then expand again from them for a second round.',
         href: '/guides/discover-papers',
         linkLabel: 'see the guide',
       },

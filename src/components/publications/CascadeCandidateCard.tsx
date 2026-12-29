@@ -20,16 +20,13 @@ function linkPills(links: CandidateLink[], seedTitle: (id: string) => string): {
 }
 
 /**
- * One paper found by cascading citation expansion: title, byline, its similarity to the seeds (one
- * score; the TF-IDF match ranks the list but isn't shown),
- * how it was found, where it came from (`origin`), and the add button (disabled when it's already in
- * the vault). Similarity arrives after the cards (the round's last call): a shimmer until then, in a
- * slot of fixed width so nothing moves when the number lands.
+ * One paper found by cascading citation expansion: title, byline, its relatedness to the seeds (one
+ * score from the API: topic overlap and shared references; the word match only breaks ties), how it
+ * was found, where it came from (`origin`), and the add button (disabled when it's already in the
+ * vault). A near copy of a vault paper says so, and stays addable.
  */
-export function CascadeCandidateCard({ candidate, similarity, seedTitle, origin, added, adding, onAdd, highlighted }: {
+export function CascadeCandidateCard({ candidate, seedTitle, origin, added, adding, onAdd, highlighted }: {
   candidate: RoundCandidate;
-  /** 'loading' until the round's similarity call answers; null without a score. */
-  similarity: number | null | 'loading';
   seedTitle: (id: string) => string;
   origin: ReactNode;
   added: boolean;
@@ -40,6 +37,7 @@ export function CascadeCandidateCard({ candidate, similarity, seedTitle, origin,
   const { paper } = candidate;
   const authors = paper.authors.length > 3 ? `${paper.authors.slice(0, 3).join(', ')} et al.` : paper.authors.join(', ');
   const inVault = Boolean(candidate.in_vault);
+  const relatedness = candidate.relatedness == null ? null : Math.max(0, Math.min(1, candidate.relatedness));
   return (
     <div
       id={`cascade-card-${candidate.key}`}
@@ -67,20 +65,20 @@ export function CascadeCandidateCard({ candidate, similarity, seedTitle, origin,
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-1.5">
         <span
-          data-testid={`cascade-sim-${candidate.key}`}
-          data-state={similarity === 'loading' ? 'loading' : 'done'}
-          title={similarity === 'loading' ? 'similarity loading' : similarity == null ? 'no similarity data' : 'how close it is to your papers in meaning (specter2 embeddings)'}
-          className="inline-flex w-[9rem] items-center gap-1.5 font-mono text-[10.5px] text-muted-foreground"
+          data-testid={`cascade-relatedness-${candidate.key}`}
+          title={relatedness == null ? 'no relatedness: nothing to compare with' : 'how related it is to your papers: shared topics and references (openalex)'}
+          className="inline-flex w-[9.5rem] items-center gap-1.5 font-mono text-[10.5px] text-muted-foreground"
         >
-          {similarity === 'loading'
-            ? <Skeleton className="h-1 w-12" />
-            : <span aria-hidden="true" className="h-1 w-12 overflow-hidden rounded bg-muted">{similarity != null && <span data-testid="cascade-similarity-bar" className="block h-full bg-primary" style={{ width: `${Math.round(Math.max(0, Math.min(1, similarity)) * 100)}%` }} />}</span>}
-          <span>similarity</span>
-          {similarity === 'loading'
-            ? <Skeleton className="h-3 w-6" />
-            : <span className="font-bold text-foreground">{similarity == null ? '—' : Math.max(0, Math.min(1, similarity)).toFixed(2)}</span>}
+          <span aria-hidden="true" className="h-1 w-12 overflow-hidden rounded bg-muted">
+            {relatedness != null && <span data-testid="cascade-relatedness-bar" className="block h-full bg-primary" style={{ width: `${Math.round(relatedness * 100)}%` }} />}
+          </span>
+          <span>relatedness</span>
+          <span className="font-bold text-foreground">{relatedness == null ? '—' : relatedness.toFixed(2)}</span>
         </span>
         {inVault && <span className={cn(PILL, NEUTRAL)}>in vault</span>}
+        {!inVault && candidate.near_copy_of && (
+          <span title={`looks like ${seedTitle(candidate.near_copy_of)}: probably the same paper`} className={cn(PILL, NEUTRAL)}>looks like yours</span>
+        )}
         {linkPills(candidate.links, seedTitle).map((p) => <span key={p.key} title={p.text} className={cn(PILL, p.className, 'inline-block max-w-[16rem] truncate align-middle')}>{p.text}</span>)}
         <span className="ml-auto">{origin}</span>
       </div>

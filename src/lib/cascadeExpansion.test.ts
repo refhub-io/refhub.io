@@ -6,14 +6,16 @@ vi.mock('@/integrations/supabase/client', () => ({
 vi.mock('@/lib/apiKeys', () => ({ getBackendApiBaseUrl: () => 'https://api.test/api/v1' }));
 
 import {
-  candidateKey, defaultSeeds, matchCorpus, mergeCandidates, rankCandidates, requestExpand, requestSimilarity, similarityPapers,
-  MAX_SIMILARITY_PAPERS, type Candidate,
+  candidateKey, defaultSeeds, matchCorpus, mergeCandidates, rankCandidates, requestExpand,
+  type Candidate,
 } from './cascadeExpansion';
 
 const cand = (over: Partial<Candidate> & { title?: string; doi?: string | null; cites?: number } = {}): Candidate => ({
   paper: { title: over.title ?? 'Graph drawing aesthetics', authors: ['Ada'], year: 2020, venue: 'J', doi: over.doi === undefined ? '10.1/a' : over.doi, abstract: null, ids: {}, citation_count: over.cites ?? 0 },
   links: over.links ?? [],
   in_vault: over.in_vault ?? null,
+  near_copy_of: over.near_copy_of ?? null,
+  relatedness: over.relatedness === undefined ? null : over.relatedness,
 });
 
 afterEach(() => vi.unstubAllGlobals());
@@ -92,49 +94,21 @@ describe('cascadeExpansion', () => {
     await expect(requestExpand('v1', { source: 'similar', seeds: ['a'] })).rejects.toMatchObject({ code: 'too_many_seeds', status: 400 });
   });
 
-  // Similarity is the round's last call: the cards' ids, scored against the seeds.
-  it('similarityPapers: each card by DOI, else its Semantic Scholar id; others skipped; at most 450', () => {
-    expect(MAX_SIMILARITY_PAPERS).toBe(450);
-    const s2 = { ...cand({ doi: null }), paper: { ...cand({ doi: null }).paper, ids: { s2: 'abc' } } };
-    const oa = { ...cand({ doi: null }), paper: { ...cand({ doi: null }).paper, ids: { openalex: 'W1' } } };
-    const ranked = rankCandidates([cand({ doi: '10.1/A' }), s2, oa], [], 1);
-    expect(similarityPapers(ranked)).toEqual({ keys: ['10.1/a', 's2:abc'], papers: [{ doi: '10.1/a' }, { s2: 'abc' }] });
-    const many = rankCandidates(Array.from({ length: 500 }, (_, i) => cand({ doi: `10.1/${i}` })), [], 1);
-    expect(similarityPapers(many).papers).toHaveLength(450);
-  });
 
-  it('requestSimilarity posts source similarity and answers a score per key', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ data: [{ similarity: 0.9 }, { similarity: null }], meta: {} }), { status: 200 }));
-    vi.stubGlobal('fetch', fetchMock);
-    const scores = await requestSimilarity('v1', ['s1'], { keys: ['a', 'b'], papers: [{ doi: '10.1/a' }, { s2: 'b' }] });
-    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ source: 'similarity', seeds: ['s1'], papers: [{ doi: '10.1/a' }, { s2: 'b' }] });
-    expect(scores).toEqual(new Map([['a', 0.9], ['b', null]]));
-  });
 
-  // One Semantic Scholar key for everyone: a refusal waits and tries again (5, 10, 20 s) before
-  // it's a failure, and says it's waiting.
-  it('requestSimilarity waits 5, 10 and 20 s on a 429, saying so, before it gives up', async () => {
-    const limited = () => new Response(JSON.stringify({ error: { code: 'semantic_scholar_rate_limited', message: 'slow down' } }), { status: 429 });
-    const ok = () => new Response(JSON.stringify({ data: [{ similarity: 0.5 }], meta: {} }), { status: 200 });
-    const fetchMock = vi.fn().mockResolvedValueOnce(limited()).mockResolvedValueOnce(limited()).mockResolvedValueOnce(ok());
-    vi.stubGlobal('fetch', fetchMock);
-    const sleep = vi.fn(async (_ms: number) => {});
-    const onWait = vi.fn((_ms: number) => {});
-    expect(await requestSimilarity('v1', ['s1'], { keys: ['a'], papers: [{ doi: 'a' }] }, { sleep, onWait })).toEqual(new Map([['a', 0.5]]));
-    expect(sleep.mock.calls.map(([ms]) => ms)).toEqual([5000, 10000]);
-    expect(onWait.mock.calls.map(([ms]) => ms)).toEqual([5000, 10000]);
-    fetchMock.mockReset().mockImplementation(async () => limited());
-    sleep.mockClear();
-    await expect(requestSimilarity('v1', ['s1'], { keys: ['a'], papers: [{ doi: 'a' }] }, { sleep })).rejects.toMatchObject({ status: 429 });
-    expect(fetchMock).toHaveBeenCalledTimes(4);
-    expect(sleep.mock.calls.map(([ms]) => ms)).toEqual([5000, 10000, 20000]);
-  });
 
-  it('requestSimilarity doesn\'t retry other errors', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ error: { code: 'semantic_scholar_unavailable', message: 'down' } }), { status: 503 }));
-    vi.stubGlobal('fetch', fetchMock);
-    await expect(requestSimilarity('v1', ['s1'], { keys: ['a'], papers: [{ doi: 'a' }] }, { sleep: async () => {} })).rejects.toMatchObject({ status: 503 });
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-  });
 
+
+  it('rankCandidates: the most related first, unscored after, the word match breaking ties; in the vault and near copies last', () => {
+    const corpus = [{ title: 'Graph drawing aesthetics', abstract: null }];
+    const ranked = rankCandidates([
+      cand({ doi: '10.1/low', relatedness: 0.2, title: 'Protein folding' }),
+      cand({ doi: '10.1/high', relatedness: 0.9 }),
+      cand({ doi: '10.1/none', relatedness: null, title: 'Graph drawing aesthetics' }),
+      cand({ doi: '10.1/copy', relatedness: 0.99, near_copy_of: 'v1' }),
+      cand({ doi: '10.1/owned', relatedness: 0.99, in_vault: 'v2' }),
+      cand({ doi: '10.1/tie-words', relatedness: 0.2, title: 'Graph drawing aesthetics' }),
+    ], corpus, 1);
+    expect(ranked.map((r) => r.paper.doi)).toEqual(['10.1/high', '10.1/tie-words', '10.1/low', '10.1/none', '10.1/copy', '10.1/owned']);
+  });
 });

@@ -16,6 +16,10 @@ export interface Candidate {
   };
   links: CandidateLink[];
   in_vault: string | null;
+  /** A vault paper whose title this one mostly holds: probably the same paper (still addable). */
+  near_copy_of: string | null;
+  /** 0–1 from OpenAlex: topic overlap and shared references with the seeds; null when neither is known. */
+  relatedness: number | null;
 }
 export interface ExpandMeta {
   source: ExpandSource; seeds_used: number; seeds_unresolved: string[]; provider: string; truncated: boolean; max_seeds: number;
@@ -59,49 +63,6 @@ export async function requestExpand(
   return { candidates: data, meta };
 }
 
-/** Papers one similarity call scores (the API's limit, with up to 50 seeds in the same batch). */
-export const MAX_SIMILARITY_PAPERS = 450;
-
-/** The cards a round's similarity call scores, best ranked first: by DOI, else Semantic Scholar id. */
-export function similarityPapers(ranked: RoundCandidate[], max = MAX_SIMILARITY_PAPERS): { keys: string[]; papers: ({ doi: string } | { s2: string })[] } {
-  const keys: string[] = [];
-  const papers: ({ doi: string } | { s2: string })[] = [];
-  for (const c of ranked) {
-    if (papers.length >= max) break;
-    const doi = bareDoi(c.paper.doi);
-    if (doi) { keys.push(c.key); papers.push({ doi }); } else if (c.paper.ids.s2) { keys.push(c.key); papers.push({ s2: c.paper.ids.s2 }); }
-  }
-  return { keys, papers };
-}
-
-/** Waits before each retry of a refused similarity call: one Semantic Scholar key serves everyone. */
-export const SIMILARITY_RETRY_WAITS_MS = [5000, 10000, 20000];
-
-/**
- * A round's similarity, its last call and its only Semantic Scholar one: a score per card key (null
- * without an embedding). A refusal (429) waits and tries again, 5, 10 and 20 s, telling `onWait`,
- * before it's the answer.
- */
-export async function requestSimilarity(
-  vaultId: string,
-  seeds: string[] | undefined,
-  { keys, papers }: { keys: string[]; papers: ({ doi: string } | { s2: string })[] },
-  { signal, onWait, sleep = (ms) => new Promise((r) => setTimeout(r, ms)) }: { signal?: AbortSignal; onWait?: (ms: number) => void; sleep?: (ms: number) => Promise<void> } = {},
-): Promise<Map<string, number | null>> {
-  const body = { source: 'similarity', ...(seeds ? { seeds } : {}), papers };
-  for (let attempt = 0; ; attempt++) {
-    try {
-      const answer = await postExpand<{ similarity: number | null }[]>(vaultId, body, signal);
-      return new Map(keys.map((key, i) => [key, answer.data[i]?.similarity ?? null]));
-    } catch (error) {
-      const wait = SIMILARITY_RETRY_WAITS_MS[attempt];
-      if (!(error instanceof ExpandError) || error.status !== 429 || wait === undefined || signal?.aborted) throw error;
-      onWait?.(wait);
-      await sleep(wait);
-    }
-  }
-}
-
 const bareDoi = (doi: string | null | undefined) =>
   String(doi ?? '').trim().replace(/^https?:\/\/(dx\.)?doi\.org\//i, '').replace(/^doi:\s*/i, '').toLowerCase() || null;
 
@@ -142,16 +103,20 @@ export function matchScore(c: Candidate, corpus: CorpusPaper[]): number {
 }
 
 /**
- * Ranked: new papers first, then 0.8 word match + 0.2 links (log, ten or more is full); citations break
- * ties. Similarity arrives later in its own call and doesn't re-rank (the cards stay where they are).
+ * Ranked: new papers first, near copies of yours next, papers already in the vault last (they can't
+ * be added); within each, the most related first (the API's relatedness; unscored after), then the
+ * word match and links (0.8 match + 0.2 links, log, ten or more is full), then citations.
  */
 export function rankCandidates(cs: Candidate[], corpus: CorpusPaper[], round: 1 | 2): RoundCandidate[] {
+  const group = (c: Candidate) => (c.in_vault ? 2 : c.near_copy_of ? 1 : 0);
   return cs.map((c) => {
     const match = matchScore(c, corpus);
     const links = Math.min(1, Math.log2(1 + c.links.length) / Math.log2(11));
     return { ...c, key: candidateKey(c), round, match, rank: 0.8 * match + 0.2 * links };
-  // Papers already in the vault after the new ones: they can't be added, so they don't take the top.
-  }).sort((a, b) => Number(Boolean(a.in_vault)) - Number(Boolean(b.in_vault)) || b.rank - a.rank || (b.paper.citation_count ?? 0) - (a.paper.citation_count ?? 0));
+  }).sort((a, b) => group(a) - group(b)
+    || (b.relatedness ?? -1) - (a.relatedness ?? -1)
+    || b.rank - a.rank
+    || (b.paper.citation_count ?? 0) - (a.paper.citation_count ?? 0));
 }
 
 /** The seeds a round starts with: the selection alone, else the best connected, then the newest; at most `max`. */

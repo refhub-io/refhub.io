@@ -3,8 +3,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import type { Candidate, ExpandSource } from '@/lib/cascadeExpansion';
 
 const requestExpand = vi.hoisted(() => vi.fn());
-const requestSimilarity = vi.hoisted(() => vi.fn());
-vi.mock('@/lib/cascadeExpansion', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/cascadeExpansion')>()), requestExpand, requestSimilarity }));
+vi.mock('@/lib/cascadeExpansion', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/cascadeExpansion')>()), requestExpand }));
 
 const fetchProviderKeys = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/providerKeys', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/providerKeys')>()), fetchProviderKeys }));
@@ -12,7 +11,6 @@ vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'user-1' }, se
 const noKeys = { available: true, keys: { semantic_scholar: null, openalex: null, openai: null, mistral: null, deepseek: null, gemini: null, custom: null } };
 import { CascadeExpansionDialog, EXPAND_DIALOG_FRAME } from './CascadeExpansionDialog';
 import { readFileSync } from 'node:fs';
-import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 
 const vaultPapers = [
@@ -21,21 +19,17 @@ const vaultPapers = [
 ];
 const cand = (n: number, links: Candidate['links'], extra: Partial<Candidate> = {}): Candidate => ({
   paper: { title: `Found paper ${n}`, authors: ['Ada', 'Bo'], year: 2020, venue: 'NeurIPS', doi: `10.1/${n}`, abstract: 'transformer attention', ids: {}, citation_count: n },
-  links, in_vault: null, ...extra,
+  links, in_vault: null, near_copy_of: null, relatedness: 0.5, ...extra,
 });
 const meta = (source: ExpandSource) => ({ source, seeds_used: 2, seeds_unresolved: [], provider: 'openalex', truncated: false, max_seeds: 50 });
 
 type Resolver = { resolve: (v: unknown) => void; reject: (e: unknown) => void; body: { source: ExpandSource; seeds?: string[]; topic?: string }; signal?: AbortSignal };
 let pending: Resolver[] = [];
-let similarityCalls: { args: unknown[]; resolve: (v: Map<string, number | null>) => void; reject: (e: unknown) => void }[] = [];
 beforeEach(() => {
   localStorage.clear();
   fetchProviderKeys.mockReset();
   fetchProviderKeys.mockResolvedValue(noKeys);
   pending = [];
-  similarityCalls = [];
-  requestSimilarity.mockReset();
-  requestSimilarity.mockImplementation((...args: unknown[]) => new Promise((resolve, reject) => { similarityCalls.push({ args, resolve, reject }); }));
   requestExpand.mockReset();
   requestExpand.mockImplementation((_vault: string, body: Resolver['body'], signal?: AbortSignal) => new Promise((resolve, reject) => { pending.push({ resolve, reject, body, signal }); }));
 });
@@ -170,64 +164,19 @@ describe('CascadeExpansionDialog', () => {
     expect(screen.queryByTestId('cascade-skeleton')).toBeNull();
   });
 
-  const allThree = async () => {
-    await waitFor(() => expect(requestExpand).toHaveBeenCalledTimes(3));
-    await answer('similar', [cand(1, [{ seed_id: 'v1', how: 'similar' }])]);
-    await answer('references', [cand(2, [{ seed_id: 'v1', how: 'cited_by' }, { seed_id: 'v2', how: 'cited_by' }])]);
-    expect(requestSimilarity).not.toHaveBeenCalled();
-    await answer('citing', [cand(3, [{ seed_id: 'v2', how: 'cites' }])]);
-  };
-  const cardOrder = () => screen.getAllByTestId(/^cascade-card-/).map((el) => el.dataset.testid);
 
-  it('similarity: one call once every source is in; a shimmer until it answers; the order stays put', async () => {
-    renderDialog();
-    await allThree();
-    await waitFor(() => expect(requestSimilarity).toHaveBeenCalledTimes(1));
-    const [vaultId, seeds, { keys, papers }] = similarityCalls[0].args as [string, string[], { keys: string[]; papers: unknown[] }];
-    expect(vaultId).toBe('vault');
-    expect([...seeds].sort()).toEqual(['v1', 'v2']);
-    expect(keys.sort()).toEqual(['10.1/1', '10.1/2', '10.1/3']);
-    expect(papers).toHaveLength(3);
-    expect(screen.getByTestId('cascade-sim-10.1/1')).toHaveAttribute('data-state', 'loading');
-    const before = cardOrder();
-    await act(async () => { similarityCalls[0].resolve(new Map([['10.1/1', 0.91], ['10.1/2', 0.12], ['10.1/3', null]])); });
-    expect(screen.getByTestId('cascade-sim-10.1/1')).toHaveTextContent('0.91');
-    expect(screen.getByTestId('cascade-sim-10.1/3')).toHaveTextContent('—');
-    expect(screen.getByTestId('cascade-sim-10.1/3')).toHaveAttribute('title', 'no similarity data');
-    expect(cardOrder()).toEqual(before);
-  });
 
-  it('most similar sorts once the scores are in, not before', async () => {
-    renderDialog();
-    await allThree();
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('combobox', { name: 'sort' }));
-    expect(await screen.findByRole('option', { name: 'sort: most similar' })).toHaveAttribute('aria-disabled', 'true');
-    await user.keyboard('{Escape}');
-    await act(async () => { similarityCalls[0].resolve(new Map([['10.1/1', 0.2], ['10.1/2', 0.1], ['10.1/3', 0.9]])); });
-    await user.click(screen.getByRole('combobox', { name: 'sort' }));
-    await user.click(await screen.findByRole('option', { name: 'sort: most similar' }));
-    expect(cardOrder()[0]).toBe('cascade-card-10.1/3');
-  });
 
-  it('a failed similarity call leaves the cards, with no score', async () => {
-    renderDialog();
-    await allThree();
-    await act(async () => { similarityCalls[0].reject(new Error('rate limited')); });
-    expect(screen.getByTestId('cascade-sim-10.1/1')).toHaveTextContent('—');
-    expect(screen.getByText('Found paper 1')).toBeInTheDocument();
-  });
 
-  it('a topic round has no seeds, so no similarity call', async () => {
+  it('a topic round has no seeds, so its cards have no score', async () => {
     renderDialog({ vaultPapers: [] });
     fireEvent.change(screen.getByRole('textbox', { name: /topic/ }), { target: { value: 'graph drawing' } });
     fireEvent.click(screen.getByRole('button', { name: /search/ }));
     await waitFor(() => expect(requestExpand).toHaveBeenCalledTimes(1));
-    await answer('similar', [cand(1, [])]);
-    expect(requestSimilarity).not.toHaveBeenCalled();
-    expect(screen.getByTestId('cascade-sim-10.1/1')).toHaveTextContent('—');
+    await answer('similar', [cand(1, [], { relatedness: null })]);
+    expect(screen.getByTestId('cascade-relatedness-10.1/1')).toHaveTextContent('—');
+    expect(screen.getByTestId('cascade-relatedness-10.1/1')).toHaveAttribute('title', 'no relatedness: nothing to compare with');
   });
-
   // Nothing moves once drawn: the window has its final size while skeletons show, and the loader
   // in front of it (the whole vault loading) has the same frame.
   it('the window has a fixed height from sm up, and its loader the same frame', () => {
@@ -276,22 +225,38 @@ describe('CascadeExpansionDialog', () => {
   });
 
   // One score: similarity (embeddings), a primary bar; the word match ranks, unseen. No "similar" chip.
-  it('each card shows one score, similarity, as a bar; the filters are all, new only, cites, cited by', async () => {
+  // One score, relatedness (OpenAlex: topic overlap and shared references), on the card as it arrives.
+  it('each card shows one score, relatedness, as a bar, at once; the filters are all, new only, cites, cited by', async () => {
     renderDialog();
-    await allThree();
+    await waitFor(() => expect(requestExpand).toHaveBeenCalledTimes(3));
+    await answer('similar', [cand(1, [{ seed_id: 'v1', how: 'similar' }], { relatedness: 0.82 })]);
     const card = screen.getByTestId('cascade-card-10.1/1');
-    expect(within(card).queryByTestId('cascade-words-bar')).toBeNull();
-    expect(card).not.toHaveTextContent(/words|0\.\d\d.*0\.\d\d/);
-    expect(within(card).getByTestId('cascade-sim-10.1/1')).toHaveAttribute('data-state', 'loading');
-    await act(async () => { similarityCalls[0].resolve(new Map([['10.1/1', 0.9]])); });
-    const bar = within(card).getByTestId('cascade-similarity-bar');
+    const bar = within(card).getByTestId('cascade-relatedness-bar');
     expect(bar.className).toMatch(/bg-primary/);
-    expect(bar.style.width).toBe('90%');
-    expect(screen.getByTestId('cascade-sim-10.1/1')).toHaveTextContent('similarity0.90');
+    expect(bar.style.width).toBe('82%');
+    expect(screen.getByTestId('cascade-relatedness-10.1/1')).toHaveTextContent('relatedness0.82');
+    expect(card.querySelector('[data-state=loading]')).toBeNull();
+    expect(card).not.toHaveTextContent(/similarity/);
     const chips = within(screen.getByTestId('cascade-filters')).getAllByRole('button').map((b) => b.textContent);
     expect(chips).toEqual(['all', 'new only', 'cites', 'cited by']);
+    expect(screen.queryByTestId('source-similarity')).toBeNull();
   });
 
+  it('the most related come first; papers in the vault and near copies of yours last', async () => {
+    renderDialog();
+    await waitFor(() => expect(requestExpand).toHaveBeenCalledTimes(3));
+    await answer('citing', [
+      cand(1, [{ seed_id: 'v1', how: 'cites' }], { relatedness: 0.3 }),
+      cand(2, [{ seed_id: 'v1', how: 'cites' }], { relatedness: 0.9 }),
+      cand(3, [{ seed_id: 'v1', how: 'cites' }], { relatedness: 0.95, near_copy_of: 'v2' }),
+      cand(4, [{ seed_id: 'v1', how: 'cites' }], { relatedness: null }),
+    ]);
+    expect(screen.getAllByTestId(/^cascade-card-/).map((el) => el.dataset.testid)).toEqual(['cascade-card-10.1/2', 'cascade-card-10.1/1', 'cascade-card-10.1/4', 'cascade-card-10.1/3']);
+    const copy = screen.getByTestId('cascade-card-10.1/3');
+    expect(copy).toHaveTextContent('looks like yours');
+    expect(within(copy).getByText('looks like yours')).toHaveAttribute('title', expect.stringContaining('BERT'));
+    expect(within(copy).getByRole('button', { name: /add/ })).toBeEnabled();
+  });
   it('papers you ticked are the seeds, and the dialog says how many of the vault it uses', async () => {
     renderDialog({ initialSelection: ['v2'] });
     await waitFor(() => expect(requestExpand).toHaveBeenCalledTimes(3));
@@ -323,39 +288,18 @@ describe('CascadeExpansionDialog', () => {
   });
 
   // The one Semantic Scholar call has its own chip: waiting while it retries, retry if it gave up.
-  it('similarity has a chip: waiting while it retries, then done; a retry when it gave up', async () => {
-    renderDialog();
-    await allThree();
-    await waitFor(() => expect(requestSimilarity).toHaveBeenCalledTimes(1));
-    const chip = () => screen.getByTestId('source-similarity');
-    expect(chip()).toHaveTextContent('similarity…');
-    const { onWait } = similarityCalls[0].args[3] as { onWait: (ms: number) => void };
-    await act(async () => { onWait(5000); });
-    expect(chip()).toHaveTextContent('similarity · waiting…');
-    expect(screen.getByTestId('cascade-sim-10.1/1')).toHaveAttribute('data-state', 'loading');
-    await act(async () => { similarityCalls[0].reject(Object.assign(new Error('Semantic Scholar rate limit exceeded'), { status: 429 })); });
-    expect(chip().className).toMatch(/destructive/);
-    fireEvent.click(within(chip()).getByRole('button', { name: /retry/ }));
-    await waitFor(() => expect(requestSimilarity).toHaveBeenCalledTimes(2));
-    expect(screen.getByTestId('cascade-sim-10.1/1')).toHaveAttribute('data-state', 'loading');
-    await act(async () => { similarityCalls[1].resolve(new Map([['10.1/1', 0.8]])); });
-    expect(chip()).toHaveTextContent('similarity ✓');
-    expect(screen.getByTestId('cascade-sim-10.1/1')).toHaveTextContent('0.80');
-  });
 
   // Heavy use meets the shared provider limits: then, and only then, a tip to add your own key.
   it('a tip to add your own provider key shows when the shared limits bite, not before', async () => {
     renderDialog();
-    await allThree();
-    await waitFor(() => expect(requestSimilarity).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(requestExpand).toHaveBeenCalledTimes(3));
+    await answer('references', [cand(2, [{ seed_id: 'v1', how: 'cited_by' }])]);
     expect(screen.queryByTestId('cascade-key-tip')).toBeNull();
-    const { onWait } = similarityCalls[0].args[3] as { onWait: (ms: number) => void };
-    await act(async () => { onWait(5000); });
-    const tip = screen.getByTestId('cascade-key-tip');
-    expect(tip).toHaveTextContent(/your own semantic scholar or openalex key/);
+    await act(async () => { pending.find((p) => p.body.source === 'similar')!.reject(Object.assign(new Error('OpenAlex rate limit reached'), { code: 'openalex_rate_limited', status: 429 })); });
+    const tip = await screen.findByTestId('cascade-key-tip');
+    expect(tip).toHaveTextContent(/your own openalex key/);
     expect(within(tip).getByRole('link')).toHaveAttribute('href', '/profile-edit?tab=api-keys');
   });
-
   it('a source refused for the shared OpenAlex budget shows the tip too', async () => {
     renderDialog();
     await waitFor(() => expect(requestExpand).toHaveBeenCalledTimes(3));
@@ -380,13 +324,11 @@ describe('CascadeExpansionDialog', () => {
     localStorage.setItem('refhub_expand_count:user-1', '9');
     fetchProviderKeys.mockResolvedValue({ ...noKeys, keys: { ...noKeys.keys, openalex: { hint: 'abcd', status: 'ok', lastError: null, lastUsedAt: null, updatedAt: null } } });
     renderDialog();
-    await allThree();
-    await waitFor(() => expect(requestSimilarity).toHaveBeenCalledTimes(1));
-    const { onWait } = similarityCalls[0].args[3] as { onWait: (ms: number) => void };
-    await act(async () => { onWait(5000); });
+    await waitFor(() => expect(fetchProviderKeys).toHaveBeenCalled());
+    await waitFor(() => expect(requestExpand).toHaveBeenCalledTimes(3));
+    await act(async () => { pending.find((p) => p.body.source === 'citing')!.reject(Object.assign(new Error('budget'), { code: 'openalex_budget_exhausted', status: 429 })); });
     expect(screen.queryByTestId('cascade-key-tip')).toBeNull();
   });
-
   it("don't show again sticks", async () => {
     localStorage.setItem('refhub_expand_count:user-1', '5');
     const first = renderDialog();
