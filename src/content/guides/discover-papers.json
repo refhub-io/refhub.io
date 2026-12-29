@@ -22,7 +22,7 @@
         },
         {
           "title": "one list, as it arrives",
-          "text": "refhub looks in three places at once: the papers yours cite (**references**), the papers citing yours (**citing**) and papers semantic scholar recommends (**similar**). cards appear as each answers; the chips above the list show what's still on its way.",
+          "text": "refhub looks in three places at once: the papers yours cite (**references**), the papers citing yours (**citing**: the most cited and the newest) and papers related to yours (**similar**). cards appear as each answers; the chips above the list show what's still on its way, and **similarity** fills in last.",
           "image": "02-loading"
         },
         {
