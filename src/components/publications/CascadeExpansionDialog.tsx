@@ -26,7 +26,7 @@ const FILTERS: { value: Filter; label: string }[] = [
 type Sort = 'best' | 'similar' | 'year' | 'citations';
 type SourceState = { state: 'loading' | 'done' | 'error'; error?: string };
 /** A round's similarity: its last call, once every source is in (none for a topic round, which has no seeds). */
-type Similarity = { state: 'loading' | 'done' | 'error'; scores: Map<string, number | null> };
+type Similarity = { state: 'loading' | 'waiting' | 'done' | 'error'; scores: Map<string, number | null>; error?: string };
 interface Round { body: { seeds?: string[]; topic?: string }; sources: Partial<Record<ExpandSource, SourceState>>; lists: Partial<Record<ExpandSource, Candidate[]>>; similarity?: Similarity }
 
 export interface CascadeVaultPaper { id: string; title: string | null; abstract?: string | null; year?: number | null; created_at?: string | null }
@@ -105,24 +105,29 @@ export function CascadeExpansionDialog({ open, onOpenChange, vaultId, vaultName,
 
   const corpus = useMemo(() => matchCorpus(vaultPapers, seeds), [vaultPapers, seeds]);
 
-  // Each round's similarity, once its sources have all answered (or failed) and one found something.
+  // A round's similarity: its last call, through a small queue (waits and retries on a refusal).
+  const runSimilarity = useCallback((n: 1 | 2, r: Round) => {
+    const cards = similarityPapers(rankCandidates(mergeCandidates(Object.values(r.lists) as Candidate[][]), corpus, n));
+    const setSimilarity = (similarity: Similarity) => setRounds((prev) => (prev[n] === undefined ? prev : { ...prev, [n]: { ...prev[n]!, similarity } }));
+    if (cards.keys.length === 0) { setSimilarity({ state: 'done', scores: new Map() }); return; }
+    const signal = controller.current?.signal;
+    setSimilarity({ state: 'loading', scores: new Map() });
+    requestSimilarity(vaultId, r.body.seeds, cards, { signal, onWait: () => { if (!signal?.aborted) setSimilarity({ state: 'waiting', scores: new Map() }); } }).then(
+      (scores) => { if (!signal?.aborted) setSimilarity({ state: 'done', scores }); },
+      (error: Error) => { if (!signal?.aborted) setSimilarity({ state: 'error', scores: new Map(), error: error.message }); },
+    );
+  }, [corpus, vaultId]);
+
+  // Once a round's sources have all answered (or failed) and one found something.
   useEffect(() => {
     for (const n of [1, 2] as const) {
       const r = rounds[n];
       if (!r || r.similarity || r.body.topic) continue;
       const settled = SOURCES.every((src) => r.sources[src] && r.sources[src]!.state !== 'loading');
       if (!settled || !SOURCES.some((src) => r.sources[src]?.state === 'done')) continue;
-      const cards = similarityPapers(rankCandidates(mergeCandidates(Object.values(r.lists) as Candidate[][]), corpus, n));
-      const setSimilarity = (similarity: Similarity) => setRounds((prev) => (prev[n] === undefined ? prev : { ...prev, [n]: { ...prev[n]!, similarity } }));
-      if (cards.keys.length === 0) { setSimilarity({ state: 'done', scores: new Map() }); continue; }
-      const signal = controller.current?.signal;
-      setSimilarity({ state: 'loading', scores: new Map() });
-      requestSimilarity(vaultId, r.body.seeds, cards, signal).then(
-        (scores) => { if (!signal?.aborted) setSimilarity({ state: 'done', scores }); },
-        () => { if (!signal?.aborted) setSimilarity({ state: 'error', scores: new Map() }); },
-      );
+      runSimilarity(n, r);
     }
-  }, [rounds, corpus, vaultId]);
+  }, [rounds, runSimilarity]);
   const ranked = useMemo(() => {
     const r = rounds[tab];
     return r ? rankCandidates(mergeCandidates(Object.values(r.lists) as Candidate[][]), corpus, tab) : [];
@@ -180,7 +185,7 @@ export function CascadeExpansionDialog({ open, onOpenChange, vaultId, vaultName,
   const round = rounds[tab];
   const similarityOf = (c: RoundCandidate): number | null | 'loading' => {
     if (!round || round.body.topic) return null;
-    if (!round.similarity || round.similarity.state === 'loading') return 'loading';
+    if (!round.similarity || round.similarity.state === 'loading' || round.similarity.state === 'waiting') return 'loading';
     return round.similarity.scores.get(c.key) ?? null;
   };
   const roundLoading = !!round && (round.body.topic ? round.sources.similar?.state === 'loading' : SOURCES.some((src) => !round.sources[src] || round.sources[src]!.state === 'loading'));
@@ -237,6 +242,18 @@ export function CascadeExpansionDialog({ open, onOpenChange, vaultId, vaultName,
                     </span>
                   );
                 })}
+                {round && !round.body.topic && (() => {
+                  const sim = round.similarity;
+                  return (
+                    <span data-testid="source-similarity" className={cn('flex items-center gap-1 rounded-md border px-2 py-0.5 font-mono text-[10.5px]',
+                      sim?.state === 'error' ? 'border-destructive/50 text-destructive' : 'border-border text-muted-foreground')}>
+                      {sim?.state === 'done' ? 'similarity ✓' : sim?.state === 'waiting' ? 'similarity · waiting…' : sim?.state === 'error' ? 'similarity' : 'similarity…'}
+                      {sim?.state === 'error' && (
+                        <button type="button" className="underline" title={sim.error} onClick={() => runSimilarity(tab, round)}>retry</button>
+                      )}
+                    </span>
+                  );
+                })()}
                 </div>
               </div>
               <div className="flex items-center gap-1.5">

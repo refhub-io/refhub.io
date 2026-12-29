@@ -111,15 +111,30 @@ describe('cascadeExpansion', () => {
     expect(scores).toEqual(new Map([['a', 0.9], ['b', null]]));
   });
 
-  it('requestSimilarity waits 2 s and tries once more on a 429 (the round\'s sources just used the rate limit)', async () => {
+  // One Semantic Scholar key for everyone: a refusal waits and tries again (5, 10, 20 s) before
+  // it's a failure, and says it's waiting.
+  it('requestSimilarity waits 5, 10 and 20 s on a 429, saying so, before it gives up', async () => {
     const limited = () => new Response(JSON.stringify({ error: { code: 'semantic_scholar_rate_limited', message: 'slow down' } }), { status: 429 });
-    const fetchMock = vi.fn().mockResolvedValueOnce(limited()).mockResolvedValueOnce(new Response(JSON.stringify({ data: [{ similarity: 0.5 }], meta: {} }), { status: 200 }));
+    const ok = () => new Response(JSON.stringify({ data: [{ similarity: 0.5 }], meta: {} }), { status: 200 });
+    const fetchMock = vi.fn().mockResolvedValueOnce(limited()).mockResolvedValueOnce(limited()).mockResolvedValueOnce(ok());
     vi.stubGlobal('fetch', fetchMock);
-    const sleep = vi.fn(async () => {});
-    expect(await requestSimilarity('v1', ['s1'], { keys: ['a'], papers: [{ doi: 'a' }] }, undefined, sleep)).toEqual(new Map([['a', 0.5]]));
-    expect(sleep).toHaveBeenCalledWith(2000);
-    fetchMock.mockReset().mockResolvedValue(limited());
-    await expect(requestSimilarity('v1', ['s1'], { keys: ['a'], papers: [{ doi: 'a' }] }, undefined, sleep)).rejects.toMatchObject({ status: 429 });
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    const sleep = vi.fn(async (_ms: number) => {});
+    const onWait = vi.fn((_ms: number) => {});
+    expect(await requestSimilarity('v1', ['s1'], { keys: ['a'], papers: [{ doi: 'a' }] }, { sleep, onWait })).toEqual(new Map([['a', 0.5]]));
+    expect(sleep.mock.calls.map(([ms]) => ms)).toEqual([5000, 10000]);
+    expect(onWait.mock.calls.map(([ms]) => ms)).toEqual([5000, 10000]);
+    fetchMock.mockReset().mockImplementation(async () => limited());
+    sleep.mockClear();
+    await expect(requestSimilarity('v1', ['s1'], { keys: ['a'], papers: [{ doi: 'a' }] }, { sleep })).rejects.toMatchObject({ status: 429 });
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+    expect(sleep.mock.calls.map(([ms]) => ms)).toEqual([5000, 10000, 20000]);
   });
+
+  it('requestSimilarity doesn\'t retry other errors', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ error: { code: 'semantic_scholar_unavailable', message: 'down' } }), { status: 503 }));
+    vi.stubGlobal('fetch', fetchMock);
+    await expect(requestSimilarity('v1', ['s1'], { keys: ['a'], papers: [{ doi: 'a' }] }, { sleep: async () => {} })).rejects.toMatchObject({ status: 503 });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
 });

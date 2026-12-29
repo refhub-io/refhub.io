@@ -74,28 +74,32 @@ export function similarityPapers(ranked: RoundCandidate[], max = MAX_SIMILARITY_
   return { keys, papers };
 }
 
+/** Waits before each retry of a refused similarity call: one Semantic Scholar key serves everyone. */
+export const SIMILARITY_RETRY_WAITS_MS = [5000, 10000, 20000];
+
 /**
- * A round's similarity, its last call: one score per card key (null without an embedding). The
- * round's sources have just used Semantic Scholar's one-a-second limit, so a 429 waits 2 s and tries
- * once more.
+ * A round's similarity, its last call and its only Semantic Scholar one: a score per card key (null
+ * without an embedding). A refusal (429) waits and tries again, 5, 10 and 20 s, telling `onWait`,
+ * before it's the answer.
  */
 export async function requestSimilarity(
   vaultId: string,
   seeds: string[] | undefined,
   { keys, papers }: { keys: string[]; papers: ({ doi: string } | { s2: string })[] },
-  signal?: AbortSignal,
-  sleep: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms)),
+  { signal, onWait, sleep = (ms) => new Promise((r) => setTimeout(r, ms)) }: { signal?: AbortSignal; onWait?: (ms: number) => void; sleep?: (ms: number) => Promise<void> } = {},
 ): Promise<Map<string, number | null>> {
   const body = { source: 'similarity', ...(seeds ? { seeds } : {}), papers };
-  let answer: { data: { similarity: number | null }[] };
-  try {
-    answer = await postExpand<{ similarity: number | null }[]>(vaultId, body, signal);
-  } catch (error) {
-    if (!(error instanceof ExpandError) || error.status !== 429 || signal?.aborted) throw error;
-    await sleep(2000);
-    answer = await postExpand<{ similarity: number | null }[]>(vaultId, body, signal);
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const answer = await postExpand<{ similarity: number | null }[]>(vaultId, body, signal);
+      return new Map(keys.map((key, i) => [key, answer.data[i]?.similarity ?? null]));
+    } catch (error) {
+      const wait = SIMILARITY_RETRY_WAITS_MS[attempt];
+      if (!(error instanceof ExpandError) || error.status !== 429 || wait === undefined || signal?.aborted) throw error;
+      onWait?.(wait);
+      await sleep(wait);
+    }
   }
-  return new Map(keys.map((key, i) => [key, answer.data[i]?.similarity ?? null]));
 }
 
 const bareDoi = (doi: string | null | undefined) =>

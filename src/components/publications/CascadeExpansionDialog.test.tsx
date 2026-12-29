@@ -312,4 +312,25 @@ describe('CascadeExpansionDialog', () => {
     const origin = within(card).getByRole('button', { name: /from round 1/ });
     expect(origin.className).toMatch(/truncate/);
   });
+
+  // The one Semantic Scholar call has its own chip: waiting while it retries, retry if it gave up.
+  it('similarity has a chip: waiting while it retries, then done; a retry when it gave up', async () => {
+    renderDialog();
+    await allThree();
+    await waitFor(() => expect(requestSimilarity).toHaveBeenCalledTimes(1));
+    const chip = () => screen.getByTestId('source-similarity');
+    expect(chip()).toHaveTextContent('similarity…');
+    const { onWait } = similarityCalls[0].args[3] as { onWait: (ms: number) => void };
+    await act(async () => { onWait(5000); });
+    expect(chip()).toHaveTextContent('similarity · waiting…');
+    expect(screen.getByTestId('cascade-sim-10.1/1')).toHaveAttribute('data-state', 'loading');
+    await act(async () => { similarityCalls[0].reject(Object.assign(new Error('Semantic Scholar rate limit exceeded'), { status: 429 })); });
+    expect(chip().className).toMatch(/destructive/);
+    fireEvent.click(within(chip()).getByRole('button', { name: /retry/ }));
+    await waitFor(() => expect(requestSimilarity).toHaveBeenCalledTimes(2));
+    expect(screen.getByTestId('cascade-sim-10.1/1')).toHaveAttribute('data-state', 'loading');
+    await act(async () => { similarityCalls[1].resolve(new Map([['10.1/1', 0.8]])); });
+    expect(chip()).toHaveTextContent('similarity ✓');
+    expect(screen.getByTestId('cascade-sim-10.1/1')).toHaveTextContent('0.80');
+  });
 });
