@@ -6,6 +6,7 @@ import { getBackendApiBaseUrl } from '@/lib/apiKeys';
 import { normalizeBiblioString } from '@/lib/dupeDetection';
 import { paperTopicalWords } from '@/lib/tagSuggestions';
 import { tfidfSimilarities } from '@/lib/tfidf';
+import { getValidHttpUrl } from '@/lib/safeUrl';
 
 export type ExpandSource = 'references' | 'citing' | 'similar';
 export interface CandidateLink { seed_id: string; how: 'cites' | 'cited_by' | 'similar' }
@@ -66,13 +67,24 @@ export async function requestExpand(
 const bareDoi = (doi: string | null | undefined) =>
   String(doi ?? '').trim().replace(/^https?:\/\/(dx\.)?doi\.org\//i, '').replace(/^doi:\s*/i, '').toLowerCase() || null;
 
+/** Where to read a found paper before adding it: its DOI, else its OpenAlex or Semantic Scholar page. */
+export function candidatePaperUrl(paper: Candidate['paper']): string | null {
+  const doi = bareDoi(paper.doi);
+  const openalex = paper.ids.openalex?.trim();
+  const s2 = paper.ids.s2?.trim();
+  const url = doi ? `https://doi.org/${doi}`
+    : openalex ? (/^https?:/i.test(openalex) ? openalex : `https://openalex.org/${openalex}`)
+    : s2 ? `https://www.semanticscholar.org/paper/${s2}` : null;
+  return getValidHttpUrl(url);
+}
+
 /** One key per paper: its DOI however written, else a provider id, else its title. */
 export function candidateKey(c: Candidate): string {
   return bareDoi(c.paper.doi)
     ?? (c.paper.ids.openalex ? `oa:${c.paper.ids.openalex}` : c.paper.ids.s2 ? `s2:${c.paper.ids.s2}` : `t:${normalizeBiblioString(c.paper.title ?? '')}`);
 }
 
-/** The sources' answers as one list: a paper found twice keeps every link and its in-vault flag. */
+/** The sources' answers as one list: a paper found twice keeps every link, its in-vault flag and its best relatedness. */
 export function mergeCandidates(lists: Candidate[][]): Candidate[] {
   const byKey = new Map<string, Candidate>();
   for (const c of lists.flat()) {
@@ -81,6 +93,9 @@ export function mergeCandidates(lists: Candidate[][]): Candidate[] {
     if (!seen) { byKey.set(key, { ...c, links: [...c.links], paper: { ...c.paper, ids: { ...c.paper.ids } } }); continue; }
     for (const l of c.links) if (!seen.links.some((x) => x.seed_id === l.seed_id && x.how === l.how)) seen.links.push(l);
     seen.in_vault = seen.in_vault ?? c.in_vault;
+    seen.near_copy_of = seen.near_copy_of ?? c.near_copy_of;
+    // only openalex scores relatedness: a paper semantic scholar answered first keeps openalex's score
+    if (c.relatedness != null && (seen.relatedness == null || c.relatedness > seen.relatedness)) seen.relatedness = c.relatedness;
     seen.paper.ids = { ...c.paper.ids, ...seen.paper.ids };
   }
   return [...byKey.values()];

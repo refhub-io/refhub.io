@@ -28,7 +28,13 @@ const FILTERS: { value: Filter; label: string }[] = [
 ];
 type Sort = 'best' | 'year' | 'citations';
 type SourceState = { state: 'loading' | 'done' | 'error'; error?: string; code?: string };
-interface Round { body: { seeds?: string[]; topic?: string }; sources: Partial<Record<ExpandSource, SourceState>>; lists: Partial<Record<ExpandSource, Candidate[]>> }
+interface Round {
+  body: { seeds?: string[]; topic?: string }; sources: Partial<Record<ExpandSource, SourceState>>; lists: Partial<Record<ExpandSource, Candidate[]>>;
+  /** The vault papers the round's word match is ranked against, as they were when it started: adding a paper doesn't reorder the list being read. */
+  corpus: CascadeVaultPaper[];
+  /** How many papers seeds could be picked from when it started (a paper added meanwhile isn't one left out). */
+  poolSize: number;
+}
 
 export interface CascadeVaultPaper { id: string; title: string | null; abstract?: string | null; year?: number | null; created_at?: string | null }
 export interface AddPaperData { title: string | null; authors: string[]; year: number | null; doi: string | null; url: string | null; abstract: string | null; journal: string | null; publication_type: string }
@@ -55,6 +61,8 @@ export function CascadeExpansionDialog({ open, onOpenChange, vaultId, vaultName,
   const [maxSeeds, setMaxSeeds] = useState(DEFAULT_MAX_SEEDS);
   const [seeds, setSeeds] = useState<string[]>(() => defaultSeeds(seedPapers, relations, initialSelection, DEFAULT_MAX_SEEDS));
   const [pickingSeeds, setPickingSeeds] = useState(false);
+  const latestInputs = useRef({ vaultPapers, seeds, seedPapers });
+  latestInputs.current = { vaultPapers, seeds, seedPapers };
   const [rounds, setRounds] = useState<{ 1?: Round; 2?: Round }>({});
   const [tab, setTab] = useState<1 | 2>(1);
   const [filter, setFilter] = useState<Filter>('all');
@@ -91,7 +99,9 @@ export function CascadeExpansionDialog({ open, onOpenChange, vaultId, vaultName,
   const startRound = useCallback((round: 1 | 2, body: Round['body']) => {
     controller.current?.abort();
     controller.current = new AbortController();
-    setRounds((prev) => ({ ...(round === 1 ? {} : prev), [round]: { body, sources: {}, lists: {} } }));
+    const corpus = matchCorpus(latestInputs.current.vaultPapers, body.seeds ?? latestInputs.current.seeds);
+    const poolSize = latestInputs.current.seedPapers.length;
+    setRounds((prev) => ({ ...(round === 1 ? {} : prev), [round]: { body, sources: {}, lists: {}, corpus, poolSize } }));
     setTab(round);
     for (const source of body.topic ? (['similar'] as ExpandSource[]) : SOURCES) ask(round, source, body);
   }, [ask]);
@@ -104,12 +114,10 @@ export function CascadeExpansionDialog({ open, onOpenChange, vaultId, vaultName,
   }, [open]);
   useEffect(() => () => controller.current?.abort(), []);
 
-  const corpus = useMemo(() => matchCorpus(vaultPapers, seeds), [vaultPapers, seeds]);
-
   const ranked = useMemo(() => {
     const r = rounds[tab];
-    return r ? rankCandidates(mergeCandidates(Object.values(r.lists) as Candidate[][]), corpus, tab) : [];
-  }, [rounds, tab, corpus]);
+    return r ? rankCandidates(mergeCandidates(Object.values(r.lists) as Candidate[][]), r.corpus, tab) : [];
+  }, [rounds, tab]);
   const shown = useMemo(() => {
     const kept = ranked.filter((c) => (filter === 'all' || (filter === 'new' ? !c.in_vault : c.links.some((l) => l.how === filter)))
       && (minRelatedness === 0 || (c.relatedness ?? -1) >= minRelatedness));
@@ -163,8 +171,10 @@ export function CascadeExpansionDialog({ open, onOpenChange, vaultId, vaultName,
   // The shared provider limits bit this round: the place to suggest a key of one's own.
   const limitsBit = !!round && Object.values(round.sources).some((src) => src?.state === 'error' && /rate_limited|budget_exhausted/.test(src.code ?? ''));
   const roundLoading = !!round && (round.body.topic ? round.sources.similar?.state === 'loading' : SOURCES.some((src) => !round.sources[src] || round.sources[src]!.state === 'loading'));
-  // The seeds are a subset (a selection, or the cap): say so, and let them be changed.
-  const seedsAreSubset = seedPapers.length > maxSeeds || (seeds.length > 0 && seeds.length < seedPapers.length);
+  // The seeds are a subset (a selection, or the cap): say so, and let them be changed. Counted against the
+  // papers there when the round started, so a paper added meanwhile doesn't put a row above the list.
+  const pool = rounds[1]?.poolSize ?? seedPapers.length;
+  const seedsAreSubset = pool > maxSeeds || (seeds.length > 0 && seeds.length < pool);
   const round2Seeds = addedInRound1.slice(0, maxSeeds).map((a) => a.id);
 
   return (
