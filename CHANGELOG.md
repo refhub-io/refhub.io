@@ -6,6 +6,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.36.1] - 2027-01-02
+
+### Changed
+- **meet-bibbi's picture is bibbi doing a lab experiment**, on the pink tile like every other bibbi, filling the hero's frame (a new `fill` size: square, the frame's width), with the tilted outline following the tile. It matches the page's "preview" and was picked over the light bulb from an a/b render.
+
+### Removed
+- **The old `idea.webp` and `thinking.webp` pictures** and their responsive copies: nothing uses them since the bibbi reactions replaced them. The image component's test uses the remaining pictures instead.
+
 ## [3.36.0] - 2027-01-02
 
 ### Added

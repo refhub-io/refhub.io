@@ -3,13 +3,13 @@ import { fireEvent, render } from '@testing-library/react';
 import { ProgressiveImage } from './ProgressiveImage';
 import manifest from '@/generated/image-manifest.json';
 
-const IDEA = '/assets/bibbi/idea.webp';
+const IDEA = '/assets/bibbi/reading.webp';
 
 describe('ProgressiveImage', () => {
   it('holds the picture\'s exact shape before anything loads, so nothing shifts', () => {
     const { container } = render(<ProgressiveImage src={IDEA} alt="" className="size-28 rounded-full" />);
     const box = container.firstElementChild as HTMLElement;
-    expect(box.style.aspectRatio).toBe('1254 / 1254');
+    expect(box.style.aspectRatio).toBe('1024 / 1024');
     expect(box.className).toContain('size-28');
     expect(box.className).toContain('rounded-full');
   });
@@ -28,8 +28,8 @@ describe('ProgressiveImage', () => {
   it('offers every generated size, and loads lazily unless it is the main picture', () => {
     const { container, rerender } = render(<ProgressiveImage src={IDEA} alt="x" className="size-28" sizes="112px" />);
     const picture = container.querySelector('img[alt="x"]') as HTMLImageElement;
-    expect(picture.getAttribute('srcset')).toContain('/assets/responsive/bibbi/idea-240.webp 240w');
-    expect(picture.getAttribute('srcset')).toContain(`${IDEA} 1254w`);
+    expect(picture.getAttribute('srcset')).toContain('/assets/responsive/bibbi/reading-240.webp 240w');
+    expect(picture.getAttribute('srcset')).toContain(`${IDEA} 1024w`);
     expect(picture.getAttribute('sizes')).toBe('112px');
     expect(picture.getAttribute('loading')).toBe('lazy');
     rerender(<ProgressiveImage src={IDEA} alt="x" className="size-28" priority />);
@@ -45,7 +45,7 @@ describe('ProgressiveImage', () => {
 
   it('keeps the placeholder if the picture fails to load', () => {
     // a picture no other test has loaded (pictures shown once start sharp)
-    const { container } = render(<ProgressiveImage src="/assets/bibbi/reading.webp" alt="x" className="size-28" />);
+    const { container } = render(<ProgressiveImage src="/assets/bibbi/laptop.webp" alt="x" className="size-28" />);
     fireEvent.error(container.querySelector('img[alt="x"]') as HTMLImageElement);
     expect((container.firstElementChild as HTMLElement).dataset.loaded).toBe('false');
   });
@@ -71,7 +71,7 @@ describe('ProgressiveImage', () => {
     Object.defineProperty(HTMLImageElement.prototype, 'complete', { configurable: true, get: () => true });
     Object.defineProperty(HTMLImageElement.prototype, 'naturalWidth', { configurable: true, get: () => 600 });
     try {
-      const { container } = render(<ProgressiveImage src="/assets/bibbi/thinking.webp" alt="bibbi thinking" priority />);
+      const { container } = render(<ProgressiveImage src="/assets/bibbi/curious.webp" alt="bibbi curious" priority />);
       const picture = container.querySelector('img:not([aria-hidden])') as HTMLImageElement;
       expect(picture.className).toContain('opacity-100');
       expect(picture.className).not.toContain('transition-');
