@@ -14,6 +14,7 @@ export const BIBBI_REACTIONS = {
   'hugging-heart': '/assets/bibbi/reactions/hugging-heart.webp',
   'import-complete': '/assets/bibbi/reactions/import-complete.webp',
   'import-export': '/assets/bibbi/reactions/import-export.webp',
+  'lab-experiment': '/assets/bibbi/reactions/lab-experiment.webp',
   'lightbulb-idea': '/assets/bibbi/reactions/lightbulb-idea.webp',
   microscope: '/assets/bibbi/reactions/microscope.webp',
   'overwhelmed-melting': '/assets/bibbi/reactions/overwhelmed-melting.webp',
@@ -36,6 +37,8 @@ export const BIBBI_SIZES = {
   xl: { className: 'size-40', px: 160 },
   /** A page's main picture (the sign-in page). */
   hero: { className: 'size-80', px: 320 },
+  /** Fills a hero frame that sizes itself with the screen (meet-bibbi), square. Only for large frames. */
+  fill: { className: 'w-full aspect-square', px: 352 },
 } as const;
 
 /** The tile bibbi sits on, the same in both themes. The error screen draws it too, without React's image component. */

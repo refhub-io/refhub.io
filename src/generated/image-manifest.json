@@ -22,45 +22,6 @@
       }
     ]
   },
-  "/assets/bibbi/idea.webp": {
-    "width": 1254,
-    "height": 1254,
-    "placeholder": "data:image/webp;base64,UklGRoQAAABXRUJQVlA4IHgAAABwAgCdASoQABAAA4BaJaACdAdwLeMtl46PeKFwAP7zgJNOU45/b+ynpZ+dj7pKsz68RgCmsXHMcHz6Agp5G3vwwER6YfMYh6npEH4j0f0uuTcMYzrPG7dRBGk3C+A9Y9mJG7UNcM5C23+1LZ6cOd2C3o+ygTzQAAA=",
-    "srcset": [
-      {
-        "src": "/assets/responsive/bibbi/idea-96.webp",
-        "width": 96
-      },
-      {
-        "src": "/assets/responsive/bibbi/idea-160.webp",
-        "width": 160
-      },
-      {
-        "src": "/assets/responsive/bibbi/idea-240.webp",
-        "width": 240
-      },
-      {
-        "src": "/assets/responsive/bibbi/idea-320.webp",
-        "width": 320
-      },
-      {
-        "src": "/assets/responsive/bibbi/idea-480.webp",
-        "width": 480
-      },
-      {
-        "src": "/assets/responsive/bibbi/idea-640.webp",
-        "width": 640
-      },
-      {
-        "src": "/assets/responsive/bibbi/idea-960.webp",
-        "width": 960
-      },
-      {
-        "src": "/assets/bibbi/idea.webp",
-        "width": 1254
-      }
-    ]
-  },
   "/assets/bibbi/laptop.webp": {
     "width": 768,
     "height": 768,
@@ -505,6 +466,37 @@
       }
     ]
   },
+  "/assets/bibbi/reactions/lab-experiment.webp": {
+    "width": 640,
+    "height": 640,
+    "placeholder": "data:image/webp;base64,UklGRjoBAABXRUJQVlA4WAoAAAAQAAAADwAADwAAQUxQSJ4AAAABgGJt2zLlGXd3n0nuso0BOsndnaQJonv2xgrcFqCJRB1J6O+yhIiYAIgZ0QESAB42V2uy7fnvvcvW7mRpSk0QzBFXgsWibbDUQi1+hiJBsF8QHzIAulyN5eud+DMAkc/f1V8GQRCHAOaIuwW2p8t5I1AhuPvPiQ0gWuMi/okjYI/g2ygDvbxWAGC5trO9tbm5sbFWnWb4NsG57mIIBVZQOCB2AAAAkAIAnQEqEAAQAAOAWiWwAnQGLQcD6+aWa477rQAA/tlgkbcAKIfBnU0Ub2gnnE3Lld5xw77SekMuW4Cl8oLRa2uxRfRHaXYHIrUMqzVFQCSARNlfn75Dt+CEWl3/qGKMcp0ndS0UySFLi9SkJW7h2g5p6LXAAA==",
+    "srcset": [
+      {
+        "src": "/assets/responsive/bibbi/reactions/lab-experiment-96.webp",
+        "width": 96
+      },
+      {
+        "src": "/assets/responsive/bibbi/reactions/lab-experiment-160.webp",
+        "width": 160
+      },
+      {
+        "src": "/assets/responsive/bibbi/reactions/lab-experiment-240.webp",
+        "width": 240
+      },
+      {
+        "src": "/assets/responsive/bibbi/reactions/lab-experiment-320.webp",
+        "width": 320
+      },
+      {
+        "src": "/assets/responsive/bibbi/reactions/lab-experiment-480.webp",
+        "width": 480
+      },
+      {
+        "src": "/assets/bibbi/reactions/lab-experiment.webp",
+        "width": 640
+      }
+    ]
+  },
   "/assets/bibbi/reactions/lightbulb-idea.webp": {
     "width": 640,
     "height": 640,
@@ -882,29 +874,6 @@
       {
         "src": "/assets/bibbi/reading.webp",
         "width": 1024
-      }
-    ]
-  },
-  "/assets/bibbi/thinking.webp": {
-    "width": 320,
-    "height": 320,
-    "placeholder": "data:image/webp;base64,UklGRoQAAABXRUJQVlA4IHgAAACQAgCdASoQABAAA4BaJbACdAYuHqc2SfJB8t5egAD+879h68zSgZBP5sVx9ULE/3JlxA+vGHTSiVndEvUouoTzS7xn2taqovJmB/4zJHz4L1AD+12Ld4H8idxxCGrqbcm6gnjUzWo1F8DtLQIyF0aUShFMpudiQAA=",
-    "srcset": [
-      {
-        "src": "/assets/responsive/bibbi/thinking-96.webp",
-        "width": 96
-      },
-      {
-        "src": "/assets/responsive/bibbi/thinking-160.webp",
-        "width": 160
-      },
-      {
-        "src": "/assets/responsive/bibbi/thinking-240.webp",
-        "width": 240
-      },
-      {
-        "src": "/assets/bibbi/thinking.webp",
-        "width": 320
       }
     ]
   },

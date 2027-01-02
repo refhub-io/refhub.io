@@ -30,6 +30,20 @@ it('previews the three tools by keyboard without asking for a key or a prompt', 
   expect(screen.getByText(/refhub items search/)).toBeVisible();
 });
 
+it("greets with bibbi doing a lab experiment, on the pink tile, as the page's one large picture", () => {
+  vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+  render(<MemoryRouter><Bibbi /></MemoryRouter>);
+  const tiles = document.querySelectorAll('[data-bibbi-reaction]');
+  expect(tiles).toHaveLength(1);
+  const tile = tiles[0];
+  expect(tile.getAttribute('data-bibbi-reaction')).toBe('lab-experiment');
+  expect(tile.querySelector('img[src="/assets/bibbi/reactions/lab-experiment.webp"]')!.getAttribute('alt')).toMatch(/bibbi/);
+  // it fills the hero's frame, and the tilted outline follows the tile's shape
+  expect(tile.className).toContain('w-full');
+  expect(tile.parentElement!.querySelector('[aria-hidden="true"].absolute')!.className).toContain('rounded-[30%]');
+  expect(document.querySelector('img[src*="bibbi/idea"]')).toBeNull();
+});
+
 it('links a signed-in visitor straight to the chat', () => {
   vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
   auth.value = { user: { id: 'u1' } };
