@@ -286,17 +286,17 @@ export function DuplicateCheckDialog({
         <span className="w-10 text-right text-xs text-muted-foreground">{Math.round(config.threshold * 100)}%</span>
       </div>
 
-      <p className="text-xs text-muted-foreground">// exact_doi_matches_always_score_100%</p>
+      <p className="text-xs text-muted-foreground">// same doi = 100%</p>
 
       <Button onClick={runScan} variant="glow" className="w-full font-mono">
         <Search className="mr-2 h-4 w-4" />
-        {inVault ? `scan_vault (${originals.length} papers)` : `scan_library (${originals.length.toLocaleString()} of your papers)`}
+        {inVault ? `scan_vault (${originals.length} papers)` : `scan_library (${originals.length.toLocaleString()} papers)`}
       </Button>
       {/* all_papers also lists copies in vaults (shared with you, or with no paper of their own in your
           library): a library merge can't take them, so they're merged in their vault instead */}
       {!inVault && publications.length > originals.length && (
         <p className="text-xs text-muted-foreground">
-          // {(publications.length - originals.length).toLocaleString()} copies in vaults aren't scanned here: they aren't papers of your own library. run find_duplicates in their vault to merge them there.
+          // {(publications.length - originals.length).toLocaleString()} vault copies aren't scanned: merge them in their vault
         </p>
       )}
     </div>
@@ -309,14 +309,14 @@ export function DuplicateCheckDialog({
           <ArrowLeft className="mr-1 h-4 w-4" /> tune
         </Button>
         <span className="text-xs text-muted-foreground">
-          {visibleCandidates.length} candidate_pair{visibleCandidates.length === 1 ? '' : 's'}
+          {visibleCandidates.length} match{visibleCandidates.length === 1 ? '' : 'es'}
         </span>
       </div>
 
       {visibleCandidates.length === 0 ? (
         <div className="py-10 text-center">
           <BibbiReaction mood="approval" size="md" className="mb-3" />
-          <p className="text-sm text-muted-foreground">// no_duplicates_found_above_threshold</p>
+          <p className="text-sm text-muted-foreground">// no duplicates found</p>
         </div>
       ) : (
         <ScrollArea className="sm:h-[420px] sm:pr-3">
@@ -379,7 +379,7 @@ export function DuplicateCheckDialog({
         </Button>
 
         <div className="space-y-1">
-          <Label className="text-xs text-muted-foreground">// which one to keep (it keeps its id; pick the details that differ below)</Label>
+          <Label className="text-xs text-muted-foreground">// which to keep</Label>
           <MergeCandidateCards
             left={active.left}
             right={active.right}
@@ -394,7 +394,7 @@ export function DuplicateCheckDialog({
         <div data-merge-fields className="sm:max-h-[300px] sm:overflow-y-auto sm:pr-3 sm:[scrollbar-gutter:stable]">
           <div className="space-y-3">
             {conflicts.length === 0 ? (
-              <p className="text-xs text-muted-foreground">// no_field_conflicts — metadata merges cleanly</p>
+              <p className="text-xs text-muted-foreground">// no differing fields</p>
             ) : (
               conflicts.map((conflict) => (
                 <div key={conflict.field} className="rounded-lg border-2 p-2 text-xs">
@@ -431,7 +431,7 @@ export function DuplicateCheckDialog({
             {vaultConflicts.length > 0 && (
               <div className="space-y-2 border-t pt-3">
                 <p className="text-xs text-muted-foreground">
-                  // both_papers_live_in_these_vaults — pick whose notes/tags survive per vault
+                  // in both: whose notes and tags stay
                 </p>
                 {vaultConflicts.map((conflict) => (
                   <div key={conflict.vault_id} className="rounded-lg border-2 p-2 text-xs">
@@ -464,7 +464,7 @@ export function DuplicateCheckDialog({
         {/* what the merge changes, in the same place in both modes */}
         {!inVault && (
           <p className="rounded-lg border-2 p-2 text-xs text-muted-foreground">
-            merges in your library: every vault holding either paper then shows the kept one.
+            every vault holding either then shows the kept one.
           </p>
         )}
         {inVault && (
@@ -480,10 +480,10 @@ export function DuplicateCheckDialog({
               <Label htmlFor="dupe-also-library" className="font-mono text-xs font-semibold">also merge in all_papers</Label>
               <p className="text-muted-foreground">
                 {libraryContext == null
-                  ? 'checking your library…'
+                  ? 'checking…'
                   : libraryPlan
-                    ? 'merges the two papers in your library too: every other vault holding either then shows the kept one. off: only this vault changes.'
-                    : 'available only when both copies come from two different papers in your library. only this vault changes.'}
+                    ? 'every vault then shows the kept paper.'
+                    : 'only for copies of two different library papers.'}
               </p>
             </div>
           </div>
@@ -525,9 +525,9 @@ export function DuplicateCheckDialog({
         <DialogHeader className="p-4 sm:p-6 pb-0">
           <DialogTitle className="font-mono text-xl font-bold">find_duplicates</DialogTitle>
           <DialogDescription className="font-mono text-sm">
-            {step === 'configure' && '// tune_the_matching_heuristic_then_scan'}
-            {step === 'review' && '// review_scored_candidate_pairs'}
-            {step === 'resolve' && (inVault ? '// resolve_git_style — pick fields; both copies\' tags and notes stay' : '// resolve_git_style — pick fields and annotations to keep')}
+            {step === 'configure' && '// tune, then scan'}
+            {step === 'review' && '// review matches'}
+            {step === 'resolve' && '// pick what to keep'}
           </DialogDescription>
         </DialogHeader>
         <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-4 sm:p-6 pt-4">

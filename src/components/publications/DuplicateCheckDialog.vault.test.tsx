@@ -1,5 +1,5 @@
 // find_duplicates in a vault: copies there merge into one; "also merge in all_papers" is a checkbox,
-// off by default, available only when both copies come from two papers in your own library.
+// off by default, only for copies of two different papers in your own library.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { Publication, Vault } from '@/types/database';
@@ -33,7 +33,7 @@ const openResolve = async (pubs: Publication[], loadLibrary = vi.fn(async () => 
 };
 
 describe('no duplicates', () => {
-  it('a scan that finds none: bibbi approving, and // no_duplicates_found_above_threshold', async () => {
+  it('a scan that finds none: bibbi approving, and // no duplicates found', async () => {
     render(
       <DuplicateCheckDialog
         open onOpenChange={vi.fn()} vaults={[{ id: 'v1', name: 'A vault' } as Vault]} vaultCopies={[]} onMergeComplete={vi.fn()}
@@ -42,22 +42,36 @@ describe('no duplicates', () => {
       />,
     );
     fireEvent.click(screen.getByRole('button', { name: /scan_vault \(2 papers\)/ }));
-    expect(await screen.findByText('// no_duplicates_found_above_threshold')).toBeInTheDocument();
+    expect(await screen.findByText('// no duplicates found')).toBeInTheDocument();
     expect((document.querySelector('[data-bibbi-reaction]')?.getAttribute('data-bibbi-reaction') ?? null)).toBe('approval');
   });
 });
 
 beforeEach(() => { merge.executeVaultMergePlan.mockReset().mockResolvedValue(undefined); merge.executeMergePlan.mockReset(); pdfs.loadStoredPdfs.mockReset().mockResolvedValue({}); });
 
+describe('short copy', () => {
+  it('the merge view: short headings, and card rows empty on both sides are left out', async () => {
+    await openResolve([copy('k', 'Ok'), copy('d', 'Od')]);
+    expect(screen.getByText('// pick what to keep')).toBeInTheDocument();
+    expect(screen.getByText('// which to keep')).toBeInTheDocument();
+    expect(screen.getByText('// no differing fields')).toBeInTheDocument();
+    const cards = screen.getAllByRole('radio');
+    expect(cards.map((c) => c.querySelector('span')?.textContent)).toEqual(['keep', 'merge away']);
+    // neither copy has a venue: no "—" row for it
+    expect(cards[0].querySelector('[data-line=venue]')).toBeNull();
+    expect(cards[0].querySelector('[data-line=doi]')).not.toBeNull();
+  });
+});
+
 describe('stored pdfs in a merge', () => {
   const K = 'https://drive.example/k.pdf', D = 'https://drive.example/d.pdf';
   it('both copies have one: the person picks which to keep, each with a link to open it; picking the other copy\'s tells the database', async () => {
     pdfs.loadStoredPdfs.mockResolvedValue({ k: K, d: D });
     const { onMergeComplete } = await openResolve([copy('k', 'Ok'), copy('d', 'Od')]);
-    expect(await screen.findByText(/both copies have a stored pdf/)).toBeInTheDocument();
+    expect(await screen.findByText('// which pdf to keep')).toBeInTheDocument();
     expect(pdfs.loadStoredPdfs).toHaveBeenCalledWith(['k', 'd'], 'vault');
-    const kept = screen.getByRole('button', { name: /keep the kept copy's pdf/ });
-    const other = screen.getByRole('button', { name: /keep the merged-away copy's pdf/ });
+    const kept = screen.getByRole('button', { name: "the kept copy's" });
+    const other = screen.getByRole('button', { name: "the merged-away copy's" });
     expect(kept).toHaveAttribute('aria-pressed', 'true'); // the kept copy's by default
     const links = screen.getAllByRole('link', { name: /open pdf/ });
     expect(links.map((a) => a.getAttribute('href')).sort()).toEqual([D, K]);
@@ -73,9 +87,9 @@ describe('stored pdfs in a merge', () => {
   it('only the merged-away copy has one: it carries over, said with a link, no choice to make', async () => {
     pdfs.loadStoredPdfs.mockResolvedValue({ d: D });
     const { onMergeComplete } = await openResolve([copy('k', 'Ok'), copy('d', 'Od')]);
-    expect(await screen.findByText(/the merged-away copy's stored pdf carries over/)).toBeInTheDocument();
+    expect(await screen.findByText(/the merged-away copy's pdf carries over/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /open pdf/ })).toHaveAttribute('href', D);
-    expect(screen.queryByRole('button', { name: /keep the .* pdf/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /copy's$/ })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /^merge/ }));
     await waitFor(() => expect(onMergeComplete).toHaveBeenCalledWith(expect.objectContaining({ pdfUrl: D })));
     expect(merge.executeVaultMergePlan.mock.calls[0][0].takeDropPdf).toBeFalsy();
@@ -85,7 +99,7 @@ describe('stored pdfs in a merge', () => {
     let done: (v: Record<string, string>) => void = () => {};
     pdfs.loadStoredPdfs.mockReturnValue(new Promise((r) => { done = r; }));
     await openResolve([copy('k', 'Ok'), copy('d', 'Od')]);
-    expect(screen.getByText(/checking stored pdfs/)).toBeInTheDocument();
+    expect(screen.getByText(/checking pdfs/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^merge/ })).toBeDisabled();
     done({});
     await waitFor(() => expect(screen.getByRole('button', { name: /^merge/ })).toBeEnabled());
@@ -94,7 +108,7 @@ describe('stored pdfs in a merge', () => {
   it('when they can\'t be checked it says so, and the merge keeps the kept copy\'s pdf (the database rule)', async () => {
     pdfs.loadStoredPdfs.mockRejectedValue(new Error('permission denied'));
     await openResolve([copy('k', 'Ok'), copy('d', 'Od')]);
-    expect(await screen.findByText(/couldn't check the stored pdfs: permission denied/)).toBeInTheDocument();
+    expect(await screen.findByText(/couldn't check the pdfs: permission denied/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^merge/ })).toBeEnabled();
   });
 
@@ -105,9 +119,9 @@ describe('stored pdfs in a merge', () => {
     render(<DuplicateCheckDialog open onOpenChange={vi.fn()} publications={[copy('Ok', null, { created_at: '2026-01-01' }), copy('Od', null, { created_at: '2026-01-02' })]} vaults={[]} vaultCopies={[]} onMergeComplete={onMergeComplete} />);
     fireEvent.click(screen.getByRole('button', { name: /^scan/ }));
     fireEvent.click(await screen.findByRole('button', { name: /resolve/ }));
-    expect(await screen.findByText(/both papers have a stored pdf/)).toBeInTheDocument();
+    expect(await screen.findByText('// which pdf to keep')).toBeInTheDocument();
     expect(pdfs.loadStoredPdfs).toHaveBeenCalledWith(['Ok', 'Od'], 'library');
-    fireEvent.click(screen.getByRole('button', { name: /keep the duplicate's pdf/ }));
+    fireEvent.click(screen.getByRole('button', { name: "the duplicate's" }));
     fireEvent.click(screen.getByRole('button', { name: /^merge/ }));
     await waitFor(() => expect(merge.executeMergePlan).toHaveBeenCalled());
     expect(merge.executeMergePlan.mock.calls[0][0]).toMatchObject({ survivorId: 'Ok', loserId: 'Od', takeLoserPdf: true });
@@ -162,7 +176,7 @@ describe('DuplicateCheckDialog in a vault', () => {
   it("the checkbox is off, and says why, when both copies don't come from two papers of yours", async () => {
     await openResolve([copy('k', 'Ok'), copy('d', 'Ok')]);
     const box = await screen.findByRole('checkbox', { name: /also merge in all_papers/ });
-    await waitFor(() => expect(screen.getByText(/only when both copies come from two different papers in your library/)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('only for copies of two different library papers.')).toBeInTheDocument());
     expect(box).toBeDisabled();
   });
 
@@ -182,7 +196,7 @@ describe('DuplicateCheckDialog in all_papers', () => {
         vaultCopies={[{ id: 'x', vault_id: 'v1', original_publication_id: null }, { id: 'y', vault_id: 'v2', original_publication_id: null }]}
       />,
     );
-    expect(screen.getByRole('button', { name: /scan_library \(3 of your papers\)/ })).toBeInTheDocument();
-    expect(screen.getByText(/2 copies in vaults aren't scanned here/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /scan_library \(3 papers\)/ })).toBeInTheDocument();
+    expect(screen.getByText("// 2 vault copies aren't scanned: merge them in their vault")).toBeInTheDocument();
   });
 });

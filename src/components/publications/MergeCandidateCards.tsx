@@ -70,13 +70,16 @@ export function MergeCandidateCards({ left, right, survivor, onChoose, tagCount,
               chosen ? 'border-primary bg-primary/10' : 'border-border hover:border-primary/50 hover:bg-muted/40',
             )}
           >
-            <span className="mb-1 block font-mono text-[10px] uppercase tracking-[0.12em] text-primary">{chosen ? 'keep this one' : 'merge into the other'}</span>
+            <span className="mb-1 block font-mono text-[10px] uppercase tracking-[0.12em] text-primary">{chosen ? 'keep' : 'merge away'}</span>
             <span data-differs={String(titleDiffers)} className={cn('block font-semibold text-sm leading-snug [overflow-wrap:anywhere]', titleDiffers && 'text-foreground')}>{p.title}</span>
             {mine.map((line, i) => {
               const differs = line.text !== theirs[i]?.text;
+              // a row empty on both cards says nothing: left out
+              if (!differs && line.text === '—') return null;
               return (
                 <span
                   key={line.key}
+                  data-line={line.key}
                   data-differs={String(differs)}
                   className={cn('mt-0.5 block truncate', differs ? "font-medium text-foreground before:mr-1 before:text-primary before:content-['•']" : 'text-muted-foreground')}
                   title={line.text}
