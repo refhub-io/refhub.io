@@ -44,6 +44,9 @@ import type { MergeOutcome } from '@/lib/applyMergeLocally';
 import { loadStoredPdfs, pdfAfterMerge } from '@/lib/mergePdfs';
 import { getValidHttpUrl } from '@/lib/safeUrl';
 import { MergePdfChoice, OpenLink, type StoredPdfs } from './MergePdfChoice';
+import { PaperLetter } from './PaperLetter';
+import { cn } from '@/lib/utils';
+import { TINT, letterOf } from '@/lib/mergeTint';
 
 /** The duplicates dialog's frame, shared with its loading dialog (LoadingDialog). */
 export const DUPLICATES_DIALOG_FRAME = 'dialog-mobile max-w-[100vw] p-0 border-2 bg-card/95 backdrop-blur-xl overflow-hidden flex flex-col gap-0 min-h-0 sm:rounded-2xl sm:h-auto sm:w-[95vw] sm:max-w-2xl sm:max-h-[90vh]';
@@ -255,7 +258,7 @@ export function DuplicateCheckDialog({
             onCheckedChange={(enabled) => updateSignal(signal, { enabled })}
             aria-label={`toggle ${SIGNAL_LABELS[signal]}`}
           />
-          <Label className="w-40 text-sm">{SIGNAL_LABELS[signal]}</Label>
+          <Label className="w-40 text-xs">{SIGNAL_LABELS[signal]}</Label>
           <Slider
             className="flex-1"
             min={0}
@@ -273,7 +276,7 @@ export function DuplicateCheckDialog({
       ))}
 
       <div className="flex items-center gap-4 border-t pt-4">
-        <Label className="w-40 text-sm">threshold</Label>
+        <Label className="w-40 text-xs">threshold</Label>
         <Slider
           className="flex-1"
           min={30}
@@ -316,17 +319,17 @@ export function DuplicateCheckDialog({
       {visibleCandidates.length === 0 ? (
         <div className="py-10 text-center">
           <BibbiReaction mood="approval" size="md" className="mb-3" />
-          <p className="text-sm text-muted-foreground">// no duplicates found</p>
+          <p className="text-xs text-muted-foreground">// no duplicates found</p>
         </div>
       ) : (
         <ScrollArea className="sm:h-[420px] sm:pr-3">
           <div className="space-y-2">
             {visibleCandidates.map((candidate) => (
-              <div key={pairKey(candidate)} className="rounded-lg border-2 p-3">
+              <div key={pairKey(candidate)} className="rounded-xl border-2 p-3">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0 space-y-1 text-sm">
-                    <p className="truncate font-semibold">{candidate.left.title}</p>
-                    <p className="truncate font-semibold">{candidate.right.title}</p>
+                    <p className="flex min-w-0 items-center gap-2 font-semibold"><PaperLetter side="left" /><span className="truncate">{candidate.left.title}</span></p>
+                    <p className="flex min-w-0 items-center gap-2 font-semibold"><PaperLetter side="right" /><span className="truncate">{candidate.right.title}</span></p>
                     <p className="text-xs text-muted-foreground">
                       {candidate.left.year ?? '—'} / {candidate.right.year ?? '—'} ·{' '}
                       {(candidate.left.authors ?? []).slice(0, 2).join(', ') || '—'}
@@ -338,7 +341,7 @@ export function DuplicateCheckDialog({
                 </div>
                 <div className="mt-2 flex flex-wrap gap-1">
                   {candidate.result.breakdown.map((s) => (
-                    <span key={s.signal} className="rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                    <span key={s.signal} className="rounded-md bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">
                       {s.signal}:{Math.round(s.score * 100)}%
                     </span>
                   ))}
@@ -391,13 +394,13 @@ export function DuplicateCheckDialog({
           />
         </div>
 
-        <div data-merge-fields className="sm:max-h-[300px] sm:overflow-y-auto sm:pr-3 sm:[scrollbar-gutter:stable]">
+        <div data-merge-fields>
           <div className="space-y-3">
             {conflicts.length === 0 ? (
               <p className="text-xs text-muted-foreground">// no differing fields</p>
             ) : (
               conflicts.map((conflict) => (
-                <div key={conflict.field} className="rounded-lg border-2 p-2 text-xs">
+                <div key={conflict.field} className="rounded-xl border-2 p-2 text-xs">
                   <p className="mb-1 font-semibold">{conflict.field}</p>
                   {(['left', 'right'] as Side[]).map((side) => {
                     const selected = (fieldChoices[conflict.field] ?? survivor) === side;
@@ -409,14 +412,13 @@ export function DuplicateCheckDialog({
                         <button
                           type="button"
                           onClick={() => setFieldChoices((prev) => ({ ...prev, [conflict.field]: side }))}
-                          className={`block min-w-0 flex-1 rounded border px-2 py-1 text-left [overflow-wrap:anywhere] ${
-                            selected
-                              ? 'border-primary bg-primary/10'
-                              : 'border-transparent hover:bg-muted'
-                          }`}
+                          // green: the value the kept paper takes
+                          className={cn('flex min-w-0 flex-1 items-center gap-2 rounded-lg border px-2 py-1.5 text-left [overflow-wrap:anywhere]', selected ? TINT.keep : 'border-transparent hover:bg-muted')}
                           aria-pressed={selected}
+                          aria-label={`${letterOf(side)} ${fieldValueLabel(value)}`}
                         >
-                          {fieldValueLabel(value)}
+                          <PaperLetter side={side} role={side === survivor ? 'keep' : 'merge'} />
+                          <span className="min-w-0">{fieldValueLabel(value)}</span>
                         </button>
                         {href && <OpenLink href={href} label="open link" />}
                       </div>
@@ -434,7 +436,7 @@ export function DuplicateCheckDialog({
                   // in both: whose notes and tags stay
                 </p>
                 {vaultConflicts.map((conflict) => (
-                  <div key={conflict.vault_id} className="rounded-lg border-2 p-2 text-xs">
+                  <div key={conflict.vault_id} className="rounded-xl border-2 p-2 text-xs">
                     <p className="mb-1 font-semibold">{vaultNames.get(conflict.vault_id) ?? conflict.vault_id}</p>
                     {(['left', 'right'] as Side[]).map((side) => {
                       const selected = (vaultChoices[conflict.vault_id] ?? survivor) === side;
@@ -443,14 +445,12 @@ export function DuplicateCheckDialog({
                           key={side}
                           type="button"
                           onClick={() => setVaultChoices((prev) => ({ ...prev, [conflict.vault_id]: side }))}
-                          className={`block w-full truncate rounded border px-2 py-1 text-left ${
-                            selected
-                              ? 'border-primary bg-primary/10'
-                              : 'border-transparent hover:bg-muted'
-                          }`}
+                          className={cn('flex w-full min-w-0 items-center gap-2 rounded-lg border px-2 py-1.5 text-left', selected ? TINT.keep : 'border-transparent hover:bg-muted')}
                           aria-pressed={selected}
+                          aria-label={`${letterOf(side)}: keep its notes and tags`}
                         >
-                          keep annotations of: {sideLabel(side)}
+                          <PaperLetter side={side} role={side === survivor ? 'keep' : 'merge'} />
+                          <span className="truncate">{sideLabel(side)}</span>
                         </button>
                       );
                     })}
@@ -463,12 +463,12 @@ export function DuplicateCheckDialog({
 
         {/* what the merge changes, in the same place in both modes */}
         {!inVault && (
-          <p className="rounded-lg border-2 p-2 text-xs text-muted-foreground">
+          <p className="rounded-xl border-2 p-2 text-xs text-muted-foreground">
             every vault holding either then shows the kept one.
           </p>
         )}
         {inVault && (
-          <div className="flex items-start gap-3 rounded-lg border-2 p-2 text-xs">
+          <div className="flex items-start gap-3 rounded-xl border-2 p-2 text-xs">
             <Checkbox
               id="dupe-also-library"
               checked={alsoLibrary && !!libraryPlan}
@@ -489,8 +489,8 @@ export function DuplicateCheckDialog({
           </div>
         )}
 
-        {/* on phones the actions stay at the bottom of the screen: the lists above flow in the dialog's one scroll */}
-        <div className="flex flex-wrap gap-2 border-t pt-3 max-sm:sticky max-sm:bottom-0 max-sm:-mx-4 max-sm:bg-card max-sm:px-4 max-sm:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        {/* the actions stay at the bottom of the dialog: the choices above flow in its one scroll */}
+        <div className="sticky bottom-0 -mx-4 flex flex-wrap gap-2 border-t bg-card px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:-mx-6 sm:px-6 sm:pb-6">
           <Button size="sm" variant="outline" className="font-mono" disabled={merging} onClick={() => takeAll('left')}>
             all_left
           </Button>
@@ -530,7 +530,8 @@ export function DuplicateCheckDialog({
             {step === 'resolve' && '// pick what to keep'}
           </DialogDescription>
         </DialogHeader>
-        <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-4 sm:p-6 pt-4">
+        {/* in the merge view the pinned actions are the bottom edge: no padding under them for the list to show through */}
+        <div className={cn('flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-4 sm:p-6 pt-4', step === 'resolve' && 'pb-0 sm:pb-0')}>
           {step === 'configure' && renderConfigure()}
           {step === 'review' && renderReview()}
           {step === 'resolve' && renderResolve()}

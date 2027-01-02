@@ -17,6 +17,7 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
 ### Changed
 - **A merge in find duplicates updates the vault in place** (#558): the merged-away copy goes and the kept one takes its fields on screen, tags and relations follow, and only the counts refresh. It used to load the whole vault again (every paper and relation), which was slow on large vaults.
 - **Find duplicates says less** (#558): short headings and labels, and rows empty on both cards are left out.
+- **Find duplicates labels the two papers A and B throughout** (#558): the review list, the cards, every field choice and the pdf choice. Green marks what's kept or accepted, orange what's merged away, and the tints swap when you keep the other paper. Sizes follow one scale (titles 14px, text 12px, badges and links 11px), and the options have the same soft corners as the cards. The choices scroll with the dialog, and the merge buttons stay pinned at the bottom on every screen size.
 - **The google drive storage panel shows its shape while loading** (#575): the card's title, description and skeletons the size of what loads, in place of a lone spinner.
 
 ### Fixed

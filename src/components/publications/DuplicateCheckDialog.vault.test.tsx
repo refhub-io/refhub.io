@@ -3,6 +3,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { Publication, Vault } from '@/types/database';
+import { readFileSync } from 'node:fs';
 
 const merge = vi.hoisted(() => ({ executeVaultMergePlan: vi.fn(), executeMergePlan: vi.fn() }));
 vi.mock('@/lib/dupeMerge', async (orig) => ({ ...(await orig<typeof import('@/lib/dupeMerge')>()), ...merge }));
@@ -49,6 +50,49 @@ describe('no duplicates', () => {
 
 beforeEach(() => { merge.executeVaultMergePlan.mockReset().mockResolvedValue(undefined); merge.executeMergePlan.mockReset(); pdfs.loadStoredPdfs.mockReset().mockResolvedValue({}); });
 
+describe('A and B, tints, one type scale', () => {
+  it('the papers are A and B everywhere: the review list, the cards, each field option', async () => {
+    await openResolve([copy('k', 'Ok', { journal: 'NeurIPS' }), copy('d', 'Od', { journal: 'ICML' })]);
+    const cards = screen.getAllByRole('radio');
+    expect(cards.map((c) => c.querySelector('[data-letter]')?.textContent)).toEqual(['A', 'B']);
+    // every option of a field choice starts with its paper's letter
+    const options = screen.getAllByRole('button', { name: /^[AB] (NeurIPS|ICML)$/ });
+    expect(options.map((o) => o.querySelector('[data-letter]')?.textContent).sort()).toEqual(['A', 'B']);
+  });
+
+  it('green for what is kept or accepted, orange for what is merged away', async () => {
+    await openResolve([copy('k', 'Ok', { journal: 'NeurIPS' }), copy('d', 'Od', { journal: 'ICML' })]);
+    const [a, b] = screen.getAllByRole('radio');
+    const kept = a.getAttribute('aria-checked') === 'true' ? a : b;
+    const gone = kept === a ? b : a;
+    expect(kept.className).toContain('neon-green');
+    expect(gone.className).toContain('neon-orange');
+    expect(kept.querySelector('[data-letter]')!.className).toContain('neon-green');
+    expect(gone.querySelector('[data-letter]')!.className).toContain('neon-orange');
+    const picked = screen.getAllByRole('button', { name: /^[AB] (NeurIPS|ICML)$/ }).find((o) => o.getAttribute('aria-pressed') === 'true')!;
+    expect(picked.className).toContain('neon-green');
+    // switching the kept paper swaps the tints
+    fireEvent.click(gone);
+    expect(gone.className).toContain('neon-green');
+    expect(kept.className).toContain('neon-orange');
+  });
+
+  it('the review list marks each pair A and B', async () => {
+    render(<DuplicateCheckDialog open onOpenChange={vi.fn()} publications={[copy('k', 'Ok'), copy('d', 'Od')]} vaults={[{ id: 'v1', name: 'A vault' } as Vault]} vaultCopies={[]} onMergeComplete={vi.fn()} scope={{ vaultId: 'v1', userId: 'me', loadLibrary: vi.fn(async () => library) }} />);
+    fireEvent.click(screen.getByRole('button', { name: /scan_vault/ }));
+    await screen.findByRole('button', { name: /resolve/ });
+    expect([...document.querySelectorAll('[role=dialog] [data-letter]')].map((e) => e.textContent)).toEqual(['A', 'B']);
+  });
+
+  it('one type scale and soft corners: no 10px text, no sharp rounded options', () => {
+    for (const f of ['DuplicateCheckDialog.tsx', 'MergeCandidateCards.tsx', 'MergePdfChoice.tsx']) {
+      const src = readFileSync(`src/components/publications/${f}`, 'utf8');
+      expect(src, f).not.toContain('text-[10px]');
+      expect(src, f).not.toMatch(/["'`\s]rounded["'`\s]/);
+    }
+  });
+});
+
 describe('short copy', () => {
   it('the merge view: short headings, and card rows empty on both sides are left out', async () => {
     await openResolve([copy('k', 'Ok'), copy('d', 'Od')]);
@@ -56,7 +100,7 @@ describe('short copy', () => {
     expect(screen.getByText('// which to keep')).toBeInTheDocument();
     expect(screen.getByText('// no differing fields')).toBeInTheDocument();
     const cards = screen.getAllByRole('radio');
-    expect(cards.map((c) => c.querySelector('span')?.textContent)).toEqual(['keep', 'merge away']);
+    expect(cards.map((c) => c.querySelector('[data-role-label]')?.textContent)).toEqual(['keep', 'merge away']);
     // neither copy has a venue: no "—" row for it
     expect(cards[0].querySelector('[data-line=venue]')).toBeNull();
     expect(cards[0].querySelector('[data-line=doi]')).not.toBeNull();
@@ -70,8 +114,8 @@ describe('stored pdfs in a merge', () => {
     const { onMergeComplete } = await openResolve([copy('k', 'Ok'), copy('d', 'Od')]);
     expect(await screen.findByText('// which pdf to keep')).toBeInTheDocument();
     expect(pdfs.loadStoredPdfs).toHaveBeenCalledWith(['k', 'd'], 'vault');
-    const kept = screen.getByRole('button', { name: "the kept copy's" });
-    const other = screen.getByRole('button', { name: "the merged-away copy's" });
+    const kept = screen.getByRole('button', { name: /^[AB] kept$/ });
+    const other = screen.getByRole('button', { name: /^[AB] merged away$/ });
     expect(kept).toHaveAttribute('aria-pressed', 'true'); // the kept copy's by default
     const links = screen.getAllByRole('link', { name: /open pdf/ });
     expect(links.map((a) => a.getAttribute('href')).sort()).toEqual([D, K]);
@@ -87,9 +131,9 @@ describe('stored pdfs in a merge', () => {
   it('only the merged-away copy has one: it carries over, said with a link, no choice to make', async () => {
     pdfs.loadStoredPdfs.mockResolvedValue({ d: D });
     const { onMergeComplete } = await openResolve([copy('k', 'Ok'), copy('d', 'Od')]);
-    expect(await screen.findByText(/the merged-away copy's pdf carries over/)).toBeInTheDocument();
+    expect(await screen.findByText(/pdf carries over/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /open pdf/ })).toHaveAttribute('href', D);
-    expect(screen.queryByRole('button', { name: /copy's$/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^[AB] (kept|merged away)$/ })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /^merge/ }));
     await waitFor(() => expect(onMergeComplete).toHaveBeenCalledWith(expect.objectContaining({ pdfUrl: D })));
     expect(merge.executeVaultMergePlan.mock.calls[0][0].takeDropPdf).toBeFalsy();
@@ -121,7 +165,7 @@ describe('stored pdfs in a merge', () => {
     fireEvent.click(await screen.findByRole('button', { name: /resolve/ }));
     expect(await screen.findByText('// which pdf to keep')).toBeInTheDocument();
     expect(pdfs.loadStoredPdfs).toHaveBeenCalledWith(['Ok', 'Od'], 'library');
-    fireEvent.click(screen.getByRole('button', { name: "the duplicate's" }));
+    fireEvent.click(screen.getByRole('button', { name: /^[AB] duplicate$/ }));
     fireEvent.click(screen.getByRole('button', { name: /^merge/ }));
     await waitFor(() => expect(merge.executeMergePlan).toHaveBeenCalled());
     expect(merge.executeMergePlan.mock.calls[0][0]).toMatchObject({ survivorId: 'Ok', loserId: 'Od', takeLoserPdf: true });
@@ -136,16 +180,16 @@ describe('stored pdfs in a merge', () => {
 });
 
 describe('DuplicateCheckDialog in a vault', () => {
-  it('on phones nothing is cut: the merge actions stay at the bottom of the screen, and the lists flow in one scroll', async () => {
+  it('nothing is cut, on phones or desktop: one scroll, and the merge actions stay at the bottom', async () => {
     await openResolve([copy('k', 'Ok'), copy('d', 'Od')]);
-    const mergeButton = screen.getByRole('button', { name: /^merge/ });
-    const actions = mergeButton.parentElement!;
-    expect(actions.className).toContain('max-sm:sticky');
-    expect(actions.className).toContain('max-sm:bottom-0');
-    // the field choices scroll in their own box only from sm up
+    const actions = screen.getByRole('button', { name: /^merge/ }).parentElement!;
+    expect(actions.className).toMatch(/(^| )sticky( |$)/);
+    expect(actions.className).toMatch(/(^| )bottom-0( |$)/);
+    // the choices flow in the dialog's one scroll: no box scrolling inside it
     const fields = document.querySelector('[data-merge-fields]')!;
-    expect(fields.className).toContain('sm:max-h-[300px]');
-    expect(fields.className).not.toMatch(/(^| )max-h-\[300px\]/);
+    expect(fields.className).not.toMatch(/max-h-|overflow-y-auto/);
+    // and nothing shows through under them: the scroll area has no bottom padding in this view
+    expect(actions.closest('.overflow-y-auto')!.className).toContain('pb-0');
   });
 
   it('merges the two copies in this vault only, by default', async () => {
