@@ -325,7 +325,9 @@ describe('CascadeExpansionDialog', () => {
     expect(screen.queryByTestId('cascade-key-tip')).toBeNull();
     first.unmount();
     renderDialog();
-    await waitFor(() => expect(fetchProviderKeys).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(requestExpand).toHaveBeenCalled());
+    // dismissed: it doesn't even ask for the keys again
+    expect(fetchProviderKeys).toHaveBeenCalledTimes(1);
     expect(screen.queryByTestId('cascade-key-tip')).toBeNull();
   });
 

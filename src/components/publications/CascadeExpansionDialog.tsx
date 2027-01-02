@@ -6,10 +6,6 @@ import { Input } from '@/components/ui/input';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ArrowUpDown } from 'lucide-react';
-import { Link } from 'react-router-dom';
-import { useAuth } from '@/hooks/useAuth';
-import { fetchProviderKeys } from '@/lib/providerKeys';
-import { dismissKeyTip, keyTipDismissed } from '@/lib/keyTip';
 import {
   DEFAULT_MAX_SEEDS, defaultSeeds, matchCorpus, mergeCandidates, rankCandidates, requestExpand,
   type Candidate, type ExpandSource, type RoundCandidate,
@@ -18,6 +14,7 @@ import { cn } from '@/lib/utils';
 import { CascadeCandidateCard, CascadeCardSkeleton } from './CascadeCandidateCard';
 import { CascadeSeedPicker } from './CascadeSeedPicker';
 import { BibbiReaction } from '@/components/bibbi/BibbiReaction';
+import { ProviderKeyTip } from '@/components/profile/ProviderKeyTip';
 
 /** Full screen on phones, a large window of fixed height from sm up, so nothing moves as cards arrive. */
 export const EXPAND_DIALOG_FRAME = 'dialog-mobile max-w-[100vw] p-0 border-2 bg-card/95 backdrop-blur-xl overflow-hidden flex flex-col gap-0 min-h-0 sm:rounded-2xl sm:h-[85vh] sm:w-[95vw] sm:max-w-3xl';
@@ -70,10 +67,6 @@ export function CascadeExpansionDialog({ open, onOpenChange, vaultId, vaultName,
   const [addError, setAddError] = useState<string | null>(null);
   const [highlight, setHighlight] = useState<string | null>(null);
   const controller = useRef<AbortController | null>(null);
-  // The tip to bring your own OpenAlex key: for everyone without one, from the start (dismissible).
-  const { user, session } = useAuth();
-  const [ownKey, setOwnKey] = useState<boolean | null>(null);
-  const [tipDismissed, setTipDismissed] = useState(() => (user ? keyTipDismissed(user.id) : true));
 
   const titleOf = useCallback((id: string) => {
     const v = vaultPapers.find((p) => p.id === id) ?? seedPapers.find((p) => p.id === id);
@@ -110,15 +103,6 @@ export function CascadeExpansionDialog({ open, onOpenChange, vaultId, vaultName,
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per opening
   }, [open]);
   useEffect(() => () => controller.current?.abort(), []);
-  useEffect(() => {
-    if (!open || !session?.access_token) return;
-    let cancelled = false;
-    fetchProviderKeys(session.access_token).then(
-      ({ available, keys }) => { if (!cancelled) setOwnKey(!available || Boolean(keys.semantic_scholar || keys.openalex)); },
-      () => { if (!cancelled) setOwnKey(true); }, // unknown: say nothing
-    );
-    return () => { cancelled = true; };
-  }, [open, session?.access_token]);
 
   const corpus = useMemo(() => matchCorpus(vaultPapers, seeds), [vaultPapers, seeds]);
 
@@ -258,17 +242,7 @@ export function CascadeExpansionDialog({ open, onOpenChange, vaultId, vaultName,
                 <Slider aria-label="minimum relatedness" min={0} max={1} step={0.05} value={[minRelatedness]} onValueChange={([v]) => setMinRelatedness(Math.round(v * 100) / 100)} className="w-32 sm:w-40" />
                 <span className="ml-auto shrink-0">{`${shown.length} of ${ranked.length} shown`}</span>
               </div>
-              {ownKey === false && !tipDismissed && (
-                <p data-testid="cascade-key-tip" className="font-mono text-[11px] text-muted-foreground">
-                  {limitsBit ? '// the shared provider limits are busy. ' : '// tip: '}
-                  {'add '}
-                  <Link to="/profile-edit?tab=api-keys" className="text-primary underline-offset-2 hover:underline">your own openalex key</Link>
-                  {': faster for you, and it leaves the shared one for others. '}
-                  <button type="button" className="underline-offset-2 hover:text-foreground hover:underline" onClick={() => { if (user) dismissKeyTip(user.id); setTipDismissed(true); }}>
-                    don&apos;t show again
-                  </button>
-                </p>
-              )}
+              <ProviderKeyTip provider="openalex" anyKey busy={limitsBit} testId="cascade-key-tip" />
               {addError && <p role="alert" className="text-xs text-destructive">{addError}</p>}
               <div className="space-y-2">
                 {shown.map((c) => (
