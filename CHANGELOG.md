@@ -6,6 +6,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.34.0] - 2027-01-02
+
+### Added
+- **bibbi in dialogs, as a splash:** a 128px bibbi, centred above a centred title, when deleting papers (all_papers) or removing them from a vault (delete-confirmation), deleting a vault (delete-confirmation) and deleting the account (tearful); at the top of export (import-export; the `// export_references` title stays plain).
+- **bibbi in the health check and duplicates:** a microscope while the health check scans, approval for a healthy vault, for no metadata changes and for no duplicates found, import-complete once changes are applied.
+- **bibbi on more empty screens:** searching for a smart collection whose rules match nothing, a codex search, a help search and a missing guide, and when expand finds nothing; bibbi with the empty box for a codex topic with no papers and an empty codex; smiling for a researcher with no public vaults and for no connected apps (it was the old round bibbi).
+
+### Changed
+- **The help center's greeting:** bibbi waves above `// how_can_we_help()`, centred, on the same tile as everywhere else (it was the old picture, in front of the heading). While a search shows its results, it folds away (height and opacity glide over 300 ms, the search box following) and unfolds when the search is cleared, so a search that finds nothing shows one bibbi, the searching one, not two. The cards and popular answers fade back in.
+- **bibbi arrives gently:** every reaction fades and scales in as it appears, and its picture sharpens from a blur as it loads. Reduced motion turns both off.
+- **bibbi is never small:** the smallest reaction is 96px (`md`), so the inbox's "no matching papers" bibbi grows from 64px. The sizes live in `bibbiReactions.ts` with the moods.
+
 ## [3.33.0] - 2027-01-02
 
 ### Added

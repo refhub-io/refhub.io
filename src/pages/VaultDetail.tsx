@@ -59,6 +59,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { showToast } from '@/lib/toast';
 import { tagIdsByPaper } from '@/lib/tagIdsByPaper';
+import { BibbiReaction } from '@/components/bibbi/BibbiReaction';
 
 /**
  * The vault's content is only held while a vault page is open: leaving the page closes the
@@ -874,7 +875,8 @@ function VaultDetailPage() {
 
       <AlertDialog open={!!deleteConfirmation} onOpenChange={() => setDeleteConfirmation(null)}>
         <AlertDialogContent className="border-2 bg-card/95 backdrop-blur-xl">
-          <AlertDialogHeader>
+          <AlertDialogHeader className="sm:text-center">
+            <BibbiReaction mood="delete-confirmation" size="lg" className="mx-auto" />
             <AlertDialogTitle className="text-xl font-bold font-mono">remove_from_vault?</AlertDialogTitle>
             <AlertDialogDescription className="font-mono text-sm">
               // this_will_remove "{deleteConfirmation?.title}" from this vault
@@ -893,7 +895,8 @@ function VaultDetailPage() {
 
       <AlertDialog open={bulkDeleteConfirmation.length > 0} onOpenChange={() => setBulkDeleteConfirmation([])}>
         <AlertDialogContent className="border-2 bg-card/95 backdrop-blur-xl">
-          <AlertDialogHeader>
+          <AlertDialogHeader className="sm:text-center">
+            <BibbiReaction mood="delete-confirmation" size="lg" className="mx-auto" />
             <AlertDialogTitle className="text-xl font-bold font-mono">remove_from_vault?</AlertDialogTitle>
             <AlertDialogDescription className="font-mono text-sm">
               // this_will_remove {bulkDeleteConfirmation.length} paper{bulkDeleteConfirmation.length !== 1 ? 's' : ''} from this vault

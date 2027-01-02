@@ -208,7 +208,7 @@ export function InboxQueue({ items: pendingItems, duplicateTitles, vaults, tags,
 
       {query && items.length === 0 ? (
         <div role="status" className="py-6 text-center font-mono text-sm text-muted-foreground">
-          <BibbiReaction mood="searching" size="sm" className="mb-3" />
+          <BibbiReaction mood="searching" size="md" className="mb-3" />
           <p>// no matching papers</p>
         </div>
       ) : !query && !loading && pendingItems.length === 0 ? (

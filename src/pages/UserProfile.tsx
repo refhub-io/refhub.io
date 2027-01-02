@@ -17,6 +17,7 @@ import { ArrowLeft, BookOpen, Vault as VaultIcon, ExternalLink } from 'lucide-re
 import { ProfileLinks } from '@/components/profile/ProfileLinks';
 import { PUBLIC_PROFILE_COLUMNS } from '@/lib/profile';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
+import { BibbiReaction } from '@/components/bibbi/BibbiReaction';
 
 // vault_publications(count) comes back as [{ count }]: the paper count, without the papers' ids (#275).
 type VaultWithCount = Vault & { vault_publications: { count: number }[]; is_fork?: boolean };
@@ -222,6 +223,7 @@ export default function UserProfile() {
 
                   {publicVaults.length === 0 ? (
                     <div className="rounded-xl border border-border bg-card py-12 text-center">
+                      <BibbiReaction mood="smiling" size="md" className="mb-3" />
                       <p className="text-muted-foreground font-mono text-sm">
                         // no_public_vaults_yet
                       </p>

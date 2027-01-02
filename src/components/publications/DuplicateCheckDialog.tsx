@@ -39,6 +39,7 @@ import {
 import type { BibliographicField } from '@/lib/publicationSync';
 import type { Publication, Vault } from '@/types/database';
 import { showToast } from '@/lib/toast';
+import { BibbiReaction } from '@/components/bibbi/BibbiReaction';
 
 /** The duplicates dialog's frame, shared with its loading dialog (LoadingDialog). */
 export const DUPLICATES_DIALOG_FRAME = 'dialog-mobile max-w-[100vw] p-0 border-2 bg-card/95 backdrop-blur-xl overflow-hidden flex flex-col gap-0 min-h-0 sm:rounded-2xl sm:h-auto sm:w-[95vw] sm:max-w-2xl sm:max-h-[90vh]';
@@ -288,7 +289,10 @@ export function DuplicateCheckDialog({
       </div>
 
       {visibleCandidates.length === 0 ? (
-        <p className="py-10 text-center text-sm text-muted-foreground">// no_duplicates_found_above_threshold</p>
+        <div className="py-10 text-center">
+          <BibbiReaction mood="approval" size="md" className="mb-3" />
+          <p className="text-sm text-muted-foreground">// no_duplicates_found_above_threshold</p>
+        </div>
       ) : (
         <ScrollArea className="h-[420px] pr-3">
           <div className="space-y-2">

@@ -17,6 +17,7 @@ import {
 import { cn } from '@/lib/utils';
 import { CascadeCandidateCard, CascadeCardSkeleton } from './CascadeCandidateCard';
 import { CascadeSeedPicker } from './CascadeSeedPicker';
+import { BibbiReaction } from '@/components/bibbi/BibbiReaction';
 
 /** Full screen on phones, a large window of fixed height from sm up, so nothing moves as cards arrive. */
 export const EXPAND_DIALOG_FRAME = 'dialog-mobile max-w-[100vw] p-0 border-2 bg-card/95 backdrop-blur-xl overflow-hidden flex flex-col gap-0 min-h-0 sm:rounded-2xl sm:h-[85vh] sm:w-[95vw] sm:max-w-3xl';
@@ -284,7 +285,10 @@ export function CascadeExpansionDialog({ open, onOpenChange, vaultId, vaultName,
                 ))}
                 {roundLoading && shown.length === 0 && <CascadeCardSkeleton />}
                 {round && !roundLoading && shown.length === 0 && (
-                  <p className="font-mono text-xs text-muted-foreground">// nothing found here</p>
+                  <div className="py-6 text-center">
+                    <BibbiReaction mood="searching" size="md" className="mb-2" />
+                    <p className="font-mono text-xs text-muted-foreground">// nothing found here</p>
+                  </div>
                 )}
               </div>
             </>

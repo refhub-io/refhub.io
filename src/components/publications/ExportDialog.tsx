@@ -16,6 +16,7 @@ import { formatAPA, formatMultipleAPA, formatCSV, getCsvRows, buildTagKeywords, 
 import { useDialogKeyboardContext } from '@/hooks/useKeyboardNavigation';
 import { KbdHint } from '@/components/ui/KbdHint';
 import { showToast } from '@/lib/toast';
+import { BibbiReaction } from '@/components/bibbi/BibbiReaction';
 
 interface ExportDialogProps {
   open: boolean;
@@ -253,6 +254,7 @@ export function ExportDialog({
         </DialogHeader>
 
         <div className="min-h-0 overflow-y-auto overflow-x-hidden px-4 sm:px-6 pb-4 sm:pb-6 space-y-3 sm:space-y-4 min-w-0">
+          <BibbiReaction mood="import-export" size="lg" className="mx-auto flex" />
           <div className="flex items-center justify-between min-w-0">
             <p className="text-xs sm:text-sm text-muted-foreground font-mono">
               // exporting <span className="font-semibold text-foreground">{publications.length}</span> publication{publications.length !== 1 ? 's' : ''}

@@ -18,7 +18,6 @@ import { LoadingSpinner, PageLoader } from '@/components/ui/loading';
 import { useAppShell } from '@/components/layout/appShellContext';
 import { 
   Search, 
-  FolderOpen,
   Filter,
   Library
 } from 'lucide-react';
@@ -34,6 +33,7 @@ import {
 } from '@/components/ui/select';
 import { showToast } from '@/lib/toast';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
+import { BibbiReaction } from '@/components/bibbi/BibbiReaction';
 
 export default function TheCodex() {
   useDocumentTitle('the codex');
@@ -202,7 +202,7 @@ export default function TheCodex() {
           <PageLoader message="loading_the_codex" />
         ) : vaults.length === 0 ? (
           <div className="text-center py-16">
-            <FolderOpen className="w-16 h-16 text-muted-foreground/50 mx-auto mb-4" />
+            <BibbiReaction mood={searchQuery || categoryFilter !== 'all' ? 'searching' : 'empty-vault'} size="lg" className="mb-4" />
             <p className="text-muted-foreground font-mono text-lg mb-2">
               {searchQuery || categoryFilter !== 'all' 
                 ? '// no collections match your search' 

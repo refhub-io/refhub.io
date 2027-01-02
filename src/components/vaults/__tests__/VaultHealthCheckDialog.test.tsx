@@ -118,6 +118,7 @@ describe('VaultHealthCheckDialog', () => {
     );
 
     expect(await screen.findByText('// vault_looks_healthy')).toBeInTheDocument();
+    expect((document.querySelector('[data-bibbi-reaction]')?.getAttribute('data-bibbi-reaction') ?? null)).toBe('approval');
   });
 
   it('disables run_enrichment when no publication has a DOI', () => {
@@ -274,6 +275,7 @@ describe('VaultHealthCheckDialog', () => {
     ).toBeInTheDocument();
     // The empty-diff state still renders alongside it, but it is no longer the only signal.
     expect(screen.getByText('// no_metadata_changes_found')).toBeInTheDocument();
+    expect((document.querySelector('[data-bibbi-reaction]')?.getAttribute('data-bibbi-reaction') ?? null)).toBe('approval');
   });
 
   it('counts every failed lookup and shows only the first error message', async () => {

@@ -80,6 +80,7 @@ describe('guides pages', () => {
   it('says so for a guide that does not exist, and links back', () => {
     renderAt('/guides/nope');
     expect(screen.getByText(/guide_not_found/)).toBeInTheDocument();
+    expect((document.querySelector('[data-bibbi-reaction]')?.getAttribute('data-bibbi-reaction') ?? null)).toBe('searching');
     expect(screen.getByRole('link', { name: /all guides/i })).toHaveAttribute('href', '/guides');
   });
 });

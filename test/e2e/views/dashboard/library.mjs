@@ -23,7 +23,7 @@ export default {
       await t.go('/dashboard');
       await t.see('my_vaults');
       await t.b.key('?');
-      await t.b.waitFor(`!!document.querySelector('[role=dialog] img[src*="/assets/bibbi/curious"], [role=dialog] img[srcset*="curious"]')`, { label: 'bibbi on the home tab' });
+      await t.b.waitFor(`!!document.querySelector('[role=dialog] [data-bibbi-reaction="waving"]')`, { label: 'bibbi on the home tab' });
       // the dialog's content loads on first open: wait for the box itself, then for it to take focus
       await t.b.waitFor(`!!document.querySelector('[role=dialog] input[aria-label="search help"]')`, { label: 'the search box' });
       // the dialog zooms in as it opens: a click while it's still scaled can land beside the box

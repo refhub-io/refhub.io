@@ -30,6 +30,13 @@ async function saveWithGithubLink(value: string) {
 describe('ProfileDialog profile links', () => {
   beforeEach(() => updateProfile.mockClear());
 
+  it('asking to delete the account: bibbi, tearful', async () => {
+    render(<MemoryRouter><ProfileDialog open onOpenChange={vi.fn()} /></MemoryRouter>);
+    fireEvent.click(await screen.findByRole('button', { name: /delete_account/ }));
+    expect(await screen.findByText(/delete account\?/)).toBeInTheDocument();
+    expect((document.querySelector('[data-bibbi-reaction]')?.getAttribute('data-bibbi-reaction') ?? null)).toBe('tearful');
+  });
+
   it('labels the username field and exposes settings as a single link', async () => {
     render(<MemoryRouter><ProfileDialog open onOpenChange={vi.fn()} /></MemoryRouter>);
     expect(await screen.findByRole('textbox', { name: /username/ })).toHaveValue('ada');

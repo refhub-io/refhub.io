@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { useVaultLifecycle } from '@/hooks/useVaultLifecycle';
 import type { Vault } from '@/types/database';
+import { BibbiReaction } from '@/components/bibbi/BibbiReaction';
 
 interface VaultRemovalDialogsProps {
   /** The vault to confirm deleting, or null. */
@@ -58,7 +59,8 @@ export function VaultRemovalDialogs({
     <>
       <AlertDialog open={!!deleteTarget} onOpenChange={(open) => { if (!open) closeDelete(); }}>
         <AlertDialogContent className="border-2 bg-card/95 backdrop-blur-xl">
-          <AlertDialogHeader className="overflow-visible">
+          <AlertDialogHeader className="overflow-visible sm:text-center">
+            <BibbiReaction mood="delete-confirmation" size="lg" className="mx-auto" />
             <AlertDialogTitle className="text-xl font-bold text-destructive">delete vault?</AlertDialogTitle>
           </AlertDialogHeader>
           <div className="px-6 pb-4">

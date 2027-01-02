@@ -33,6 +33,7 @@ import MatchProvenanceList from '@/components/codex/MatchProvenanceList';
 import { ArrowLeft, ArrowUpDown, ChevronDown, ChevronRight, Scroll } from 'lucide-react';
 import type { Publication, Vault, Tag } from '@/types/database';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
+import { BibbiReaction } from '@/components/bibbi/BibbiReaction';
 
 type PagedTopicList = ReturnType<typeof usePagedCodexTopic>;
 
@@ -234,6 +235,7 @@ export default function CodexTopic() {
             {user && (
               <MobileMenuButton onClick={openMobileMenu} className="mb-4" />
             )}
+            <BibbiReaction mood="empty-vault" size="md" className="mb-3" />
             <p className="text-muted-foreground font-mono text-sm">// no_public_papers_match_this_topic_yet</p>
           </div>
         ) : (

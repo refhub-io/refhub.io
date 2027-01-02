@@ -31,6 +31,7 @@ describe('HelpSearch', () => {
   it('with no matches, says so and offers the faq and support', () => {
     render(<HelpSearch index={index} query="xylophone" onQueryChange={() => {}} onChoose={vi.fn()} onOpenFaq={vi.fn()} />);
     expect(screen.getByText(/no_results/)).toBeInTheDocument();
+    expect((document.querySelector('[data-bibbi-reaction]')?.getAttribute('data-bibbi-reaction') ?? null)).toBe('searching');
     expect(screen.getByRole('button', { name: /faq/ })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /support/ })).toHaveAttribute('href', '/support');
   });

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { render } from '@testing-library/react';
 import manifest from '@/generated/image-manifest.json';
 import { BibbiReaction } from './BibbiReaction';
-import { BIBBI_REACTIONS, type BibbiMood } from './bibbiReactions';
+import { BIBBI_REACTIONS, BIBBI_SIZES, type BibbiMood } from './bibbiReactions';
 
 describe('BibbiReaction', () => {
   it('draws bibbi on the rounded pink tile, as the mood asks', () => {
@@ -14,7 +14,15 @@ describe('BibbiReaction', () => {
     expect(tile.className).toContain('bg-[hsl(var(--blush))]');
     expect(tile.className).toMatch(/rounded-\[/);
     expect(tile.className).toContain('size-32');
+    // it arrives with a gentle fade and scale, unless the reader asked for less motion
+    expect(tile.className).toMatch(/motion-safe:animate-in/);
     expect(tile.querySelector('img[src="/assets/bibbi/reactions/searching.webp"]')).not.toBeNull();
+  });
+
+  it('is never small: 96px by default, and no size below it', () => {
+    const { container } = render(<BibbiReaction mood="searching" />);
+    expect(container.querySelector('[data-bibbi-reaction]')!.className).toContain('size-24');
+    expect(Object.keys(BIBBI_SIZES)).toEqual(['md', 'lg', 'xl']);
   });
 
   it('is decoration unless given words', () => {

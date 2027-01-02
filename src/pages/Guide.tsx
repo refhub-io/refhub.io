@@ -5,6 +5,7 @@ import { GuideScreenshot } from '@/components/guides/GuideScreenshot';
 import { InlineMarks } from '@/components/guides/InlineMarks';
 import { GUIDE_CATEGORIES, guideBySlug, type Guide as GuideData, type GuideStep } from '@/lib/guides';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
+import { BibbiReaction } from '@/components/bibbi/BibbiReaction';
 
 const anchor = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
@@ -51,6 +52,7 @@ export default function Guide() {
     return (
       <GuidesLayout>
         <div className="py-20 text-center">
+          <BibbiReaction mood="searching" size="lg" className="mb-4" />
           <p className="font-mono text-sm text-muted-foreground">// guide_not_found</p>
           <p className="mt-2 text-muted-foreground">there's no guide at this address.</p>
           <div className="mt-6">{backLink}</div>
