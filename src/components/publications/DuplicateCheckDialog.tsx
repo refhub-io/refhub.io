@@ -40,6 +40,7 @@ import type { BibliographicField } from '@/lib/publicationSync';
 import type { Publication, Vault } from '@/types/database';
 import { showToast } from '@/lib/toast';
 import { BibbiReaction } from '@/components/bibbi/BibbiReaction';
+import type { MergeOutcome } from '@/lib/applyMergeLocally';
 
 /** The duplicates dialog's frame, shared with its loading dialog (LoadingDialog). */
 export const DUPLICATES_DIALOG_FRAME = 'dialog-mobile max-w-[100vw] p-0 border-2 bg-card/95 backdrop-blur-xl overflow-hidden flex flex-col gap-0 min-h-0 sm:rounded-2xl sm:h-auto sm:w-[95vw] sm:max-w-2xl sm:max-h-[90vh]';
@@ -50,7 +51,8 @@ export interface DuplicateCheckDialogProps {
   publications: Publication[];
   vaults: Vault[];
   vaultCopies: VaultCopyRef[];
-  onMergeComplete: () => void;
+  /** After a merge, with what changed: the page can update in place rather than load everything again. */
+  onMergeComplete: (merged: MergeOutcome) => void;
   /**
    * Run in a vault: its copies merge into one there (merge_vault_copies), and an "also merge in
    * all_papers" checkbox merges the library papers behind them too. `loadLibrary` reads those papers
@@ -191,7 +193,7 @@ export function DuplicateCheckDialog({
       setCandidates((prev) => refreshCandidatesAfterMerge(prev, merged, config));
       setActive(null);
       setStep('review');
-      onMergeComplete();
+      onMergeComplete({ survivorId: merged.survivorId, loserId: merged.loserId, survivorPatch: merged.survivorPatch });
     } catch (error) {
       showToast({
         title: 'Merge failed',
@@ -294,7 +296,7 @@ export function DuplicateCheckDialog({
           <p className="text-sm text-muted-foreground">// no_duplicates_found_above_threshold</p>
         </div>
       ) : (
-        <ScrollArea className="h-[420px] pr-3">
+        <ScrollArea className="sm:h-[420px] sm:pr-3">
           <div className="space-y-2">
             {visibleCandidates.map((candidate) => (
               <div key={pairKey(candidate)} className="rounded-lg border-2 p-3">
@@ -366,7 +368,7 @@ export function DuplicateCheckDialog({
           />
         </div>
 
-        <div className="max-h-[300px] overflow-y-auto pr-3 [scrollbar-gutter:stable]">
+        <div data-merge-fields className="sm:max-h-[300px] sm:overflow-y-auto sm:pr-3 sm:[scrollbar-gutter:stable]">
           <div className="space-y-3">
             {conflicts.length === 0 ? (
               <p className="text-xs text-muted-foreground">// no_field_conflicts — metadata merges cleanly</p>
@@ -457,7 +459,8 @@ export function DuplicateCheckDialog({
           </div>
         )}
 
-        <div className="flex flex-wrap gap-2 border-t pt-3">
+        {/* on phones the actions stay at the bottom of the screen: the lists above flow in the dialog's one scroll */}
+        <div className="flex flex-wrap gap-2 border-t pt-3 max-sm:sticky max-sm:bottom-0 max-sm:-mx-4 max-sm:bg-card max-sm:px-4 max-sm:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           <Button size="sm" variant="outline" className="font-mono" disabled={merging} onClick={() => takeAll('left')}>
             all_left
           </Button>

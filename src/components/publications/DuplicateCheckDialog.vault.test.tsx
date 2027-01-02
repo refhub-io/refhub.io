@@ -48,6 +48,18 @@ describe('no duplicates', () => {
 beforeEach(() => { merge.executeVaultMergePlan.mockReset().mockResolvedValue(undefined); merge.executeMergePlan.mockReset(); });
 
 describe('DuplicateCheckDialog in a vault', () => {
+  it('on phones nothing is cut: the merge actions stay at the bottom of the screen, and the lists flow in one scroll', async () => {
+    await openResolve([copy('k', 'Ok'), copy('d', 'Od')]);
+    const mergeButton = screen.getByRole('button', { name: /^merge/ });
+    const actions = mergeButton.parentElement!;
+    expect(actions.className).toContain('max-sm:sticky');
+    expect(actions.className).toContain('max-sm:bottom-0');
+    // the field choices scroll in their own box only from sm up
+    const fields = document.querySelector('[data-merge-fields]')!;
+    expect(fields.className).toContain('sm:max-h-[300px]');
+    expect(fields.className).not.toMatch(/(^| )max-h-\[300px\]/);
+  });
+
   it('merges the two copies in this vault only, by default', async () => {
     const { onMergeComplete } = await openResolve([copy('k', 'Ok'), copy('d', 'Od')]);
     const box = await screen.findByRole('checkbox', { name: /also merge in all_papers/ });
@@ -59,7 +71,8 @@ describe('DuplicateCheckDialog in a vault', () => {
     expect(plan).toMatchObject({ vaultId: 'v1', keepCopyId: 'k', dropCopyId: 'd' });
     expect(lib).toBeNull();
     expect(merge.executeMergePlan).not.toHaveBeenCalled();
-    expect(onMergeComplete).toHaveBeenCalled();
+    // the page is told exactly what changed, so it can update without loading the vault again
+    expect(onMergeComplete).toHaveBeenCalledWith(expect.objectContaining({ survivorId: 'k', loserId: 'd', survivorPatch: expect.any(Object) }));
   });
 
   it('with "also merge in all_papers" ticked, the library papers merge too, in the same call', async () => {
