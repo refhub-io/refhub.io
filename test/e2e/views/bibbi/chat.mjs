@@ -16,6 +16,8 @@ export default {
       t.expect(await t.b.evaluate(`!!document.querySelector('[aria-label^="delete chat "]')`), 'a delete button');
     } },
     { name: 'opens a chat with its messages', run: async (t) => {
+      // chats go after 7 days: a demo database older than that has none to open
+      if (!(await t.b.evaluate(`!!document.querySelector('[role=dialog] li a')`))) t.skip('the demo user has no chats');
       await t.b.click(`document.querySelector('[role=dialog] li a')`);
       await t.b.waitFor(`location.pathname.startsWith('/bibbi/chat/') && !!${composer}`, { label: 'chat opened' });
       await t.b.waitFor(`document.querySelectorAll('[id^="bibbi-msg-"], .prose').length > 0 || /ask bibbi something/.test(document.body.innerText)`, { label: 'messages or empty chat' });
