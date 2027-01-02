@@ -53,6 +53,7 @@ export default function Support() {
       summary="how to get help with refhub, and how to reach us."
       lastUpdated="december 28, 2026"
       icon="support"
+      bibbi="hugging-heart"
       sections={sections}
     />
   );

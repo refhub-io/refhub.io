@@ -6,6 +6,11 @@ import { FaqTab } from './FaqTab';
 const md = '## vaults and sharing\n\n### how do i share a vault?\n\nopen **vault settings** and invite people.\n\n### can i fork a vault?\n\nyes.\n\n## bibbi\n\n### which keys work?\n\nopenai and others.';
 
 describe('FaqTab', () => {
+  it('bibbi, thinking, above the questions', () => {
+    render(<FaqTab markdown={md} />);
+    expect((document.querySelector('[data-bibbi-reaction]')?.getAttribute('data-bibbi-reaction') ?? null)).toBe('thinking');
+  });
+
   it('groups the questions under their topics, collapsed', () => {
     render(<FaqTab markdown={md} />);
     expect(screen.getByRole('heading', { name: 'vaults and sharing' })).toBeInTheDocument();

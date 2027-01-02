@@ -13,6 +13,11 @@ vi.mock('@/contexts/KeyboardContext', () => ({ useKeyboardContext: () => ({ open
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: null, loading: false }) }));
 
 describe('Support', () => {
+  it('bibbi hugging a heart beside the heading', () => {
+    render(<MemoryRouter><Support /></MemoryRouter>);
+    expect((document.querySelector('[data-bibbi-reaction]')?.getAttribute('data-bibbi-reaction') ?? null)).toBe('hugging-heart');
+  });
+
   it('gives the support email as a link, and what to include', () => {
     render(<MemoryRouter><Support /></MemoryRouter>);
     expect(screen.getByRole('heading', { level: 1, name: /support/i })).toBeInTheDocument();

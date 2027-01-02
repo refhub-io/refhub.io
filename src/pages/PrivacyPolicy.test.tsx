@@ -11,6 +11,11 @@ vi.mock('@/contexts/KeyboardContext', () => ({ useKeyboardContext: () => ({ open
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: null, loading: false }) }));
 
 describe('PrivacyPolicy', () => {
+  it('stays plain: no bibbi on the legal pages', () => {
+    render(<MemoryRouter><PrivacyPolicy /></MemoryRouter>);
+    expect(document.querySelector('[data-bibbi-reaction]')).toBeNull();
+  });
+
   it('covers api keys and their request log', () => {
     render(<MemoryRouter><PrivacyPolicy /></MemoryRouter>);
     expect(screen.getByRole('heading', { name: /api keys and request logs/i })).toBeInTheDocument();

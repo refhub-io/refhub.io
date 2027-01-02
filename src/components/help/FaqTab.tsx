@@ -4,6 +4,7 @@ import { LazyMarkdownRenderer as MarkdownRenderer } from '@/components/ui/LazyMa
 import { markdownSections } from '@/lib/helpSections';
 import { cn } from '@/lib/utils';
 import { scrollToSection } from './scrollToSection';
+import { BibbiReaction } from '@/components/bibbi/BibbiReaction';
 
 /**
  * The help center's faq: topics (h2) as headings, each question (h3) a button that opens its answer in
@@ -31,6 +32,7 @@ export function FaqTab({ markdown, openId }: { markdown: string; openId?: string
 
   return (
     <div className="space-y-8 px-6 py-5">
+      <div className="flex justify-center"><BibbiReaction mood="thinking" size="lg" /></div>
       {topics.map(({ topic, questions }) => (
         <section key={topic.id} aria-labelledby={topic.id}>
           <h3 id={topic.id} className="mb-3 font-mono text-sm font-bold text-primary">

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "@/lib/utils";
+import { placeTooltip, type Box } from "./onboardingPlacement";
 
 interface SpotlightRect {
   top: number;
@@ -14,6 +15,8 @@ interface OnboardingSpotlightProps {
   label: string;
   heading?: string;
   enabled: boolean;
+  /** Where the highlight is (or null), so the dialog can move away from it. */
+  onTarget?: (rect: Box | null) => void;
 }
 
 const SPOTLIGHT_PADDING = 8;
@@ -60,27 +63,11 @@ function getSpotlightRect(element: HTMLElement): SpotlightRect {
   };
 }
 
+/** The note's place, kept clear of the open dialog (it moves away from the highlight as well). */
 function getTooltipStyle(rect: SpotlightRect): React.CSSProperties {
-  const viewportWidth = window.innerWidth;
-  const viewportHeight = window.innerHeight;
-  const tooltipWidth = 220;
-  const gap = 14;
-
-  const preferRight =
-    rect.left + rect.width + tooltipWidth + gap < viewportWidth;
-  const preferLeft = rect.left - tooltipWidth - gap > 0;
-  const left = preferRight
-    ? rect.left + rect.width + gap
-    : preferLeft
-      ? rect.left - tooltipWidth - gap
-      : Math.min(Math.max(12, rect.left), viewportWidth - tooltipWidth - 12);
-
-  const top = Math.min(
-    Math.max(12, rect.top + rect.height / 2 - 34),
-    viewportHeight - 80,
-  );
-
-  return { left, top, width: tooltipWidth };
+  const dialog = document.querySelector('[role="dialog"][data-state="open"]')?.getBoundingClientRect();
+  const obstacle = dialog && dialog.width > 0 ? { top: dialog.top, left: dialog.left, width: dialog.width, height: dialog.height } : null;
+  return placeTooltip(rect, { width: window.innerWidth, height: window.innerHeight }, obstacle);
 }
 
 export function OnboardingSpotlight({
@@ -88,6 +75,7 @@ export function OnboardingSpotlight({
   label,
   heading = '// highlighted_area',
   enabled,
+  onTarget,
 }: OnboardingSpotlightProps) {
   const [rect, setRect] = useState<SpotlightRect | null>(null);
   const [isDesktop, setIsDesktop] = useState(() => {
@@ -95,6 +83,7 @@ export function OnboardingSpotlight({
     return window.innerWidth >= MIN_DESKTOP_WIDTH;
   });
   const selectorKey = useMemo(() => selectors.join(","), [selectors]);
+  useEffect(() => { onTarget?.(rect); }, [rect, onTarget]);
 
   useEffect(() => {
     if (typeof window === "undefined") return undefined;
@@ -145,12 +134,15 @@ export function OnboardingSpotlight({
     const observer = new ResizeObserver(scheduleUpdate);
     observer.observe(target);
     updateRect();
+    // the dialog glides away from the highlight: measure again once it has arrived
+    const settled = window.setTimeout(scheduleUpdate, 350);
 
     window.addEventListener("resize", scheduleUpdate);
     window.addEventListener("scroll", scheduleUpdate, true);
 
     return () => {
       cancelAnimationFrame(animationFrame);
+      window.clearTimeout(settled);
       observer.disconnect();
       window.removeEventListener("resize", scheduleUpdate);
       window.removeEventListener("scroll", scheduleUpdate, true);

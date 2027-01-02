@@ -412,6 +412,37 @@
       }
     ]
   },
+  "/assets/bibbi/reactions/hugging-heart.webp": {
+    "width": 640,
+    "height": 640,
+    "placeholder": "data:image/webp;base64,UklGRkABAABXRUJQVlA4WAoAAAAQAAAADwAADwAAQUxQSJ4AAAABgLNt2/lV+v23bRuZY23W2NzIT9Dkmu2m5tb/1mjsxmTb9cPzV0RMALKsKg0Ck9M5SYLCnleG2c4fOssjVRUDDL12ly1rAVGr7yMJMyxtBi1nkidEoDbrT7Jpo5BAepDsqRI02sakHCMtf8xtsrPT/XwgwWwuJVtbZOaAESbpO0N7AeMK+e0mO3oAgoLR7+cu8cLHbr0IycUiAAJkF1ZQOCB8AAAAMAIAnQEqEAAQAAOAWiWwAnQMsE4SRmlyKZgA/sv71LZwpZgZn0bTe/rnVaCS1DWBYA68rQCi5P86tP9OaejVPEego9XMCiMtOeKqFkTrepPEJ14ahehaC8LfOxYkZ1yA7KV9ieiEzII3pWSISiaRACFGInsQ/2qtFJ6AAA==",
+    "srcset": [
+      {
+        "src": "/assets/responsive/bibbi/reactions/hugging-heart-96.webp",
+        "width": 96
+      },
+      {
+        "src": "/assets/responsive/bibbi/reactions/hugging-heart-160.webp",
+        "width": 160
+      },
+      {
+        "src": "/assets/responsive/bibbi/reactions/hugging-heart-240.webp",
+        "width": 240
+      },
+      {
+        "src": "/assets/responsive/bibbi/reactions/hugging-heart-320.webp",
+        "width": 320
+      },
+      {
+        "src": "/assets/responsive/bibbi/reactions/hugging-heart-480.webp",
+        "width": 480
+      },
+      {
+        "src": "/assets/bibbi/reactions/hugging-heart.webp",
+        "width": 640
+      }
+    ]
+  },
   "/assets/bibbi/reactions/import-complete.webp": {
     "width": 640,
     "height": 640,
@@ -563,6 +594,37 @@
       },
       {
         "src": "/assets/bibbi/reactions/overwhelmed-melting.webp",
+        "width": 640
+      }
+    ]
+  },
+  "/assets/bibbi/reactions/reviewing-paper.webp": {
+    "width": 640,
+    "height": 640,
+    "placeholder": "data:image/webp;base64,UklGRkABAABXRUJQVlA4WAoAAAAQAAAADwAADwAAQUxQSJcAAAABgGNt2zHnHXsL9kxtVKpcqZ6pFWcbyawgLFPZSWk76W3riX4sISImgHiWW5XsKrd4qLHJ4W+MxfQ/3UyO/X9mVmL/hD/w97PtfOqfVjB3/QmUThhOHeWeYuoJwwx4AuKRm9cGE/CuoZb125OBoWyi5wFYq5H4GcBTdGnj0t3obLETucaw2+oEbnKLC4MlIiKTgARaOfENAFZQOCCCAAAAUAIAnQEqEAAQAAOAWiWQAnQGKM7fGrV2a68AAP6ehAyZyjwRroEtlIKcMpLQtx2viMFJhXdp9l0Xo3CYRjgVmx2h0ODR83UXmfqboNVFN/7MRX8C/gtji6yRdNOWMAID6ouurl/OBOr7tapFbdOQeS8a4JKxlRLqpI7u6eUKVuAAAA==",
+    "srcset": [
+      {
+        "src": "/assets/responsive/bibbi/reactions/reviewing-paper-96.webp",
+        "width": 96
+      },
+      {
+        "src": "/assets/responsive/bibbi/reactions/reviewing-paper-160.webp",
+        "width": 160
+      },
+      {
+        "src": "/assets/responsive/bibbi/reactions/reviewing-paper-240.webp",
+        "width": 240
+      },
+      {
+        "src": "/assets/responsive/bibbi/reactions/reviewing-paper-320.webp",
+        "width": 320
+      },
+      {
+        "src": "/assets/responsive/bibbi/reactions/reviewing-paper-480.webp",
+        "width": 480
+      },
+      {
+        "src": "/assets/bibbi/reactions/reviewing-paper.webp",
         "width": 640
       }
     ]

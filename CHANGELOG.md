@@ -6,6 +6,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.36.0] - 2027-01-02
+
+### Added
+- **bibbi on the guides, support and faq:** reviewing a paper beside the guides heading, hugging a heart beside support's (the privacy and terms pages stay plain), thinking above the help center's faq. On phones bibbi sits above the heading, never in front of a `//`.
+
+### Fixed
+- **Onboarding's note no longer hides under its dialog:** on wide screens (1024 px and up) the dialog moves away from what it points at, gliding to the right when the highlight is on the left and to the left when it's on the right, and the note beside the highlight keeps clear of the dialog (right of the target, else left, below or above). It used to sit half under the centred dialog on screens narrower than about 1500 px.
+
 ## [3.35.0] - 2027-01-02
 
 ### Added

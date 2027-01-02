@@ -26,6 +26,7 @@ describe('guides pages', () => {
   it('lists the guides by category, each linking to its page', () => {
     renderAt('/guides');
     expect(screen.getByRole('heading', { level: 1, name: /guides/i })).toBeInTheDocument();
+    expect((document.querySelector('[data-bibbi-reaction]')?.getAttribute('data-bibbi-reaction') ?? null)).toBe('reviewing-paper');
     const section = screen.getByRole('region', { name: 'move to refhub' });
     expect(within(section).getByRole('link', { name: /from zotero to refhub/i })).toHaveAttribute('href', '/guides/from-zotero');
     expect(screen.getByRole('link', { name: /your first vault/i })).toHaveAttribute('href', '/guides/first-vault');
