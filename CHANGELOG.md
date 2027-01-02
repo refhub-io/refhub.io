@@ -6,6 +6,25 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.37.0] - 2027-01-02
+
+### Added
+- **Vault expansion links to each paper** (#569): a card's title opens the paper in a new tab (its doi, else its openalex or semantic scholar page), so it can be read before adding.
+- **The public vault's header folds** (#563): a fold button above the title and description keeps them out of the way, gliding shut and open, and the page remembers the choice.
+- **The own-key tip for semantic scholar** (#559): the vault health check (while filling in details) and the relationship scan suggest adding your own semantic scholar key when they are slowed by the shared one, like the openalex tip in vault expansion. Each tip is dismissed on its own.
+
+### Changed
+- **A merge in find duplicates updates the vault in place** (#558): the merged-away copy goes and the kept one takes its fields on screen, tags and relations follow, and only the counts refresh. It used to load the whole vault again (every paper and relation), which was slow on large vaults.
+- **The google drive storage panel shows its shape while loading** (#575): the card's title, description and skeletons the size of what loads, in place of a lone spinner.
+
+### Fixed
+- **Vault expansion's list holds still** (#569): adding a paper (or a collaborator adding one) no longer reorders the cards or puts an "n of m selected" row above them, and a paper both sources find keeps openalex's relatedness, so best match sorts by it.
+- **Find duplicates fits on phones** (#558): the lists flow in the dialog's one scroll and the merge buttons stay at the bottom of the screen.
+- **Back to top shows on phones in the workspace** (#560), above the safe area.
+- **Dialogs on phones have no border** (#561): full-screen dialogs and alerts drop the frame that showed as a line around the screen.
+- **The view settings' fields list fits the screen** (#563): on short screens it scrolls inside the popover instead of running off the edge.
+- **The copyright year follows the calendar** (#574): the sidebar said © 2026; it and the footer now show the current year.
+
 ## [3.36.1] - 2027-01-02
 
 ### Changed
