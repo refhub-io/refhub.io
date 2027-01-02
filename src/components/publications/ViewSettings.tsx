@@ -205,9 +205,11 @@ export function ViewSettings({
             {/* p shortcut hint now outside in PublicationList */}
           </Button>
         </PopoverTrigger>
-        <PopoverContent align="end" className="w-56 p-3 bg-popover border-2" onCloseAutoFocus={onPropertiesCloseAutoFocus}>
+        {/* kept on screen: inside the viewport, as tall as the room it has, scrolling past that (it used to
+            open upwards off a phone's screen) */}
+        <PopoverContent align="end" collisionPadding={8} className="w-56 p-3 bg-popover border-2 max-h-[var(--radix-popover-content-available-height)] overflow-y-auto" onCloseAutoFocus={onPropertiesCloseAutoFocus}>
           <div className="space-y-3">
-            <h4 className="text-sm font-semibold">visible properties</h4>
+            <h4 className="text-sm font-semibold">visible fields</h4>
             <p className="text-xs text-muted-foreground font-mono">
               // toggle columns in {currentViewMode} view
             </p>
