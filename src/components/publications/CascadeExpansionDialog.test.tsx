@@ -51,6 +51,18 @@ function renderDialog(over: Partial<Parameters<typeof CascadeExpansionDialog>[0]
 }
 
 describe('CascadeExpansionDialog', () => {
+  it('when every source fails: it says the search failed (not "nothing found"), and one button retries them all', async () => {
+    renderDialog();
+    await waitFor(() => expect(requestExpand).toHaveBeenCalledTimes(3));
+    for (const p of [...pending]) await act(async () => { p.reject(Object.assign(new Error('expansion is not configured on this server'), { code: 'unavailable' })); });
+    expect(await screen.findByText('// the search failed')).toBeInTheDocument();
+    expect(screen.queryByText('// nothing found here')).toBeNull();
+    expect(screen.getByText(/expansion is not configured on this server/)).toBeInTheDocument();
+    expect(document.querySelector('[data-bibbi-reaction]')?.getAttribute('data-bibbi-reaction')).toBe('connection-error');
+    fireEvent.click(screen.getByRole('button', { name: 'try again' }));
+    await waitFor(() => expect(requestExpand).toHaveBeenCalledTimes(6));
+  });
+
   it('each card links to the paper (its doi), opening in a new tab, so it can be read before adding', async () => {
     renderDialog();
     await waitFor(() => expect(requestExpand).toHaveBeenCalledTimes(3));

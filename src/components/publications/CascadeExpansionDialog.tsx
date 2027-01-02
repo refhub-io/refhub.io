@@ -170,6 +170,9 @@ export function CascadeExpansionDialog({ open, onOpenChange, vaultId, vaultName,
   const round = rounds[tab];
   // The shared provider limits bit this round: the place to suggest a key of one's own.
   const limitsBit = !!round && Object.values(round.sources).some((src) => src?.state === 'error' && /rate_limited|budget_exhausted/.test(src.code ?? ''));
+  // Every source this round asked failed (no key on the server, a provider down): say so, don't say nothing was found.
+  const roundSources = round ? (round.body.topic ? (['similar'] as ExpandSource[]) : SOURCES) : [];
+  const roundFailed = roundSources.length > 0 && roundSources.every((src) => round?.sources[src]?.state === 'error');
   const roundLoading = !!round && (round.body.topic ? round.sources.similar?.state === 'loading' : SOURCES.some((src) => !round.sources[src] || round.sources[src]!.state === 'loading'));
   // The seeds are a subset (a selection, or the cap): say so, and let them be changed. Counted against the
   // papers there when the round started, so a paper added meanwhile doesn't put a row above the list.
@@ -268,7 +271,15 @@ export function CascadeExpansionDialog({ open, onOpenChange, vaultId, vaultName,
                   />
                 ))}
                 {roundLoading && shown.length === 0 && <CascadeCardSkeleton />}
-                {round && !roundLoading && shown.length === 0 && (
+                {round && roundFailed && (
+                  <div data-testid="cascade-failed" role="alert" className="py-6 text-center">
+                    <BibbiReaction mood="connection-error" size="md" className="mb-2" />
+                    <p className="font-mono text-xs text-muted-foreground">// the search failed</p>
+                    <p className="mx-auto mt-1 max-w-md font-mono text-[11px] text-muted-foreground">{round.sources[roundSources[0]]?.error}</p>
+                    <Button size="sm" variant="outline" className="mt-3 font-mono text-xs" onClick={() => { for (const src of roundSources) ask(tab, src, round.body); }}>try again</Button>
+                  </div>
+                )}
+                {round && !roundLoading && !roundFailed && shown.length === 0 && (
                   <div className="py-6 text-center">
                     <BibbiReaction mood="searching" size="md" className="mb-2" />
                     <p className="font-mono text-xs text-muted-foreground">// nothing found here</p>
