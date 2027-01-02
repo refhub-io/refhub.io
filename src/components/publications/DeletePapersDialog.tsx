@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Checkbox } from '@/components/ui/checkbox';
 import type { DeletionVault } from '@/lib/paperDeletion';
+import { BibbiReaction } from '@/components/bibbi/BibbiReaction';
 
 interface DeletePapersDialogProps {
   open: boolean;
@@ -48,7 +49,8 @@ export function DeletePapersDialog({ open, onOpenChange, papers, vaults, onConfi
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent className="border-2 bg-card/95 backdrop-blur-xl">
-        <AlertDialogHeader>
+        <AlertDialogHeader className="sm:text-center">
+          <BibbiReaction mood="delete-confirmation" size="lg" className="mx-auto" />
           <AlertDialogTitle className="text-xl font-bold font-mono">{single ? 'delete_paper?' : 'delete_papers?'}</AlertDialogTitle>
           <AlertDialogDescription className="font-mono text-sm break-words">
             {deletable.length === 0

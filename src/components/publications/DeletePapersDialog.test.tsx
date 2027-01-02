@@ -6,6 +6,12 @@ import type { DeletionVault } from '@/lib/paperDeletion';
 const v = (id: string, canDelete = true, shared = false, paperCount = 1): DeletionVault => ({ vault: { id, name: id, user_id: shared ? 'other' : 'me' }, paperCount, canDelete, shared });
 
 describe('DeletePapersDialog', () => {
+  it('bibbi, about to bin it, on the rounded tile', () => {
+    const onConfirm = vi.fn();
+    render(<DeletePapersDialog open onOpenChange={() => {}} papers={[{ id: 'p', title: 'Graph Layout' }]} vaults={[v('ml'), v('reading')]} onConfirm={onConfirm} />);
+    expect((document.querySelector('[data-bibbi-reaction]')?.getAttribute('data-bibbi-reaction') ?? null)).toBe('delete-confirmation');
+  });
+
   it('deletes everywhere by default, naming the vaults', () => {
     const onConfirm = vi.fn();
     render(<DeletePapersDialog open onOpenChange={() => {}} papers={[{ id: 'p', title: 'Graph Layout' }]} vaults={[v('ml'), v('reading')]} onConfirm={onConfirm} />);

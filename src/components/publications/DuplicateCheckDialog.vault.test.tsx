@@ -30,6 +30,21 @@ const openResolve = async (pubs: Publication[], loadLibrary = vi.fn(async () => 
   return { onMergeComplete, loadLibrary };
 };
 
+describe('no duplicates', () => {
+  it('a scan that finds none: bibbi approving, and // no_duplicates_found_above_threshold', async () => {
+    render(
+      <DuplicateCheckDialog
+        open onOpenChange={vi.fn()} vaults={[{ id: 'v1', name: 'A vault' } as Vault]} vaultCopies={[]} onMergeComplete={vi.fn()}
+        publications={[copy('a', null, { title: 'Sparse attention for long documents', doi: '10.1/aaa', authors: ['Ada Lovelace'], year: 2019 }), copy('b', null, { title: 'Soil microbes in alpine meadows', doi: '10.2/bbb', authors: ['Grace Hopper'], year: 2023 })]}
+        scope={{ vaultId: 'v1', userId: 'me', loadLibrary: vi.fn(async () => library) }}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /scan_vault \(2 papers\)/ }));
+    expect(await screen.findByText('// no_duplicates_found_above_threshold')).toBeInTheDocument();
+    expect((document.querySelector('[data-bibbi-reaction]')?.getAttribute('data-bibbi-reaction') ?? null)).toBe('approval');
+  });
+});
+
 beforeEach(() => { merge.executeVaultMergePlan.mockReset().mockResolvedValue(undefined); merge.executeMergePlan.mockReset(); });
 
 describe('DuplicateCheckDialog in a vault', () => {

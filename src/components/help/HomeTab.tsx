@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import { BookOpen, Bot, Compass, HelpCircle, Keyboard, LifeBuoy, type LucideIcon } from 'lucide-react';
 import { HELP_POPULAR } from '@/config/helpPopular';
-import { ProgressiveImage } from '@/components/ui/ProgressiveImage';
+import { BibbiReaction } from '@/components/bibbi/BibbiReaction';
+import { cn } from '@/lib/utils';
 import type { HelpTab } from '@/lib/helpSearch';
 
 const CHANGELOG_URL = 'https://github.com/refhub-io/refhub.io/blob/main/CHANGELOG.md';
@@ -16,7 +17,7 @@ const CARDS: { title: string; line: string; icon: LucideIcon; tab?: HelpTab; hre
 ];
 
 /**
- * The help center's front door: bibbi (curious) asking what you're looking for, the search box, the
+ * The help center's front door: bibbi (waving) asking what you're looking for, the search box, the
  * places to go, popular answers, and this page's version.
  */
 export function HomeTab({ onOpen, onNavigate, onWhatsNew, search, searching = false }: {
@@ -29,15 +30,19 @@ export function HomeTab({ onOpen, onNavigate, onWhatsNew, search, searching = fa
 }) {
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-6 px-6 py-6 sm:py-8">
-      <div className="flex flex-col items-center gap-4 text-center sm:flex-row sm:text-left">
-        {/* its shape is held while it loads (ProgressiveImage), so nothing moves */}
-        <ProgressiveImage
-          src="/assets/bibbi/curious.webp"
-          sizes="(min-width: 640px) 128px, 96px"
-          alt=""
-          priority
-          className="size-24 shrink-0 rounded-[36%] sm:size-32"
-        />
+      <div className="flex flex-col items-center text-center">
+        {/* bibbi greets above the heading, never in front of its //. While a search shows its results
+            (which bring their own bibbi) it folds away, height and opacity gliding, and unfolds after. */}
+        <div
+          data-greeting
+          aria-hidden={searching || undefined}
+          className={cn(
+            'grid w-full justify-items-center motion-safe:transition-[grid-template-rows,opacity] motion-safe:duration-300 motion-safe:ease-out',
+            searching ? 'grid-rows-[0fr] opacity-0' : 'grid-rows-[1fr] opacity-100',
+          )}
+        >
+          <div className="min-h-0 overflow-hidden"><div className="pb-4"><BibbiReaction mood="waving" size="lg" priority /></div></div>
+        </div>
         <div className="min-w-0">
           <h3 className="font-mono text-lg font-bold text-foreground sm:text-xl">
             // <span className="text-gradient">how_can_we_help</span>()
@@ -48,7 +53,7 @@ export function HomeTab({ onOpen, onNavigate, onWhatsNew, search, searching = fa
 
       {search}
 
-      {!searching && <>
+      {!searching && <div className="flex flex-col gap-6 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-300">
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {CARDS.map(({ title, line, icon: Icon, tab, href }) => (
           <button
@@ -89,7 +94,7 @@ export function HomeTab({ onOpen, onNavigate, onWhatsNew, search, searching = fa
         <span aria-hidden="true">·</span>
         <a href={CHANGELOG_URL} target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:text-primary hover:underline">changelog</a>
       </p>
-      </>}
+      </div>}
     </div>
   );
 }

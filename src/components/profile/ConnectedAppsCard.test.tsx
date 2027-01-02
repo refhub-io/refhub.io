@@ -33,6 +33,7 @@ describe('ConnectedAppsCard', () => {
   it('none yet: says how to connect one, with refhub’s MCP address', () => {
     render(<ConnectedAppsCard apps={[]} onDisconnect={vi.fn()} mcpUrl="https://api.test/mcp" />);
     expect(screen.getByText('// no_connected_apps')).toBeInTheDocument();
+    expect((document.querySelector('[data-bibbi-reaction]')?.getAttribute('data-bibbi-reaction') ?? null)).toBe('smiling');
     expect(screen.getByText('https://api.test/mcp')).toBeInTheDocument();
   });
 });

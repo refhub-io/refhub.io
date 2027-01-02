@@ -27,6 +27,7 @@ import { SemanticScholarQueueProgress } from '@/lib/semanticScholar';
 import { createPublicationSyncPatch } from '@/lib/publicationSync';
 import { FieldDiffRow } from '@/components/publications/FieldDiffRow';
 import { VaultHealthGauge } from './VaultHealthGauge';
+import { BibbiReaction } from '@/components/bibbi/BibbiReaction';
 
 // Fixed display order for issue-type sections, grouped by importance tier
 // (independent of the order issues happen to land in during the scan) so the
@@ -366,9 +367,9 @@ export function VaultHealthCheckDialog({
 
         <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto scrollbar-thin px-6 py-4 space-y-3">
           {phase === 'report' && scanning && (
-            <div className="flex items-center gap-2 py-8 justify-center font-mono text-xs text-muted-foreground">
-              <SpinnerLoader className="w-3.5 h-3.5" />
-              <span>{`scanning_${publications.length}_papers...`}</span>
+            <div role="status" className="flex flex-col items-center gap-3 py-8 font-mono text-xs text-muted-foreground">
+              <BibbiReaction mood="microscope" size="md" />
+              <span className="flex items-center gap-2"><SpinnerLoader className="w-3.5 h-3.5" />{`scanning_${publications.length}_papers...`}</span>
             </div>
           )}
 
@@ -382,7 +383,10 @@ export function VaultHealthCheckDialog({
                 />
               )}
               {issues.length === 0 ? (
-                <p className="font-mono text-xs text-muted-foreground py-8 text-center">// vault_looks_healthy</p>
+                <div className="py-8 text-center">
+                  <BibbiReaction mood="approval" size="md" className="mb-3" />
+                  <p className="font-mono text-xs text-muted-foreground">// vault_looks_healthy</p>
+                </div>
               ) : virtualizeReport ? (
                 <div ref={reportListRef} style={{ height: reportVirtualizer.getTotalSize(), position: 'relative' }}>
                   {reportVirtualizer.getVirtualItems().map((item) => {
@@ -489,7 +493,10 @@ export function VaultHealthCheckDialog({
 
           {phase === 'review' && (
             resultsWithDiffs.length === 0 ? (
-              <p className="font-mono text-xs text-muted-foreground py-8 text-center">// no_metadata_changes_found</p>
+              <div className="py-8 text-center">
+                <BibbiReaction mood="approval" size="md" className="mb-3" />
+                <p className="font-mono text-xs text-muted-foreground">// no_metadata_changes_found</p>
+              </div>
             ) : virtualize ? (
               <div ref={listRef} style={{ height: virtualizer.getTotalSize(), position: 'relative' }}>
                 {virtualizer.getVirtualItems().map((item) => {
@@ -539,7 +546,10 @@ export function VaultHealthCheckDialog({
           )}
 
           {phase === 'done' && (
-            <p className="font-mono text-xs text-muted-foreground py-8 text-center">// changes_applied</p>
+            <div className="py-8 text-center">
+              <BibbiReaction mood="import-complete" size="md" className="mb-3" />
+              <p className="font-mono text-xs text-muted-foreground">// changes_applied</p>
+            </div>
           )}
         </div>
 

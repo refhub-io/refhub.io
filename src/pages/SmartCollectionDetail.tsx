@@ -35,6 +35,7 @@ import { addVaultPaperWithCitations } from '@/lib/paperWrites';
 import { exportMultipleToBibtex, downloadBibtex } from '@/lib/bibtex';
 import type { Publication } from '@/types/database';
 import { showToast } from '@/lib/toast';
+import { BibbiReaction } from '@/components/bibbi/BibbiReaction';
 
 const RULE_HINTS: Record<string, string> = {
   year: 'try loosening the year range',
@@ -155,6 +156,7 @@ export default function SmartCollectionDetail() {
 
         {!loading && collection && collectionCount === 0 && (
           <div className="text-center py-16 text-muted-foreground font-mono">
+            <BibbiReaction mood="searching" size="md" className="mb-4" />
             <p>// no_papers_match_this_collections_rules</p>
             {emptyRuleHint && <p className="text-sm mt-1">{emptyRuleHint}</p>}
           </div>

@@ -2,6 +2,7 @@ import { useEffect, useId, useMemo, useState } from 'react';
 import { Search } from 'lucide-react';
 import { highlightParts, searchHelp, type HelpEntry, type HelpHit } from '@/lib/helpSearch';
 import { cn } from '@/lib/utils';
+import { BibbiReaction } from '@/components/bibbi/BibbiReaction';
 
 /**
  * The help center's search box and its results, across every tab. The query belongs to the caller,
@@ -70,7 +71,9 @@ export function HelpSearch({ index, query, onQueryChange, onChoose, onOpenFaq, a
             ))}
           </ul>
         ) : (
-          <div id={listId} className="mt-3 rounded-xl border border-border/60 bg-card/60 px-4 py-3 text-sm text-muted-foreground">
+          <div id={listId} className="mt-3 rounded-xl border border-border/60 bg-card/60 px-4 py-5 text-center text-sm text-muted-foreground">
+            <BibbiReaction mood="searching" size="md" className="mb-3" />
+            <div>
             <p className="font-mono text-foreground">// no_results</p>
             <p className="mt-1">
               try other words, look through the{' '}
@@ -78,6 +81,7 @@ export function HelpSearch({ index, query, onQueryChange, onChoose, onOpenFaq, a
               , or write to{' '}
               <a href="/support" className="text-primary underline-offset-2 hover:underline">support</a>.
             </p>
+          </div>
           </div>
         )
       )}

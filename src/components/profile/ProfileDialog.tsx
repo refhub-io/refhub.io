@@ -41,6 +41,7 @@ import { useProfile, Profile } from '@/hooks/useProfile';
 import { useAuth } from '@/hooks/useAuth';
 import { getValidHttpUrl } from '@/lib/safeUrl';
 import { showError } from '@/lib/toast';
+import { BibbiReaction } from '@/components/bibbi/BibbiReaction';
 
 // Profile links show as clickable links on public profiles, so only http(s) URLs are accepted.
 const profileLinkField = z
@@ -548,7 +549,8 @@ export function ProfileDialog({ open, onOpenChange }: ProfileDialogProps) {
 
       <AlertDialog open={showDeleteConfirm} onOpenChange={(open) => { setShowDeleteConfirm(open); if (!open) setDeleteAccountInput(''); }}>
         <AlertDialogContent className="border-2 bg-card/95 backdrop-blur-xl">
-          <AlertDialogHeader className="overflow-visible">
+          <AlertDialogHeader className="overflow-visible sm:text-center">
+            <BibbiReaction mood="tearful" size="lg" className="mx-auto" />
             <AlertDialogTitle className="text-xl font-bold text-destructive dark:text-rose-300">
               delete account?
             </AlertDialogTitle>

@@ -29,6 +29,13 @@ function Harness({ mode, onDeleted, onArchived }: { mode: 'delete' | 'archive'; 
 describe('VaultRemovalDialogs (#266)', () => {
   beforeEach(() => { deleteVault.mockReset(); archiveVault.mockReset(); });
 
+  it('bibbi, about to bin it, on the delete dialog', () => {
+    deleteVault.mockResolvedValue('deleted');
+    const onDeleted = vi.fn();
+    render(<Harness mode="delete" onDeleted={onDeleted} />);
+    expect((document.querySelector('[data-bibbi-reaction]')?.getAttribute('data-bibbi-reaction') ?? null)).toBe('delete-confirmation');
+  });
+
   it('deletes only once the name is typed, then tells the page', async () => {
     deleteVault.mockResolvedValue('deleted');
     const onDeleted = vi.fn();

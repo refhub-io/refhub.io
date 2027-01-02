@@ -37,6 +37,11 @@ describe('ExportDialog CSV tab', () => {
     mockedDownloadTextFile.mockClear();
   });
 
+  it('bibbi with the boxes beside the title', () => {
+    render(<ExportDialog open onOpenChange={() => {}} publications={[pub as never]} />);
+    expect((document.querySelector('[data-bibbi-reaction]')?.getAttribute('data-bibbi-reaction') ?? null)).toBe('import-export');
+  });
+
   it('shows a CSV tab and lets the user switch to it', () => {
     render(<ExportDialog open onOpenChange={() => {}} publications={[pub as never]} />);
     const csvTab = screen.getByRole('tab', { name: /csv/i });

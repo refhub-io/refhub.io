@@ -51,6 +51,14 @@ function renderDialog(over: Partial<Parameters<typeof CascadeExpansionDialog>[0]
 }
 
 describe('CascadeExpansionDialog', () => {
+  it('when every source comes back empty: bibbi searching, and // nothing found here', async () => {
+    renderDialog();
+    await waitFor(() => expect(requestExpand).toHaveBeenCalledTimes(3));
+    for (const source of ['similar', 'references', 'citing'] as ExpandSource[]) await answer(source, []);
+    expect(await screen.findByText('// nothing found here')).toBeInTheDocument();
+    expect((document.querySelector('[data-bibbi-reaction]')?.getAttribute('data-bibbi-reaction') ?? null)).toBe('searching');
+  });
+
   it('round 1 sends three sources in parallel and shows each as it arrives', async () => {
     renderDialog();
     await waitFor(() => expect(requestExpand).toHaveBeenCalledTimes(3));

@@ -6,13 +6,13 @@ import { ExternalLink, Loader2 as LoadingIcon, Plug, Unplug } from 'lucide-react
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { ProgressiveImage } from '@/components/ui/ProgressiveImage';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { getMcpUrl, type ApiKeyRecord } from '@/lib/apiKeys';
 import { describeConnectedApp } from '@/lib/connectedApps';
 import { CHAT_APP_LISTINGS, type ChatAppListing } from '@/config/chatAppListings';
+import { BibbiReaction } from '@/components/bibbi/BibbiReaction';
 
 
 function accessOf(app: ApiKeyRecord) {
@@ -64,7 +64,7 @@ export function ConnectedAppsCard({ apps, onDisconnect, mcpUrl = getMcpUrl(), li
         </div>
         {apps.length === 0 && (
           <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-border p-6 text-center sm:flex-row sm:text-left">
-            <ProgressiveImage src="/assets/bibbi/curious.webp" sizes="64px" alt="" className="size-16 shrink-0 rounded-full" />
+            <BibbiReaction mood="smiling" size="md" />
             <div className="min-w-0 space-y-1">
               <p className="font-mono text-sm text-foreground">// no_connected_apps</p>
               <p className="text-sm text-muted-foreground">add refhub as a connector in claude.ai or chatgpt with this address. you’ll come here to approve it.</p>

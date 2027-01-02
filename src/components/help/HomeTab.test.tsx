@@ -10,15 +10,33 @@ const setup = () => {
 };
 
 describe('HomeTab', () => {
-  it('greets with bibbi, curious, at a reserved size', () => {
+  it('greets with bibbi waving on the tile, above the heading, not in front of its //', () => {
     const { container } = setup();
-    const img = [...container.querySelectorAll('img')].find((i) => (i.getAttribute('src') ?? '').includes('/assets/bibbi/curious'))!;
-    expect(img).toBeDefined();
-    expect(img.getAttribute('alt')).toBe('');
-    // the size is reserved on the picture's frame: 96 px on phones, 128 px from sm
-    expect(container.querySelector('.size-24.sm\\:size-32')).not.toBeNull();
-    expect(screen.getByRole('heading', { name: /how_can_we_help\(\)/ })).toBeInTheDocument();
+    const tile = container.querySelector('[data-bibbi-reaction]')!;
+    expect(tile.getAttribute('data-bibbi-reaction')).toBe('waving');
+    const heading = screen.getByRole('heading', { name: /how_can_we_help\(\)/ });
+    // stacked: a column at every width, with bibbi first
+    const column = tile.closest('[data-greeting]')!.parentElement!;
+    expect(column.className).toContain('flex-col');
+    expect(column.className).not.toMatch(/flex-row/);
+    expect(tile.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByLabelText('search help')).toBeInTheDocument();
+  });
+
+  it('while a search shows its results, the greeting bibbi steps aside (the results may bring their own)', () => {
+    const props = { onOpen: vi.fn(), onNavigate: vi.fn(), onWhatsNew: vi.fn(), search: <input aria-label="search help" /> };
+    const { container, rerender } = render(<HomeTab {...props} />);
+    const fold = container.querySelector('[data-bibbi-reaction]')!.closest('[data-greeting]')!;
+    expect(fold.getAttribute('aria-hidden')).toBeNull();
+    rerender(<HomeTab {...props} searching />);
+    // folds away (height and opacity glide) rather than vanishing, and is hidden from screen readers
+    expect(fold.isConnected).toBe(true);
+    expect(fold.getAttribute('aria-hidden')).toBe('true');
+    expect(fold.className).toContain('grid-rows-[0fr]');
+    expect(fold.className).toMatch(/motion-safe:transition/);
+    rerender(<HomeTab {...props} />);
+    expect(fold.className).toContain('grid-rows-[1fr]');
+    expect(screen.getByRole('heading', { name: /how_can_we_help\(\)/ })).toBeInTheDocument();
   });
 
   it('six cards: five open a tab, support goes to /support', () => {
