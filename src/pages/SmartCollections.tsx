@@ -1,3 +1,4 @@
+import { BibbiReaction } from '@/components/bibbi/BibbiReaction';
 import { useState, useMemo, useRef } from 'react';
 import { PageLoader } from '@/components/ui/loading';
 import { useNavigate } from 'react-router-dom';
@@ -167,9 +168,7 @@ export default function SmartCollections() {
 
           {!loading && collections.length === 0 && (
             <div className="max-w-md mx-auto text-center py-16">
-              <div className="w-16 h-16 mx-auto mb-5 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center">
-                <Sparkles className="w-8 h-8 text-primary" />
-              </div>
+              <BibbiReaction mood="lightbulb-idea" size="lg" className="mb-5" />
               <p className="font-mono text-muted-foreground">// no_smart_collections_yet</p>
               <p className="text-sm text-muted-foreground mt-2 mb-6">
                 Save a set of filter rules, like a tag, a year range or a vault, and the collection keeps itself up to date as papers come and go.
@@ -183,6 +182,7 @@ export default function SmartCollections() {
 
           {!loading && collections.length > 0 && filteredCollections.length === 0 && (
             <div className="text-center py-16 text-muted-foreground font-mono">
+              <BibbiReaction mood="searching" size="md" className="mb-4" />
               <p>// no_collections_match_your_search</p>
             </div>
           )}

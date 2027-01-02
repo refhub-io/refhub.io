@@ -13,10 +13,13 @@ import { LayoutGrid, List as ListIcon, Search } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { getShortcut } from '@/config/kbd.config';
 import type { InboxItem, Vault, Tag } from '@/types/database';
+import { BibbiReaction } from '@/components/bibbi/BibbiReaction';
 
 export interface InboxQueueProps {
   items: InboxItem[];
   duplicateTitles: Record<string, string>; // itemId -> existing publication title
+  /** While the inbox loads, it isn't empty yet: no empty state. */
+  loading?: boolean;
   vaults: Vault[];
   tags: Tag[];
   onAccept: (id: string, vaultId: string, tagIds: string[]) => void;
@@ -39,7 +42,7 @@ function readPersistedViewMode(): ViewMode {
   }
 }
 
-export function InboxQueue({ items: pendingItems, duplicateTitles, vaults, tags, onAccept, onReject, onMerge, onPostpone, onFetchAbstract }: InboxQueueProps) {
+export function InboxQueue({ items: pendingItems, duplicateTitles, vaults, tags, onAccept, onReject, onMerge, onPostpone, onFetchAbstract, loading = false }: InboxQueueProps) {
   const searchInputRef = useRef<HTMLInputElement>(null);
   useFocusSearchShortcut(searchInputRef);
   const [search, setSearch] = useState('');
@@ -204,7 +207,16 @@ export function InboxQueue({ items: pendingItems, duplicateTitles, vaults, tags,
       </div>
 
       {query && items.length === 0 ? (
-        <p role="status" className="py-6 text-center font-mono text-sm text-muted-foreground">// no matching papers</p>
+        <div role="status" className="py-6 text-center font-mono text-sm text-muted-foreground">
+          <BibbiReaction mood="searching" size="sm" className="mb-3" />
+          <p>// no matching papers</p>
+        </div>
+      ) : !query && !loading && pendingItems.length === 0 ? (
+        <div role="status" className="py-10 text-center">
+          <BibbiReaction mood="delighted" size="lg" className="mb-4" />
+          <p className="font-mono text-sm text-muted-foreground">// all_filed</p>
+          <p className="mt-1 text-sm text-muted-foreground">nothing waiting. save a paper above, or from the browser extension, and file it when you&apos;re ready.</p>
+        </div>
       ) : viewMode === 'list' ? (
         <TooltipProvider delayDuration={200}>
           <div className="w-full border border-border rounded-lg overflow-auto scrollbar-thin">

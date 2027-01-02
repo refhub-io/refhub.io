@@ -26,7 +26,7 @@ import { bibbiVaults, vaultAudiences } from '@/lib/bibbiVaults';
 import { createConversation, deleteConversation, downloadConversation, seedNewConversation } from '@/lib/bibbi';
 import { useBibbiChatList } from '@/hooks/useBibbiChatList';
 import { showError, showSuccess } from '@/lib/toast';
-import { ProgressiveImage } from '@/components/ui/ProgressiveImage';
+import { BibbiReaction } from '@/components/bibbi/BibbiReaction';
 
 const SUGGESTIONS = ["what's in this vault?", 'which papers compare methods?', 'summarize the most cited papers'];
 const KEY_ERRORS = new Set(['llm_key_rejected', 'bibbi_not_set_up', 'llm_rate_limited']);
@@ -155,7 +155,7 @@ export default function BibbiChat() {
           <div className="min-h-0 flex-1 overflow-y-auto"><BibbiSetupGuide rejectedProvider={setup.rejectedProvider} /></div>
         ) : !conversationId ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
-            <ProgressiveImage src="/assets/bibbi/idea.webp" sizes="112px" alt="" className="size-28 rounded-[45%_30%_42%_33%]" />
+            <BibbiReaction mood="waving" size="lg" />
             <p className="font-mono text-sm text-muted-foreground">// start a chat about one of your vaults</p>
             <div className="flex max-w-xl flex-wrap justify-center gap-2">
               {vaults.slice(0, 6).map((v) => (
@@ -177,7 +177,7 @@ export default function BibbiChat() {
                 {scope?.shared && <div className="mb-4"><SharedVaultNotice key={scope.id} vaultId={scope.id} vaultName={scope.name} /></div>}
                 {chat.messages.length === 0 && !chat.pendingUserText ? (
                   <div className="flex flex-col items-center gap-3 py-8 text-center">
-                    <ProgressiveImage src="/assets/bibbi/thinking.webp" sizes="80px" alt="" className="size-20 rounded-full" />
+                    <BibbiReaction mood="thinking" size="md" />
                     <p className="font-mono text-xs text-muted-foreground">// ask bibbi something</p>
                     <div className="flex flex-wrap justify-center gap-2">
                       {SUGGESTIONS.map((s) => (

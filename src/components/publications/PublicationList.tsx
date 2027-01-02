@@ -1,4 +1,4 @@
-import { ProgressiveImage } from '@/components/ui/ProgressiveImage';
+import { BibbiReaction } from '@/components/bibbi/BibbiReaction';
 import { PublicationListSkeleton } from './PublicationListSkeleton';
 import { MobileMenuButton } from '@/components/layout/MobileMenuButton';
 import { useId, useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback, memo, forwardRef } from 'react';
@@ -935,12 +935,7 @@ export function PublicationList({
             <PublicationListSkeleton mode={viewMode === 'table' ? 'table' : 'cards'} message={loadingMessage} />
           ) : (
             <div className="flex flex-col items-center justify-center py-20 text-center">
-              <ProgressiveImage
-                src={searchQuery || filters.length > 0 ? '/assets/bibbi/thinking.webp' : '/assets/bibbi/curious.webp'}
-                sizes="144px"
-                alt=""
-                className="mb-6 size-36 rounded-[36%]"
-              />
+              <BibbiReaction mood={searchQuery || filters.length > 0 ? 'searching' : 'empty-vault'} size="xl" className="mb-6" />
               <h3 className="mb-2 break-all font-mono text-xl font-bold sm:text-2xl">
                 {searchQuery || filters.length > 0 ? '// no_results_found' : '// no_papers_yet'}
               </h3>

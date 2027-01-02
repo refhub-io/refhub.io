@@ -20,6 +20,27 @@ const vault: Vault = {
   bibbi_allowed: false, archived_at: null, created_at: '2026-01-01T00:00:00.000Z', updated_at: '2026-01-01T00:00:00.000Z',
 };
 
+describe('InboxQueue empty states', () => {
+  const MOOD = () => (document.querySelector('[data-bibbi-reaction]')?.getAttribute('data-bibbi-reaction') ?? null);
+  const renderQueue = (items: InboxItem[], loading = false) => render(
+    <KeyboardProvider>
+      <InboxQueue items={items} loading={loading} duplicateTitles={{}} vaults={[vault]} tags={[]} onAccept={vi.fn()} onReject={vi.fn()} onMerge={vi.fn()} onPostpone={vi.fn()} onFetchAbstract={vi.fn()} />
+    </KeyboardProvider>,
+  );
+
+  it('an empty inbox shows bibbi delighted: everything is filed', () => {
+    renderQueue([]);
+    expect(screen.getByText('// all_filed')).toBeInTheDocument();
+    expect(MOOD()).toBe('delighted');
+  });
+
+  it('nothing while the inbox is still loading', () => {
+    renderQueue([], true);
+    expect(MOOD()).toBeNull();
+    expect(screen.queryByText('// all_filed')).toBeNull();
+  });
+});
+
 describe('InboxQueue', () => {
   it('renders one card per item', () => {
     render(

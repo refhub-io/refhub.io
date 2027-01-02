@@ -17,7 +17,7 @@ export function Inbox() {
   const { user } = useAuth();
   const { isMobileMenuOpen, openMobileMenu } = useAppShell();
   const { ownedVaults, sharedVaults, sharedVaultRoles, tags, loading: scopeLoading } = useLibraryScope();
-  const { items, acceptItem, rejectItem, mergeItem, postponeItem, updateItemHints, fetchAbstract, refresh } = useInbox();
+  const { items, loading: inboxLoading, acceptItem, rejectItem, mergeItem, postponeItem, updateItemHints, fetchAbstract, refresh } = useInbox();
   const [duplicateTitles, setDuplicateTitles] = useState<Record<string, string>>({});
 
   // Filing a paper requires write access, so a viewer-only shared vault isn't
@@ -174,6 +174,7 @@ export function Inbox() {
           <InboxCaptureForm onCreated={handleCreated} />
           <InboxQueue
             items={items}
+            loading={inboxLoading}
             duplicateTitles={duplicateTitles}
             vaults={fileableVaults}
             tags={tags}

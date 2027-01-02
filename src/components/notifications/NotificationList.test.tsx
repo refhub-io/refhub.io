@@ -13,11 +13,11 @@ const note = (id: string, type: string, message: string, read = false) => ({
 }) as Notification;
 const added = note('n1', 'vault_publication_added', 'Lin added 3 papers to "V"');
 
-function renderList(notifications: Notification[], onNavigate?: () => void) {
+function renderList(notifications: Notification[], onNavigate?: () => void, art = false) {
   render(
     <MemoryRouter initialEntries={['/activity']}>
       <Routes>
-        <Route path="/activity" element={<NotificationList notifications={notifications} onNavigate={onNavigate} />} />
+        <Route path="/activity" element={<NotificationList notifications={notifications} onNavigate={onNavigate} art={art} />} />
         <Route path="/vault/v1" element={<p>the vault</p>} />
       </Routes>
     </MemoryRouter>,
@@ -56,6 +56,11 @@ describe('NotificationList', () => {
   it('offers no mark read on a read one', () => {
     renderList([{ ...added, read: true }]);
     expect(screen.queryByRole('button', { name: 'mark read' })).not.toBeInTheDocument();
+  });
+
+  it('on the activity page, an empty list shows bibbi asleep; the dropdown stays plain', () => {
+    renderList([], undefined, true);
+    expect((document.querySelector('[data-bibbi-reaction]')?.getAttribute('data-bibbi-reaction') ?? null)).toBe('sleepy');
   });
 
   it('says so when there are none', () => {

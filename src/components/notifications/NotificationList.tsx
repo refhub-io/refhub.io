@@ -5,15 +5,18 @@ import { Button } from '@/components/ui/button';
 import { useNotifications, type Notification } from '@/hooks/useNotifications';
 import { notificationPath, notificationStyle } from '@/lib/notificationDisplay';
 import { cn } from '@/lib/utils';
+import { BibbiReaction } from '@/components/bibbi/BibbiReaction';
 
 interface NotificationListProps {
   notifications: Notification[];
   /** Called when opening a notification leaves for another page. */
   onNavigate?: () => void;
+  /** The activity page: bibbi, asleep, when there's nothing yet. The dropdown stays plain. */
+  art?: boolean;
 }
 
 /** Notifications as rows, for the bell and the activity page: open one, mark it read or delete it. */
-export function NotificationList({ notifications, onNavigate }: NotificationListProps) {
+export function NotificationList({ notifications, onNavigate, art = false }: NotificationListProps) {
   const navigate = useNavigate();
   const { markAsRead, deleteNotification } = useNotifications();
 
@@ -28,7 +31,8 @@ export function NotificationList({ notifications, onNavigate }: NotificationList
   if (notifications.length === 0) {
     return (
       <div className="p-6 text-center text-sm text-muted-foreground font-mono">
-        // no notifications yet
+        {art && <BibbiReaction mood="sleepy" size="lg" className="mb-4" />}
+        <p>// no notifications yet</p>
       </div>
     );
   }

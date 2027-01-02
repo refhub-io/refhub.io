@@ -65,7 +65,7 @@ export function Activity() {
             <PageLoader message="loading_activity" />
           ) : (
             <div className="rounded-lg border border-border bg-card overflow-hidden">
-              <NotificationList notifications={notifications} />
+              <NotificationList notifications={notifications} art />
             </div>
           )}
         </div>
