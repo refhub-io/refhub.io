@@ -51,13 +51,22 @@ function renderDialog(over: Partial<Parameters<typeof CascadeExpansionDialog>[0]
 }
 
 describe('CascadeExpansionDialog', () => {
+  it("when the shared openalex budget is used up: it says so, and that your own key or tomorrow gets past it", async () => {
+    renderDialog();
+    await waitFor(() => expect(requestExpand).toHaveBeenCalledTimes(3));
+    for (const p of [...pending]) await act(async () => { p.reject(Object.assign(new Error('budget'), { code: 'openalex_budget_exhausted' })); });
+    expect(await screen.findByText("today's shared openalex budget is used up: add your own key, or try tomorrow.")).toBeInTheDocument();
+  });
+
   it('when every source fails: it says the search failed (not "nothing found"), and one button retries them all', async () => {
     renderDialog();
     await waitFor(() => expect(requestExpand).toHaveBeenCalledTimes(3));
-    for (const p of [...pending]) await act(async () => { p.reject(Object.assign(new Error('expansion is not configured on this server'), { code: 'unavailable' })); });
+    for (const p of [...pending]) await act(async () => { p.reject(Object.assign(new Error("OpenAlex isn't configured"), { code: 'openalex_unavailable' })); });
     expect(await screen.findByText('// the search failed')).toBeInTheDocument();
     expect(screen.queryByText('// nothing found here')).toBeNull();
-    expect(screen.getByText(/expansion is not configured on this server/)).toBeInTheDocument();
+    // in the person's terms: the server's own wording ("isn't configured") reads like a setup problem of theirs
+    expect(screen.getByText("openalex and semantic scholar didn't answer. try again in a moment.")).toBeInTheDocument();
+    expect(screen.queryByText(/isn't configured/)).toBeNull();
     expect(document.querySelector('[data-bibbi-reaction]')?.getAttribute('data-bibbi-reaction')).toBe('connection-error');
     fireEvent.click(screen.getByRole('button', { name: 'try again' }));
     await waitFor(() => expect(requestExpand).toHaveBeenCalledTimes(6));

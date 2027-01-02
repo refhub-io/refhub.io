@@ -28,6 +28,15 @@ const FILTERS: { value: Filter; label: string }[] = [
 ];
 type Sort = 'best' | 'year' | 'citations';
 type SourceState = { state: 'loading' | 'done' | 'error'; error?: string; code?: string };
+
+/**
+ * A failed source, in the person's terms. The server's own wording stays out: "OpenAlex isn't
+ * configured" only happens on a server without refhub's key, and reads like a setup problem of theirs.
+ */
+function sourceFailure(st: SourceState | undefined): string {
+  if (st?.code === 'openalex_budget_exhausted') return "today's shared openalex budget is used up: add your own key, or try tomorrow.";
+  return "openalex and semantic scholar didn't answer. try again in a moment.";
+}
 interface Round {
   body: { seeds?: string[]; topic?: string }; sources: Partial<Record<ExpandSource, SourceState>>; lists: Partial<Record<ExpandSource, Candidate[]>>;
   /** The vault papers the round's word match is ranked against, as they were when it started: adding a paper doesn't reorder the list being read. */
@@ -224,7 +233,7 @@ export function CascadeExpansionDialog({ open, onOpenChange, vaultId, vaultName,
                       st?.state === 'error' ? 'border-destructive/50 text-destructive' : 'border-border text-muted-foreground')}>
                       {round?.body.topic ? 'topic' : SOURCE_LABEL[s]}{st?.state === 'done' ? ' ✓' : st?.state === 'loading' ? '…' : ''}
                       {st?.state === 'error' && (
-                        <button type="button" className="underline" title={st.error} onClick={() => ask(tab, s, round!.body)}>retry</button>
+                        <button type="button" className="underline" title={sourceFailure(st)} onClick={() => ask(tab, s, round!.body)}>retry</button>
                       )}
                     </span>
                   );
@@ -275,7 +284,7 @@ export function CascadeExpansionDialog({ open, onOpenChange, vaultId, vaultName,
                   <div data-testid="cascade-failed" role="alert" className="py-6 text-center">
                     <BibbiReaction mood="connection-error" size="md" className="mb-2" />
                     <p className="font-mono text-xs text-muted-foreground">// the search failed</p>
-                    <p className="mx-auto mt-1 max-w-md font-mono text-[11px] text-muted-foreground">{round.sources[roundSources[0]]?.error}</p>
+                    <p className="mx-auto mt-1 max-w-md font-mono text-[11px] text-muted-foreground">{sourceFailure(round.sources[roundSources[0]])}</p>
                     <Button size="sm" variant="outline" className="mt-3 font-mono text-xs" onClick={() => { for (const src of roundSources) ask(tab, src, round.body); }}>try again</Button>
                   </div>
                 )}
