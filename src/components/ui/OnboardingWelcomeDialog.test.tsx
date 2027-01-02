@@ -2,6 +2,26 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { OnboardingWelcomeDialog } from './OnboardingWelcomeDialog';
 
+describe('OnboardingWelcomeDialog placement', () => {
+  it('on a wide screen, with the highlight in the sidebar, the dialog moves to the right', async () => {
+    const target = document.createElement('button');
+    target.setAttribute('data-onboarding-target', 'new-vault');
+    target.getBoundingClientRect = () => ({ top: 640, left: 8, width: 272, height: 56, right: 280, bottom: 696, x: 8, y: 640, toJSON: () => ({}) });
+    document.body.append(target);
+    const width = window.innerWidth;
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1400 });
+    try {
+      render(<OnboardingWelcomeDialog open onOpenChange={vi.fn()} onOpenGuide={vi.fn()} />);
+      const dialog = await screen.findByRole('dialog');
+      await vi.waitFor(() => expect((dialog as HTMLElement).style.getPropertyValue('--onboarding-left')).toMatch(/calc\(100%/));
+      expect(dialog.className).toMatch(/lg:transition-\[left\]/);
+    } finally {
+      Object.defineProperty(window, 'innerWidth', { configurable: true, value: width });
+      target.remove();
+    }
+  });
+});
+
 describe('OnboardingWelcomeDialog welcome', () => {
   it('bibbi waves above welcome_to_refhub()', () => {
     render(<OnboardingWelcomeDialog open onOpenChange={vi.fn()} onOpenGuide={vi.fn()} />);

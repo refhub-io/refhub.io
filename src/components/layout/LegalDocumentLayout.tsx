@@ -1,3 +1,5 @@
+import { BibbiReaction } from "@/components/bibbi/BibbiReaction";
+import type { BibbiMood } from "@/components/bibbi/bibbiReactions";
 import { SiteHeader } from '@/components/landing/SiteHeader';
 import { SITE_BAND } from '@/config/siteNav';
 import { SiteFooter } from '@/components/landing/SiteFooter';
@@ -21,6 +23,8 @@ interface LegalDocumentLayoutProps {
   lastUpdated: string;
   icon: "privacy" | "terms" | "support";
   sections: LegalSection[];
+  /** A bibbi beside the heading (support); the legal pages stay plain. */
+  bibbi?: BibbiMood;
 }
 
 export function LegalDocumentLayout({
@@ -30,6 +34,7 @@ export function LegalDocumentLayout({
   lastUpdated,
   icon,
   sections,
+  bibbi,
 }: LegalDocumentLayoutProps) {
   const DocumentIcon = icon === "privacy" ? Shield : icon === "support" ? LifeBuoy : Scale;
 
@@ -43,7 +48,8 @@ export function LegalDocumentLayout({
         <main className="flex-1 pb-6">
           <Card className="border border-border/60 bg-card/80 shadow-2xl shadow-black/15 backdrop-blur-xl">
             <CardContent className="p-0">
-              <div className="border-b border-border/60 px-6 py-8 sm:px-10">
+              <div className={cn("border-b border-border/60 px-6 py-8 sm:px-10", bibbi && "flex flex-col-reverse gap-6 md:flex-row md:items-start md:justify-between")}>
+                <div>
                 <div className="mb-4 inline-flex items-center gap-3 rounded-full border border-primary/20 bg-primary/10 px-4 py-2 text-xs font-mono tracking-wide text-primary">
                   <DocumentIcon className="h-4 w-4" />
                   {eyebrow}
@@ -64,6 +70,8 @@ export function LegalDocumentLayout({
                     v1 • last_updated: {lastUpdated}
                   </span>
                 </div>
+                </div>
+                {bibbi && <BibbiReaction mood={bibbi} size="lg" priority />}
               </div>
 
               <div className="px-6 py-8 sm:px-10">

@@ -4,6 +4,7 @@ import { guideImageSrc, guidesByCategory, guideStepCount, type Guide } from '@/l
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { InlineMarks } from '@/components/guides/InlineMarks';
 import { MoreHelp } from '@/components/help/MoreHelp';
+import { BibbiReaction } from '@/components/bibbi/BibbiReaction';
 
 function firstImage(guide: Guide): string | undefined {
   return guide.sections.flatMap((section) => section.steps).find((step) => step.image)?.image;
@@ -36,10 +37,13 @@ export default function Guides() {
   useDocumentTitle('guides');
   return (
     <GuidesLayout>
-      <div className="pb-8 pt-6 sm:pt-10">
-        <p className="font-mono text-xs font-medium text-primary sm:text-sm">// guides</p>
-        <h1 className="mt-3 text-4xl font-extrabold tracking-tight sm:text-5xl">guides</h1>
-        <p className="mt-4 max-w-2xl text-muted-foreground">step by step, with screenshots: your first vault, working with others, finding papers, bibbi and agents, and moving over from another reference manager.</p>
+      <div className="flex flex-col-reverse gap-6 pb-8 pt-6 sm:pt-10 md:flex-row md:items-center md:justify-between">
+        <div>
+          <p className="font-mono text-xs font-medium text-primary sm:text-sm">// guides</p>
+          <h1 className="mt-3 text-4xl font-extrabold tracking-tight sm:text-5xl">guides</h1>
+          <p className="mt-4 max-w-2xl text-muted-foreground">step by step, with screenshots: your first vault, working with others, finding papers, bibbi and agents, and moving over from another reference manager.</p>
+        </div>
+        <BibbiReaction mood="reviewing-paper" size="lg" priority />
       </div>
       <div className="space-y-12">
         {guidesByCategory().map(({ category, guides }) => (

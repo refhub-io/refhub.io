@@ -1,5 +1,5 @@
 import { BookOpen, CheckCircle2, ChevronLeft, ChevronRight, FolderOpen, Search, Settings, Scroll, Users } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -9,6 +9,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { OnboardingSpotlight } from '@/components/ui/OnboardingSpotlight';
+import { DOCK_LEFT, dockSide, type Box } from '@/components/ui/onboardingPlacement';
 import { cn } from '@/lib/utils';
 import { BibbiReaction } from '@/components/bibbi/BibbiReaction';
 
@@ -93,6 +94,10 @@ export function OnboardingWelcomeDialog({ open, onOpenChange, onOpenGuide }: Onb
   };
 
   const Icon = activeStep.icon;
+  // the dialog moves away from the highlight on wide screens, gliding between steps
+  const [target, setTarget] = useState<Box | null>(null);
+  const onTarget = useCallback((rect: Box | null) => setTarget(rect), []);
+  const dock = dockSide(open ? target : null, typeof window === 'undefined' ? 0 : window.innerWidth);
 
   return (
     <>
@@ -101,11 +106,13 @@ export function OnboardingWelcomeDialog({ open, onOpenChange, onOpenGuide }: Onb
         selectors={activeStep.targetSelectors}
         label={activeStep.targetLabel}
         heading={activeStep.targetHeading}
+        onTarget={onTarget}
       />
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent
           overlayClassName="bg-transparent dark:bg-transparent backdrop-blur-none"
-          className="z-[70] w-[95vw] max-w-lg overflow-hidden border-primary/20 bg-card/95 p-0 shadow-2xl shadow-primary/10 backdrop-blur-xl sm:rounded-2xl"
+          className="z-[70] w-[95vw] max-w-lg overflow-hidden border-primary/20 bg-card/95 p-0 shadow-2xl shadow-primary/10 backdrop-blur-xl sm:rounded-2xl lg:left-[var(--onboarding-left)] lg:transition-[left] lg:duration-300 lg:ease-out motion-reduce:transition-none"
+          style={{ '--onboarding-left': DOCK_LEFT[dock] } as CSSProperties}
         >
           <DialogHeader className="items-center px-6 pt-6 pb-4 border-b border-border/60 sm:text-center">
           <BibbiReaction mood="waving" size="lg" className="mb-3" />
