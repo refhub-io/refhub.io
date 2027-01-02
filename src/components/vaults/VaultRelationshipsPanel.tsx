@@ -3,6 +3,7 @@ import type { RelationshipSuggestion } from '@/lib/relationshipSuggestions';
 import type { SemanticScholarQueueProgress } from '@/lib/semanticScholar';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
+import { ProviderKeyTip } from '@/components/profile/ProviderKeyTip';
 
 interface VaultRelationshipsPanelProps {
   suggestions: RelationshipSuggestion[];
@@ -87,6 +88,8 @@ export function VaultRelationshipsPanel({ suggestions, scanning, progress, appro
           )}
         </div>
       )}
+
+      <ProviderKeyTip provider="semantic_scholar" busy={(progress?.rateLimited ?? 0) > 0} />
 
       {suggestions.length === 0 && !scanning && (
         <p className="text-xs text-muted-foreground font-mono py-2">// no suggestions yet — run a scan to check this vault's papers against each other</p>

@@ -28,6 +28,7 @@ import { createPublicationSyncPatch } from '@/lib/publicationSync';
 import { FieldDiffRow } from '@/components/publications/FieldDiffRow';
 import { VaultHealthGauge } from './VaultHealthGauge';
 import { BibbiReaction } from '@/components/bibbi/BibbiReaction';
+import { ProviderKeyTip } from '@/components/profile/ProviderKeyTip';
 
 // Fixed display order for issue-type sections, grouped by importance tier
 // (independent of the order issues happen to land in during the scan) so the
@@ -446,6 +447,7 @@ export function VaultHealthCheckDialog({
                   {progress.rateLimited > 0 && <span>{progress.rateLimited}_rate_limited</span>}
                 </div>
               )}
+              <ProviderKeyTip provider="semantic_scholar" busy={(progress?.rateLimited ?? 0) > 0} />
             </div>
           )}
 

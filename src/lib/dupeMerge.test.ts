@@ -79,6 +79,12 @@ describe('buildMergePlan', () => {
     { id: 'c3', vault_id: 'v2', original_publication_id: 'r' },
   ];
 
+  it('the stored pdf: picking the duplicate\'s sets takeLoserPdf; the kept paper\'s, or no pick, does not', () => {
+    expect(buildMergePlan(left, right, links, { survivor: 'left', fieldChoices: {}, vaultChoices: {}, pdfSide: 'right' }).takeLoserPdf).toBe(true);
+    expect(buildMergePlan(left, right, links, { survivor: 'left', fieldChoices: {}, vaultChoices: {}, pdfSide: 'left' }).takeLoserPdf).toBeFalsy();
+    expect(buildMergePlan(left, right, links, { survivor: 'left', fieldChoices: {}, vaultChoices: {} }).takeLoserPdf).toBeFalsy();
+  });
+
   it('applies field choices, auto-fills one-sided values, plans repoint/delete', () => {
     const plan = buildMergePlan(left, right, links, {
       survivor: 'left',

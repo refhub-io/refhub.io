@@ -131,4 +131,25 @@ SELECT pg_temp.expect('the library duplicate is gone', NOT EXISTS (SELECT 1 FROM
 SELECT pg_temp.expect('the other vault''s copy follows the kept library paper',
   (SELECT original_publication_id FROM public.vault_publications WHERE id = pg_temp.fx('b2')) = pg_temp.fx('Ok2'));
 
+-- Stored pdfs. Only the dropped copy has one: it carries over (above). Both have one: the kept
+-- copy's stays unless the plan says take_drop_pdf (the person picked the other in the dialog).
+DO $$
+DECLARE alex uuid := pg_temp.uid('alex_chen'); k3 uuid; d3 uuid; k4 uuid; d4 uuid;
+BEGIN
+  k3 := pg_temp.copy(pg_temp.fx('A'), 'Pdf pair one', alex); d3 := pg_temp.copy(pg_temp.fx('A'), 'Pdf pair one (dup)', alex);
+  k4 := pg_temp.copy(pg_temp.fx('A'), 'Pdf pair two', alex); d4 := pg_temp.copy(pg_temp.fx('A'), 'Pdf pair two (dup)', alex);
+  INSERT INTO public.publication_pdf_assets (user_id, vault_publication_id, storage_provider, stored_pdf_url, status) VALUES
+    (alex, k3, 'google_drive', 'https://drive.example/k3.pdf', 'stored'), (alex, d3, 'google_drive', 'https://drive.example/d3.pdf', 'stored'),
+    (alex, k4, 'google_drive', 'https://drive.example/k4.pdf', 'stored'), (alex, d4, 'google_drive', 'https://drive.example/d4.pdf', 'stored');
+  INSERT INTO fx VALUES ('k3', k3), ('d3', d3), ('k4', k4), ('d4', d4);
+END $$;
+SELECT pg_temp.merge('alex_chen', pg_temp.plan('k3', 'd3'));
+SELECT pg_temp.expect('both had a pdf, no choice sent: the kept copy keeps its own: ' || COALESCE(pg_temp.last() ->> 'error', 'ok'),
+  NOT (pg_temp.last() ? 'error')
+  AND (SELECT array_agg(stored_pdf_url) FROM public.publication_pdf_assets WHERE vault_publication_id = pg_temp.fx('k3')) = ARRAY['https://drive.example/k3.pdf']);
+SELECT pg_temp.merge('alex_chen', pg_temp.plan('k4', 'd4') || '{"take_drop_pdf": true}'::jsonb);
+SELECT pg_temp.expect('both had a pdf, the dropped copy''s picked: the kept copy now has that one, and only that one: ' || COALESCE(pg_temp.last() ->> 'error', 'ok'),
+  NOT (pg_temp.last() ? 'error')
+  AND (SELECT array_agg(stored_pdf_url) FROM public.publication_pdf_assets WHERE vault_publication_id = pg_temp.fx('k4')) = ARRAY['https://drive.example/d4.pdf']);
+
 ROLLBACK;

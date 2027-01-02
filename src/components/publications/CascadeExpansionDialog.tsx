@@ -6,10 +6,6 @@ import { Input } from '@/components/ui/input';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ArrowUpDown } from 'lucide-react';
-import { Link } from 'react-router-dom';
-import { useAuth } from '@/hooks/useAuth';
-import { fetchProviderKeys } from '@/lib/providerKeys';
-import { dismissKeyTip, keyTipDismissed } from '@/lib/keyTip';
 import {
   DEFAULT_MAX_SEEDS, defaultSeeds, matchCorpus, mergeCandidates, rankCandidates, requestExpand,
   type Candidate, type ExpandSource, type RoundCandidate,
@@ -18,6 +14,7 @@ import { cn } from '@/lib/utils';
 import { CascadeCandidateCard, CascadeCardSkeleton } from './CascadeCandidateCard';
 import { CascadeSeedPicker } from './CascadeSeedPicker';
 import { BibbiReaction } from '@/components/bibbi/BibbiReaction';
+import { ProviderKeyTip } from '@/components/profile/ProviderKeyTip';
 
 /** Full screen on phones, a large window of fixed height from sm up, so nothing moves as cards arrive. */
 export const EXPAND_DIALOG_FRAME = 'dialog-mobile max-w-[100vw] p-0 border-2 bg-card/95 backdrop-blur-xl overflow-hidden flex flex-col gap-0 min-h-0 sm:rounded-2xl sm:h-[85vh] sm:w-[95vw] sm:max-w-3xl';
@@ -31,7 +28,22 @@ const FILTERS: { value: Filter; label: string }[] = [
 ];
 type Sort = 'best' | 'year' | 'citations';
 type SourceState = { state: 'loading' | 'done' | 'error'; error?: string; code?: string };
-interface Round { body: { seeds?: string[]; topic?: string }; sources: Partial<Record<ExpandSource, SourceState>>; lists: Partial<Record<ExpandSource, Candidate[]>> }
+
+/**
+ * A failed source, in the person's terms. The server's own wording stays out: "OpenAlex isn't
+ * configured" only happens on a server without refhub's key, and reads like a setup problem of theirs.
+ */
+function sourceFailure(st: SourceState | undefined): string {
+  if (st?.code === 'openalex_budget_exhausted') return "today's shared openalex budget is used up: add your own key, or try tomorrow.";
+  return "openalex and semantic scholar didn't answer. try again in a moment.";
+}
+interface Round {
+  body: { seeds?: string[]; topic?: string }; sources: Partial<Record<ExpandSource, SourceState>>; lists: Partial<Record<ExpandSource, Candidate[]>>;
+  /** The vault papers the round's word match is ranked against, as they were when it started: adding a paper doesn't reorder the list being read. */
+  corpus: CascadeVaultPaper[];
+  /** How many papers seeds could be picked from when it started (a paper added meanwhile isn't one left out). */
+  poolSize: number;
+}
 
 export interface CascadeVaultPaper { id: string; title: string | null; abstract?: string | null; year?: number | null; created_at?: string | null }
 export interface AddPaperData { title: string | null; authors: string[]; year: number | null; doi: string | null; url: string | null; abstract: string | null; journal: string | null; publication_type: string }
@@ -58,6 +70,8 @@ export function CascadeExpansionDialog({ open, onOpenChange, vaultId, vaultName,
   const [maxSeeds, setMaxSeeds] = useState(DEFAULT_MAX_SEEDS);
   const [seeds, setSeeds] = useState<string[]>(() => defaultSeeds(seedPapers, relations, initialSelection, DEFAULT_MAX_SEEDS));
   const [pickingSeeds, setPickingSeeds] = useState(false);
+  const latestInputs = useRef({ vaultPapers, seeds, seedPapers });
+  latestInputs.current = { vaultPapers, seeds, seedPapers };
   const [rounds, setRounds] = useState<{ 1?: Round; 2?: Round }>({});
   const [tab, setTab] = useState<1 | 2>(1);
   const [filter, setFilter] = useState<Filter>('all');
@@ -70,10 +84,6 @@ export function CascadeExpansionDialog({ open, onOpenChange, vaultId, vaultName,
   const [addError, setAddError] = useState<string | null>(null);
   const [highlight, setHighlight] = useState<string | null>(null);
   const controller = useRef<AbortController | null>(null);
-  // The tip to bring your own OpenAlex key: for everyone without one, from the start (dismissible).
-  const { user, session } = useAuth();
-  const [ownKey, setOwnKey] = useState<boolean | null>(null);
-  const [tipDismissed, setTipDismissed] = useState(() => (user ? keyTipDismissed(user.id) : true));
 
   const titleOf = useCallback((id: string) => {
     const v = vaultPapers.find((p) => p.id === id) ?? seedPapers.find((p) => p.id === id);
@@ -98,7 +108,9 @@ export function CascadeExpansionDialog({ open, onOpenChange, vaultId, vaultName,
   const startRound = useCallback((round: 1 | 2, body: Round['body']) => {
     controller.current?.abort();
     controller.current = new AbortController();
-    setRounds((prev) => ({ ...(round === 1 ? {} : prev), [round]: { body, sources: {}, lists: {} } }));
+    const corpus = matchCorpus(latestInputs.current.vaultPapers, body.seeds ?? latestInputs.current.seeds);
+    const poolSize = latestInputs.current.seedPapers.length;
+    setRounds((prev) => ({ ...(round === 1 ? {} : prev), [round]: { body, sources: {}, lists: {}, corpus, poolSize } }));
     setTab(round);
     for (const source of body.topic ? (['similar'] as ExpandSource[]) : SOURCES) ask(round, source, body);
   }, [ask]);
@@ -110,22 +122,11 @@ export function CascadeExpansionDialog({ open, onOpenChange, vaultId, vaultName,
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per opening
   }, [open]);
   useEffect(() => () => controller.current?.abort(), []);
-  useEffect(() => {
-    if (!open || !session?.access_token) return;
-    let cancelled = false;
-    fetchProviderKeys(session.access_token).then(
-      ({ available, keys }) => { if (!cancelled) setOwnKey(!available || Boolean(keys.semantic_scholar || keys.openalex)); },
-      () => { if (!cancelled) setOwnKey(true); }, // unknown: say nothing
-    );
-    return () => { cancelled = true; };
-  }, [open, session?.access_token]);
-
-  const corpus = useMemo(() => matchCorpus(vaultPapers, seeds), [vaultPapers, seeds]);
 
   const ranked = useMemo(() => {
     const r = rounds[tab];
-    return r ? rankCandidates(mergeCandidates(Object.values(r.lists) as Candidate[][]), corpus, tab) : [];
-  }, [rounds, tab, corpus]);
+    return r ? rankCandidates(mergeCandidates(Object.values(r.lists) as Candidate[][]), r.corpus, tab) : [];
+  }, [rounds, tab]);
   const shown = useMemo(() => {
     const kept = ranked.filter((c) => (filter === 'all' || (filter === 'new' ? !c.in_vault : c.links.some((l) => l.how === filter)))
       && (minRelatedness === 0 || (c.relatedness ?? -1) >= minRelatedness));
@@ -178,9 +179,14 @@ export function CascadeExpansionDialog({ open, onOpenChange, vaultId, vaultName,
   const round = rounds[tab];
   // The shared provider limits bit this round: the place to suggest a key of one's own.
   const limitsBit = !!round && Object.values(round.sources).some((src) => src?.state === 'error' && /rate_limited|budget_exhausted/.test(src.code ?? ''));
+  // Every source this round asked failed (no key on the server, a provider down): say so, don't say nothing was found.
+  const roundSources = round ? (round.body.topic ? (['similar'] as ExpandSource[]) : SOURCES) : [];
+  const roundFailed = roundSources.length > 0 && roundSources.every((src) => round?.sources[src]?.state === 'error');
   const roundLoading = !!round && (round.body.topic ? round.sources.similar?.state === 'loading' : SOURCES.some((src) => !round.sources[src] || round.sources[src]!.state === 'loading'));
-  // The seeds are a subset (a selection, or the cap): say so, and let them be changed.
-  const seedsAreSubset = seedPapers.length > maxSeeds || (seeds.length > 0 && seeds.length < seedPapers.length);
+  // The seeds are a subset (a selection, or the cap): say so, and let them be changed. Counted against the
+  // papers there when the round started, so a paper added meanwhile doesn't put a row above the list.
+  const pool = rounds[1]?.poolSize ?? seedPapers.length;
+  const seedsAreSubset = pool > maxSeeds || (seeds.length > 0 && seeds.length < pool);
   const round2Seeds = addedInRound1.slice(0, maxSeeds).map((a) => a.id);
 
   return (
@@ -227,7 +233,7 @@ export function CascadeExpansionDialog({ open, onOpenChange, vaultId, vaultName,
                       st?.state === 'error' ? 'border-destructive/50 text-destructive' : 'border-border text-muted-foreground')}>
                       {round?.body.topic ? 'topic' : SOURCE_LABEL[s]}{st?.state === 'done' ? ' ✓' : st?.state === 'loading' ? '…' : ''}
                       {st?.state === 'error' && (
-                        <button type="button" className="underline" title={st.error} onClick={() => ask(tab, s, round!.body)}>retry</button>
+                        <button type="button" className="underline" title={sourceFailure(st)} onClick={() => ask(tab, s, round!.body)}>retry</button>
                       )}
                     </span>
                   );
@@ -258,17 +264,7 @@ export function CascadeExpansionDialog({ open, onOpenChange, vaultId, vaultName,
                 <Slider aria-label="minimum relatedness" min={0} max={1} step={0.05} value={[minRelatedness]} onValueChange={([v]) => setMinRelatedness(Math.round(v * 100) / 100)} className="w-32 sm:w-40" />
                 <span className="ml-auto shrink-0">{`${shown.length} of ${ranked.length} shown`}</span>
               </div>
-              {ownKey === false && !tipDismissed && (
-                <p data-testid="cascade-key-tip" className="font-mono text-[11px] text-muted-foreground">
-                  {limitsBit ? '// the shared provider limits are busy. ' : '// tip: '}
-                  {'add '}
-                  <Link to="/profile-edit?tab=api-keys" className="text-primary underline-offset-2 hover:underline">your own openalex key</Link>
-                  {': faster for you, and it leaves the shared one for others. '}
-                  <button type="button" className="underline-offset-2 hover:text-foreground hover:underline" onClick={() => { if (user) dismissKeyTip(user.id); setTipDismissed(true); }}>
-                    don&apos;t show again
-                  </button>
-                </p>
-              )}
+              <ProviderKeyTip provider="openalex" anyKey busy={limitsBit} testId="cascade-key-tip" />
               {addError && <p role="alert" className="text-xs text-destructive">{addError}</p>}
               <div className="space-y-2">
                 {shown.map((c) => (
@@ -284,7 +280,15 @@ export function CascadeExpansionDialog({ open, onOpenChange, vaultId, vaultName,
                   />
                 ))}
                 {roundLoading && shown.length === 0 && <CascadeCardSkeleton />}
-                {round && !roundLoading && shown.length === 0 && (
+                {round && roundFailed && (
+                  <div data-testid="cascade-failed" role="alert" className="py-6 text-center">
+                    <BibbiReaction mood="connection-error" size="md" className="mb-2" />
+                    <p className="font-mono text-xs text-muted-foreground">// the search failed</p>
+                    <p className="mx-auto mt-1 max-w-md font-mono text-[11px] text-muted-foreground">{sourceFailure(round.sources[roundSources[0]])}</p>
+                    <Button size="sm" variant="outline" className="mt-3 font-mono text-xs" onClick={() => { for (const src of roundSources) ask(tab, src, round.body); }}>try again</Button>
+                  </div>
+                )}
+                {round && !roundLoading && !roundFailed && shown.length === 0 && (
                   <div className="py-6 text-center">
                     <BibbiReaction mood="searching" size="md" className="mb-2" />
                     <p className="font-mono text-xs text-muted-foreground">// nothing found here</p>

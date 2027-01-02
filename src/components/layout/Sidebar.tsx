@@ -56,6 +56,7 @@ import { VaultDragOverlayContent } from '@/components/dnd/VaultDragOverlayConten
 import type { ActiveVaultDrag } from '@/hooks/useVaultDragAndDrop';
 import { SidebarRail } from './SidebarRail';
 import { badgeText, type SidebarNavItem } from './sidebarNav';
+import { copyrightLine } from '@/lib/copyright';
 
 /** Vaults shown per sidebar section before a "show more" toggle appears — keeps
  * the sidebar scannable and matches the 1-9 keybind range for owned vaults. */
@@ -872,7 +873,7 @@ export function Sidebar({
           {/* Footer */}
           <div className="px-4 pb-4 pt-2 border-t border-sidebar-border/50">
             <p className="text-xs text-muted-foreground text-center font-mono">
-              © 2026 refhub.io
+              {copyrightLine()}
             </p>
           </div>
         </div>

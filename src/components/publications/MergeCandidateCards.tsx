@@ -1,7 +1,8 @@
 import type { Publication } from '@/types/database';
 import { cn } from '@/lib/utils';
-
-type Side = 'left' | 'right';
+import type { Side } from '@/lib/dupeMerge';
+import { TINT } from '@/lib/mergeTint';
+import { PaperLetter } from './PaperLetter';
 
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 const added = (iso: string | null | undefined) => {
@@ -65,18 +66,25 @@ export function MergeCandidateCards({ left, right, survivor, onChoose, tagCount,
             aria-label={`keep: ${p.title}`}
             disabled={disabled}
             onClick={() => onChoose(side)}
+            // green: the paper kept; orange: the one merged into it
             className={cn(
-              'min-w-0 rounded-lg border-2 p-3 text-left text-xs transition-colors',
-              chosen ? 'border-primary bg-primary/10' : 'border-border hover:border-primary/50 hover:bg-muted/40',
+              'min-w-0 rounded-xl border-2 p-3 text-left text-xs transition-colors',
+              chosen ? TINT.keep : cn(TINT.merge, 'hover:border-neon-green/50'),
             )}
           >
-            <span className="mb-1 block font-mono text-[10px] uppercase tracking-[0.12em] text-primary">{chosen ? 'keep this one' : 'merge into the other'}</span>
+            <span className="mb-1.5 flex items-center gap-2">
+              <PaperLetter side={side} role={chosen ? 'keep' : 'merge'} />
+              <span data-role-label className={cn('font-mono text-[11px] uppercase tracking-[0.12em]', chosen ? 'text-neon-green' : 'text-neon-orange')}>{chosen ? 'keep' : 'merge away'}</span>
+            </span>
             <span data-differs={String(titleDiffers)} className={cn('block font-semibold text-sm leading-snug [overflow-wrap:anywhere]', titleDiffers && 'text-foreground')}>{p.title}</span>
             {mine.map((line, i) => {
               const differs = line.text !== theirs[i]?.text;
+              // a row empty on both cards says nothing: left out
+              if (!differs && line.text === '—') return null;
               return (
                 <span
                   key={line.key}
+                  data-line={line.key}
                   data-differs={String(differs)}
                   className={cn('mt-0.5 block truncate', differs ? "font-medium text-foreground before:mr-1 before:text-primary before:content-['•']" : 'text-muted-foreground')}
                   title={line.text}

@@ -47,6 +47,24 @@ describe('libraryMergeForCopies ("also merge in all_papers")', () => {
   });
 });
 
+describe('the stored pdf, when both copies have one', () => {
+  const left = pub({ id: 'k' }); const right = pub({ id: 'd' });
+  it('picking the dropped copy\'s pdf asks the database to keep that one (take_drop_pdf)', async () => {
+    const plan = buildVaultMergePlan('v1', left, right, { survivor: 'left', fieldChoices: {}, pdfSide: 'right' });
+    expect(plan.takeDropPdf).toBe(true);
+    db.rpc.mockResolvedValue({ data: null, error: null });
+    await executeVaultMergePlan(plan);
+    expect(db.rpc.mock.calls[0][1].p_plan).toMatchObject({ keep_copy_id: 'k', drop_copy_id: 'd', take_drop_pdf: true });
+  });
+  it('the kept copy\'s own pdf (or no pick) sends no flag: the database keeps it, as before', async () => {
+    expect(buildVaultMergePlan('v1', left, right, { survivor: 'right', fieldChoices: {}, pdfSide: 'right' }).takeDropPdf).toBeFalsy();
+    const plan = buildVaultMergePlan('v1', left, right, { survivor: 'left', fieldChoices: {} });
+    db.rpc.mockResolvedValue({ data: null, error: null });
+    await executeVaultMergePlan(plan);
+    expect(db.rpc.mock.calls.at(-1)![1].p_plan).not.toHaveProperty('take_drop_pdf');
+  });
+});
+
 describe('executeVaultMergePlan', () => {
   it('does the whole merge, library included, in one database call', async () => {
     db.rpc.mockResolvedValue({ data: null, error: null });

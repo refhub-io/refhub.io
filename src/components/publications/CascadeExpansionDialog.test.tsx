@@ -51,6 +51,60 @@ function renderDialog(over: Partial<Parameters<typeof CascadeExpansionDialog>[0]
 }
 
 describe('CascadeExpansionDialog', () => {
+  it("when the shared openalex budget is used up: it says so, and that your own key or tomorrow gets past it", async () => {
+    renderDialog();
+    await waitFor(() => expect(requestExpand).toHaveBeenCalledTimes(3));
+    for (const p of [...pending]) await act(async () => { p.reject(Object.assign(new Error('budget'), { code: 'openalex_budget_exhausted' })); });
+    expect(await screen.findByText("today's shared openalex budget is used up: add your own key, or try tomorrow.")).toBeInTheDocument();
+  });
+
+  it('when every source fails: it says the search failed (not "nothing found"), and one button retries them all', async () => {
+    renderDialog();
+    await waitFor(() => expect(requestExpand).toHaveBeenCalledTimes(3));
+    for (const p of [...pending]) await act(async () => { p.reject(Object.assign(new Error("OpenAlex isn't configured"), { code: 'openalex_unavailable' })); });
+    expect(await screen.findByText('// the search failed')).toBeInTheDocument();
+    expect(screen.queryByText('// nothing found here')).toBeNull();
+    // in the person's terms: the server's own wording ("isn't configured") reads like a setup problem of theirs
+    expect(screen.getByText("openalex and semantic scholar didn't answer. try again in a moment.")).toBeInTheDocument();
+    expect(screen.queryByText(/isn't configured/)).toBeNull();
+    expect(document.querySelector('[data-bibbi-reaction]')?.getAttribute('data-bibbi-reaction')).toBe('connection-error');
+    fireEvent.click(screen.getByRole('button', { name: 'try again' }));
+    await waitFor(() => expect(requestExpand).toHaveBeenCalledTimes(6));
+  });
+
+  it('each card links to the paper (its doi), opening in a new tab, so it can be read before adding', async () => {
+    renderDialog();
+    await waitFor(() => expect(requestExpand).toHaveBeenCalledTimes(3));
+    await answer('similar', [cand(1, [{ seed_id: 'v1', how: 'similar' }]), { ...cand(2, []), paper: { ...cand(2, []).paper, doi: null, ids: {} } }]);
+    const link = within(screen.getByTestId('cascade-card-10.1/1')).getByRole('link', { name: /Found paper 1/ });
+    expect(link).toHaveAttribute('href', 'https://doi.org/10.1/1');
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link.getAttribute('rel')).toContain('noopener');
+    // nothing to link to: the title stays plain text
+    expect(screen.getByText('Found paper 2').closest('a')).toBeNull();
+  });
+
+  it('adding a paper does not reorder the list you are reading: the round keeps the order it was ranked in', async () => {
+    const titled = (n: number, title: string, cites: number): Candidate => ({ ...cand(n, [{ seed_id: 'v1', how: 'similar' }], { relatedness: null }), paper: { ...cand(n, []).paper, title, abstract: null, citation_count: cites } });
+    const found = [titled(1, 'Transformer attention pretraining', 1), titled(2, 'Graph drawing aesthetics', 9), titled(3, 'Quantum chromodynamics on the lattice', 5)];
+    const { rerender, onAddPaper } = renderDialog();
+    await waitFor(() => expect(requestExpand).toHaveBeenCalledTimes(3));
+    await answer('similar', found);
+    const order = () => [...document.querySelectorAll('[data-testid^="cascade-card-"]')].map((c) => c.getAttribute('data-testid'));
+    const before = order();
+    expect(before).toEqual(['cascade-card-10.1/1', 'cascade-card-10.1/2', 'cascade-card-10.1/3']);
+    fireEvent.click(within(screen.getByTestId('cascade-card-10.1/1')).getByRole('button', { name: /add/ }));
+    await waitFor(() => expect(onAddPaper).toHaveBeenCalled());
+    // the vault grows while the list is open (the added paper, and one a collaborator added)
+    rerender(
+      <CascadeExpansionDialog open onOpenChange={vi.fn()} vaultId="vault" vaultName="transformers" relations={[]} initialSelection={[]} onAddPaper={onAddPaper}
+        vaultPapers={[...vaultPapers, { id: 'new-1', title: 'Transformer attention pretraining', abstract: null }, { id: 'v3', title: 'Quantum chromodynamics lattice gauge', abstract: 'quantum chromodynamics lattice' }]} />,
+    );
+    expect(order()).toEqual(before);
+    // the paper added here is not a seed left out: no "2 of 4 selected" row appears above the list
+    expect(screen.queryByText(/ of \d+ selected/)).toBeNull();
+  });
+
   it('when every source comes back empty: bibbi searching, and // nothing found here', async () => {
     renderDialog();
     await waitFor(() => expect(requestExpand).toHaveBeenCalledTimes(3));
@@ -325,7 +379,9 @@ describe('CascadeExpansionDialog', () => {
     expect(screen.queryByTestId('cascade-key-tip')).toBeNull();
     first.unmount();
     renderDialog();
-    await waitFor(() => expect(fetchProviderKeys).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(requestExpand).toHaveBeenCalled());
+    // dismissed: it doesn't even ask for the keys again
+    expect(fetchProviderKeys).toHaveBeenCalledTimes(1);
     expect(screen.queryByTestId('cascade-key-tip')).toBeNull();
   });
 

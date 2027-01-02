@@ -111,4 +111,32 @@ SELECT pg_temp.expect('a tag only the duplicate had moves to the kept paper, and
 SELECT pg_temp.expect('the duplicate''s stored pdf now belongs to the kept paper',
   EXISTS (SELECT 1 FROM public.publication_pdf_assets WHERE publication_id = pg_temp.fx('S') AND stored_pdf_url = 'https://drive.example/l.pdf'));
 
+-- Both papers have a stored pdf, and the person picked the duplicate's (take_loser_pdf): the kept
+-- paper ends up with that one. Without the flag the kept paper's own stays (the rule before).
+DO $$
+DECLARE alex uuid := pg_temp.uid('alex_chen'); c uuid; s2 uuid; l2 uuid; s3 uuid; l3 uuid;
+BEGIN
+  -- each paper's copy in B (a vault of its own, so the repointed copy doesn't meet the kept one)
+  c := pg_temp.copy(pg_temp.fx('B'), 'Pdf paper', alex);         SELECT original_publication_id INTO s2 FROM public.vault_publications WHERE id = c;
+  c := pg_temp.copy(pg_temp.fx('A'), 'Pdf paper (dup)', alex);   SELECT original_publication_id INTO l2 FROM public.vault_publications WHERE id = c;
+  c := pg_temp.copy(pg_temp.fx('B'), 'Pdf paper 3', alex);       SELECT original_publication_id INTO s3 FROM public.vault_publications WHERE id = c;
+  c := pg_temp.copy(pg_temp.fx('A'), 'Pdf paper 3 (dup)', alex); SELECT original_publication_id INTO l3 FROM public.vault_publications WHERE id = c;
+  INSERT INTO public.publication_pdf_assets (user_id, publication_id, storage_provider, stored_pdf_url, status) VALUES
+    (alex, s2, 'google_drive', 'https://drive.example/s2.pdf', 'stored'), (alex, l2, 'google_drive', 'https://drive.example/l2.pdf', 'stored'),
+    (alex, s3, 'google_drive', 'https://drive.example/s3.pdf', 'stored'), (alex, l3, 'google_drive', 'https://drive.example/l3.pdf', 'stored');
+  INSERT INTO fx VALUES ('S2', s2), ('L2', l2), ('S3', s3), ('L3', l3);
+END $$;
+CREATE FUNCTION pg_temp.pdfplan(p_s text, p_l text) RETURNS jsonb LANGUAGE sql AS $$
+  SELECT jsonb_build_object('survivor_id', pg_temp.fx(p_s), 'loser_id', pg_temp.fx(p_l), 'survivor_patch', '{}'::jsonb,
+    'repoint_copy_ids', (SELECT jsonb_agg(id) FROM public.vault_publications WHERE original_publication_id = pg_temp.fx(p_l)),
+    'delete_copy_ids', '[]'::jsonb, 'dropped_copy_replacements', '[]'::jsonb) $$;
+SELECT pg_temp.merge('alex_chen', pg_temp.pdfplan('S2', 'L2') || '{"take_loser_pdf": true}'::jsonb);
+SELECT pg_temp.expect('both had a pdf, the duplicate''s picked: the kept paper now has that one only: ' || COALESCE(pg_temp.last() ->> 'error', 'ok'),
+  NOT (pg_temp.last() ? 'error')
+  AND (SELECT array_agg(stored_pdf_url) FROM public.publication_pdf_assets WHERE publication_id = pg_temp.fx('S2')) = ARRAY['https://drive.example/l2.pdf']);
+SELECT pg_temp.merge('alex_chen', pg_temp.pdfplan('S3', 'L3'));
+SELECT pg_temp.expect('both had a pdf, no choice sent: the kept paper keeps its own: ' || COALESCE(pg_temp.last() ->> 'error', 'ok'),
+  NOT (pg_temp.last() ? 'error')
+  AND (SELECT array_agg(stored_pdf_url) FROM public.publication_pdf_assets WHERE publication_id = pg_temp.fx('S3')) = ARRAY['https://drive.example/s3.pdf']);
+
 ROLLBACK;

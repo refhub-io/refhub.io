@@ -1,5 +1,6 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+vi.mock('@/components/profile/ProviderKeyTip', () => ({ ProviderKeyTip: (p: { provider: string; busy?: boolean }) => <p data-testid="key-tip">{`${p.provider}${p.busy ? ' busy' : ''}`}</p> }));
 import { VaultRelationshipsPanel } from './VaultRelationshipsPanel';
 import type { RelationshipSuggestion } from '@/lib/relationshipSuggestions';
 
@@ -11,6 +12,14 @@ function makeSuggestion(overrides: Partial<RelationshipSuggestion> = {}): Relati
 }
 
 describe('VaultRelationshipsPanel', () => {
+  it('offers the semantic scholar key tip, busy once lookups are rate-limited', () => {
+    const props = { suggestions: [], approvingKey: null, canForceRescan: false, lastScanFailedCount: 0, onScan: () => {}, onApprove: () => {}, onDismiss: () => {} };
+    const { rerender } = render(<VaultRelationshipsPanel {...props} scanning={false} progress={null} />);
+    expect(screen.getByTestId('key-tip')).toHaveTextContent(/^semantic_scholar$/);
+    rerender(<VaultRelationshipsPanel {...props} scanning progress={{ total: 10, completed: 4, succeeded: 2, failed: 0, rateLimited: 2 } as never} />);
+    expect(screen.getByTestId('key-tip')).toHaveTextContent('semantic_scholar busy');
+  });
+
   it('calls onScan(false) when the scan button is clicked', () => {
     const onScan = vi.fn();
     render(

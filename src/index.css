@@ -354,10 +354,15 @@
 }
 
 
-/* Mobile workspaces have a feedback action in the drawer. Keep cards unobstructed. */
+/* Mobile workspaces have a feedback action in the drawer, so no bug button. Back to top stays, in the
+   corner the bug button leaves: it only shows once you've scrolled well down. */
 @media (max-width: 1023px) {
-  body:has(.workspace-sidebar) :is(.bug-report, .scroll-to-top) {
+  body:has(.workspace-sidebar) .bug-report {
     display: none;
+  }
+
+  body:has(.workspace-sidebar) .scroll-to-top {
+    bottom: calc(1rem + env(safe-area-inset-bottom));
   }
 
   /* Except a new version: its reload pill shows on its own (no bug button), until the reload. */

@@ -60,6 +60,7 @@ import {
 import { showToast } from '@/lib/toast';
 import { tagIdsByPaper } from '@/lib/tagIdsByPaper';
 import { BibbiReaction } from '@/components/bibbi/BibbiReaction';
+import { applyMergeLocally } from '@/lib/applyMergeLocally';
 
 /**
  * The vault's content is only held while a vault page is open: leaving the page closes the
@@ -814,7 +815,7 @@ function VaultDetailPage() {
           vaults={[currentVault]}
           vaultCopies={[]}
           tagCount={tagCounter(wholeVaultReady?.publicationTags)}
-          onMergeComplete={() => { void refreshVaultContent(); }}
+          onMergeComplete={(merged) => applyMergeLocally(contentActions, merged)}
           scope={{ vaultId: currentVault.id, userId: user?.id, loadLibrary: loadLibraryForCopies }}
         />
       )}

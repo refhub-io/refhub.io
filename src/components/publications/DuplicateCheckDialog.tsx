@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { ArrowLeft, GitMerge, Search } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
@@ -40,6 +40,13 @@ import type { BibliographicField } from '@/lib/publicationSync';
 import type { Publication, Vault } from '@/types/database';
 import { showToast } from '@/lib/toast';
 import { BibbiReaction } from '@/components/bibbi/BibbiReaction';
+import type { MergeOutcome } from '@/lib/applyMergeLocally';
+import { loadStoredPdfs, pdfAfterMerge } from '@/lib/mergePdfs';
+import { getValidHttpUrl } from '@/lib/safeUrl';
+import { MergePdfChoice, OpenLink, type StoredPdfs } from './MergePdfChoice';
+import { PaperLetter } from './PaperLetter';
+import { cn } from '@/lib/utils';
+import { TINT, letterOf } from '@/lib/mergeTint';
 
 /** The duplicates dialog's frame, shared with its loading dialog (LoadingDialog). */
 export const DUPLICATES_DIALOG_FRAME = 'dialog-mobile max-w-[100vw] p-0 border-2 bg-card/95 backdrop-blur-xl overflow-hidden flex flex-col gap-0 min-h-0 sm:rounded-2xl sm:h-auto sm:w-[95vw] sm:max-w-2xl sm:max-h-[90vh]';
@@ -50,7 +57,8 @@ export interface DuplicateCheckDialogProps {
   publications: Publication[];
   vaults: Vault[];
   vaultCopies: VaultCopyRef[];
-  onMergeComplete: () => void;
+  /** After a merge, with what changed: the page can update in place rather than load everything again. */
+  onMergeComplete: (merged: MergeOutcome) => void;
   /**
    * Run in a vault: its copies merge into one there (merge_vault_copies), and an "also merge in
    * all_papers" checkbox merges the library papers behind them too. `loadLibrary` reads those papers
@@ -100,6 +108,10 @@ export function DuplicateCheckDialog({
   const [fieldChoices, setFieldChoices] = useState<Partial<Record<BibliographicField, Side>>>({});
   const [vaultChoices, setVaultChoices] = useState<Record<string, Side>>({});
   const [merging, setMerging] = useState(false);
+  // The open pair's stored pdfs, and whose the person picked (the kept side's until they pick).
+  const [pdfs, setPdfs] = useState<StoredPdfs>({ state: 'ready', urls: {} });
+  const [pdfPick, setPdfPick] = useState<Side | null>(null);
+  const openPair = useRef<string | null>(null);
 
   const originals = useMemo(() => {
     // Dashboard also injects standalone vault-copy pseudo-publications (original
@@ -139,6 +151,15 @@ export function DuplicateCheckDialog({
     setAlsoLibrary(false);
     setLibraryContext(null);
     setStep('resolve');
+    // Their stored pdfs: both with one means the person picks which stays; the merge waits for this.
+    const key = pairKey(candidate);
+    openPair.current = key;
+    setPdfPick(null);
+    setPdfs({ state: 'loading' });
+    loadStoredPdfs([candidate.left.id, candidate.right.id], scope ? 'vault' : 'library').then(
+      (urls) => { if (openPair.current === key) setPdfs({ state: 'ready', urls }); },
+      (error: Error) => { if (openPair.current === key) setPdfs({ state: 'error', message: error.message }); },
+    );
     if (scope) {
       const ids = [candidate.left.original_publication_id, candidate.right.original_publication_id].filter((id): id is string => !!id);
       void scope.loadLibrary(ids).then(setLibraryContext, () => setLibraryContext({ originals: [], links: [] }));
@@ -164,10 +185,13 @@ export function DuplicateCheckDialog({
     setMerging(true);
     try {
       const choices = overrideChoices ?? fieldChoices;
+      const pdfUrls = pdfs.state === 'ready' ? pdfs.urls : {};
+      // A pick only means something when both sides have a stored pdf.
+      const pdfSide = pdfUrls[active.left.id] && pdfUrls[active.right.id] ? (pdfPick ?? survivor) : undefined;
       const keptTitle = (survivor === 'left' ? active.left : active.right).title;
       let merged: { survivorId: string; loserId: string; survivorPatch: Partial<Publication> };
       if (scope) {
-        const plan = buildVaultMergePlan(scope.vaultId, active.left, active.right, { survivor, fieldChoices: choices });
+        const plan = buildVaultMergePlan(scope.vaultId, active.left, active.right, { survivor, fieldChoices: choices, pdfSide });
         const library = alsoLibrary && active ? libraryMergeForCopies(active.left, active.right, survivor, choices, libraryContext?.originals ?? [], libraryContext?.links ?? [], scope.userId) : null;
         await executeVaultMergePlan(plan, library);
         showToast({
@@ -177,7 +201,7 @@ export function DuplicateCheckDialog({
         });
         merged = { survivorId: plan.keepCopyId, loserId: plan.dropCopyId, survivorPatch: plan.copyPatch };
       } else {
-        const plan = buildMergePlan(active.left, active.right, vaultCopies, { survivor, fieldChoices: choices, vaultChoices });
+        const plan = buildMergePlan(active.left, active.right, vaultCopies, { survivor, fieldChoices: choices, vaultChoices, pdfSide });
         await executeMergePlan(plan);
         showToast({
           title: 'Papers merged',
@@ -191,7 +215,11 @@ export function DuplicateCheckDialog({
       setCandidates((prev) => refreshCandidatesAfterMerge(prev, merged, config));
       setActive(null);
       setStep('review');
-      onMergeComplete();
+      const pickedId = pdfSide ? (pdfSide === 'left' ? active.left.id : active.right.id) : undefined;
+      onMergeComplete({
+        survivorId: merged.survivorId, loserId: merged.loserId, survivorPatch: merged.survivorPatch,
+        pdfUrl: pdfAfterMerge(pdfUrls, merged.survivorId, merged.loserId, pickedId),
+      });
     } catch (error) {
       showToast({
         title: 'Merge failed',
@@ -230,7 +258,7 @@ export function DuplicateCheckDialog({
             onCheckedChange={(enabled) => updateSignal(signal, { enabled })}
             aria-label={`toggle ${SIGNAL_LABELS[signal]}`}
           />
-          <Label className="w-40 text-sm">{SIGNAL_LABELS[signal]}</Label>
+          <Label className="w-40 text-xs">{SIGNAL_LABELS[signal]}</Label>
           <Slider
             className="flex-1"
             min={0}
@@ -248,7 +276,7 @@ export function DuplicateCheckDialog({
       ))}
 
       <div className="flex items-center gap-4 border-t pt-4">
-        <Label className="w-40 text-sm">threshold</Label>
+        <Label className="w-40 text-xs">threshold</Label>
         <Slider
           className="flex-1"
           min={30}
@@ -261,17 +289,17 @@ export function DuplicateCheckDialog({
         <span className="w-10 text-right text-xs text-muted-foreground">{Math.round(config.threshold * 100)}%</span>
       </div>
 
-      <p className="text-xs text-muted-foreground">// exact_doi_matches_always_score_100%</p>
+      <p className="text-xs text-muted-foreground">// same doi = 100%</p>
 
       <Button onClick={runScan} variant="glow" className="w-full font-mono">
         <Search className="mr-2 h-4 w-4" />
-        {inVault ? `scan_vault (${originals.length} papers)` : `scan_library (${originals.length.toLocaleString()} of your papers)`}
+        {inVault ? `scan_vault (${originals.length} papers)` : `scan_library (${originals.length.toLocaleString()} papers)`}
       </Button>
       {/* all_papers also lists copies in vaults (shared with you, or with no paper of their own in your
           library): a library merge can't take them, so they're merged in their vault instead */}
       {!inVault && publications.length > originals.length && (
         <p className="text-xs text-muted-foreground">
-          // {(publications.length - originals.length).toLocaleString()} copies in vaults aren't scanned here: they aren't papers of your own library. run find_duplicates in their vault to merge them there.
+          // {(publications.length - originals.length).toLocaleString()} vault copies aren't scanned: merge them in their vault
         </p>
       )}
     </div>
@@ -284,24 +312,24 @@ export function DuplicateCheckDialog({
           <ArrowLeft className="mr-1 h-4 w-4" /> tune
         </Button>
         <span className="text-xs text-muted-foreground">
-          {visibleCandidates.length} candidate_pair{visibleCandidates.length === 1 ? '' : 's'}
+          {visibleCandidates.length} match{visibleCandidates.length === 1 ? '' : 'es'}
         </span>
       </div>
 
       {visibleCandidates.length === 0 ? (
         <div className="py-10 text-center">
           <BibbiReaction mood="approval" size="md" className="mb-3" />
-          <p className="text-sm text-muted-foreground">// no_duplicates_found_above_threshold</p>
+          <p className="text-xs text-muted-foreground">// no duplicates found</p>
         </div>
       ) : (
-        <ScrollArea className="h-[420px] pr-3">
+        <ScrollArea className="sm:h-[420px] sm:pr-3">
           <div className="space-y-2">
             {visibleCandidates.map((candidate) => (
-              <div key={pairKey(candidate)} className="rounded-lg border-2 p-3">
+              <div key={pairKey(candidate)} className="rounded-xl border-2 p-3">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0 space-y-1 text-sm">
-                    <p className="truncate font-semibold">{candidate.left.title}</p>
-                    <p className="truncate font-semibold">{candidate.right.title}</p>
+                    <p className="flex min-w-0 items-center gap-2 font-semibold"><PaperLetter side="left" /><span className="truncate">{candidate.left.title}</span></p>
+                    <p className="flex min-w-0 items-center gap-2 font-semibold"><PaperLetter side="right" /><span className="truncate">{candidate.right.title}</span></p>
                     <p className="text-xs text-muted-foreground">
                       {candidate.left.year ?? '—'} / {candidate.right.year ?? '—'} ·{' '}
                       {(candidate.left.authors ?? []).slice(0, 2).join(', ') || '—'}
@@ -313,7 +341,7 @@ export function DuplicateCheckDialog({
                 </div>
                 <div className="mt-2 flex flex-wrap gap-1">
                   {candidate.result.breakdown.map((s) => (
-                    <span key={s.signal} className="rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                    <span key={s.signal} className="rounded-md bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">
                       {s.signal}:{Math.round(s.score * 100)}%
                     </span>
                   ))}
@@ -354,7 +382,7 @@ export function DuplicateCheckDialog({
         </Button>
 
         <div className="space-y-1">
-          <Label className="text-xs text-muted-foreground">// which one to keep (it keeps its id; pick the details that differ below)</Label>
+          <Label className="text-xs text-muted-foreground">// which to keep</Label>
           <MergeCandidateCards
             left={active.left}
             right={active.right}
@@ -366,43 +394,49 @@ export function DuplicateCheckDialog({
           />
         </div>
 
-        <div className="max-h-[300px] overflow-y-auto pr-3 [scrollbar-gutter:stable]">
+        <div data-merge-fields>
           <div className="space-y-3">
             {conflicts.length === 0 ? (
-              <p className="text-xs text-muted-foreground">// no_field_conflicts — metadata merges cleanly</p>
+              <p className="text-xs text-muted-foreground">// no differing fields</p>
             ) : (
               conflicts.map((conflict) => (
-                <div key={conflict.field} className="rounded-lg border-2 p-2 text-xs">
+                <div key={conflict.field} className="rounded-xl border-2 p-2 text-xs">
                   <p className="mb-1 font-semibold">{conflict.field}</p>
                   {(['left', 'right'] as Side[]).map((side) => {
                     const selected = (fieldChoices[conflict.field] ?? survivor) === side;
+                    const value = side === 'left' ? conflict.left : conflict.right;
+                    // a link (the pdf's, the paper's) can be opened to compare before picking
+                    const href = conflict.field === 'pdf_url' || conflict.field === 'url' ? getValidHttpUrl(String(value)) : null;
                     return (
-                      <button
-                        key={side}
-                        type="button"
-                        onClick={() => setFieldChoices((prev) => ({ ...prev, [conflict.field]: side }))}
-                        className={`block w-full rounded border px-2 py-1 text-left ${
-                          selected
-                            ? 'border-primary bg-primary/10'
-                            : 'border-transparent hover:bg-muted'
-                        }`}
-                        aria-pressed={selected}
-                      >
-                        {fieldValueLabel(side === 'left' ? conflict.left : conflict.right)}
-                      </button>
+                      <div key={side} className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => setFieldChoices((prev) => ({ ...prev, [conflict.field]: side }))}
+                          // green: the value the kept paper takes
+                          className={cn('flex min-w-0 flex-1 items-center gap-2 rounded-lg border px-2 py-1.5 text-left [overflow-wrap:anywhere]', selected ? TINT.keep : 'border-transparent hover:bg-muted')}
+                          aria-pressed={selected}
+                          aria-label={`${letterOf(side)} ${fieldValueLabel(value)}`}
+                        >
+                          <PaperLetter side={side} role={side === survivor ? 'keep' : 'merge'} />
+                          <span className="min-w-0">{fieldValueLabel(value)}</span>
+                        </button>
+                        {href && <OpenLink href={href} label="open link" />}
+                      </div>
                     );
                   })}
                 </div>
               ))
             )}
 
+            <MergePdfChoice pdfs={pdfs} leftId={active.left.id} rightId={active.right.id} survivor={survivor} pdfSide={pdfPick ?? survivor} onPick={setPdfPick} inVault={inVault} />
+
             {vaultConflicts.length > 0 && (
               <div className="space-y-2 border-t pt-3">
                 <p className="text-xs text-muted-foreground">
-                  // both_papers_live_in_these_vaults — pick whose notes/tags survive per vault
+                  // in both: whose notes and tags stay
                 </p>
                 {vaultConflicts.map((conflict) => (
-                  <div key={conflict.vault_id} className="rounded-lg border-2 p-2 text-xs">
+                  <div key={conflict.vault_id} className="rounded-xl border-2 p-2 text-xs">
                     <p className="mb-1 font-semibold">{vaultNames.get(conflict.vault_id) ?? conflict.vault_id}</p>
                     {(['left', 'right'] as Side[]).map((side) => {
                       const selected = (vaultChoices[conflict.vault_id] ?? survivor) === side;
@@ -411,14 +445,12 @@ export function DuplicateCheckDialog({
                           key={side}
                           type="button"
                           onClick={() => setVaultChoices((prev) => ({ ...prev, [conflict.vault_id]: side }))}
-                          className={`block w-full truncate rounded border px-2 py-1 text-left ${
-                            selected
-                              ? 'border-primary bg-primary/10'
-                              : 'border-transparent hover:bg-muted'
-                          }`}
+                          className={cn('flex w-full min-w-0 items-center gap-2 rounded-lg border px-2 py-1.5 text-left', selected ? TINT.keep : 'border-transparent hover:bg-muted')}
                           aria-pressed={selected}
+                          aria-label={`${letterOf(side)}: keep its notes and tags`}
                         >
-                          keep annotations of: {sideLabel(side)}
+                          <PaperLetter side={side} role={side === survivor ? 'keep' : 'merge'} />
+                          <span className="truncate">{sideLabel(side)}</span>
                         </button>
                       );
                     })}
@@ -431,12 +463,12 @@ export function DuplicateCheckDialog({
 
         {/* what the merge changes, in the same place in both modes */}
         {!inVault && (
-          <p className="rounded-lg border-2 p-2 text-xs text-muted-foreground">
-            merges in your library: every vault holding either paper then shows the kept one.
+          <p className="rounded-xl border-2 p-2 text-xs text-muted-foreground">
+            every vault holding either then shows the kept one.
           </p>
         )}
         {inVault && (
-          <div className="flex items-start gap-3 rounded-lg border-2 p-2 text-xs">
+          <div className="flex items-start gap-3 rounded-xl border-2 p-2 text-xs">
             <Checkbox
               id="dupe-also-library"
               checked={alsoLibrary && !!libraryPlan}
@@ -448,16 +480,17 @@ export function DuplicateCheckDialog({
               <Label htmlFor="dupe-also-library" className="font-mono text-xs font-semibold">also merge in all_papers</Label>
               <p className="text-muted-foreground">
                 {libraryContext == null
-                  ? 'checking your library…'
+                  ? 'checking…'
                   : libraryPlan
-                    ? 'merges the two papers in your library too: every other vault holding either then shows the kept one. off: only this vault changes.'
-                    : 'available only when both copies come from two different papers in your library. only this vault changes.'}
+                    ? 'every vault then shows the kept paper.'
+                    : 'only for copies of two different library papers.'}
               </p>
             </div>
           </div>
         )}
 
-        <div className="flex flex-wrap gap-2 border-t pt-3">
+        {/* the actions stay at the bottom of the dialog: the choices above flow in its one scroll */}
+        <div className="sticky bottom-0 -mx-4 flex flex-wrap gap-2 border-t bg-card px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:-mx-6 sm:px-6 sm:pb-6">
           <Button size="sm" variant="outline" className="font-mono" disabled={merging} onClick={() => takeAll('left')}>
             all_left
           </Button>
@@ -477,7 +510,7 @@ export function DuplicateCheckDialog({
           >
             keep_both
           </Button>
-          <Button size="sm" variant="glow" className="font-mono" disabled={merging} onClick={() => handleMerge()}>
+          <Button size="sm" variant="glow" className="font-mono" disabled={merging || pdfs.state === 'loading'} onClick={() => handleMerge()}>
             <GitMerge className="mr-1 h-3 w-3" />
             {merging ? 'merging…' : 'merge'}
           </Button>
@@ -492,12 +525,13 @@ export function DuplicateCheckDialog({
         <DialogHeader className="p-4 sm:p-6 pb-0">
           <DialogTitle className="font-mono text-xl font-bold">find_duplicates</DialogTitle>
           <DialogDescription className="font-mono text-sm">
-            {step === 'configure' && '// tune_the_matching_heuristic_then_scan'}
-            {step === 'review' && '// review_scored_candidate_pairs'}
-            {step === 'resolve' && (inVault ? '// resolve_git_style — pick fields; both copies\' tags and notes stay' : '// resolve_git_style — pick fields and annotations to keep')}
+            {step === 'configure' && '// tune, then scan'}
+            {step === 'review' && '// review matches'}
+            {step === 'resolve' && '// pick what to keep'}
           </DialogDescription>
         </DialogHeader>
-        <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-4 sm:p-6 pt-4">
+        {/* in the merge view the pinned actions are the bottom edge: no padding under them for the list to show through */}
+        <div className={cn('flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-4 sm:p-6 pt-4', step === 'resolve' && 'pb-0 sm:pb-0')}>
           {step === 'configure' && renderConfigure()}
           {step === 'review' && renderReview()}
           {step === 'resolve' && renderResolve()}

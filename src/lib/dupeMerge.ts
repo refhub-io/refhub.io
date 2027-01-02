@@ -67,6 +67,8 @@ export interface MergeDecisions {
   fieldChoices: Partial<Record<BibliographicField, Side>>;
   /** keyed by vault_id for conflicted vaults; missing entries default to the survivor side */
   vaultChoices: Record<string, Side>;
+  /** Whose stored pdf to keep when both sides have one; missing means the survivor's. */
+  pdfSide?: Side;
 }
 
 export interface MergePlan {
@@ -77,6 +79,8 @@ export interface MergePlan {
   deleteCopyIds: string[];
   /** dropped vault copies whose publication_relations rows must be re-pointed to the kept copy before deletion */
   droppedCopyReplacements: Array<{ droppedCopyId: string; keptCopyId: string }>;
+  /** both papers have a stored pdf and the duplicate's was picked: it replaces the kept paper's */
+  takeLoserPdf?: boolean;
 }
 
 /**
@@ -140,6 +144,7 @@ export function buildMergePlan(
     repointCopyIds,
     deleteCopyIds,
     droppedCopyReplacements,
+    ...(decisions.pdfSide && decisions.pdfSide !== decisions.survivor ? { takeLoserPdf: true } : {}),
   };
 }
 
@@ -194,6 +199,8 @@ export interface VaultMergePlan {
   dropCopyId: string;
   /** the kept copy's bibliographic fields after the merge */
   copyPatch: Partial<Publication>;
+  /** both copies have a stored pdf and the dropped copy's was picked: it replaces the kept copy's */
+  takeDropPdf?: boolean;
 }
 
 /** Merging two copies of a vault (vault_publications rows, as Publication-shaped rows). */
@@ -201,11 +208,14 @@ export function buildVaultMergePlan(
   vaultId: string,
   left: Publication,
   right: Publication,
-  decisions: Pick<MergeDecisions, 'survivor' | 'fieldChoices'>,
+  decisions: Pick<MergeDecisions, 'survivor' | 'fieldChoices' | 'pdfSide'>,
 ): VaultMergePlan {
   const keep = decisions.survivor === 'left' ? left : right;
   const drop = decisions.survivor === 'left' ? right : left;
-  return { vaultId, keepCopyId: keep.id, dropCopyId: drop.id, copyPatch: chosenFields(left, right, decisions.survivor, decisions.fieldChoices) };
+  return {
+    vaultId, keepCopyId: keep.id, dropCopyId: drop.id, copyPatch: chosenFields(left, right, decisions.survivor, decisions.fieldChoices),
+    ...(decisions.pdfSide && decisions.pdfSide !== decisions.survivor ? { takeDropPdf: true } : {}),
+  };
 }
 
 /**
@@ -245,6 +255,7 @@ const snakePlan = (plan: MergePlan) => ({
   repoint_copy_ids: plan.repointCopyIds,
   delete_copy_ids: plan.deleteCopyIds,
   dropped_copy_replacements: plan.droppedCopyReplacements.map((r) => ({ dropped_copy_id: r.droppedCopyId, kept_copy_id: r.keptCopyId })),
+  ...(plan.takeLoserPdf ? { take_loser_pdf: true } : {}),
 });
 
 /**
@@ -257,6 +268,7 @@ export async function executeVaultMergePlan(plan: VaultMergePlan, library?: Merg
     keep_copy_id: plan.keepCopyId,
     drop_copy_id: plan.dropCopyId,
     copy_patch: plan.copyPatch,
+    ...(plan.takeDropPdf ? { take_drop_pdf: true } : {}),
     ...(library ? { library: snakePlan(library) } : {}),
   }) });
   if (error) throw new Error(error.message);

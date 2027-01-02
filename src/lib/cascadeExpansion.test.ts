@@ -6,7 +6,7 @@ vi.mock('@/integrations/supabase/client', () => ({
 vi.mock('@/lib/apiKeys', () => ({ getBackendApiBaseUrl: () => 'https://api.test/api/v1' }));
 
 import {
-  candidateKey, defaultSeeds, matchCorpus, mergeCandidates, rankCandidates, requestExpand,
+  candidateKey, candidatePaperUrl, defaultSeeds, matchCorpus, mergeCandidates, rankCandidates, requestExpand,
   type Candidate,
 } from './cascadeExpansion';
 
@@ -34,6 +34,27 @@ describe('cascadeExpansion', () => {
     expect(rest).toEqual([]);
     expect(m.links).toEqual([{ seed_id: 's1', how: 'cited_by' }, { seed_id: 's2', how: 'similar' }]);
     expect(m.in_vault).toBe('v1');
+  });
+
+  it('candidatePaperUrl: where to read a paper before adding it (doi, else openalex, else semantic scholar)', () => {
+    const withIds = (doi: string | null, ids: Candidate['paper']['ids']) => ({ ...cand({ doi }).paper, ids });
+    expect(candidatePaperUrl(withIds('https://doi.org/10.1/AbC', {}))).toBe('https://doi.org/10.1/abc');
+    expect(candidatePaperUrl(withIds(null, { openalex: 'W123', s2: 'abc' }))).toBe('https://openalex.org/W123');
+    expect(candidatePaperUrl(withIds(null, { s2: 'f00d' }))).toBe('https://www.semanticscholar.org/paper/f00d');
+    expect(candidatePaperUrl(withIds(null, {}))).toBeNull();
+    // ids are another service's data: nothing in them becomes a script link
+    expect(candidatePaperUrl(withIds(null, { openalex: 'https://openalex.org/W9' }))).toBe('https://openalex.org/W9');
+    expect(candidatePaperUrl(withIds('javascript:alert(1)', {}))).toBe('https://doi.org/javascript:alert(1)');
+  });
+
+  it('mergeCandidates keeps the relatedness a second source knows (semantic scholar has none), so best match follows it', () => {
+    const fromS2 = cand({ relatedness: null });
+    const fromOpenAlex = cand({ relatedness: 0.8, near_copy_of: 'v9' });
+    const [m] = mergeCandidates([[fromS2], [fromOpenAlex]]);
+    expect(m.relatedness).toBe(0.8);
+    expect(m.near_copy_of).toBe('v9');
+    // the higher of two scores
+    expect(mergeCandidates([[cand({ relatedness: 0.9 })], [cand({ relatedness: 0.4 })]])[0].relatedness).toBe(0.9);
   });
 
   it('rankCandidates puts a close word match with links first; citations break ties', () => {

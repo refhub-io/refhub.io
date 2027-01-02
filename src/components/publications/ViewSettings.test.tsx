@@ -14,6 +14,14 @@ const open = async (mode: 'cards' | 'table') => {
 describe('ViewSettings column widths', () => {
   beforeEach(() => localStorage.clear());
 
+  it('the fields menu stays on screen: kept inside the viewport, as tall as the room it has, and scrolls', async () => {
+    await open('cards');
+    const heading = screen.getByRole('heading', { name: 'visible fields' });
+    const menu = heading.closest('[data-radix-popper-content-wrapper] > *') as HTMLElement;
+    expect(menu.className).toContain('max-h-[var(--radix-popover-content-available-height)]');
+    expect(menu.className).toContain('overflow-y-auto');
+  });
+
   it('puts every column back to its default width in table view', async () => {
     localStorage.setItem(COLUMN_WIDTHS_STORAGE_KEY, JSON.stringify({ tags: 300 }));
     const user = await open('table');

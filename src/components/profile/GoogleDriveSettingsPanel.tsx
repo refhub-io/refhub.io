@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
+import { Skeleton } from '@/components/ui/skeleton';
 import { showError, showSuccess } from '@/lib/toast';
 import {
   disconnectGoogleDrive,
@@ -15,6 +16,13 @@ import {
   GoogleDriveStatus,
   startGoogleDriveLink,
 } from '@/lib/googleDrive';
+
+const DESCRIPTION = (
+  <>
+    refhub keeps google credentials on the backend and writes pdfs into a managed drive folder named
+    <span className="text-primary"> refhub</span>.
+  </>
+);
 
 interface GoogleDriveSettingsPanelProps {
   accessToken: string | undefined;
@@ -121,19 +129,32 @@ export function GoogleDriveSettingsPanel({ accessToken }: GoogleDriveSettingsPan
     );
   }
 
+  // While the status loads: the loaded card's own shape, shimmering, so nothing moves when it arrives.
   if (loading) {
     return (
-      <Card className="min-w-0 rounded-xl border-2">
-        <CardHeader className="p-4 sm:p-6">
-          <CardTitle className="font-mono text-base sm:text-xl">google_drive_storage</CardTitle>
-          <CardDescription className="font-mono text-sm text-muted-foreground">
-            loading drive link status...
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="px-4 pb-4 sm:px-6 sm:pb-6 font-mono text-sm text-muted-foreground">
-          <LoadingIcon className="h-4 w-4 animate-spin text-primary" />
-        </CardContent>
-      </Card>
+      <div className="space-y-6">
+        <Card role="status" aria-busy="true" className="min-w-0 rounded-xl border-2">
+          <span className="sr-only">loading drive link status</span>
+          <CardHeader className="p-4 sm:p-6">
+            <CardTitle className="font-mono text-base sm:text-xl">google_drive_storage</CardTitle>
+            <CardDescription className="font-mono text-sm text-muted-foreground">
+              {DESCRIPTION}
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="px-4 pb-4 sm:px-6 sm:pb-6 space-y-5">
+            {/* each the height of what loads (measured at 390 px and on desktop), so nothing moves */}
+            <div className="flex flex-wrap items-center gap-3"><Skeleton className="h-[22px] w-24 rounded-full" /></div>
+            <Skeleton className="h-[8.625rem] w-full rounded-lg md:h-[6.125rem]" />
+            <div className="grid gap-4 md:grid-cols-2">
+              <Skeleton className="h-[6.375rem] w-full rounded-xl md:h-[5.125rem]" />
+              <Skeleton className="h-[5.125rem] w-full rounded-xl" />
+            </div>
+            <Separator />
+            <Skeleton className="h-11 w-56 rounded-xl" />
+            <Skeleton className="h-12 w-64 md:h-8" />
+          </CardContent>
+        </Card>
+      </div>
     );
   }
 
@@ -155,8 +176,7 @@ export function GoogleDriveSettingsPanel({ accessToken }: GoogleDriveSettingsPan
         <CardHeader className="p-4 sm:p-6">
           <CardTitle className="font-mono text-base sm:text-xl">google_drive_storage</CardTitle>
           <CardDescription className="font-mono text-sm text-muted-foreground">
-            refhub keeps google credentials on the backend and writes pdfs into a managed drive folder named
-            <span className="text-primary"> refhub</span>.
+            {DESCRIPTION}
           </CardDescription>
         </CardHeader>
         <CardContent className="px-4 pb-4 sm:px-6 sm:pb-6 space-y-5">

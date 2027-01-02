@@ -6,7 +6,8 @@ import { handleError } from '@/lib/toast';
 import { debug, warn, error as logError } from '@/lib/logger';
 import { skipToken, useQuery, useQueryClient } from '@tanstack/react-query';
 import { clearVaultContentSnapshot, hasVaultContentSnapshot, setVaultContentSnapshot, vaultContentKey } from '@/lib/vaultContentCache';
-import { fetchWholeVaultQuery, invalidateWholeVault as invalidateWholeVaultQuery, removeWholeVault, wholeVaultQueryOptions } from '@/lib/wholeVaultQuery';
+import { fetchWholeVaultQuery, invalidateWholeVault as invalidateWholeVaultQuery, removeWholeVault, wholeVaultKey, wholeVaultQueryOptions } from '@/lib/wholeVaultQuery';
+import { createEchoGuard, mergeIntoPdfMap, mergeIntoPublications, mergeIntoTags, mergeIntoWholeVault, type MergeOutcome } from '@/lib/applyMergeLocally';
 import { syncDrivePdfAsset } from '@/lib/pdfAssets';
 import { formatVaultPublication, type VaultPublicationInput } from '@/lib/formatVaultPublication';
 import {
@@ -95,6 +96,8 @@ export interface VaultContentStatus {
  * the content changing.
  */
 export interface VaultContentActions extends VaultContentEdits {
+  /** A merge of two copies (the duplicates dialog), applied in place: no reload of the vault. */
+  applyMerge: (merged: MergeOutcome) => void;
   setCurrentVaultId: (vaultId: string) => void;
   refreshVaultContent: () => Promise<void>;
   updateCurrentVault: (vault: Vault) => void;
@@ -547,6 +550,22 @@ export function VaultContentProvider({ children, vaultId: initialVaultId }: Vaul
     if (counts) scheduleCountsRefresh();
   };
 
+  // A merge (the duplicates dialog), applied in place: the loaded papers, their tag links and pdfs,
+  // and the whole-vault copy take it as the database did, and only the counts refresh. Reloading the
+  // whole vault after every merge was slow on large vaults. Its realtime echoes are expected (below).
+  const echoGuard = useRef(createEchoGuard());
+  const applyMerge = useCallback((merged: MergeOutcome) => {
+    const vaultId = latest.current.currentVaultId;
+    echoGuard.current.expect([merged.survivorId, merged.loserId]);
+    setPublications((prev) => mergeIntoPublications(prev, merged));
+    setPublicationTags((prev) => mergeIntoTags(prev, merged));
+    setPdfAssetsMap((prev) => mergeIntoPdfMap(prev, merged));
+    if (vaultId) {
+      queryClient.setQueryData<WholeVault>(wholeVaultKey(userIdRef.current, vaultId), (old) => (old ? mergeIntoWholeVault(old, merged) : old));
+    }
+    scheduleCountsRefresh();
+  }, [setPublications, setPublicationTags, setPdfAssetsMap, queryClient, scheduleCountsRefresh]);
+
   // Refresh function that can be called externally
   const refreshVaultContent = useCallback(async () => {
     await fetchVaultContent();
@@ -613,8 +632,9 @@ export function VaultContentProvider({ children, vaultId: initialVaultId }: Vaul
       const oldRecord = oldRecordIn as Partial<PublicationTag> | null;
       debug('VaultContentContext', 'Received realtime update for publication tags:', eventType, newRecord ?? oldRecord);
       // Tag counts cover the whole vault, and the whole-vault copy holds every link: both refresh,
-      // whether or not the paper is loaded (this topic only carries this vault's changes).
-      invalidateWholeVault();
+      // whether or not the paper is loaded (this topic only carries this vault's changes). A merge's
+      // own re-pointed links are already in the copy (applyMerge).
+      if (!echoGuard.current.isEcho(newRecord?.vault_publication_id, oldRecord?.vault_publication_id)) invalidateWholeVault();
       scheduleCountsRefresh();
 
       // Check if this publication tag belongs to a publication in the current vault
@@ -679,8 +699,8 @@ export function VaultContentProvider({ children, vaultId: initialVaultId }: Vaul
       if (!isRelevant) return;
 
       // The loaded papers' relation counts follow the change (#295); the whole-vault copy, which
-      // holds the relations themselves, loads again when next needed.
-      invalidateWholeVault();
+      // holds the relations themselves, loads again when next needed (unless it's a merge's own echo).
+      if (!echoGuard.current.isEcho(pubId, relatedPubId)) invalidateWholeVault();
       const relationId = newRecord?.id ?? oldRecord?.id;
       const step = eventType === 'INSERT' ? 1 : eventType === 'DELETE' ? -1 : 0;
       if (!step || !relationId) return;
@@ -765,11 +785,11 @@ export function VaultContentProvider({ children, vaultId: initialVaultId }: Vaul
             pendingUpdates.set(newRecord.id, { ...(pendingUpdates.get(newRecord.id) ?? {}), ...newRecord });
             latestUpdate = newRecord;
             if (!flushTimer) flushTimer = setTimeout(flushUpdates, 100);
-            invalidateWholeVault();
+            if (!echoGuard.current.isEcho(newRecord.id)) invalidateWholeVault();
           } else if (eventType === 'DELETE') {
             // Remove publication
             const deletedId = oldRecord?.id;
-            invalidateWholeVault();
+            if (!echoGuard.current.isEcho(deletedId)) invalidateWholeVault();
             scheduleCountsRefresh();
             if (deletedId) {
               setPublications(prev => prev.filter(pub => pub.id !== deletedId));
@@ -933,9 +953,9 @@ export function VaultContentProvider({ children, vaultId: initialVaultId }: Vaul
     [vaultShares, isRealtimeConnected],
   );
   const actions = useMemo<VaultContentActions>(() => ({
-    ...edits, setCurrentVaultId, refreshVaultContent, updateCurrentVault, updateLastActivity, updatePdfAsset,
+    ...edits, applyMerge, setCurrentVaultId, refreshVaultContent, updateCurrentVault, updateLastActivity, updatePdfAsset,
     setQuery, loadMore, loadAll, ensureWholeVault, setWholeVaultWanted,
-  }), [edits, setCurrentVaultId, refreshVaultContent, updateCurrentVault, updateLastActivity, updatePdfAsset, setQuery, loadMore, loadAll, ensureWholeVault]);
+  }), [edits, applyMerge, setCurrentVaultId, refreshVaultContent, updateCurrentVault, updateLastActivity, updatePdfAsset, setQuery, loadMore, loadAll, ensureWholeVault]);
 
   return (
     <VaultContentActionsContext.Provider value={actions}>

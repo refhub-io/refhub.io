@@ -4,6 +4,7 @@ import { Publication } from '@/types/database';
 import { VaultHealthCheckDialog } from '../VaultHealthCheckDialog';
 import { runVaultHealthEnrichment, scanVaultHealth, VaultHealthEnrichmentResult } from '@/lib/vaultHealthCheck';
 
+vi.mock('@/components/profile/ProviderKeyTip', () => ({ ProviderKeyTip: (p: { provider: string; busy?: boolean }) => <p data-testid="key-tip">{`${p.provider}${p.busy ? ' busy' : ''}`}</p> }));
 vi.mock('@/lib/vaultHealthCheck', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/vaultHealthCheck')>();
   return {
@@ -119,6 +120,14 @@ describe('VaultHealthCheckDialog', () => {
 
     expect(await screen.findByText('// vault_looks_healthy')).toBeInTheDocument();
     expect((document.querySelector('[data-bibbi-reaction]')?.getAttribute('data-bibbi-reaction') ?? null)).toBe('approval');
+  });
+
+  it('while enriching from semantic scholar, the tip to add your own key', async () => {
+    mockedRunVaultHealthEnrichment.mockImplementation(() => new Promise(() => {}));
+    render(<VaultHealthCheckDialog open onOpenChange={() => {}} publications={[healthyPub]} onApplyDiffs={vi.fn()} />);
+    expect(screen.queryByTestId('key-tip')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /^enrich$/i }));
+    expect(await screen.findByTestId('key-tip')).toHaveTextContent(/^semantic_scholar/);
   });
 
   it('disables run_enrichment when no publication has a DOI', () => {

@@ -43,7 +43,7 @@ import {
   Quote,
 } from 'lucide-react';
 import VaultAccessBadge from '../components/vaults/VaultAccessBadge';
-import VaultAbstractBlock from '../components/vaults/VaultAbstractBlock';
+import { FoldableVaultAbstract } from '@/components/vaults/FoldableVaultAbstract';
 import { showToast } from '@/lib/toast';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 
@@ -517,7 +517,7 @@ export default function PublicVault() {
               </div>
 
               <div className="mt-2">
-                <VaultAbstractBlock abstract={vault.abstract} description={vault.description} />
+                <FoldableVaultAbstract abstract={vault.abstract} description={vault.description} />
               </div>
             </div>
           </div>

@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import type { CandidateLink, RoundCandidate } from '@/lib/cascadeExpansion';
+import { ExternalLink } from 'lucide-react';
+import { candidatePaperUrl, type CandidateLink, type RoundCandidate } from '@/lib/cascadeExpansion';
 import { cn } from '@/lib/utils';
 
 const PILL = 'rounded-full px-2 py-0.5 text-[10.5px] font-mono';
@@ -38,6 +39,7 @@ export function CascadeCandidateCard({ candidate, seedTitle, origin, added, addi
   const authors = paper.authors.length > 3 ? `${paper.authors.slice(0, 3).join(', ')} et al.` : paper.authors.join(', ');
   const inVault = Boolean(candidate.in_vault);
   const relatedness = candidate.relatedness == null ? null : Math.max(0, Math.min(1, candidate.relatedness));
+  const href = candidatePaperUrl(paper);
   return (
     <div
       id={`cascade-card-${candidate.key}`}
@@ -50,7 +52,15 @@ export function CascadeCandidateCard({ candidate, seedTitle, origin, added, addi
     >
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold leading-snug [overflow-wrap:anywhere]">{paper.title ?? 'untitled'}</p>
+          <p className="text-sm font-semibold leading-snug [overflow-wrap:anywhere]">
+            {href ? (
+              // read it first (doi, else openalex or semantic scholar), in a new tab so the list stays put
+              <a href={href} target="_blank" rel="noopener noreferrer" title="open the paper in a new tab" className="underline-offset-2 hover:text-primary hover:underline focus-visible:underline">
+                {paper.title ?? 'untitled'}
+                <ExternalLink aria-hidden className="ml-1 inline h-3 w-3 align-baseline text-muted-foreground" />
+              </a>
+            ) : (paper.title ?? 'untitled')}
+          </p>
           <p className="mt-0.5 truncate text-xs text-muted-foreground">{[authors, paper.year, paper.venue].filter(Boolean).join(' · ')}</p>
         </div>
         <Button
