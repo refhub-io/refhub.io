@@ -171,7 +171,7 @@ export function DuplicateCheckDialog({
         const library = alsoLibrary && active ? libraryMergeForCopies(active.left, active.right, survivor, choices, libraryContext?.originals ?? [], libraryContext?.links ?? [], scope.userId) : null;
         await executeVaultMergePlan(plan, library);
         showToast({
-          title: library ? 'Copies merged, here and in all papers' : 'Copies merged in this vault',
+          title: library ? 'Copies merged, here and in the library' : 'Copies merged in this vault',
           description: `Kept "${keptTitle}".`,
           source: null,
         });
@@ -445,7 +445,7 @@ export function DuplicateCheckDialog({
               className="mt-0.5 size-5"
             />
             <div className="min-w-0 space-y-1">
-              <Label htmlFor="dupe-also-library" className="font-mono text-xs font-semibold">also merge in all_papers</Label>
+              <Label htmlFor="dupe-also-library" className="font-mono text-xs font-semibold">also merge in the_library</Label>
               <p className="text-muted-foreground">
                 {libraryContext == null
                   ? 'checking your library…'

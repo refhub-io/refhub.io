@@ -28,6 +28,9 @@ import { useLibraryDeletion } from '@/hooks/useLibraryDeletion';
 import { persistedVaultQuery } from '@/lib/vaultPaging';
 import { handleError } from '@/lib/toast';
 import { PublicationSyncDialog } from '@/components/publications/PublicationSyncDialog';
+import { LibraryHero } from '@/components/library/LibraryHero';
+import { fetchLibraryOwnerCounts, ownerRules, readLibraryOwner, storeLibraryOwner, type LibraryOwner, type LibraryOwnerCounts } from '@/lib/libraryOwner';
+import { supabase } from '@/integrations/supabase/client';
 import { DeletePapersDialog } from '@/components/publications/DeletePapersDialog';
 
 // Cache structure for Dashboard data
@@ -35,9 +38,23 @@ export default function Dashboard() {
   const { user } = useAuth();
   const { openMobileMenu, openEditVault, onVaultsChanged } = useAppShell();
 
-  // "All papers" a page at a time (#295): search, filters and sort run on the server.
+  // the_library a page at a time (#295): search, filters and sort run on the server. Which papers
+  // (all, mine, shared) is a rule under the list's own filters, so totals, tag counts and
+  // select-all follow it; the choice is remembered.
   const [initialQuery] = useState(persistedVaultQuery);
-  const paged = usePagedLibrary(user?.id ?? null, initialQuery);
+  const [owner, setOwnerState] = useState<LibraryOwner>(readLibraryOwner);
+  const ownerBaseRules = useMemo(() => ownerRules(owner), [owner]);
+  const paged = usePagedLibrary(user?.id ?? null, initialQuery, ownerBaseRules);
+  const setOwner = useCallback((next: LibraryOwner) => { setOwnerState(next); storeLibraryOwner(next); }, []);
+  // How many are yours (as the researchers tab counts) and how many shared with you: again whenever
+  // the list's total changes (papers added or removed). The last counts stand while new ones load.
+  const [ownerCounts, setOwnerCounts] = useState<LibraryOwnerCounts | null>(null);
+  useEffect(() => {
+    if (!user?.id) return;
+    let live = true;
+    fetchLibraryOwnerCounts(supabase).then((c) => { if (live) setOwnerCounts(c); }, (err) => { if (live) handleError(err, 'counting your papers'); });
+    return () => { live = false; };
+  }, [user?.id, paged.total]);
   const publications = paged.papers;
   // The vaults, their roles and the tags in scope, from the same cached queries as every other page
   // (#236): kept in IndexedDB, so a return visit shows them without fetching, and refreshed by the
@@ -196,7 +213,9 @@ export default function Dashboard() {
 
   return (
     <>
+        <LibraryHero owner={owner} counts={ownerCounts} onOwner={setOwner} onMobileMenuOpen={openMobileMenu} />
         <PublicationList
+        hideTitle
         publications={publications}
         paged={paged.source}
         isLoadingPublications={!paged.loaded}

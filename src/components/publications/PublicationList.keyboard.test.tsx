@@ -221,3 +221,13 @@ describe('shortcut help', () => {
   });
 });
 });
+
+describe('PublicationList under the_library hero', () => {
+  it('with the page hero above it: no title or menu button of its own, just the tools and a short count', () => {
+    renderList({ selectedVault: null, hideTitle: true, onMobileMenuOpen: vi.fn() });
+    expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
+    expect(screen.queryByRole('button', { name: /open menu/i })).toBeNull();
+    expect(screen.queryByText(/distinct/)).toBeNull();
+    expect(screen.getByText(/\d+ papers?/)).toBeInTheDocument();
+  });
+});

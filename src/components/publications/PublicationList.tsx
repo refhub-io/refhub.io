@@ -76,6 +76,8 @@ interface PublicationListProps {
    * label) shown when there's no selectedVault — e.g. a smart collection's
    * name, so the header doesn't misleadingly claim to show all papers. */
   listTitle?: string;
+  /** The page shows its own hero above (the_library): the header keeps its tools and a short count, no title or menu button. */
+  hideTitle?: boolean;
   vaultOwnerName?: string; // Display owner name next to item count
   isVaultContext?: boolean; // If true, shows "remove from vault" instead of "delete"
   onAddPublication?: () => void;
@@ -137,6 +139,7 @@ export function PublicationList({
   relationsCountMap,
   selectedVault,
   listTitle,
+  hideTitle,
   vaultOwnerName,
   isVaultContext = false,
   onAddPublication,
@@ -611,7 +614,7 @@ export function PublicationList({
       {/* Header */}
       <header ref={headerRef} className="contents lg:block lg:bg-card/50 lg:shadow-md lg:shadow-black/5 dark:lg:shadow-black/20 lg:backdrop-blur-xl lg:border-b-2 lg:border-border lg:px-8 lg:py-4 lg:shrink-0 lg:sticky lg:top-0 lg:z-10">
         <div className="flex items-center gap-1 sm:gap-3 bg-card/95 px-3 sm:px-4 pt-2 lg:bg-transparent lg:p-0">
-          {onMobileMenuOpen && (
+          {onMobileMenuOpen && !hideTitle && (
             <MobileMenuButton
               onClick={onMobileMenuOpen}
               className="shrink-0"
@@ -626,21 +629,21 @@ export function PublicationList({
                   style={{ backgroundColor: selectedVault.color ?? undefined }}
                 />
               )}
-              <h1 className="text-sm min-[360px]:text-base sm:text-xl lg:text-2xl font-bold line-clamp-2 [overflow-wrap:anywhere] sm:line-clamp-none sm:truncate font-mono leading-tight">
+              {!hideTitle && <h1 className="text-sm min-[360px]:text-base sm:text-xl lg:text-2xl font-bold line-clamp-2 [overflow-wrap:anywhere] sm:line-clamp-none sm:truncate font-mono leading-tight">
                 {selectedVault ? selectedVault.name : listTitle ? (
                   <span className="text-gradient">{listTitle}</span>
                 ) : (
                   <>
-                    <span className="hidden sm:inline">// </span><span className="text-gradient">all_papers</span>
+                    <span className="hidden sm:inline">// </span><span className="text-gradient">the_library</span>
                   </>
                 )}
-              </h1>
+              </h1>}
             </div>
             <p className="text-xs text-muted-foreground mt-0.5 sm:mt-1 font-mono sm:truncate [overflow-wrap:anywhere] leading-tight">
               {vaultOwnerName && (
                 <span>by {vaultOwnerName} • </span>
               )}
-              {isLoadingPublications ? '…' : matchCount} {selectedVault || listTitle ? 'item' : <><span className="hidden sm:inline">distinct </span>paper</>}{isLoadingPublications || matchCount !== 1 ? 's' : ''}
+              {isLoadingPublications ? '…' : matchCount} {selectedVault || listTitle ? 'item' : 'paper'}{isLoadingPublications || matchCount !== 1 ? 's' : ''}
               {persistedFilters.length > 0 && (
                 <span className="hidden sm:inline text-primary"> • {persistedFilters.length} filter{persistedFilters.length !== 1 ? 's' : ''}</span>
               )}

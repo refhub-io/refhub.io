@@ -60,7 +60,7 @@ describe('Sidebar folded to icons', () => {
     const rail = screen.getByRole('navigation', { name: 'workspace' });
     expect(rail.closest('aside')!.className).toContain('w-20');
     expect(within(rail).queryByText('smart_collections')).toBeNull();
-    for (const name of ['inbox', 'bibbi', 'activity', 'all_papers', 'smart_collections', 'the_codex', 'researchers']) {
+    for (const name of ['inbox', 'bibbi', 'activity', 'the_library', 'smart_collections', 'the_codex', 'researchers']) {
       expect(within(rail).getByRole('link', { name: new RegExp(`^${name}`) })).toBeInTheDocument();
     }
     expect(within(rail).getByRole('link', { name: /^inbox/ })).toHaveTextContent('2');

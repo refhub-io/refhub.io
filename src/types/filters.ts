@@ -12,7 +12,9 @@ export type FilterField =
   | 'notes'
   | 'publication_type'
   | 'reading_state'
-  | 'important';
+  | 'important'
+  /** the_library's scope (value mine | shared): the database marks each entry as the caller's or not. Not offered in the filter builder. */
+  | 'owner';
 
 export type FilterOperator = 
   | 'contains' 

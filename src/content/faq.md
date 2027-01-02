@@ -2,9 +2,9 @@
 
 ## getting started
 
-### what is a vault, and how is it different from all_papers?
+### what is a vault, and how is it different from the_library?
 
-a **vault** is one collection: a project, a topic, a class or a reading group, with its own tags, notes, links and members. **all_papers** is your whole library, each paper once, whichever vaults it's in. a paper can be in several vaults and mean something different in each, because tags, notes and links belong to the vault.
+a **vault** is one collection: a project, a topic, a class or a reading group, with its own tags, notes, links and members. **the_library** is your whole library, each paper once, whichever vaults it's in. a paper can be in several vaults and mean something different in each, because tags, notes and links belong to the vault.
 
 ### how do i move my library over from zotero, mendeley or another manager?
 
@@ -26,7 +26,7 @@ a newer version of refhub has been released since you opened the page. press **u
 
 ### how do i add a paper?
 
-press **+ paper** in a vault or in **all_papers**, then paste a **doi**, search by title, paste or upload **bibtex**, or enter it by hand. you can also add a paper you already have to another vault without making a copy, or capture it into the **inbox** to file later. the browser extension, the cli and ai agents can add papers too.
+press **+ paper** in a vault or in **the_library**, then paste a **doi**, search by title, paste or upload **bibtex**, or enter it by hand. you can also add a paper you already have to another vault without making a copy, or capture it into the **inbox** to file later. the browser extension, the cli and ai agents can add papers too.
 
 ### what happens when i add a paper i already have?
 
@@ -36,7 +36,7 @@ refhub checks every new paper against your library. an import flags likely dupli
 
 tags are managed where the papers live.
 
-- in `all_papers`, tags are personal tags on your library items.
+- in `the_library`, tags are personal tags on your library items.
 - inside a vault, tags are the vault's own curation; they can differ from the same paper's tags in another vault.
 - tags can be nested: create a parent tag, then child tags under it.
 - wherever you pick or manage tags, search finds any part of a name and shows the tags above it. the arrow beside a parent opens or closes it; with more than 20 tags, parents start closed.
@@ -48,7 +48,7 @@ tags and keywords are also how a paper shows up on **the codex**'s topic pages.
 
 ### what do reading state and the star do?
 
-**reading state** (unread, skimmed, read) tracks how far you are with a paper; the **star** marks the papers that matter most. set both from the buttons on a paper's card. in a vault they belong to that vault, so its members see and share them; in **all_papers** they're your own. visitors to a public vault don't see them. filter on them, or build a smart collection such as "unread and starred".
+**reading state** (unread, skimmed, read) tracks how far you are with a paper; the **star** marks the papers that matter most. set both from the buttons on a paper's card. in a vault they belong to that vault, so its members see and share them; in **the_library** they're your own. visitors to a public vault don't see them. filter on them, or build a smart collection such as "unread and starred".
 
 ### how do i attach a pdf?
 
@@ -171,7 +171,7 @@ in the **resources** tab of this help center: the web app, the api and mcp serve
 
 ### who can see my notes and reading state?
 
-in a vault, notes, reading states and stars belong to the vault, so its members (viewers and editors) see them. in **all_papers**, your own library, they're yours alone. visitors to a public vault see its papers, tags and links, but not its notes or reading states. the full details are in the [privacy policy](/privacy).
+in a vault, notes, reading states and stars belong to the vault, so its members (viewers and editors) see them. in **the_library**, your own library, they're yours alone. visitors to a public vault see its papers, tags and links, but not its notes or reading states. the full details are in the [privacy policy](/privacy).
 
 ### how do i export my papers?
 

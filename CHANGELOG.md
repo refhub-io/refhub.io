@@ -6,6 +6,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.38.0] - 2027-01-02
+
+### Added
+- **the_library shows all papers, only yours, or only those shared with you**: a choice under the heading with each count, remembered between visits. "mine" counts as the researchers tab and your profile do (your library papers, and vault-only copies in vaults you own), so the numbers agree. The database decides which papers are yours (`library_entries` marks each `is_mine`; a new `owner` filter rule reads it), so paging, totals, tag counts and select-all follow the choice.
+
+### Changed
+- **all_papers is now the_library**, with the same hero as the codex and researchers pages: the name, a one-line subtitle and the choice above. The sidebar, the dialogs that mention it, the help guide and the faq use the new name; the address stays `/dashboard`. A short what's new note says so.
+
+### Fixed
+- **The library's count no longer disagrees with the researchers tab**: it used to count papers in vaults shared with you too, under "distinct papers". Now each count says what it holds.
+
 ## [3.36.1] - 2027-01-02
 
 ### Changed

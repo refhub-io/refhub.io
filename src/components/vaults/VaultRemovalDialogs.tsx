@@ -78,7 +78,7 @@ export function VaultRemovalDialogs({
                 <li>all vault settings and metadata</li>
               </ul>
               <p className="text-muted-foreground">
-                Original papers remain in your all_papers collection.
+                Original papers remain in the_library.
               </p>
               <p className="text-destructive font-bold mt-3">
                 This action cannot be undone.
