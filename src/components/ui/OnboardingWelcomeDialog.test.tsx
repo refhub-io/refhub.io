@@ -2,6 +2,13 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { OnboardingWelcomeDialog } from './OnboardingWelcomeDialog';
 
+describe('OnboardingWelcomeDialog welcome', () => {
+  it('bibbi waves above welcome_to_refhub()', () => {
+    render(<OnboardingWelcomeDialog open onOpenChange={vi.fn()} onOpenGuide={vi.fn()} />);
+    expect((document.querySelector('[data-bibbi-reaction]')?.getAttribute('data-bibbi-reaction') ?? null)).toBe('waving');
+  });
+});
+
 describe('OnboardingWelcomeDialog step reset', () => {
   it('resets to step 1 when reopened after navigating forward', () => {
     const onOpenChange = vi.fn();

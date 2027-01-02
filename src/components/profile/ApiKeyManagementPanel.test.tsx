@@ -32,6 +32,12 @@ describe('ApiKeyManagementPanel scopes', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
+  it('with no keys and no connected apps, one bibbi on the tab, not two', async () => {
+    render(<ApiKeyManagementPanel userId="u1" userEmail="u@example.com" accessToken="session-token" />);
+    expect(await screen.findByText('no_api_keys_yet')).toBeInTheDocument();
+    expect(document.querySelectorAll('[data-bibbi-reaction]').length).toBe(1);
+  });
+
   it('names the expiration selector and announces the vault restriction', async () => {
     const user = userEvent.setup();
     render(<ApiKeyManagementPanel userId="u1" userEmail="u@example.com" accessToken="session-token" />);

@@ -22,7 +22,7 @@ describe('BibbiReaction', () => {
   it('is never small: 96px by default, and no size below it', () => {
     const { container } = render(<BibbiReaction mood="searching" />);
     expect(container.querySelector('[data-bibbi-reaction]')!.className).toContain('size-24');
-    expect(Object.keys(BIBBI_SIZES)).toEqual(['md', 'lg', 'xl']);
+    expect(Object.keys(BIBBI_SIZES)).toEqual(['md', 'lg', 'xl', 'hero']);
   });
 
   it('is decoration unless given words', () => {

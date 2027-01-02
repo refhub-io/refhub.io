@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import type { Vault } from '@/types/database';
-import { VaultAccessErrorScreen, VaultNotFoundScreen, VaultRequestAccessScreen, VaultRequestPendingScreen } from './VaultAccessScreens';
+import { VaultAccessDeniedScreen, VaultAccessErrorScreen, VaultNotFoundScreen, VaultRequestAccessScreen, VaultRequestPendingScreen } from './VaultAccessScreens';
+
+const MOOD = () => (document.querySelector('[data-bibbi-reaction]')?.getAttribute('data-bibbi-reaction') ?? null);
 
 const vault = { id: 'v-1', name: 'Protected vault', description: 'About Graphs' } as Vault;
 
@@ -12,6 +14,7 @@ describe('VaultAccessScreens (#266)', () => {
     fireEvent.click(screen.getByText('retry'));
     expect(onRetry).toHaveBeenCalled();
     expect(screen.getByText('back_to_dashboard')).toBeInTheDocument();
+    expect(MOOD()).toBe('connection-error');
   });
 
   it('goes back home when signed out', () => {
@@ -24,6 +27,12 @@ describe('VaultAccessScreens (#266)', () => {
   it('says a request is pending', () => {
     render(<VaultRequestPendingScreen signedIn onBack={vi.fn()} />);
     expect(screen.getByText('request_pending')).toBeInTheDocument();
+    expect(MOOD()).toBe('coffee-and-checklist');
+  });
+
+  it('access denied: bibbi with the warning sign', () => {
+    render(<VaultAccessDeniedScreen signedIn onBack={vi.fn()} />);
+    expect(MOOD()).toBe('warning');
   });
 
   it('shows a protected vault and asks for access', () => {
@@ -31,6 +40,7 @@ describe('VaultAccessScreens (#266)', () => {
     const { rerender } = render(<VaultRequestAccessScreen vault={vault} signedIn onBack={vi.fn()} hasPendingRequest={false} onRequest={onRequest} />);
     expect(screen.getByText('Protected vault')).toBeInTheDocument();
     expect(screen.getByText('// about graphs')).toBeInTheDocument();
+    expect(MOOD()).toBe('authentication-pin');
     fireEvent.click(screen.getByText('request_access'));
     expect(onRequest).toHaveBeenCalled();
     rerender(<VaultRequestAccessScreen vault={vault} signedIn onBack={vi.fn()} hasPendingRequest onRequest={onRequest} />);

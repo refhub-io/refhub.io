@@ -164,6 +164,130 @@
       }
     ]
   },
+  "/assets/bibbi/reactions/authentication-pin.webp": {
+    "width": 640,
+    "height": 640,
+    "placeholder": "data:image/webp;base64,UklGRjABAABXRUJQVlA4WAoAAAAQAAAADwAADwAAQUxQSIQAAAABgGJb27LqwV0GoEkbJHcSkUQiW6VpYgo0h6hJZ0CmQiK7w5X3KjaCiJgAPFYRtHNvEdU/iOaBG7r0+2iA8Q8z/V2AOyoBEPlnOSyGRQDc/xBRA4Amd71hYgF7SjfPoKXbd+AvbqsCoSsRrd7/GMsBmAZExR7R+yjBxW9BPiWTpJtJvCZWUDgghgAAABACAJ0BKhAAEAADgFolsAJ0BitNCiDKmiAA/p+ttd1Sy6QHrsUVu9NJ8P1/weJmKrmtzJiEFPZw5DOP2l7LTi7QMFzxjuUOLgPkxwrRzSxVvnHF5oGnv/CJqrp7DS3zaDkIjpcjSfKWMMrt+IwbC/55WItC1L4EE1S0YwaizhQgcw+ugAAA",
+    "srcset": [
+      {
+        "src": "/assets/responsive/bibbi/reactions/authentication-pin-96.webp",
+        "width": 96
+      },
+      {
+        "src": "/assets/responsive/bibbi/reactions/authentication-pin-160.webp",
+        "width": 160
+      },
+      {
+        "src": "/assets/responsive/bibbi/reactions/authentication-pin-240.webp",
+        "width": 240
+      },
+      {
+        "src": "/assets/responsive/bibbi/reactions/authentication-pin-320.webp",
+        "width": 320
+      },
+      {
+        "src": "/assets/responsive/bibbi/reactions/authentication-pin-480.webp",
+        "width": 480
+      },
+      {
+        "src": "/assets/bibbi/reactions/authentication-pin.webp",
+        "width": 640
+      }
+    ]
+  },
+  "/assets/bibbi/reactions/celebrating.webp": {
+    "width": 640,
+    "height": 640,
+    "placeholder": "data:image/webp;base64,UklGRmIBAABXRUJQVlA4WAoAAAAQAAAADwAADwAAQUxQSLcAAAABgGPb2rHn/raN2LaNSRilKjtVOnsSVmUnE7BTZf117M/fN4WImAAwpRFAKLgD66P0IUqttUxsYcTV5MetfX8vp1bEBjKQ4XgiCIK4CwtNVgEx1roZgrWnWQrAaey6ZNuui3YArn6CZxuA0MQXrvfcfMBpLTpkO4mNB1D32JTPVtxwVQ2cfgzssu0Pvp0CkwTz+5lgTgHKEd8XQezME8S3b1QBIFpesL4UGTC7WaoOBTMAnH5yFoEAVlA4IIQAAAAQAgCdASoQABAAA4BaJbACdAYp19JEhc4AAP7ZYstZEmoHbUC2ZCqfPuzqhXwojq/FtwzATv756dv6wQyjbEo9j/S13WWt5A3Ha9u7YpRZ6LuRIJTJ8rLonSxLsp2yolsllZpImak18gpIybi2WuF0cZyKzuzOYuhAqnZRQDvGHTl+AAA=",
+    "srcset": [
+      {
+        "src": "/assets/responsive/bibbi/reactions/celebrating-96.webp",
+        "width": 96
+      },
+      {
+        "src": "/assets/responsive/bibbi/reactions/celebrating-160.webp",
+        "width": 160
+      },
+      {
+        "src": "/assets/responsive/bibbi/reactions/celebrating-240.webp",
+        "width": 240
+      },
+      {
+        "src": "/assets/responsive/bibbi/reactions/celebrating-320.webp",
+        "width": 320
+      },
+      {
+        "src": "/assets/responsive/bibbi/reactions/celebrating-480.webp",
+        "width": 480
+      },
+      {
+        "src": "/assets/bibbi/reactions/celebrating.webp",
+        "width": 640
+      }
+    ]
+  },
+  "/assets/bibbi/reactions/coffee-and-checklist.webp": {
+    "width": 640,
+    "height": 640,
+    "placeholder": "data:image/webp;base64,UklGRj4BAABXRUJQVlA4WAoAAAAQAAAADwAADwAAQUxQSJEAAAABgGLb1vLmhplpAJx4Zo6My4riusq6KnbM7QBY8RAYLDO3krl9ZRpBREwA/qMkpICc9R1HLLdD5/UseD+zpZ6JiCoxqfsEw/RxJbvW/KF6avaT5buHDgCyl8Ps84cNygCAdo1uPyF6sgPczcIZfXmTskK9tEDfNgi36Nsv+iR9/zmJ8pG+3oaqirJ00mnSsPH3AFZQOCCGAAAAkAIAnQEqEAAQAAOAWiWwAnRH/4tUvb4IsFAc6AAA/tt5MF07Cu+33mEXDrTScmN4GLUDS6rl/pD3Lsy3xRaMlu9RyrfdTlH6PFTaukRQaUNJKHCh/CDlDvV/8R8GNlpHJ8d52OS6561P5A93u7sJ5Z3cQcbD5b8O15Ju8l5xbnaeYjtgAAA=",
+    "srcset": [
+      {
+        "src": "/assets/responsive/bibbi/reactions/coffee-and-checklist-96.webp",
+        "width": 96
+      },
+      {
+        "src": "/assets/responsive/bibbi/reactions/coffee-and-checklist-160.webp",
+        "width": 160
+      },
+      {
+        "src": "/assets/responsive/bibbi/reactions/coffee-and-checklist-240.webp",
+        "width": 240
+      },
+      {
+        "src": "/assets/responsive/bibbi/reactions/coffee-and-checklist-320.webp",
+        "width": 320
+      },
+      {
+        "src": "/assets/responsive/bibbi/reactions/coffee-and-checklist-480.webp",
+        "width": 480
+      },
+      {
+        "src": "/assets/bibbi/reactions/coffee-and-checklist.webp",
+        "width": 640
+      }
+    ]
+  },
+  "/assets/bibbi/reactions/connection-error.webp": {
+    "width": 640,
+    "height": 640,
+    "placeholder": "data:image/webp;base64,UklGRjYBAABXRUJQVlA4WAoAAAAQAAAADwAADwAAQUxQSI8AAAABgFtt27LmwUt3KmgdWoeO1qko3V1qalo20AXcI50nO2QFD/b9/0k2iIgJwB9bok4Ww0Kl3h8Oh1dfPkfiPB0uX7xtHsF/ILtBLlPEKGwUJgKvu3oizHIzP4DO4X1MuH8+fGqBqwPtMNCj9asDZM90OgDsmYfbw6H/dvjeTOJWiO8HGiQbPEHIC2Hvjo9/BwBWUDgggAAAABACAJ0BKhAAEAADgFolsAJ0VAAU5A7rzKAA/r4b8gEPYa21ZlDvdJCIRHdkx4TXtfE2mPEERRcrP/+spJKcrg+Ho3gFaMqj/o5hW6O0BRn5y+NSZ82h/sHTeOddnLkvFXEvdKhqHrIo1y6GgPnvMYvd2vvTzh6dNHw+/E8gMAAA",
+    "srcset": [
+      {
+        "src": "/assets/responsive/bibbi/reactions/connection-error-96.webp",
+        "width": 96
+      },
+      {
+        "src": "/assets/responsive/bibbi/reactions/connection-error-160.webp",
+        "width": 160
+      },
+      {
+        "src": "/assets/responsive/bibbi/reactions/connection-error-240.webp",
+        "width": 240
+      },
+      {
+        "src": "/assets/responsive/bibbi/reactions/connection-error-320.webp",
+        "width": 320
+      },
+      {
+        "src": "/assets/responsive/bibbi/reactions/connection-error-480.webp",
+        "width": 480
+      },
+      {
+        "src": "/assets/bibbi/reactions/connection-error.webp",
+        "width": 640
+      }
+    ]
+  },
   "/assets/bibbi/reactions/delete-confirmation.webp": {
     "width": 640,
     "height": 640,
@@ -412,6 +536,37 @@
       }
     ]
   },
+  "/assets/bibbi/reactions/overwhelmed-melting.webp": {
+    "width": 640,
+    "height": 640,
+    "placeholder": "data:image/webp;base64,UklGRloBAABXRUJQVlA4WAoAAAAQAAAADwAADwAAQUxQSKcAAAABgGtb2zHnHVa2J6WTcrqos23b6pK5gthobfTpbKsyK1tPrCuIiAmg/8rgfoPR60rGKJP1V9zTKmVJS2suycu4RKRJtbM3y+mr8Gc2txMRVePCJcXaL1AaadG8HEbMI6A1Iroo06FwDBgn1h2wMA3gxPsGODTjLuLLBwAwJrx89XHLS3Ty9K1WB+fZzZ26YSyuAhiqiZDwTRXmXcVRfN+R2e1Ncx79PQBWUDggjAAAALACAJ0BKhAAEAADgFolsAJ0fwCCY3VZnWNnqLRoAAD7bE9IcWqcClc+/+QL2IV9Zbkn5T6Nf4jlWA+U7NG/Ka5yGjqeofTkKbi2Q3GbzPm29+TSLBorDriVlC533CLoOIlQA9tp/EmiQk9+bqZz7ZHNIgmtt5sIIgPutoQWBzGqLBxMnbflFWHD3+AA",
+    "srcset": [
+      {
+        "src": "/assets/responsive/bibbi/reactions/overwhelmed-melting-96.webp",
+        "width": 96
+      },
+      {
+        "src": "/assets/responsive/bibbi/reactions/overwhelmed-melting-160.webp",
+        "width": 160
+      },
+      {
+        "src": "/assets/responsive/bibbi/reactions/overwhelmed-melting-240.webp",
+        "width": 240
+      },
+      {
+        "src": "/assets/responsive/bibbi/reactions/overwhelmed-melting-320.webp",
+        "width": 320
+      },
+      {
+        "src": "/assets/responsive/bibbi/reactions/overwhelmed-melting-480.webp",
+        "width": 480
+      },
+      {
+        "src": "/assets/bibbi/reactions/overwhelmed-melting.webp",
+        "width": 640
+      }
+    ]
+  },
   "/assets/bibbi/reactions/searching.webp": {
     "width": 640,
     "height": 640,
@@ -563,6 +718,37 @@
       },
       {
         "src": "/assets/bibbi/reactions/thinking.webp",
+        "width": 640
+      }
+    ]
+  },
+  "/assets/bibbi/reactions/warning.webp": {
+    "width": 640,
+    "height": 640,
+    "placeholder": "data:image/webp;base64,UklGRjoBAABXRUJQVlA4WAoAAAAQAAAADwAADwAAQUxQSJUAAAABgKpt+/rknbtLWtvaVt1OwA13l+YcAtWhQYXkySWRqFQuqrvDG+Y7goiYAFTenHaU4O6vs043RVedBQx7JG+Sgk0eFdhl/l0PyQgABwv/kdwDEC6S/68DtI+FppYXRpqAxOX1W955+u1YBsgfubmW1zJDRgALec/idgAbLHEdAKTDZ+Tb9xUvRmV5gLw94FpR2sSoTQBWUDggfgAAABACAJ0BKhAAEAADgFolsAJ0BiqDkE/pAUAA/qX0/wzb7jDJB0JqTS4B+lbaP5hQraOwK8re3rYJr5pYOn7V1fWcOt6ZAFh6Hio6zT9k/Q89M8nwnUSffjvycie0zHuUzdBBjW21HHCpUHjXxmr4ij/sZn8F+u/XPXOW5yPgAA==",
+    "srcset": [
+      {
+        "src": "/assets/responsive/bibbi/reactions/warning-96.webp",
+        "width": 96
+      },
+      {
+        "src": "/assets/responsive/bibbi/reactions/warning-160.webp",
+        "width": 160
+      },
+      {
+        "src": "/assets/responsive/bibbi/reactions/warning-240.webp",
+        "width": 240
+      },
+      {
+        "src": "/assets/responsive/bibbi/reactions/warning-320.webp",
+        "width": 320
+      },
+      {
+        "src": "/assets/responsive/bibbi/reactions/warning-480.webp",
+        "width": 480
+      },
+      {
+        "src": "/assets/bibbi/reactions/warning.webp",
         "width": 640
       }
     ]

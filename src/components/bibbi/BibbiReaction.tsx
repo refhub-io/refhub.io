@@ -1,6 +1,6 @@
 import { ProgressiveImage } from '@/components/ui/ProgressiveImage';
 import { cn } from '@/lib/utils';
-import { BIBBI_REACTIONS, BIBBI_SIZES, type BibbiMood } from './bibbiReactions';
+import { BIBBI_REACTIONS, BIBBI_SIZES, BIBBI_TILE, type BibbiMood } from './bibbiReactions';
 
 
 /**
@@ -20,7 +20,7 @@ export function BibbiReaction({ mood, size = 'md', alt = '', className, priority
   return (
     <span
       data-bibbi-reaction={mood}
-      className={cn('relative inline-flex shrink-0 overflow-hidden rounded-[30%] bg-[hsl(var(--blush))] motion-safe:animate-in motion-safe:fade-in-0 motion-safe:zoom-in-95 motion-safe:duration-300', sizeClass, className)}
+      className={cn(BIBBI_TILE, 'motion-safe:animate-in motion-safe:fade-in-0 motion-safe:zoom-in-95 motion-safe:duration-300', sizeClass, className)}
     >
       <ProgressiveImage src={BIBBI_REACTIONS[mood]} sizes={`${px}px`} alt={alt} className="size-full" priority={priority} />
     </span>

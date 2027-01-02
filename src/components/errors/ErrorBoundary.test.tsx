@@ -13,20 +13,21 @@ const shown = (message: string, variant?: 'page' | 'panel') => {
 };
 
 describe('ErrorBoundary', () => {
-  it('shows bibbi thinking above "something went wrong", at a fixed size so nothing shifts as it loads', () => {
+  it('shows bibbi melting, on the pink tile, above "something went wrong", at a fixed size so nothing shifts as it loads', () => {
     const img = shown('render failed')!;
-    expect(img.getAttribute('src')).toContain('/assets/bibbi/thinking');
+    expect(img.getAttribute('src')).toBe('/assets/bibbi/reactions/overwhelmed-melting.webp');
+    expect(img.closest('[data-bibbi-reaction]')!.getAttribute('data-bibbi-reaction')).toBe('overwhelmed-melting');
     expect(img.getAttribute('width')).toBe('144');
     expect(img.getAttribute('height')).toBe('144');
     expect(img).toHaveAttribute('alt', '');
   });
 
-  it('shows bibbi with an idea when a new version is available', () => {
-    expect(shown('chunk')!.getAttribute('src')).toContain('/assets/bibbi/idea');
+  it('shows bibbi with a lightbulb when a new version is available', () => {
+    expect(shown('chunk')!.getAttribute('src')).toBe('/assets/bibbi/reactions/lightbulb-idea.webp');
   });
 
-  it('inside a panel, a smaller bibbi', () => {
-    expect(shown('render failed', 'panel')!.getAttribute('width')).toBe('64');
+  it('inside a panel, bibbi at 96px: never small', () => {
+    expect(shown('render failed', 'panel')!.getAttribute('width')).toBe('96');
   });
 
   it("is a plain image of the static file: the error may come from code that couldn't load", async () => {
