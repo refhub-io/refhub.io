@@ -104,6 +104,13 @@ describe('BibbiMarkdown', () => {
 });
 
 describe('BibbiSetupGuide', () => {
+  it('bibbi at the laptop, on the rounded tile, described for screen readers', () => {
+    inRouter(<BibbiSetupGuide rejectedProvider={null} />);
+    const tile = document.querySelector('[data-bibbi-reaction]')!;
+    expect(tile.getAttribute('data-bibbi-reaction')).toBe('focused-on-laptop');
+    expect(tile.querySelector('img[src="/assets/bibbi/reactions/focused-on-laptop.webp"]')!.getAttribute('alt')).toMatch(/bibbi/);
+  });
+
   it('explains the steps, links every provider\'s key page and the key settings', () => {
     inRouter(<BibbiSetupGuide rejectedProvider={null} />);
     expect(screen.getByText('// set_up_bibbi')).toBeTruthy();

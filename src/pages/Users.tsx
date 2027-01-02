@@ -25,6 +25,7 @@ import { useResearchers } from '@/hooks/useResearchers';
 import { useFocusSearchShortcut } from '@/hooks/useFocusSearchShortcut';
 import { SearchKbdHint } from '@/components/ui/KbdHint';
 import { cn } from '@/lib/utils';
+import { BibbiReaction } from '@/components/bibbi/BibbiReaction';
 
 // Three columns from lg, as the grid had.
 const RESEARCHER_COLUMNS = { base: 1, md: 2, lg: 3 };
@@ -128,7 +129,7 @@ export default function Users() {
               <PageLoader message="loading_researchers" />
             ) : researchers.length === 0 ? (
               <div className="text-center py-16">
-                <UsersIcon className="w-16 h-16 text-muted-foreground/50 mx-auto mb-4" />
+                <BibbiReaction mood={searchQuery ? 'searching' : 'smiling'} size="lg" className="mb-4" />
                 <p className="text-muted-foreground font-mono text-lg mb-2">
                   {searchQuery ? '// no_researchers_match_search' : '// no_researchers_yet'}
                 </p>

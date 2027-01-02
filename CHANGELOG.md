@@ -6,6 +6,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.33.0] - 2027-01-02
+
+### Added
+- **bibbi reacts on empty screens:** a new `BibbiReaction` component draws bibbi, from the new set of reactions with transparent backgrounds, on one soft pink tile with rounded corners, the same in both themes. The moods live in one list (`bibbiReactions.ts`) and go through the image build, so each holds its space and loads small.
+  - an empty vault: bibbi with the empty box; a search or filter that finds nothing (vault, collections, researchers, inbox): bibbi searching
+  - no smart collections yet: bibbi with a lightbulb; no researchers yet: bibbi smiling
+  - the activity page with nothing yet: bibbi asleep (the dropdown stays plain)
+  - an empty inbox, once it has loaded: bibbi delighted, with `// all_filed` (it used to show an empty list)
+  - bibbi with no chat open: waving; an empty or vanished chat: thinking; setting up bibbi: at the laptop
+- **404:** the 0 is bibbi lost in space.
+
 ## [3.32.0] - 2026-12-29
 
 ### Changed
