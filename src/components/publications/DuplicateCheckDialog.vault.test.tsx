@@ -1,4 +1,4 @@
-// find_duplicates in a vault: copies there merge into one; "also merge in all_papers" is a checkbox,
+// find_duplicates in a vault: copies there merge into one; "also merge in the_library" is a checkbox,
 // off by default, available only when both copies come from two papers in your own library.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -50,7 +50,7 @@ beforeEach(() => { merge.executeVaultMergePlan.mockReset().mockResolvedValue(und
 describe('DuplicateCheckDialog in a vault', () => {
   it('merges the two copies in this vault only, by default', async () => {
     const { onMergeComplete } = await openResolve([copy('k', 'Ok'), copy('d', 'Od')]);
-    const box = await screen.findByRole('checkbox', { name: /also merge in all_papers/ });
+    const box = await screen.findByRole('checkbox', { name: /also merge in the_library/ });
     await waitFor(() => expect(box).toBeEnabled());
     expect(box).not.toBeChecked();
     fireEvent.click(screen.getByRole('button', { name: /^merge/ }));
@@ -62,9 +62,9 @@ describe('DuplicateCheckDialog in a vault', () => {
     expect(onMergeComplete).toHaveBeenCalled();
   });
 
-  it('with "also merge in all_papers" ticked, the library papers merge too, in the same call', async () => {
+  it('with "also merge in the_library" ticked, the library papers merge too, in the same call', async () => {
     await openResolve([copy('k', 'Ok'), copy('d', 'Od')]);
-    const box = await screen.findByRole('checkbox', { name: /also merge in all_papers/ });
+    const box = await screen.findByRole('checkbox', { name: /also merge in the_library/ });
     await waitFor(() => expect(box).toBeEnabled());
     fireEvent.click(box);
     fireEvent.click(screen.getByRole('button', { name: /^merge/ }));
@@ -74,7 +74,7 @@ describe('DuplicateCheckDialog in a vault', () => {
 
   it("the checkbox is off, and says why, when both copies don't come from two papers of yours", async () => {
     await openResolve([copy('k', 'Ok'), copy('d', 'Ok')]);
-    const box = await screen.findByRole('checkbox', { name: /also merge in all_papers/ });
+    const box = await screen.findByRole('checkbox', { name: /also merge in the_library/ });
     await waitFor(() => expect(screen.getByText(/only when both copies come from two different papers in your library/)).toBeInTheDocument());
     expect(box).toBeDisabled();
   });
@@ -85,7 +85,7 @@ describe('DuplicateCheckDialog in a vault', () => {
   });
 });
 
-describe('DuplicateCheckDialog in all_papers', () => {
+describe('DuplicateCheckDialog in the_library', () => {
   it("counts your library papers, and says the vault copies it leaves out are merged in their vault", () => {
     const lib = (id: string) => ({ id, title: `Paper ${id}`, authors: [], year: 2020, created_at: '2026-01-01', user_id: 'me', original_publication_id: null }) as unknown as Publication;
     render(

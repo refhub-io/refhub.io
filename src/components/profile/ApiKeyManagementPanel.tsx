@@ -473,7 +473,7 @@ export function ApiKeyManagementPanel({ userId, userEmail, accessToken }: ApiKey
                   <div>
                     <p className="font-mono text-sm text-foreground">allowed_vaults</p>
                     <p className="text-sm text-muted-foreground">only these vaults will be reachable with the new key.</p>
-                    <p className="text-sm text-muted-foreground">searching all papers with this key covers only these vaults; papers in no vault stay hidden.</p>
+                    <p className="text-sm text-muted-foreground">searching the library with this key covers only these vaults; papers in no vault stay hidden.</p>
                   </div>
                   <Button type="button" variant="ghost" size="sm" className="font-mono" onClick={() => setSelectedVaultIds([])}>
                     clear

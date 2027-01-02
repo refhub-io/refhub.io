@@ -6,7 +6,7 @@ answers to common questions are in the **faq** tab; step-by-step walkthroughs wi
 
 ## getting around
 
-the sidebar holds everything: **inbox**, **bibbi**, **activity**, **all_papers** (your whole library), **smart_collections**, **the_codex**, **researchers**, and your vaults under **my_vaults**. on a phone, the menu button opens it. on a wider screen, the button beside the logo (or `[`) folds it to icons, with each name on hover; the button at the top of the icons (or `]`) unfolds it. it stays the way you left it.
+the sidebar holds everything: **inbox**, **bibbi**, **activity**, **the_library** (your papers, and those shared with you), **smart_collections**, **the_codex**, **researchers**, and your vaults under **my_vaults**. on a phone, the menu button opens it. on a wider screen, the button beside the logo (or `[`) folds it to icons, with each name on hover; the button at the top of the icons (or `]`) unfolds it. it stays the way you left it.
 
 - **search**: `ctrl+k` (`⌘k` on a mac) jumps to the search box of the list you're in.
 - **keyboard**: most of refhub works from the keyboard. press `?` for this help center; the **shortcuts** tab lists every key, and you can switch them off at the bottom.
@@ -18,12 +18,12 @@ the sidebar holds everything: **inbox**, **bibbi**, **activity**, **all_papers**
 
 a **vault** is a collection of papers for one project, topic, class or reading group. a paper can be in several vaults; each vault keeps its own tags, notes and links for it, so the same paper can mean different things in different collections.
 
-- **all_papers** shows every paper in your library once, across vaults.
+- **the_library** shows every paper once, across vaults: **all**, only **mine**, or only those **shared** with you.
 - create a vault with **new_vault** in the sidebar; give it a name, a colour, a description and, if it's public, a category and abstract.
 
 ## adding and importing papers
 
-use **+ paper** in a vault or in **all_papers**:
+use **+ paper** in a vault or in **the_library**:
 
 - **doi**: paste a doi and refhub fills in the details.
 - **search by title**: the manual tab finds a paper by its title, or fills a manual entry from its doi.

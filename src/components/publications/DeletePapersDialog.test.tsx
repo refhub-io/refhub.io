@@ -15,7 +15,7 @@ describe('DeletePapersDialog', () => {
   it('deletes everywhere by default, naming the vaults', () => {
     const onConfirm = vi.fn();
     render(<DeletePapersDialog open onOpenChange={() => {}} papers={[{ id: 'p', title: 'Graph Layout' }]} vaults={[v('ml'), v('reading')]} onConfirm={onConfirm} />);
-    expect(screen.getByText('// this_will_delete "Graph Layout" from all_papers and from 2 vaults')).toBeInTheDocument();
+    expect(screen.getByText('// this_will_delete "Graph Layout" from the_library and from 2 vaults')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'delete_everywhere' }));
     expect([...onConfirm.mock.calls[0][0]].sort()).toEqual(['ml', 'reading']);
   });
@@ -24,7 +24,7 @@ describe('DeletePapersDialog', () => {
     const onConfirm = vi.fn();
     render(<DeletePapersDialog open onOpenChange={() => {}} papers={[{ id: 'p', title: 'Graph Layout' }]} vaults={[v('ml'), v('reading')]} onConfirm={onConfirm} />);
     fireEvent.click(screen.getAllByRole('checkbox')[1]);
-    expect(screen.getByText(/this_will_remove "Graph Layout" from 1 vault, and keep it in all_papers/)).toBeInTheDocument();
+    expect(screen.getByText(/this_will_remove "Graph Layout" from 1 vault, and keep it in the_library/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'remove_from_1_vault' }));
     expect([...onConfirm.mock.calls[0][0]]).toEqual(['ml']);
   });

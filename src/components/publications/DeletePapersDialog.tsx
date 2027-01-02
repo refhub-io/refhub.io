@@ -56,8 +56,8 @@ export function DeletePapersDialog({ open, onOpenChange, papers, vaults, onConfi
             {deletable.length === 0
               ? `// this_will_permanently_delete ${what}`
               : everywhere
-                ? `// this_will_delete ${what} from all_papers and from ${deletable.length} vault${deletable.length === 1 ? '' : 's'}`
-                : `// this_will_remove ${what} from ${chosen.size} vault${chosen.size === 1 ? '' : 's'}, and keep ${single ? 'it' : 'them'} in all_papers and the others`}
+                ? `// this_will_delete ${what} from the_library and from ${deletable.length} vault${deletable.length === 1 ? '' : 's'}`
+                : `// this_will_remove ${what} from ${chosen.size} vault${chosen.size === 1 ? '' : 's'}, and keep ${single ? 'it' : 'them'} in the_library and the others`}
           </AlertDialogDescription>
         </AlertDialogHeader>
 

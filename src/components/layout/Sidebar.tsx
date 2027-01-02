@@ -179,7 +179,7 @@ export function Sidebar({
       extra: <span className="rounded-full border border-current px-1.5 py-px font-mono text-[10px] leading-4">preview</span>,
     },
     { to: '/activity', label: 'activity', icon: <Bell className="size-[18px] shrink-0" />, active: isActivityActive, badge: unreadCount },
-    { to: '/dashboard', label: 'all_papers', icon: <Library className="size-[18px] shrink-0" />, active: isDashboardActive, onClick: () => onSelectVault(null) },
+    { to: '/dashboard', label: 'the_library', icon: <Library className="size-[18px] shrink-0" />, active: isDashboardActive, onClick: () => onSelectVault(null) },
     { to: '/collections', label: 'smart_collections', icon: <Sparkles className="size-[18px] shrink-0" />, active: isCollectionsActive },
     { to: '/codex', label: 'the_codex', icon: <Scroll className="size-[18px] shrink-0" />, active: isCodexActive, onboardingTarget: 'codex-link' },
     { to: '/users', label: 'researchers', icon: <Users className="size-[18px] shrink-0" />, active: isUsersActive, onboardingTarget: 'researchers-link' },
