@@ -142,15 +142,16 @@ export function GoogleDriveSettingsPanel({ accessToken }: GoogleDriveSettingsPan
             </CardDescription>
           </CardHeader>
           <CardContent className="px-4 pb-4 sm:px-6 sm:pb-6 space-y-5">
-            <div className="flex flex-wrap items-center gap-3"><Skeleton className="h-6 w-24 rounded-full" /></div>
-            <Skeleton className="h-[5.5rem] w-full rounded-lg" />
+            {/* each the height of what loads (measured at 390 px and on desktop), so nothing moves */}
+            <div className="flex flex-wrap items-center gap-3"><Skeleton className="h-[22px] w-24 rounded-full" /></div>
+            <Skeleton className="h-[8.625rem] w-full rounded-lg md:h-[6.125rem]" />
             <div className="grid gap-4 md:grid-cols-2">
-              <Skeleton className="h-[5.25rem] w-full rounded-xl" />
-              <Skeleton className="h-[5.25rem] w-full rounded-xl" />
+              <Skeleton className="h-[6.375rem] w-full rounded-xl md:h-[5.125rem]" />
+              <Skeleton className="h-[5.125rem] w-full rounded-xl" />
             </div>
             <Separator />
             <Skeleton className="h-11 w-56 rounded-xl" />
-            <Skeleton className="h-8 w-64" />
+            <Skeleton className="h-12 w-64 md:h-8" />
           </CardContent>
         </Card>
       </div>
