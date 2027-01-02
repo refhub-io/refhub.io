@@ -11,14 +11,18 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
 ### Added
 - **Vault expansion links to each paper** (#569): a card's title opens the paper in a new tab (its doi, else its openalex or semantic scholar page), so it can be read before adding.
 - **The public vault's header folds** (#563): a fold button above the title and description keeps them out of the way, gliding shut and open, and the page remembers the choice.
+- **Merging duplicates lets you pick which stored pdf stays** (#558): when both sides have one, choose it, with a link to open and compare each (the kept side's by default). When only the merged-away side has one, it carries over, and the dialog says so. Links that differ (pdf link, url) can be opened beside their choice too. `merge_vault_copies` and `merge_duplicate_papers` take the pick (`take_drop_pdf`, `take_loser_pdf`); without it they keep the kept side's, as before. The other file stays in your drive.
 - **The own-key tip for semantic scholar** (#559): the vault health check (while filling in details) and the relationship scan suggest adding your own semantic scholar key when they are slowed by the shared one, like the openalex tip in vault expansion. Each tip is dismissed on its own.
 
 ### Changed
 - **A merge in find duplicates updates the vault in place** (#558): the merged-away copy goes and the kept one takes its fields on screen, tags and relations follow, and only the counts refresh. It used to load the whole vault again (every paper and relation), which was slow on large vaults.
+- **Find duplicates says less** (#558): short headings and labels, and rows empty on both cards are left out.
 - **The google drive storage panel shows its shape while loading** (#575): the card's title, description and skeletons the size of what loads, in place of a lone spinner.
 
 ### Fixed
 - **Vault expansion's list holds still** (#569): adding a paper (or a collaborator adding one) no longer reorders the cards or puts an "n of m selected" row above them, and a paper both sources find keeps openalex's relatedness, so best match sorts by it.
+- **After a merge, the kept copy shows the pdf the merge ended with right away** (#558), even when the merged-away copy's pdf wasn't loaded.
+- **Vault expansion says when the search failed** (#569): when every source fails it no longer says "nothing found"; it says the services didn't answer (or that today's shared openalex budget is used up) and offers one retry.
 - **Find duplicates fits on phones** (#558): the lists flow in the dialog's one scroll and the merge buttons stay at the bottom of the screen.
 - **Back to top shows on phones in the workspace** (#560), above the safe area.
 - **Dialogs on phones have no border** (#561): full-screen dialogs and alerts drop the frame that showed as a line around the screen.
