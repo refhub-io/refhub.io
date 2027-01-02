@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { applyMergeLocally, createEchoGuard, mergeIntoWholeVault } from './applyMergeLocally';
+import { applyMergeLocally, createEchoGuard, mergeIntoPdfMap, mergeIntoWholeVault } from './applyMergeLocally';
 import type { WholeVault } from './vaultPaging';
 
 const m = { survivorId: 'k', loserId: 'd', survivorPatch: { title: 'Kept title' } };
@@ -35,6 +35,19 @@ describe('mergeIntoWholeVault: the merge applied to the cached whole vault, as m
   });
   it('the kept copy takes the pdf when it had none', () => {
     expect(out.pdfAssetsMap).toEqual({ k: 'https://drive/d.pdf' });
+  });
+});
+
+describe('mergeIntoPdfMap: the loaded pdfs after a merge', () => {
+  it('the pdf the merge ended with shows on the kept copy, even when the dropped copy\'s was never loaded', () => {
+    expect(mergeIntoPdfMap({ x: 'https://drive/x.pdf' }, { ...m, pdfUrl: 'https://drive/d.pdf' })).toEqual({ x: 'https://drive/x.pdf', k: 'https://drive/d.pdf' });
+  });
+  it('both had one and the dropped copy\'s was picked: it replaces the kept copy\'s', () => {
+    expect(mergeIntoPdfMap({ k: 'https://drive/k.pdf', d: 'https://drive/d.pdf' }, { ...m, pdfUrl: 'https://drive/d.pdf' })).toEqual({ k: 'https://drive/d.pdf' });
+  });
+  it('no pdf known to the merge: the kept copy keeps its own, or takes the loaded dropped one', () => {
+    expect(mergeIntoPdfMap({ k: 'https://drive/k.pdf', d: 'https://drive/d.pdf' }, m)).toEqual({ k: 'https://drive/k.pdf' });
+    expect(mergeIntoPdfMap({ d: 'https://drive/d.pdf' }, m)).toEqual({ k: 'https://drive/d.pdf' });
   });
 });
 

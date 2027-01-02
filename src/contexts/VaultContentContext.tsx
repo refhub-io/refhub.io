@@ -7,7 +7,7 @@ import { debug, warn, error as logError } from '@/lib/logger';
 import { skipToken, useQuery, useQueryClient } from '@tanstack/react-query';
 import { clearVaultContentSnapshot, hasVaultContentSnapshot, setVaultContentSnapshot, vaultContentKey } from '@/lib/vaultContentCache';
 import { fetchWholeVaultQuery, invalidateWholeVault as invalidateWholeVaultQuery, removeWholeVault, wholeVaultKey, wholeVaultQueryOptions } from '@/lib/wholeVaultQuery';
-import { createEchoGuard, mergeIntoPublications, mergeIntoTags, mergeIntoWholeVault, type MergeOutcome } from '@/lib/applyMergeLocally';
+import { createEchoGuard, mergeIntoPdfMap, mergeIntoPublications, mergeIntoTags, mergeIntoWholeVault, type MergeOutcome } from '@/lib/applyMergeLocally';
 import { syncDrivePdfAsset } from '@/lib/pdfAssets';
 import { formatVaultPublication, type VaultPublicationInput } from '@/lib/formatVaultPublication';
 import {
@@ -559,10 +559,7 @@ export function VaultContentProvider({ children, vaultId: initialVaultId }: Vaul
     echoGuard.current.expect([merged.survivorId, merged.loserId]);
     setPublications((prev) => mergeIntoPublications(prev, merged));
     setPublicationTags((prev) => mergeIntoTags(prev, merged));
-    setPdfAssetsMap((prev) => {
-      const { [merged.loserId]: loserPdf, ...rest } = prev;
-      return rest[merged.survivorId] || !loserPdf ? rest : { ...rest, [merged.survivorId]: loserPdf };
-    });
+    setPdfAssetsMap((prev) => mergeIntoPdfMap(prev, merged));
     if (vaultId) {
       queryClient.setQueryData<WholeVault>(wholeVaultKey(userIdRef.current, vaultId), (old) => (old ? mergeIntoWholeVault(old, merged) : old));
     }

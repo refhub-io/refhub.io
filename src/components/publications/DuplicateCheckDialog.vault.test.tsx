@@ -7,6 +7,8 @@ import type { Publication, Vault } from '@/types/database';
 const merge = vi.hoisted(() => ({ executeVaultMergePlan: vi.fn(), executeMergePlan: vi.fn() }));
 vi.mock('@/lib/dupeMerge', async (orig) => ({ ...(await orig<typeof import('@/lib/dupeMerge')>()), ...merge }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: {} }));
+const pdfs = vi.hoisted(() => ({ loadStoredPdfs: vi.fn() }));
+vi.mock('@/lib/mergePdfs', async (orig) => ({ ...(await orig<typeof import('@/lib/mergePdfs')>()), ...pdfs }));
 const { DuplicateCheckDialog } = await import('./DuplicateCheckDialog');
 
 const copy = (id: string, original: string | null, over: Record<string, unknown> = {}) =>
@@ -45,7 +47,79 @@ describe('no duplicates', () => {
   });
 });
 
-beforeEach(() => { merge.executeVaultMergePlan.mockReset().mockResolvedValue(undefined); merge.executeMergePlan.mockReset(); });
+beforeEach(() => { merge.executeVaultMergePlan.mockReset().mockResolvedValue(undefined); merge.executeMergePlan.mockReset(); pdfs.loadStoredPdfs.mockReset().mockResolvedValue({}); });
+
+describe('stored pdfs in a merge', () => {
+  const K = 'https://drive.example/k.pdf', D = 'https://drive.example/d.pdf';
+  it('both copies have one: the person picks which to keep, each with a link to open it; picking the other copy\'s tells the database', async () => {
+    pdfs.loadStoredPdfs.mockResolvedValue({ k: K, d: D });
+    const { onMergeComplete } = await openResolve([copy('k', 'Ok'), copy('d', 'Od')]);
+    expect(await screen.findByText(/both copies have a stored pdf/)).toBeInTheDocument();
+    expect(pdfs.loadStoredPdfs).toHaveBeenCalledWith(['k', 'd'], 'vault');
+    const kept = screen.getByRole('button', { name: /keep the kept copy's pdf/ });
+    const other = screen.getByRole('button', { name: /keep the merged-away copy's pdf/ });
+    expect(kept).toHaveAttribute('aria-pressed', 'true'); // the kept copy's by default
+    const links = screen.getAllByRole('link', { name: /open pdf/ });
+    expect(links.map((a) => a.getAttribute('href')).sort()).toEqual([D, K]);
+    expect(links.every((a) => a.getAttribute('target') === '_blank' && a.getAttribute('rel')?.includes('noopener'))).toBe(true);
+    fireEvent.click(other);
+    expect(other).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(screen.getByRole('button', { name: /^merge/ }));
+    await waitFor(() => expect(merge.executeVaultMergePlan).toHaveBeenCalled());
+    expect(merge.executeVaultMergePlan.mock.calls[0][0]).toMatchObject({ keepCopyId: 'k', dropCopyId: 'd', takeDropPdf: true });
+    await waitFor(() => expect(onMergeComplete).toHaveBeenCalledWith(expect.objectContaining({ survivorId: 'k', pdfUrl: D })));
+  });
+
+  it('only the merged-away copy has one: it carries over, said with a link, no choice to make', async () => {
+    pdfs.loadStoredPdfs.mockResolvedValue({ d: D });
+    const { onMergeComplete } = await openResolve([copy('k', 'Ok'), copy('d', 'Od')]);
+    expect(await screen.findByText(/the merged-away copy's stored pdf carries over/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /open pdf/ })).toHaveAttribute('href', D);
+    expect(screen.queryByRole('button', { name: /keep the .* pdf/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /^merge/ }));
+    await waitFor(() => expect(onMergeComplete).toHaveBeenCalledWith(expect.objectContaining({ pdfUrl: D })));
+    expect(merge.executeVaultMergePlan.mock.calls[0][0].takeDropPdf).toBeFalsy();
+  });
+
+  it('while the pdfs are being checked the merge waits, so a choice is never skipped', async () => {
+    let done: (v: Record<string, string>) => void = () => {};
+    pdfs.loadStoredPdfs.mockReturnValue(new Promise((r) => { done = r; }));
+    await openResolve([copy('k', 'Ok'), copy('d', 'Od')]);
+    expect(screen.getByText(/checking stored pdfs/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^merge/ })).toBeDisabled();
+    done({});
+    await waitFor(() => expect(screen.getByRole('button', { name: /^merge/ })).toBeEnabled());
+  });
+
+  it('when they can\'t be checked it says so, and the merge keeps the kept copy\'s pdf (the database rule)', async () => {
+    pdfs.loadStoredPdfs.mockRejectedValue(new Error('permission denied'));
+    await openResolve([copy('k', 'Ok'), copy('d', 'Od')]);
+    expect(await screen.findByText(/couldn't check the stored pdfs: permission denied/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^merge/ })).toBeEnabled();
+  });
+
+  it('in all papers: the library papers\' stored pdfs, and picking the duplicate\'s sends takeLoserPdf', async () => {
+    pdfs.loadStoredPdfs.mockResolvedValue({ Ok: K, Od: D });
+    merge.executeMergePlan.mockResolvedValue(undefined);
+    const onMergeComplete = vi.fn();
+    render(<DuplicateCheckDialog open onOpenChange={vi.fn()} publications={[copy('Ok', null, { created_at: '2026-01-01' }), copy('Od', null, { created_at: '2026-01-02' })]} vaults={[]} vaultCopies={[]} onMergeComplete={onMergeComplete} />);
+    fireEvent.click(screen.getByRole('button', { name: /^scan/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /resolve/ }));
+    expect(await screen.findByText(/both papers have a stored pdf/)).toBeInTheDocument();
+    expect(pdfs.loadStoredPdfs).toHaveBeenCalledWith(['Ok', 'Od'], 'library');
+    fireEvent.click(screen.getByRole('button', { name: /keep the duplicate's pdf/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^merge/ }));
+    await waitFor(() => expect(merge.executeMergePlan).toHaveBeenCalled());
+    expect(merge.executeMergePlan.mock.calls[0][0]).toMatchObject({ survivorId: 'Ok', loserId: 'Od', takeLoserPdf: true });
+    await waitFor(() => expect(onMergeComplete).toHaveBeenCalledWith(expect.objectContaining({ pdfUrl: D })));
+  });
+
+  it('a pdf link that differs is a field choice, and each side can be opened to compare', async () => {
+    await openResolve([copy('k', 'Ok', { pdf_url: 'https://arxiv.org/pdf/1.pdf' }), copy('d', 'Od', { pdf_url: 'https://example.org/2.pdf' })]);
+    const links = await screen.findAllByRole('link', { name: /open link/ });
+    expect(links.map((a) => a.getAttribute('href')).sort()).toEqual(['https://arxiv.org/pdf/1.pdf', 'https://example.org/2.pdf']);
+  });
+});
 
 describe('DuplicateCheckDialog in a vault', () => {
   it('on phones nothing is cut: the merge actions stay at the bottom of the screen, and the lists flow in one scroll', async () => {

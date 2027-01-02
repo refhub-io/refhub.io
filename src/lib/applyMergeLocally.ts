@@ -6,6 +6,8 @@ export interface MergeOutcome {
   survivorId: string;
   loserId: string;
   survivorPatch: Partial<Publication>;
+  /** The kept side's stored pdf after the merge, when the dialog knows it (undefined: it doesn't). */
+  pdfUrl?: string;
 }
 
 /**
@@ -34,6 +36,13 @@ export function mergeIntoTags(links: PublicationTag[], m: MergeOutcome): Publica
   });
 }
 
+/** The loaded pdfs after a merge: the dropped copy's entry goes; the kept copy shows the merge's pdf. */
+export function mergeIntoPdfMap<T extends string | null>(map: Record<string, T>, m: MergeOutcome): Record<string, T> {
+  const { [m.loserId]: loserPdf, ...rest } = map;
+  if (m.pdfUrl !== undefined) return { ...rest, [m.survivorId]: m.pdfUrl as T };
+  return rest[m.survivorId] || !loserPdf ? rest : { ...rest, [m.survivorId]: loserPdf };
+}
+
 /** The cached whole vault after a merge, as merge_vault_copies leaves the database. */
 export function mergeIntoWholeVault(whole: WholeVault, m: MergeOutcome): WholeVault {
   const seen = new Set<string>();
@@ -45,12 +54,11 @@ export function mergeIntoWholeVault(whole: WholeVault, m: MergeOutcome): WholeVa
     seen.add(key);
     return [from === r.publication_id && to === r.related_publication_id ? r : { ...r, publication_id: from, related_publication_id: to }];
   });
-  const { [m.loserId]: loserPdf, ...pdfs } = whole.pdfAssetsMap;
   return {
     publications: mergeIntoPublications(whole.publications, m),
     publicationTags: mergeIntoTags(whole.publicationTags, m),
     publicationRelations: relations,
-    pdfAssetsMap: pdfs[m.survivorId] || !loserPdf ? pdfs : { ...pdfs, [m.survivorId]: loserPdf },
+    pdfAssetsMap: mergeIntoPdfMap(whole.pdfAssetsMap, m),
   };
 }
 

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { ArrowLeft, GitMerge, Search } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
@@ -41,6 +41,9 @@ import type { Publication, Vault } from '@/types/database';
 import { showToast } from '@/lib/toast';
 import { BibbiReaction } from '@/components/bibbi/BibbiReaction';
 import type { MergeOutcome } from '@/lib/applyMergeLocally';
+import { loadStoredPdfs, pdfAfterMerge } from '@/lib/mergePdfs';
+import { getValidHttpUrl } from '@/lib/safeUrl';
+import { MergePdfChoice, OpenLink, type StoredPdfs } from './MergePdfChoice';
 
 /** The duplicates dialog's frame, shared with its loading dialog (LoadingDialog). */
 export const DUPLICATES_DIALOG_FRAME = 'dialog-mobile max-w-[100vw] p-0 border-2 bg-card/95 backdrop-blur-xl overflow-hidden flex flex-col gap-0 min-h-0 sm:rounded-2xl sm:h-auto sm:w-[95vw] sm:max-w-2xl sm:max-h-[90vh]';
@@ -102,6 +105,10 @@ export function DuplicateCheckDialog({
   const [fieldChoices, setFieldChoices] = useState<Partial<Record<BibliographicField, Side>>>({});
   const [vaultChoices, setVaultChoices] = useState<Record<string, Side>>({});
   const [merging, setMerging] = useState(false);
+  // The open pair's stored pdfs, and whose the person picked (the kept side's until they pick).
+  const [pdfs, setPdfs] = useState<StoredPdfs>({ state: 'ready', urls: {} });
+  const [pdfPick, setPdfPick] = useState<Side | null>(null);
+  const openPair = useRef<string | null>(null);
 
   const originals = useMemo(() => {
     // Dashboard also injects standalone vault-copy pseudo-publications (original
@@ -141,6 +148,15 @@ export function DuplicateCheckDialog({
     setAlsoLibrary(false);
     setLibraryContext(null);
     setStep('resolve');
+    // Their stored pdfs: both with one means the person picks which stays; the merge waits for this.
+    const key = pairKey(candidate);
+    openPair.current = key;
+    setPdfPick(null);
+    setPdfs({ state: 'loading' });
+    loadStoredPdfs([candidate.left.id, candidate.right.id], scope ? 'vault' : 'library').then(
+      (urls) => { if (openPair.current === key) setPdfs({ state: 'ready', urls }); },
+      (error: Error) => { if (openPair.current === key) setPdfs({ state: 'error', message: error.message }); },
+    );
     if (scope) {
       const ids = [candidate.left.original_publication_id, candidate.right.original_publication_id].filter((id): id is string => !!id);
       void scope.loadLibrary(ids).then(setLibraryContext, () => setLibraryContext({ originals: [], links: [] }));
@@ -166,10 +182,13 @@ export function DuplicateCheckDialog({
     setMerging(true);
     try {
       const choices = overrideChoices ?? fieldChoices;
+      const pdfUrls = pdfs.state === 'ready' ? pdfs.urls : {};
+      // A pick only means something when both sides have a stored pdf.
+      const pdfSide = pdfUrls[active.left.id] && pdfUrls[active.right.id] ? (pdfPick ?? survivor) : undefined;
       const keptTitle = (survivor === 'left' ? active.left : active.right).title;
       let merged: { survivorId: string; loserId: string; survivorPatch: Partial<Publication> };
       if (scope) {
-        const plan = buildVaultMergePlan(scope.vaultId, active.left, active.right, { survivor, fieldChoices: choices });
+        const plan = buildVaultMergePlan(scope.vaultId, active.left, active.right, { survivor, fieldChoices: choices, pdfSide });
         const library = alsoLibrary && active ? libraryMergeForCopies(active.left, active.right, survivor, choices, libraryContext?.originals ?? [], libraryContext?.links ?? [], scope.userId) : null;
         await executeVaultMergePlan(plan, library);
         showToast({
@@ -179,7 +198,7 @@ export function DuplicateCheckDialog({
         });
         merged = { survivorId: plan.keepCopyId, loserId: plan.dropCopyId, survivorPatch: plan.copyPatch };
       } else {
-        const plan = buildMergePlan(active.left, active.right, vaultCopies, { survivor, fieldChoices: choices, vaultChoices });
+        const plan = buildMergePlan(active.left, active.right, vaultCopies, { survivor, fieldChoices: choices, vaultChoices, pdfSide });
         await executeMergePlan(plan);
         showToast({
           title: 'Papers merged',
@@ -193,7 +212,11 @@ export function DuplicateCheckDialog({
       setCandidates((prev) => refreshCandidatesAfterMerge(prev, merged, config));
       setActive(null);
       setStep('review');
-      onMergeComplete({ survivorId: merged.survivorId, loserId: merged.loserId, survivorPatch: merged.survivorPatch });
+      const pickedId = pdfSide ? (pdfSide === 'left' ? active.left.id : active.right.id) : undefined;
+      onMergeComplete({
+        survivorId: merged.survivorId, loserId: merged.loserId, survivorPatch: merged.survivorPatch,
+        pdfUrl: pdfAfterMerge(pdfUrls, merged.survivorId, merged.loserId, pickedId),
+      });
     } catch (error) {
       showToast({
         title: 'Merge failed',
@@ -378,25 +401,32 @@ export function DuplicateCheckDialog({
                   <p className="mb-1 font-semibold">{conflict.field}</p>
                   {(['left', 'right'] as Side[]).map((side) => {
                     const selected = (fieldChoices[conflict.field] ?? survivor) === side;
+                    const value = side === 'left' ? conflict.left : conflict.right;
+                    // a link (the pdf's, the paper's) can be opened to compare before picking
+                    const href = conflict.field === 'pdf_url' || conflict.field === 'url' ? getValidHttpUrl(String(value)) : null;
                     return (
-                      <button
-                        key={side}
-                        type="button"
-                        onClick={() => setFieldChoices((prev) => ({ ...prev, [conflict.field]: side }))}
-                        className={`block w-full rounded border px-2 py-1 text-left ${
-                          selected
-                            ? 'border-primary bg-primary/10'
-                            : 'border-transparent hover:bg-muted'
-                        }`}
-                        aria-pressed={selected}
-                      >
-                        {fieldValueLabel(side === 'left' ? conflict.left : conflict.right)}
-                      </button>
+                      <div key={side} className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => setFieldChoices((prev) => ({ ...prev, [conflict.field]: side }))}
+                          className={`block min-w-0 flex-1 rounded border px-2 py-1 text-left [overflow-wrap:anywhere] ${
+                            selected
+                              ? 'border-primary bg-primary/10'
+                              : 'border-transparent hover:bg-muted'
+                          }`}
+                          aria-pressed={selected}
+                        >
+                          {fieldValueLabel(value)}
+                        </button>
+                        {href && <OpenLink href={href} label="open link" />}
+                      </div>
                     );
                   })}
                 </div>
               ))
             )}
+
+            <MergePdfChoice pdfs={pdfs} leftId={active.left.id} rightId={active.right.id} survivor={survivor} pdfSide={pdfPick ?? survivor} onPick={setPdfPick} inVault={inVault} />
 
             {vaultConflicts.length > 0 && (
               <div className="space-y-2 border-t pt-3">
@@ -480,7 +510,7 @@ export function DuplicateCheckDialog({
           >
             keep_both
           </Button>
-          <Button size="sm" variant="glow" className="font-mono" disabled={merging} onClick={() => handleMerge()}>
+          <Button size="sm" variant="glow" className="font-mono" disabled={merging || pdfs.state === 'loading'} onClick={() => handleMerge()}>
             <GitMerge className="mr-1 h-3 w-3" />
             {merging ? 'merging…' : 'merge'}
           </Button>
