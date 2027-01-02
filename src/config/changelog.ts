@@ -25,6 +25,21 @@ export interface ChangelogEntry {
 
 const changelog: ChangelogEntry[] = [
   {
+    id: 43,
+    date: '2027-01-02',
+    title: 'the_library',
+    features: [
+      {
+        tag: 'improvement',
+        title: 'all_papers is now the_library',
+        description:
+          'same place in the sidebar, new name. switch between all papers, only yours, or only those shared with you; "mine" counts the same as your profile and the researchers tab.',
+        href: '/dashboard',
+        linkLabel: 'open the_library',
+      },
+    ],
+  },
+  {
     id: 42,
     date: '2026-12-29',
     title: 'a slimmer sidebar',
