@@ -1,12 +1,14 @@
 import { Button } from '@/components/ui/button';
 import { useNavigate } from 'react-router-dom';
 import { consumeStoredRedirectAfterLogin } from '@/lib/authRedirect';
+import { BibbiReaction } from '@/components/bibbi/BibbiReaction';
 
 export default function SignupNextSteps() {
   const navigate = useNavigate();
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-background p-4">
       <div className="max-w-md w-full bg-card/80 border-2 border-border/50 rounded-xl shadow-lg p-8 text-center animate-fade-in">
+        <BibbiReaction mood="waving" size="lg" className="mb-4" />
         <h1 className="text-2xl font-bold mb-4 text-gradient font-mono">next_steps();</h1>
         <p className="text-muted-foreground mb-6 font-mono text-sm">
           <span className="block text-lg font-bold mb-1">confirm_email</span>

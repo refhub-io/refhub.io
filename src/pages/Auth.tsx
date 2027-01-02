@@ -20,6 +20,7 @@ import { AuthProviderBadge } from '@/components/auth/AuthProviderBadge';
 import { getPersistedLastLoginProvider, getAuthProviderLabel, type SupportedAuthProvider, type SupportedOAuthProvider } from '@/lib/authProviders';
 import { showToast } from '@/lib/toast';
 import { ProgressiveImage } from '@/components/ui/ProgressiveImage';
+import { BibbiReaction } from '@/components/bibbi/BibbiReaction';
 
 function GoogleIcon() {
   return (
@@ -290,7 +291,15 @@ export default function Auth() {
 
       <main className="relative mx-auto grid w-full max-w-[960px] flex-1 px-4 sm:px-8 items-center gap-8 pb-10 pt-2 md:grid-cols-[1fr_1.15fr] lg:gap-20">
         <div className="hidden text-center md:block">
-          <ProgressiveImage src="/assets/bibbi/laptop.webp" sizes="(min-width: 1024px) 24rem, 80vw" alt="" className="mx-auto block w-5/6 rounded-[44%_44%_30%_30%]" />
+          {/* signing in, bibbi at the laptop; signing up, bibbi at the keypad: they crossfade in one spot, so nothing moves */}
+          <div className="relative mx-auto size-80">
+            <div data-hero aria-hidden={isSignUp || undefined} className={cn('absolute inset-0 motion-safe:transition-opacity motion-safe:duration-300', isSignUp ? 'opacity-0' : 'opacity-100')}>
+              <ProgressiveImage src="/assets/bibbi/laptop.webp" sizes="320px" alt="" className="size-full rounded-[44%_44%_30%_30%]" />
+            </div>
+            <div data-hero aria-hidden={!isSignUp || undefined} className={cn('absolute inset-0 motion-safe:transition-opacity motion-safe:duration-300', isSignUp ? 'opacity-100' : 'opacity-0')}>
+              <BibbiReaction mood="authentication-pin" size="hero" />
+            </div>
+          </div>
           <p className="mt-8 font-mono text-sm text-primary">// your_research_organized</p>
         </div>
         <Card className="mx-auto w-full max-w-md rounded-3xl bg-card/95 shadow-xl shadow-primary/5">

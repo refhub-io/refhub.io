@@ -3,14 +3,18 @@ import { RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { isChunkLoadError, reloadForNewVersion } from '@/lib/chunkReload';
 import { logger } from '@/lib/logger';
+import { cn } from '@/lib/utils';
+import { BIBBI_REACTIONS, BIBBI_REACTION_WIDTHS, BIBBI_TILE, type BibbiMood } from '@/components/bibbi/bibbiReactions';
 
-// bibbi on the error screen: thinking for an error, an idea for a new version. A plain <img> of the
-// static files, not the app's image component: this screen can show because code failed to load. width and
-// height reserve its size, so nothing moves when it arrives.
-const BIBBI = {
-  thinking: { src: '/assets/bibbi/thinking.webp', srcSet: '/assets/responsive/bibbi/thinking-96.webp 96w, /assets/responsive/bibbi/thinking-160.webp 160w, /assets/responsive/bibbi/thinking-240.webp 240w, /assets/bibbi/thinking.webp 1024w' },
-  idea: { src: '/assets/bibbi/idea.webp', srcSet: '/assets/responsive/bibbi/idea-96.webp 96w, /assets/responsive/bibbi/idea-160.webp 160w, /assets/responsive/bibbi/idea-240.webp 240w, /assets/responsive/bibbi/idea-320.webp 320w, /assets/bibbi/idea.webp 1024w' },
-} as const;
+// bibbi on the error screen, on the same pink tile as everywhere: melting for an error, a lightbulb for a
+// new version. A plain <img> of the static files, not the app's image component: this screen can show
+// because code failed to load. width and height reserve its size, so nothing moves when it arrives.
+const CRASH: BibbiMood = 'overwhelmed-melting';
+const NEW_VERSION: BibbiMood = 'lightbulb-idea';
+const srcSetOf = (mood: BibbiMood) => [
+  ...BIBBI_REACTION_WIDTHS.map((w) => `${BIBBI_REACTIONS[mood].replace('/assets/bibbi/', '/assets/responsive/bibbi/').replace(/\.webp$/, `-${w}.webp`)} ${w}w`),
+  `${BIBBI_REACTIONS[mood]} 640w`,
+].join(', ');
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -43,6 +47,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     if (!error) return this.props.children;
     const outdated = isChunkLoadError(error);
     const panel = this.props.variant === 'panel';
+    const mood = outdated ? NEW_VERSION : CRASH;
     return (
       <div
         role="alert"
@@ -50,15 +55,17 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
           ? 'w-full h-full flex flex-col items-center justify-center gap-3 p-4 text-center font-mono text-xs text-muted-foreground'
           : 'min-h-screen flex flex-col items-center justify-center gap-4 p-6 text-center font-mono text-sm text-muted-foreground bg-background'}
       >
-        <img
-          src={BIBBI[outdated ? 'idea' : 'thinking'].src}
-          srcSet={BIBBI[outdated ? 'idea' : 'thinking'].srcSet}
-          sizes={panel ? '64px' : '144px'}
-          width={panel ? 64 : 144}
-          height={panel ? 64 : 144}
-          alt=""
-          className={panel ? 'size-16 rounded-[36%] object-cover' : 'mb-2 size-36 rounded-[36%] object-cover'}
-        />
+        <span data-bibbi-reaction={mood} className={cn(BIBBI_TILE, panel ? 'size-24' : 'mb-2 size-36')}>
+          <img
+            src={BIBBI_REACTIONS[mood]}
+            srcSet={srcSetOf(mood)}
+            sizes={panel ? '96px' : '144px'}
+            width={panel ? 96 : 144}
+            height={panel ? 96 : 144}
+            alt=""
+            className="size-full"
+          />
+        </span>
         <p className={panel ? 'font-bold text-foreground' : 'text-lg font-bold text-foreground'}>
           {outdated ? '// a_new_version_is_available' : '// something_went_wrong'}
         </p>

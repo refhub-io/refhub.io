@@ -53,6 +53,19 @@ describe('Auth, creating an account', () => {
     expect(showToast).not.toHaveBeenCalledWith(expect.objectContaining({ severity: 'error' }));
   });
 
+  it('signing up, bibbi at the keypad fades in where the laptop was; signing in, the laptop', () => {
+    render(<MemoryRouter><Auth /></MemoryRouter>);
+    const pin = () => document.querySelector('[data-bibbi-reaction="authentication-pin"]')!.closest('[data-hero]')!;
+    const laptop = () => document.querySelector('img[src="/assets/bibbi/laptop.webp"]')!.closest('[data-hero]')!;
+    expect(laptop().className).toContain('opacity-100');
+    expect(pin().className).toContain('opacity-0');
+    expect(pin().getAttribute('aria-hidden')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: /create one|sign.?up|create_account/i }));
+    expect(pin().className).toContain('opacity-100');
+    expect(laptop().className).toContain('opacity-0');
+    expect(pin().className).toMatch(/motion-safe:transition/);
+  });
+
   it('keeps create_account disabled until the password passes the checks, and says why', () => {
     render(<MemoryRouter><Auth /></MemoryRouter>);
     fireEvent.click(screen.getByRole('button', { name: /create one|sign.?up|create_account/i }));

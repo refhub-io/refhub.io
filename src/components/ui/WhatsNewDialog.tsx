@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { ArrowRight, Sparkles, Wrench, Zap } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Link } from 'react-router-dom';
+import { BibbiReaction } from '@/components/bibbi/BibbiReaction';
 
 interface WhatsNewDialogProps {
   open: boolean;
@@ -78,7 +79,8 @@ export function WhatsNewDialog({ open, onOpenChange }: WhatsNewDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="w-[95vw] max-w-lg flex flex-col bg-card/95 backdrop-blur-xl border-2 p-0 overflow-hidden max-h-[80vh]">
-        <DialogHeader className="shrink-0 px-6 pt-5 pb-4 border-b border-border/50">
+        <DialogHeader className="shrink-0 items-center px-6 pt-5 pb-4 border-b border-border/50 sm:text-center">
+          <BibbiReaction mood="celebrating" size="lg" className="mb-2" />
           <DialogTitle className="text-xl sm:text-2xl font-bold font-mono">
             // whats_new
           </DialogTitle>

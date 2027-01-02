@@ -34,6 +34,14 @@ async function resetAndReturnToLogin() {
   fireEvent.click(await screen.findByRole('button', { name: /return_to_login/i }));
 }
 
+describe('ResetPassword bibbi', () => {
+  it('bibbi at the keypad above reset_password()', async () => {
+    render(<MemoryRouter><ResetPassword /></MemoryRouter>);
+    expect(await screen.findByText('reset_password();')).toBeInTheDocument();
+    expect((document.querySelector('[data-bibbi-reaction]')?.getAttribute('data-bibbi-reaction') ?? null)).toBe('authentication-pin');
+  });
+});
+
 describe('ResetPassword return_to_login()', () => {
   afterEach(() => {
     localStorage.clear();

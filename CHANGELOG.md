@@ -6,6 +6,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.4.2 was not tracked in this file.
 
+## [3.35.0] - 2027-01-02
+
+### Added
+- **bibbi on the error screen:** melting when something breaks, a lightbulb when a new version is out, on the pink tile (the old thinking and idea pictures). Still a plain image of the static files, since the screen can show because code failed to load; the tile's style is shared with `BibbiReaction` (`BIBBI_TILE`). In a panel it's 96px, never smaller.
+- **bibbi on the vault access screens:** connection-error when access couldn't be checked, coffee-and-checklist while a request waits, the keypad on a protected vault's request screen, the warning sign when access is denied (in place of the icon tiles).
+- **Signing up shows bibbi at the keypad:** on the sign-in page, switching to create account crossfades the laptop into bibbi at the keypad in the same spot (a new `hero` size, 320px), and back. Nothing moves.
+- **bibbi on the account pages:** waving above the confirm-email next steps, the keypad above reset password.
+- **Onboarding and What's New open with a splash:** bibbi waving above `welcome_to_refhub()`, celebrating above `// whats_new`, centred (onboarding's small sparkles icon is gone).
+
 ## [3.34.0] - 2027-01-02
 
 ### Added

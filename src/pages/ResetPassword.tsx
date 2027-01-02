@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { showToast } from '@/lib/toast';
+import { BibbiReaction } from '@/components/bibbi/BibbiReaction';
 
 export default function ResetPassword() {
   const [email, setEmail] = useState('');
@@ -150,6 +151,7 @@ export default function ResetPassword() {
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-background p-4">
       <div className="max-w-md w-full bg-card/80 border-2 border-border/50 rounded-xl shadow-lg p-8 text-center animate-fade-in">
+        <BibbiReaction mood="authentication-pin" size="lg" className="mb-4" />
         <h1 className="text-2xl font-bold mb-4 text-gradient font-mono">reset_password();</h1>
         {checkingSession ? (
           <div className="text-muted-foreground font-mono text-sm">

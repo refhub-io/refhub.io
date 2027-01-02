@@ -16,6 +16,13 @@ function renderAt() {
   fireEvent.click(screen.getByRole('button', { name: /return_to_login/i }));
 }
 
+describe('SignupNextSteps', () => {
+  it('bibbi waves above the next steps', () => {
+    render(<MemoryRouter><SignupNextSteps /></MemoryRouter>);
+    expect((document.querySelector('[data-bibbi-reaction]')?.getAttribute('data-bibbi-reaction') ?? null)).toBe('waving');
+  });
+});
+
 describe('SignupNextSteps return_to_login()', () => {
   afterEach(() => localStorage.clear());
 
